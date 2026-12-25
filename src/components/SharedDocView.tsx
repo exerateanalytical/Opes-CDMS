@@ -1,0 +1,436 @@
+import {useCallback, useEffect, useState} from 'react';
+import {CheckCircle2, Clock, FileCheck2, Lock, PenTool, Printer, ShieldCheck} from 'lucide-react';
+import {ClinicalFormRenderer} from './ClinicalFormRenderer.tsx';
+import {SignaturePadModal} from './SignaturePadModal.tsx';
+import type {ApprovalStep, DocumentTemplate, HospitalBranding, PaperSize} from '../shared/types.ts';
+import {WORKFLOW_STAGE_LABELS, normalizePaperSize, type WorkflowStage} from '../shared/types.ts';
+
+interface SharedPayload {
+  document: {
+    uid: string;
+    title: string;
+    departmentCode: string;
+    documentType: string;
+    status: string;
+    workflowStage: WorkflowStage;
+    versionNumber: number;
+    contentHash: string;
+    verificationCode: string;
+    formData: Record<string, unknown>;
+    authorName: string;
+    updatedAt: string;
+  };
+  template: {
+    code: string;
+    title: string;
+    documentType: DocumentTemplate['documentType'];
+    schemaJson: DocumentTemplate['schemaJson'];
+    pageSize: PaperSize | 'Letter';
+    orientation: 'PORTRAIT' | 'LANDSCAPE';
+  } | null;
+  branding: HospitalBranding;
+  approvals: ApprovalStep[];
+  shareMeta: {
+    recipientLabel: string;
+    recipientEmail?: string;
+    allowSign?: boolean;
+    signedAt?: string | null;
+    signerName?: string;
+    signerTitle?: string;
+    signerEmail?: string;
+    signatureDataUrl?: string;
+    signatureHash?: string;
+    signerNote?: string;
+    expiresAt: string;
+    viewCount: number;
+  };
+}
+
+export function SharedDocView({token}: {token: string}) {
+  const [data, setData] = useState<SharedPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [signerName, setSignerName] = useState('');
+  const [signerTitle, setSignerTitle] = useState('');
+  const [signerEmail, setSignerEmail] = useState('');
+  const [signerNote, setSignerNote] = useState('');
+  const [signatureDataUrl, setSignatureDataUrl] = useState('');
+  const [padOpen, setPadOpen] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [signError, setSignError] = useState<string | null>(null);
+
+  const loadShare = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/v1/shared/${encodeURIComponent(token)}`);
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as {error?: string};
+        throw new Error(body.error ?? 'Unable to open shared document.');
+      }
+      const payload = (await res.json()) as SharedPayload;
+      setData(payload);
+      setSignerName((prev) => prev || payload.shareMeta.recipientLabel || '');
+      setSignerEmail((prev) => prev || payload.shareMeta.recipientEmail || '');
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid share link.');
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void loadShare();
+  }, [loadShare]);
+
+  const handleSubmitSignature = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignError(null);
+    if (!signerName.trim() || signerName.trim().length < 2) {
+      setSignError('Enter your full legal name before submitting.');
+      return;
+    }
+    if (!signatureDataUrl) {
+      setSignError('Draw your signature using the signature pad first.');
+      return;
+    }
+    if (!agreed) {
+      setSignError('Confirm that you intend to apply a binding electronic signature.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/v1/shared/${encodeURIComponent(token)}/sign`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          signerName: signerName.trim(),
+          signerTitle: signerTitle.trim(),
+          signerEmail: signerEmail.trim(),
+          signatureDataUrl,
+          signerNote: signerNote.trim(),
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as {error?: string};
+        throw new Error(body.error ?? 'Unable to submit e-signature.');
+      }
+      await loadShare();
+    } catch (err) {
+      setSignError(err instanceof Error ? err.message : 'E-signature submission failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-sm text-slate-600">
+        Loading verified shared document…
+      </div>
+    );
+  }
+
+  if (error || !data || !data.template) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-md border border-slate-200 bg-white p-6 text-center space-y-3">
+          <Lock className="w-6 h-6 text-[#0F2942] mx-auto" />
+          <h1 className="text-base font-bold text-[#0F2942]">Shared Link Unavailable</h1>
+          <p className="text-xs text-slate-600">{error ?? 'This shared document could not be loaded.'}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const fakeTemplate: DocumentTemplate = {
+    id: 0,
+    code: data.template.code,
+    title: data.template.title,
+    departmentCode: data.document.departmentCode,
+    documentType: data.template.documentType,
+    category: 'Shared Copy',
+    currentVersion: String(data.document.versionNumber),
+    status: 'ACTIVE',
+    requiresCosign: false,
+    pageSize: data.template.pageSize,
+    orientation: data.template.orientation,
+    description: '',
+    retentionYears: 10,
+    schemaJson: data.template.schemaJson,
+  };
+
+  const canSignNow = Boolean(data.shareMeta.allowSign && !data.shareMeta.signedAt);
+  const isSigned = Boolean(data.shareMeta.signedAt);
+
+  return (
+    <div className="min-h-screen bg-slate-100">
+      <header className="no-print sticky top-0 z-20 bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <ShieldCheck className="w-5 h-5 text-[#0D8A72] shrink-0" />
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-[#0F2942] truncate">
+              {isSigned
+                ? `Counterparty E-Signed · ${data.document.uid}`
+                : canSignNow
+                  ? `Action Required: E-Signature Request · ${data.document.uid}`
+                  : `Read-Only Shared Copy · ${data.document.uid}`}
+            </div>
+            <div className="text-xs text-slate-500 truncate">
+              Shared with {data.shareMeta.recipientLabel} · Expires {new Date(data.shareMeta.expiresAt).toLocaleDateString()}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer shrink-0"
+        >
+          <Printer className="w-3.5 h-3.5 text-white" />
+          Print / Save PDF
+        </button>
+      </header>
+
+      <main className="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
+        {data.approvals.length > 0 && (
+          <div className="no-print rounded-md border border-slate-200 bg-white p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-[#0F2942]">Internal Approval Status</span>
+              <span className="text-xs font-semibold text-[#0F2942]">
+                {WORKFLOW_STAGE_LABELS[data.document.workflowStage] ?? data.document.workflowStage}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {data.approvals.map((step) => (
+                <div key={step.id} className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#0F2942]">{step.roleLabel}</span>
+                    {step.status === 'APPROVED' ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0D8A72]" />
+                    ) : (
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    {step.status === 'PENDING' ? 'Pending review' : `${step.status} · ${step.approverName}`}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Verified E-Signature Receipt */}
+        {isSigned && (
+          <section className="rounded-md border border-[#0D8A72]/40 bg-white p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div className="flex items-center gap-2">
+                <FileCheck2 className="w-5 h-5 text-[#0D8A72]" />
+                <div>
+                  <h2 className="text-sm font-bold text-[#0F2942]">Verified Counterparty Electronic Signature</h2>
+                  <p className="text-xs text-slate-500">
+                    Recorded and cryptographically sealed into OPES CDMS audit ledger
+                  </p>
+                </div>
+              </div>
+              <span className="font-mono text-xs font-semibold text-[#0D8A72]">
+                Signed {new Date(data.shareMeta.signedAt!).toLocaleString()}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center text-xs">
+              <div>
+                <div className="text-xs uppercase tracking-wide text-slate-500">Signatory</div>
+                <div className="font-semibold text-[#0F2942] mt-0.5">{data.shareMeta.signerName}</div>
+                {data.shareMeta.signerTitle && <div className="text-slate-600">{data.shareMeta.signerTitle}</div>}
+                {data.shareMeta.signerEmail && <div className="text-slate-500">{data.shareMeta.signerEmail}</div>}
+              </div>
+              <div>
+                <div className="text-xs uppercase tracking-wide text-slate-500">Signature Verification Hash</div>
+                <div className="font-mono text-xs text-slate-700 break-all mt-0.5">
+                  {data.shareMeta.signatureHash}
+                </div>
+                {data.shareMeta.signerNote && (
+                  <p className="text-xs text-slate-600 italic mt-1">&ldquo;{data.shareMeta.signerNote}&rdquo;</p>
+                )}
+              </div>
+              <div className="flex justify-start sm:justify-end">
+                {data.shareMeta.signatureDataUrl && (
+                  <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2">
+                    <img
+                      src={data.shareMeta.signatureDataUrl}
+                      alt={`Signature of ${data.shareMeta.signerName}`}
+                      className="max-h-14 object-contain"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Counterparty E-Signature Capture Form */}
+        {canSignNow && (
+          <form onSubmit={handleSubmitSignature} className="no-print rounded-md border border-[#0F2942] bg-white p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+              <div className="flex items-center gap-2">
+                <PenTool className="w-5 h-5 text-[#0F2942]" />
+                <div>
+                  <h2 className="text-sm font-bold text-[#0F2942]">Counterparty Electronic Signature</h2>
+                  <p className="text-xs text-slate-600">
+                    Review the document below, draw your signature, and submit to execute your acceptance directly with OPES CDMS.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-700">Full Legal Name *</span>
+                <input
+                  required
+                  type="text"
+                  value={signerName}
+                  onChange={(e) => setSignerName(e.target.value)}
+                  placeholder="e.g. Claire Bennett"
+                  className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-700">Title / Position</span>
+                <input
+                  type="text"
+                  value={signerTitle}
+                  onChange={(e) => setSignerTitle(e.target.value)}
+                  placeholder="e.g. Commercial Director / Candidate"
+                  className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-semibold text-slate-700">Email Address</span>
+                <input
+                  type="email"
+                  value={signerEmail}
+                  onChange={(e) => setSignerEmail(e.target.value)}
+                  placeholder="name@company.com"
+                  className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                />
+              </label>
+              <label className="sm:col-span-3 space-y-1">
+                <span className="font-semibold text-slate-700">Acceptance Remarks / Reference (optional)</span>
+                <input
+                  type="text"
+                  value={signerNote}
+                  onChange={(e) => setSignerNote(e.target.value)}
+                  placeholder="e.g. Confirmed delivery window and pricing schedule"
+                  className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-sm border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center gap-3">
+                {signatureDataUrl ? (
+                  <div className="rounded-sm border border-slate-300 bg-white px-3 py-1.5">
+                    <img src={signatureDataUrl} alt="Drawn signature preview" className="max-h-12 object-contain" />
+                  </div>
+                ) : (
+                  <span className="text-xs text-slate-500">No signature drawn yet.</span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPadOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer shrink-0"
+              >
+                <PenTool className="w-3.5 h-3.5 text-white" />
+                {signatureDataUrl ? 'Redraw Signature' : 'Draw Signature'}
+              </button>
+            </div>
+
+            <label className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I confirm that I have reviewed <strong>{data.document.title} ({data.document.uid})</strong> and intend for my drawn signature above to serve as a legally binding electronic signature.
+              </span>
+            </label>
+
+            {signError && (
+              <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                {signError}
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={submitting || !signatureDataUrl || !agreed || !signerName.trim()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+              >
+                <FileCheck2 className="w-4 h-4 text-white" />
+                {submitting ? 'Sealing E-Signature…' : 'Submit Binding E-Signature'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <ClinicalFormRenderer
+          template={fakeTemplate}
+          branding={data.branding}
+          document={{
+            id: 0,
+            uid: data.document.uid,
+            templateId: 0,
+            templateCode: data.template.code,
+            templateVersion: String(data.document.versionNumber),
+            title: data.document.title,
+            departmentCode: data.document.departmentCode,
+            documentType: data.template.documentType,
+            patientName: '',
+            patientMrn: '',
+            patientDob: '',
+            encounterNumber: '',
+            status: data.document.status as 'DRAFT' | 'IN_REVIEW' | 'FINALIZED' | 'PRINTED' | 'VOID',
+            workflowStage: data.document.workflowStage,
+            versionNumber: data.document.versionNumber,
+            formData: data.document.formData,
+            verificationCode: data.document.verificationCode,
+            contentHash: data.document.contentHash,
+            authorName: data.document.authorName,
+            authorEmail: '',
+            printCount: 0,
+            createdAt: data.document.updatedAt,
+            updatedAt: data.document.updatedAt,
+          }}
+          formData={data.document.formData}
+          mode="fill"
+          paperSize={normalizePaperSize(data.template.pageSize)}
+          readOnly
+          onFieldChange={() => {}}
+        />
+
+        <footer className="text-center text-xs text-slate-500 py-2 font-mono">
+          SHA-256: {data.document.contentHash} · Powered by OPES CDMS
+        </footer>
+      </main>
+
+      {padOpen && (
+        <SignaturePadModal
+          title="Counterparty Electronic Signature"
+          subtitle="Draw your signature using your mouse, trackpad, finger, or stylus."
+          onSave={(url) => {
+            setSignatureDataUrl(url);
+            setPadOpen(false);
+          }}
+          onClose={() => setPadOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

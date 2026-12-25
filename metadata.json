@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Clinical",
+  "description": "API-first hospital clinical document engine with department-classified forms, QR-verified printouts, document versioning, real-time collaboration, and offline PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

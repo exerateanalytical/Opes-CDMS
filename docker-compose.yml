@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: opes-cdms-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SQL_DB_NAME:-opes_dms}
+      POSTGRES_USER: ${SQL_USER:-opes_app}
+      POSTGRES_PASSWORD: ${SQL_PASSWORD:-change_me_strong_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SQL_USER:-opes_app} -d ${SQL_DB_NAME:-opes_dms}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - opes_net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: opes-cdms-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      SQL_HOST: postgres
+      SQL_PORT: "5432"
+      SQL_SSL: "false"
+      DMS_STORAGE_DIR: /app/storage/vault
+      DMS_WATCH_DIR: /app/storage/inbox
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - vault_storage:/app/storage
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - opes_net
+
+volumes:
+  postgres_data:
+  vault_storage:
+
+networks:
+  opes_net:
+    driver: bridge

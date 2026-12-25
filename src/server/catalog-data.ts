@@ -1,0 +1,155 @@
+import type {DocumentTypeCode, TemplateSchema} from '../shared/types.ts';
+import {ADMIN_DEPARTMENTS, generateAdminCatalog} from './catalog-admin.ts';
+import {RICH_OPS_TEMPLATES} from './catalog-ops-rich.ts';
+import {OFFICIAL_REGISTER_TEMPLATES} from './catalog-registers.ts';
+import {AUDIT_MISSING_FORMS} from './catalog-missing-forms.ts';
+import {enrichAllTemplates} from './catalog-enricher.ts';
+import {EXTENDED_DEPARTMENTS, generateExtendedCatalog} from './catalog-factory.ts';
+import {CATALOG_PART_1} from './catalog-part-1.ts';
+import {CATALOG_PART_2} from './catalog-part-2.ts';
+
+export interface SeedDepartment {
+  code: string;
+  name: string;
+  description: string;
+  floorWing: string;
+  sortOrder: number;
+}
+
+export interface SeedTemplate {
+  code: string;
+  title: string;
+  departmentCode: string;
+  documentType: DocumentTypeCode;
+  category: string;
+  currentVersion: string;
+  pageSize: 'A4' | 'A5' | 'Letter' | 'LONG_3X' | 'LONG_4X';
+  orientation: 'PORTRAIT' | 'LANDSCAPE';
+  description: string;
+  retentionYears: number;
+  requiresCosign: boolean;
+  schemaJson: TemplateSchema;
+}
+
+const baseTemplates: SeedTemplate[] = [...CATALOG_PART_1, ...CATALOG_PART_2];
+const existingCodes = new Set([
+  ...OFFICIAL_REGISTER_TEMPLATES.map((t) => t.code),
+  ...baseTemplates.map((t) => t.code),
+  ...RICH_OPS_TEMPLATES.map((t) => t.code),
+  ...AUDIT_MISSING_FORMS.map((t) => t.code),
+]);
+const clinicalTemplates = enrichAllTemplates([
+  ...baseTemplates,
+  ...generateExtendedCatalog(existingCodes),
+]);
+const adminTemplates = generateAdminCatalog(existingCodes);
+
+export const SEED_DEPARTMENTS: SeedDepartment[] = [
+  ...EXTENDED_DEPARTMENTS,
+  ...ADMIN_DEPARTMENTS,
+];
+function patchAuditMissingFields(templates: SeedTemplate[]): SeedTemplate[] {
+  return templates.map((tpl) => {
+    const sections = tpl.schemaJson.sections.map((s) => ({
+      ...s,
+      fields: [...s.fields],
+    }));
+    const hasKey = (key: string) => sections.some((s) => s.fields.some((f) => f.key === key));
+    const addFieldToSection = (
+      sectionId: string,
+      field: SeedTemplate['schemaJson']['sections'][number]['fields'][number],
+    ) => {
+      if (hasKey(field.key)) return;
+      const target = sections.find((s) => s.id === sectionId) ?? sections[0];
+      if (target) target.fields.push(field);
+    };
+
+    switch (tpl.code) {
+      case 'NOTES-REG-CONS-01':
+        addFieldToSection('consultation_book_cover', {
+          key: 'opening_date',
+          label: 'Register Opening Date',
+          type: 'date',
+          required: true,
+          span: 2,
+        });
+        break;
+      case 'PEDS-IMM-002':
+        addFieldToSection('imm-guardian', {
+          key: 'valid_until',
+          label: 'Valid Until / Next Booster Due Date',
+          type: 'date',
+          span: 2,
+        });
+        break;
+      case 'ADMIN-DNR-002':
+        addFieldToSection('dnr-status', {
+          key: 'valid_from_review',
+          label: 'Effective From / Review Due Date',
+          type: 'date',
+          required: true,
+          span: 2,
+        });
+        break;
+      case 'ADMIN-ROI-001':
+        addFieldToSection('consent-legal-add', {
+          key: 'risks_redisclosure',
+          label: 'Re-Disclosure Risk Notice',
+          type: 'textarea',
+          rows: 2,
+          span: 4,
+          placeholder:
+            'Information disclosed to a third party may no longer be protected by health privacy regulations and could be subject to re-disclosure.',
+        });
+        addFieldToSection('consent-legal-add', {
+          key: 'alternatives_revoke',
+          label: 'Right to Revoke & Alternative Access',
+          type: 'textarea',
+          rows: 2,
+          span: 4,
+          placeholder:
+            'I understand I may revoke this authorization in writing at any time, and treatment is not conditioned on signing this release.',
+        });
+        break;
+      case 'PRO-PO-101':
+        addFieldToSection('po-vendor', {
+          key: 'clinical_indication',
+          label: 'Clinical / Operational Justification',
+          type: 'textarea',
+          required: true,
+          rows: 2,
+          span: 4,
+        });
+        break;
+      case 'PHARM-ORD-101':
+        addFieldToSection('drug-vendor', {
+          key: 'clinical_indication',
+          label: 'Clinical / Operational Justification',
+          type: 'textarea',
+          required: true,
+          rows: 2,
+          span: 4,
+        });
+        break;
+      default:
+        return tpl;
+    }
+
+    return {
+      ...tpl,
+      schemaJson: {
+        ...tpl.schemaJson,
+        sections,
+      },
+    };
+  });
+}
+
+export const SEED_TEMPLATES: SeedTemplate[] = patchAuditMissingFields([
+  ...OFFICIAL_REGISTER_TEMPLATES,
+  ...RICH_OPS_TEMPLATES,
+  ...AUDIT_MISSING_FORMS,
+  ...clinicalTemplates,
+  ...adminTemplates,
+]);
+

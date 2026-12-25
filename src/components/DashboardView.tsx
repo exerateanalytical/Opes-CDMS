@@ -1,0 +1,1543 @@
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Download,
+  Eye,
+  FileArchive,
+  FilePlus2,
+  GitBranch,
+  Loader2,
+  Lock,
+  Printer,
+  RefreshCw,
+  Scale,
+  ScanLine,
+  Search,
+  ShieldCheck,
+  Stethoscope,
+  Users,
+  X,
+} from 'lucide-react';
+import {authFetch} from '../lib/firebase.ts';
+import {
+  AjaxSearchCache,
+  HighlightText,
+  clearRecentSearches,
+  pushRecentSearch,
+  readRecentSearches,
+} from '../lib/search-utils.tsx';
+import {
+  translateDepartmentName,
+  translateFormTitle,
+} from '../shared/form-languages.ts';
+import {useLanguage} from '../contexts/LanguageContext.tsx';
+import type {Department, DocumentInstance, DocumentTemplate, HospitalBranding} from '../shared/types.ts';
+import {DOCUMENT_TYPE_LABELS, STATUS_LABELS} from '../shared/types.ts';
+import {DepartmentIcon} from './DepartmentIcon.tsx';
+import {DocumentTypeIcon, getDocumentTypeIconColor} from './DocumentTypeIcon.tsx';
+import {getDepartmentIconColor} from '../shared/department-icons.ts';
+import type {EnterpriseDmsTab} from './EnterpriseDmsView.tsx';
+
+interface DmsGovernanceSummary {
+  openDeficiencies: number;
+  overdueDeficiencies: number;
+  pendingCaptureItems: number;
+  pendingDispositions: number;
+  openRoutingTasks: number;
+  escalatedTasks: number;
+  activeLegalHolds: number;
+}
+
+type SearchScope = 'ALL' | 'TEMPLATES' | 'PATIENTS' | 'RECORDS' | 'VAULT' | 'ADMIN' | 'DEPARTMENTS';
+
+interface SearchPatientHit {
+  id: number;
+  mrn: string;
+  fullName: string;
+  dateOfBirth: string;
+  sex: string;
+  phone: string;
+  bloodGroup: string;
+  allergies: string;
+  wardUnit: string;
+  bedLabel: string;
+}
+
+interface SearchVaultHit {
+  id: number;
+  uid: string;
+  title: string;
+  fileName: string;
+  category: string;
+  departmentCode: string;
+  patientMrn: string;
+  patientName: string;
+  vendorName: string;
+  ocrSummary: string;
+  ocrStatus: string;
+}
+
+interface SearchResponse {
+  query: string;
+  scope: string;
+  tookMs?: number;
+  counts: {
+    templates: number;
+    records: number;
+    patients: number;
+    vault: number;
+    departments: number;
+    total: number;
+  };
+  departments: Department[];
+  templates: DocumentTemplate[];
+  patients: SearchPatientHit[];
+  records: DocumentInstance[];
+  vaultFiles: SearchVaultHit[];
+}
+
+interface NavigableHit {
+  key: string;
+  onSelect: () => void;
+}
+
+interface DashboardViewProps {
+  userName: string;
+  hospitalName: string;
+  departments: Department[];
+  templates: DocumentTemplate[];
+  totalTemplates: number;
+  notesCount: number;
+  documents: DocumentInstance[];
+  onOpenTemplates: (deptCode?: string, initialQuery?: string) => void;
+  onOpenNotes: () => void;
+  onOpenBranding: () => void;
+  onOpenRecords: (status?: string, initialQuery?: string) => void;
+  onOpenVerify: () => void;
+  onOpenTemplateEditor: (tpl: DocumentTemplate, mode: 'fill' | 'blank') => void;
+  onPreviewTemplate: (tpl: DocumentTemplate) => void;
+  onOpenDocumentEditor: (docId: number) => void;
+  onOpenPatient?: (mrn: string) => void;
+  onOpenVault?: () => void;
+  onOpenEnterpriseDms?: (tab: EnterpriseDmsTab) => void;
+  onOpenQueue?: () => void;
+  queuePendingCount?: number;
+  onDownloadTemplatePdf?: (tpl: DocumentTemplate) => void;
+  branding?: HospitalBranding;
+  language?: 'en' | 'fr';
+}
+
+const ADMIN_DEPT_CODES = new Set(['ADMIN', 'HR', 'INV', 'FIN', 'FAC', 'IT']);
+
+const QUICK_SEARCHES = [
+  'SOAP Note',
+  'Informed Consent',
+  'Leave Request',
+  'Stock Requisition',
+  'Purchase Order',
+  'Work Order',
+  'EHR Access',
+  'Discharge Summary',
+];
+
+const SCOPE_TAB_KEYS: Array<{id: SearchScope; key: 'dash.scopeAll' | 'dash.scopeTemplates' | 'dash.scopePatients' | 'dash.scopeRecords' | 'dash.scopeVault' | 'dash.scopeAdmin' | 'dash.scopeDepartments'}> = [
+  {id: 'ALL', key: 'dash.scopeAll'},
+  {id: 'TEMPLATES', key: 'dash.scopeTemplates'},
+  {id: 'PATIENTS', key: 'dash.scopePatients'},
+  {id: 'RECORDS', key: 'dash.scopeRecords'},
+  {id: 'VAULT', key: 'dash.scopeVault'},
+  {id: 'ADMIN', key: 'dash.scopeAdmin'},
+  {id: 'DEPARTMENTS', key: 'dash.scopeDepartments'},
+];
+
+const dashboardSearchCache = new AjaxSearchCache<SearchResponse>(48, 30_000);
+
+export function DashboardView({
+  userName,
+  hospitalName,
+  departments,
+  templates,
+  totalTemplates,
+  notesCount,
+  documents,
+  onOpenTemplates,
+  onOpenNotes,
+  onOpenBranding,
+  onOpenRecords,
+  onOpenVerify,
+  onOpenTemplateEditor,
+  onPreviewTemplate,
+  onOpenDocumentEditor,
+  onOpenPatient,
+  onOpenVault,
+  onOpenEnterpriseDms,
+  onOpenQueue,
+  queuePendingCount,
+  onDownloadTemplatePdf,
+  branding: _branding,
+  language: _language,
+}: DashboardViewProps) {
+  const {t, primaryLang: lang, dir} = useLanguage();
+  void _branding;
+  void _language;
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchScope, setSearchScope] = useState<SearchScope>('ALL');
+  const [searchResults, setSearchResults] = useState<SearchResponse | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [resultsOpen, setResultsOpen] = useState(false);
+  const [activeHitIndex, setActiveHitIndex] = useState(-1);
+  const [retryTick, setRetryTick] = useState(0);
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => readRecentSearches());
+  const [govSummary, setGovSummary] = useState<DmsGovernanceSummary | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void authFetch('/api/v1/dms/governance/summary')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {summary?: DmsGovernanceSummary} | null) => {
+        if (!cancelled && data?.summary) setGovSummary(data.summary);
+      })
+      .catch(() => {
+        // ignore
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [documents.length]);
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const dropdownListRef = useRef<HTMLDivElement | null>(null);
+
+  const commitRecentSearch = useCallback((term: string) => {
+    const clean = term.trim();
+    if (clean.length < 2) return;
+    setRecentSearches(pushRecentSearch(clean));
+  }, []);
+
+  // Keyboard shortcut: "/" focuses the main search bar
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (e.key === '/' && !inEditable) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === 'Escape' && resultsOpen) {
+        setResultsOpen(false);
+        setActiveHitIndex(-1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [resultsOpen]);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setResultsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  // Live debounced AJAX search with TTL cache & AbortController cancellation
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q && searchScope === 'ALL') {
+      setSearchResults(null);
+      setSearchError(null);
+      setSearching(false);
+      setActiveHitIndex(-1);
+      return;
+    }
+
+    const cacheKey = `${searchScope}::${q.toLowerCase()}`;
+    const cached = retryTick === 0 ? dashboardSearchCache.get(cacheKey) : null;
+    if (cached) {
+      setSearchResults(cached);
+      setSearchError(null);
+      setSearching(false);
+      setActiveHitIndex(-1);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSearching(true);
+    setSearchError(null);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({
+          q,
+          scope: searchScope,
+          limit: '10',
+        });
+        const res = await authFetch(`/api/v1/search?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          throw new Error(`Search failed (${res.status})`);
+        }
+        const data = (await res.json()) as SearchResponse;
+        dashboardSearchCache.set(cacheKey, data);
+        setSearchResults(data);
+        setActiveHitIndex(-1);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setSearchError(err instanceof Error ? err.message : 'Unable to complete search.');
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearching(false);
+        }
+      }
+    }, 85);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, searchScope, retryTick]);
+
+  // Flatten hits for deterministic ArrowUp / ArrowDown / Enter navigation
+  const navigableHits = useMemo<NavigableHit[]>(() => {
+    if (!searchResults) return [];
+    const list: NavigableHit[] = [];
+    for (const dept of searchResults.departments ?? []) {
+      list.push({
+        key: `dept:${dept.code}`,
+        onSelect: () => {
+          if (searchQuery.trim()) commitRecentSearch(searchQuery);
+          setResultsOpen(false);
+          onOpenTemplates(dept.code);
+        },
+      });
+    }
+    for (const pat of searchResults.patients ?? []) {
+      list.push({
+        key: `pat:${pat.id}`,
+        onSelect: () => {
+          if (searchQuery.trim()) commitRecentSearch(searchQuery);
+          setResultsOpen(false);
+          if (onOpenPatient) {
+            onOpenPatient(pat.mrn);
+          } else {
+            onOpenRecords('ALL', pat.mrn);
+          }
+        },
+      });
+    }
+    for (const doc of searchResults.records ?? []) {
+      list.push({
+        key: `doc:${doc.id}`,
+        onSelect: () => {
+          if (searchQuery.trim()) commitRecentSearch(searchQuery);
+          setResultsOpen(false);
+          onOpenDocumentEditor(doc.id);
+        },
+      });
+    }
+    for (const vf of searchResults.vaultFiles ?? []) {
+      list.push({
+        key: `vault:${vf.id}`,
+        onSelect: () => {
+          if (searchQuery.trim()) commitRecentSearch(searchQuery);
+          setResultsOpen(false);
+          onOpenVault?.();
+        },
+      });
+    }
+    for (const tpl of searchResults.templates ?? []) {
+      list.push({
+        key: `tpl:${tpl.code}`,
+        onSelect: () => {
+          if (searchQuery.trim()) commitRecentSearch(searchQuery);
+          setResultsOpen(false);
+          onOpenTemplateEditor(tpl, 'fill');
+        },
+      });
+    }
+    return list;
+  }, [
+    commitRecentSearch,
+    onOpenDocumentEditor,
+    onOpenPatient,
+    onOpenRecords,
+    onOpenTemplateEditor,
+    onOpenTemplates,
+    onOpenVault,
+    searchQuery,
+    searchResults,
+  ]);
+
+  const hitIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    navigableHits.forEach((hit, idx) => map.set(hit.key, idx));
+    return map;
+  }, [navigableHits]);
+
+  // Keep highlighted row scrolled into view
+  useEffect(() => {
+    if (activeHitIndex < 0 || !dropdownListRef.current) return;
+    const el = dropdownListRef.current.querySelector<HTMLElement>(
+      `[data-hit-index="${activeHitIndex}"]`,
+    );
+    el?.scrollIntoView({block: 'nearest'});
+  }, [activeHitIndex]);
+
+  const draftCount = documents.filter((d) => d.status === 'DRAFT').length;
+  const reviewCount = documents.filter((d) => d.status === 'IN_REVIEW').length;
+  const finalizedCount = documents.filter((d) => d.status === 'FINALIZED').length;
+
+  const clinicalDepts = departments.filter((d) => !ADMIN_DEPT_CODES.has(d.code));
+  const adminDepts = departments.filter((d) => ADMIN_DEPT_CODES.has(d.code));
+  const adminTemplatesCount = adminDepts.reduce((acc, d) => acc + (d.templateCount ?? 0), 0);
+
+  const quickTemplates = templates.slice(0, 6);
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setResultsOpen(true);
+      if (navigableHits.length > 0) {
+        setActiveHitIndex((prev) => (prev + 1) % navigableHits.length);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (navigableHits.length > 0) {
+        setActiveHitIndex((prev) => (prev <= 0 ? navigableHits.length - 1 : prev - 1));
+      }
+    } else if (e.key === 'Escape') {
+      setResultsOpen(false);
+      setActiveHitIndex(-1);
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (resultsOpen && activeHitIndex >= 0 && navigableHits[activeHitIndex]) {
+      navigableHits[activeHitIndex].onSelect();
+      return;
+    }
+    if (resultsOpen && navigableHits.length > 0) {
+      setActiveHitIndex(0);
+      return;
+    }
+    const q = searchQuery.trim();
+    if (q) {
+      commitRecentSearch(q);
+      setResultsOpen(true);
+    }
+  };
+
+  return (
+    <div dir={dir} className="max-w-6xl mx-auto px-3.5 sm:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8">
+      {/* Greeting & Quick Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-3xl font-bold text-[#0F2942] tracking-tight">
+            {t('dash.welcomeBack', {name: userName.split(' ')[0] || t('ws.clinician')})}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+            {t('dash.repoSummary', {
+              hospital: hospitalName,
+              count: totalTemplates.toLocaleString(),
+              depts: departments.length,
+            })}
+          </p>
+        </div>
+        <div className="hidden sm:flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenBranding}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:border-[#0F2942] whitespace-nowrap cursor-pointer"
+          >
+            <Building2 className="w-3.5 h-3.5 text-teal-600" />
+            {t('dash.letterheadSeal')}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenVerify}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:border-[#0F2942] whitespace-nowrap cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            {t('dash.verifyQr')}
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenTemplates('ALL')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] whitespace-nowrap cursor-pointer"
+          >
+            <FilePlus2 className="w-3.5 h-3.5 text-white" />
+            {t('dash.browseLibrary')}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile-App 2-Column Quick Actions */}
+      <div className="grid grid-cols-2 gap-2.5 sm:hidden">
+        {[
+          {
+            label: t('ws.tabForms'),
+            sub: `${totalTemplates.toLocaleString()}`,
+            icon: FilePlus2,
+            color: 'text-indigo-600',
+            onClick: () => onOpenTemplates('ALL'),
+          },
+          {
+            label: t('ws.tabRecords'),
+            sub: `${finalizedCount}`,
+            icon: CheckCircle2,
+            color: 'text-emerald-600',
+            onClick: () => onOpenRecords('ALL'),
+          },
+          {
+            label: t('dash.scopeVault'),
+            sub: t('ws.navDmsVault'),
+            icon: FileArchive,
+            color: 'text-blue-600',
+            onClick: () => onOpenVault?.(),
+          },
+          {
+            label: t('dash.verifyQr'),
+            sub: t('ws.navVerify'),
+            icon: ShieldCheck,
+            color: 'text-teal-600',
+            onClick: onOpenVerify,
+          },
+        ].map((tile) => {
+          const Icon = tile.icon;
+          return (
+            <button
+              key={tile.label}
+              type="button"
+              onClick={tile.onClick}
+              className="bg-white border border-slate-200 rounded-md p-3 flex items-center gap-2.5 text-start active:border-[#0F2942] cursor-pointer"
+            >
+              <Icon className={`w-5 h-5 shrink-0 ${tile.color}`} />
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-[#0F2942] truncate">{tile.label}</span>
+                <span className="block text-xs text-slate-500 truncate tabular-nums">{tile.sub}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* BIG CLINICAL & ADMINISTRATIVE AJAX SEARCH ENGINE */}
+      <section
+        ref={searchContainerRef}
+        className="relative bg-[#0F2942] rounded-md px-4 sm:px-8 py-5 sm:py-8 text-white"
+        aria-label={t('dash.quickSearchTitle')}
+      >
+        <div className="max-w-3xl mx-auto space-y-3 sm:space-y-4">
+          <div className="text-start sm:text-center space-y-1">
+            <h2 className="text-base sm:text-2xl font-bold tracking-tight text-white">
+              {t('dash.quickSearchTitle')}
+            </h2>
+            <p className="hidden sm:block text-xs sm:text-sm text-slate-200">
+              {t('dash.quickSearchSub', {count: totalTemplates.toLocaleString()})}
+            </p>
+          </div>
+
+          {/* Scope Tabs — single scrollable row on mobile */}
+          <div className="flex items-center sm:justify-center gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1">
+            {SCOPE_TAB_KEYS.map((tab) => {
+              const active = searchScope === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setSearchScope(tab.id);
+                    if (searchQuery.trim() || tab.id !== 'ALL') {
+                      setResultsOpen(true);
+                    }
+                    searchInputRef.current?.focus();
+                  }}
+                  className={`px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-white text-[#0F2942]'
+                      : 'bg-[#173A5C] text-slate-100 hover:bg-[#1F4A73]'
+                  }`}
+                >
+                  {t(tab.key)}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Main Large AJAX Search Input */}
+          <form onSubmit={handleSearchSubmit} className="relative" role="search">
+            <Search
+              className="w-5 h-5 text-[#0F2942] absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onFocus={() => setResultsOpen(true)}
+              onKeyDown={handleSearchKeyDown}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setRetryTick(0);
+                setResultsOpen(true);
+              }}
+              placeholder={t('dash.searchPlaceholder')}
+              aria-label={t('dash.quickSearchTitle')}
+              aria-autocomplete="list"
+              aria-expanded={resultsOpen}
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full h-13 sm:h-14 ps-12 pe-28 rounded-md bg-white text-slate-900 placeholder:text-slate-500 text-sm sm:text-base font-medium border border-slate-300 focus:outline-none focus:border-slate-400"
+            />
+            <div className="absolute end-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+              {searching ? (
+                <Loader2
+                  className="w-4 h-4 text-[#0F2942] animate-spin"
+                  aria-label={t('dash.searchingRepo')}
+                />
+              ) : searchResults && (searchQuery.trim() || searchScope !== 'ALL') ? (
+                <span className="hidden sm:inline-block font-mono text-xs font-semibold text-slate-500 tabular-nums">
+                  {t('pal.matches', {count: searchResults.counts.total.toLocaleString()})}
+                </span>
+              ) : !searchQuery ? (
+                <kbd dir="ltr" className="hidden sm:inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded border border-slate-200 bg-slate-50 font-mono text-xs font-semibold text-slate-500">
+                  /
+                </kbd>
+              ) : null}
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSearchResults(null);
+                    setSearchError(null);
+                    setActiveHitIndex(-1);
+                    setResultsOpen(true);
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label="Clear search"
+                  className="p-1.5 rounded-sm text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4 text-[#0F2942]" />
+                </button>
+              )}
+            </div>
+
+            {/* Floating Instant AJAX Search Results Popover (zero layout shift) */}
+            {resultsOpen && (
+              <div
+                ref={dropdownListRef}
+                role="listbox"
+                className="absolute left-0 right-0 top-full mt-2 bg-white text-slate-900 border border-slate-300 rounded-md overflow-hidden text-left max-h-[65vh] flex flex-col z-40"
+              >
+                {/* Thin top progress indicator during active AJAX fetch */}
+                <div className="h-0.5 w-full bg-slate-100 overflow-hidden shrink-0">
+                  {searching && (
+                    <div className="h-full w-full bg-[#0F2942]/35" />
+                  )}
+                </div>
+
+                <div className="overflow-y-auto flex-1">
+                  {!searchQuery.trim() && searchScope === 'ALL' ? (
+                    <div className="p-4 space-y-4">
+                      {recentSearches.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                              <Clock className="w-3 h-3 text-slate-400" />
+                              {t('dash.recentSearches')}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                clearRecentSearches();
+                                setRecentSearches([]);
+                              }}
+                              className="text-xs font-medium text-slate-500 hover:text-[#0F2942] cursor-pointer"
+                            >
+                              {t('sig.clear')}
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {recentSearches.map((term) => (
+                              <button
+                                key={term}
+                                type="button"
+                                onClick={() => {
+                                  setSearchQuery(term);
+                                  setResultsOpen(true);
+                                  searchInputRef.current?.focus();
+                                }}
+                                className="px-2.5 py-1 rounded-sm border border-slate-200 bg-slate-50 text-xs text-[#0F2942] hover:border-[#0F2942] hover:bg-white cursor-pointer"
+                              >
+                                {term}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <div>
+                        <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                          {t('dash.trySearching')}
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                          {QUICK_SEARCHES.map((term) => (
+                            <button
+                              key={term}
+                              type="button"
+                              onClick={() => {
+                                setSearchScope('ALL');
+                                setSearchQuery(term);
+                                setResultsOpen(true);
+                                searchInputRef.current?.focus();
+                              }}
+                              className="px-2.5 py-2 rounded-sm border border-slate-200 text-start text-xs font-medium text-slate-700 hover:border-[#0F2942] hover:text-[#0F2942] hover:bg-slate-50 cursor-pointer truncate"
+                            >
+                              {term}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ) : searchError ? (
+                    <div className="p-5 flex items-center justify-between gap-3 bg-red-50 text-red-800 text-xs">
+                      <span>{searchError}</span>
+                      <button
+                        type="button"
+                        onClick={() => setRetryTick((tick) => tick + 1)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-white border border-red-200 font-semibold text-red-800 hover:bg-red-100 cursor-pointer shrink-0"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        {t('adm.refresh')}
+                      </button>
+                    </div>
+                  ) : searching && !searchResults ? (
+                    <div className="p-6 flex items-center justify-center gap-2 text-xs text-[#0F2942]">
+                      <Loader2 className="w-4 h-4 text-[#0F2942] animate-spin" />
+                      {t('dash.searchingRepo')}
+                    </div>
+                  ) : searchResults && searchResults.counts.total === 0 ? (
+                    <div className="p-8 text-center space-y-1.5">
+                      <div className="text-sm font-semibold text-[#0F2942]">
+                        {t('dash.noMatchesFor', {q: searchResults.query})}
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        {t('dash.noMatchesHint')}
+                      </p>
+                    </div>
+                  ) : searchResults ? (
+                    <div className={searching ? 'opacity-70 transition-opacity' : ''}>
+                      {/* Summary Header */}
+                      <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono tabular-nums">
+                          <span className="font-semibold text-[#0F2942]">
+                            {t('dash.resultsCount', {count: searchResults.counts.total.toLocaleString()})}
+                          </span>
+                          {searchResults.counts.patients > 0 && (
+                            <span>· {searchResults.counts.patients} {t('dash.scopePatients')}</span>
+                          )}
+                          {searchResults.counts.templates > 0 && (
+                            <span>· {searchResults.counts.templates.toLocaleString()} {t('dash.scopeTemplates')}</span>
+                          )}
+                          {searchResults.counts.records > 0 && (
+                            <span>· {searchResults.counts.records} {t('dash.scopeRecords')}</span>
+                          )}
+                          {searchResults.counts.vault > 0 && (
+                            <span>· {searchResults.counts.vault} {t('dash.scopeVault')}</span>
+                          )}
+                          {searchResults.counts.departments > 0 && (
+                            <span>· {searchResults.counts.departments} {t('dash.scopeDepartments')}</span>
+                          )}
+                        </div>
+                        {searchQuery.trim() && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              commitRecentSearch(searchQuery);
+                              setResultsOpen(false);
+                              onOpenTemplates('ALL', searchQuery.trim());
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B66] hover:text-[#0F2942] hover:underline cursor-pointer"
+                          >
+                            {t('dash.allInLibrary')}
+                            <ArrowRight className="w-3 h-3 rtl:rotate-180" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Matched Departments */}
+                      {searchResults.departments.length > 0 && (
+                        <div className="border-b border-slate-200">
+                          <div className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                            {t('dash.scopeDepartments')}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-slate-100">
+                            {searchResults.departments.map((dept) => {
+                              const idx = hitIndexMap.get(`dept:${dept.code}`) ?? -1;
+                              const active = idx === activeHitIndex;
+                              return (
+                                <button
+                                  key={dept.code}
+                                  data-hit-index={idx}
+                                  type="button"
+                                  onMouseEnter={() => setActiveHitIndex(idx)}
+                                  onClick={() => {
+                                    if (searchQuery.trim()) commitRecentSearch(searchQuery);
+                                    setResultsOpen(false);
+                                    onOpenTemplates(dept.code);
+                                  }}
+                                  className={`px-4 py-2.5 flex items-center gap-2.5 text-left cursor-pointer ${
+                                    active ? 'bg-[#0F2942] text-white' : 'bg-white hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <DepartmentIcon
+                                    code={dept.code}
+                                    className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                      <HighlightText text={translateDepartmentName(dept.name, lang)} query={searchQuery} inverted={active} />
+                                    </div>
+                                    <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
+                                      <HighlightText text={dept.code} query={searchQuery} inverted={active} /> · {dept.floorWing}
+                                    </div>
+                                  </div>
+                                  <span className={`text-xs font-mono font-semibold tabular-nums shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                    {dept.templateCount ?? 0}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Matched Patients */}
+                      {(searchResults.patients?.length ?? 0) > 0 && (
+                        <div className="border-b border-slate-200">
+                          <div className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                            {t('dash.scopePatients')}
+                          </div>
+                          <div className="divide-y divide-slate-100">
+                            {searchResults.patients.map((pat) => {
+                              const idx = hitIndexMap.get(`pat:${pat.id}`) ?? -1;
+                              const active = idx === activeHitIndex;
+                              return (
+                                <button
+                                  key={pat.id}
+                                  data-hit-index={idx}
+                                  type="button"
+                                  onMouseEnter={() => setActiveHitIndex(idx)}
+                                  onClick={() => {
+                                    if (searchQuery.trim()) commitRecentSearch(searchQuery);
+                                    setResultsOpen(false);
+                                    if (onOpenPatient) {
+                                      onOpenPatient(pat.mrn);
+                                    } else {
+                                      onOpenRecords('ALL', pat.mrn);
+                                    }
+                                  }}
+                                  className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer ${
+                                    active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <Users className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+                                    <div className="min-w-0">
+                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                        <HighlightText text={pat.fullName} query={searchQuery} inverted={active} />
+                                      </div>
+                                      <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
+                                        <span className="font-mono">
+                                          <HighlightText text={pat.mrn} query={searchQuery} inverted={active} />
+                                        </span>
+                                        {pat.wardUnit ? ` · ${pat.wardUnit}` : ''}
+                                        {pat.bedLabel ? ` / ${pat.bedLabel}` : ''}
+                                        {pat.allergies ? ` · Allergies: ${pat.allergies}` : ''}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <span className={`text-xs font-mono font-semibold whitespace-nowrap shrink-0 ${active ? 'text-slate-100' : 'text-slate-600'}`}>
+                                    {pat.bloodGroup || pat.sex || 'Patient'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Matched Saved Records */}
+                      {searchResults.records.length > 0 && (
+                        <div className="border-b border-slate-200">
+                          <div className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                            {t('dash.scopeRecords')}
+                          </div>
+                          <div className="divide-y divide-slate-100">
+                            {searchResults.records.map((doc) => {
+                              const idx = hitIndexMap.get(`doc:${doc.id}`) ?? -1;
+                              const active = idx === activeHitIndex;
+                              return (
+                                <button
+                                  key={doc.id}
+                                  data-hit-index={idx}
+                                  type="button"
+                                  onMouseEnter={() => setActiveHitIndex(idx)}
+                                  onClick={() => {
+                                    if (searchQuery.trim()) commitRecentSearch(searchQuery);
+                                    setResultsOpen(false);
+                                    onOpenDocumentEditor(doc.id);
+                                  }}
+                                  className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer ${
+                                    active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <DocumentTypeIcon
+                                      type={doc.documentType}
+                                      className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                                    />
+                                    <div className="min-w-0">
+                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                        <HighlightText text={translateFormTitle(doc.title, lang)} query={searchQuery} inverted={active} />
+                                      </div>
+                                      <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
+                                        <HighlightText text={doc.patientName || 'Operational'} query={searchQuery} inverted={active} /> ·{' '}
+                                        <span className="font-mono">
+                                          <HighlightText text={doc.uid} query={searchQuery} inverted={active} />
+                                        </span>{' '}
+                                        · <span className="font-mono">{doc.verificationCode}</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <span className={`text-xs font-medium whitespace-nowrap shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                    {STATUS_LABELS[doc.status] ?? doc.status}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Matched Vault Files */}
+                      {(searchResults.vaultFiles?.length ?? 0) > 0 && (
+                        <div className="border-b border-slate-200">
+                          <div className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                            {t('dash.scopeVault')}
+                          </div>
+                          <div className="divide-y divide-slate-100">
+                            {searchResults.vaultFiles.map((vf) => {
+                              const idx = hitIndexMap.get(`vault:${vf.id}`) ?? -1;
+                              const active = idx === activeHitIndex;
+                              return (
+                                <button
+                                  key={vf.id}
+                                  data-hit-index={idx}
+                                  type="button"
+                                  onMouseEnter={() => setActiveHitIndex(idx)}
+                                  onClick={() => {
+                                    if (searchQuery.trim()) commitRecentSearch(searchQuery);
+                                    setResultsOpen(false);
+                                    onOpenVault?.();
+                                  }}
+                                  className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer ${
+                                    active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <FileArchive className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+                                    <div className="min-w-0">
+                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                        <HighlightText text={vf.title} query={searchQuery} inverted={active} />
+                                      </div>
+                                      <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
+                                        <span className="font-mono">{vf.uid}</span> · {vf.departmentCode}
+                                        {vf.patientMrn ? ` · MRN ${vf.patientMrn}` : vf.vendorName ? ` · ${vf.vendorName}` : ''}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <span className={`text-xs font-mono font-semibold whitespace-nowrap shrink-0 ${active ? 'text-slate-200' : 'text-slate-500'}`}>
+                                    OCR: {vf.ocrStatus}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Matched Templates */}
+                      {searchResults.templates.length > 0 && (
+                        <div>
+                          <div className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                            {t('dash.scopeTemplates')}
+                          </div>
+                          <div className="divide-y divide-slate-100">
+                            {searchResults.templates.map((tpl) => {
+                              const idx = hitIndexMap.get(`tpl:${tpl.code}`) ?? -1;
+                              const active = idx === activeHitIndex;
+                              const fieldCount = tpl.schemaJson.sections.reduce(
+                                (acc, s) => acc + s.fields.length,
+                                0,
+                              );
+                              return (
+                                <div
+                                  key={tpl.code}
+                                  data-hit-index={idx}
+                                  onMouseEnter={() => setActiveHitIndex(idx)}
+                                  className={`px-4 py-2.5 flex items-center justify-between gap-3 ${
+                                    active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (searchQuery.trim()) commitRecentSearch(searchQuery);
+                                      setResultsOpen(false);
+                                      onOpenTemplateEditor(tpl, 'fill');
+                                    }}
+                                    className="flex items-start gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                                  >
+                                    <DocumentTypeIcon
+                                      type={tpl.documentType}
+                                      className={`w-4 h-4 shrink-0 mt-0.5 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                                    />
+                                    <div className="min-w-0">
+                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                        <HighlightText text={translateFormTitle(tpl.title, lang)} query={searchQuery} inverted={active} />
+                                      </div>
+                                      <div className={`text-xs truncate tabular-nums ${active ? 'text-slate-200' : 'text-slate-500'}`}>
+                                        <span className="font-mono">
+                                          <HighlightText text={tpl.code} query={searchQuery} inverted={active} />
+                                        </span>{' '}
+                                        · {tpl.departmentCode} · {translateFormTitle(DOCUMENT_TYPE_LABELS[tpl.documentType], lang)} · {t('dash.fieldsCount', {count: fieldCount})}
+                                      </div>
+                                    </div>
+                                  </button>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (searchQuery.trim()) commitRecentSearch(searchQuery);
+                                        setResultsOpen(false);
+                                        onPreviewTemplate(tpl);
+                                      }}
+                                      title="Preview form"
+                                      aria-label={`Preview ${tpl.title}`}
+                                      className={`p-1.5 rounded-sm cursor-pointer transition-colors ${
+                                        active
+                                          ? 'bg-white/15 text-white hover:bg-white/25'
+                                          : 'border border-slate-200 bg-white text-blue-600 hover:border-[#0F2942] hover:bg-slate-50'
+                                      }`}
+                                    >
+                                      <Eye className="w-3.5 h-3.5" />
+                                    </button>
+                                    {onDownloadTemplatePdf && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (searchQuery.trim()) commitRecentSearch(searchQuery);
+                                          setResultsOpen(false);
+                                          onDownloadTemplatePdf(tpl);
+                                        }}
+                                        title="Download blank PDF"
+                                        aria-label={`Download PDF ${tpl.title}`}
+                                        className={`p-1.5 rounded-sm cursor-pointer transition-colors ${
+                                          active
+                                            ? 'bg-white/15 text-white hover:bg-white/25'
+                                            : 'border border-slate-200 bg-white text-teal-600 hover:border-[#0F2942] hover:bg-slate-50'
+                                        }`}
+                                      >
+                                        <Download className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (searchQuery.trim()) commitRecentSearch(searchQuery);
+                                        setResultsOpen(false);
+                                        onOpenTemplateEditor(tpl, 'blank');
+                                      }}
+                                      title="Open blank print sheet"
+                                      aria-label={`Blank print ${tpl.title}`}
+                                      className={`p-1.5 rounded-sm cursor-pointer transition-colors ${
+                                        active
+                                          ? 'bg-white/15 text-white hover:bg-white/25'
+                                          : 'border border-slate-200 bg-white text-slate-700 hover:border-[#0F2942] hover:bg-slate-50'
+                                      }`}
+                                    >
+                                      <Printer className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Keyboard hint footer */}
+                <div className="px-4 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs font-mono text-slate-500 shrink-0">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{t('pal.footer')}</span>
+                  </span>
+                  <span>{t('dash.searchHint')}</span>
+                </div>
+              </div>
+            )}
+          </form>
+
+          {/* Popular Quick Queries */}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-slate-200">
+            <span className="text-slate-300">{t('dash.quickSearchLabel')}</span>
+            {QUICK_SEARCHES.map((term) => (
+              <button
+                key={term}
+                type="button"
+                onClick={() => {
+                  setSearchScope('ALL');
+                  setSearchQuery(term);
+                  setResultsOpen(true);
+                  searchInputRef.current?.focus();
+                }}
+                className="underline decoration-slate-400/70 hover:text-white cursor-pointer"
+              >
+                {term}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Metrics Strip (2 cols on mobile, 4 on desktop — crisp white cards, bare full-color icons) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <button
+          type="button"
+          onClick={() => onOpenTemplates('ALL')}
+          className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
+            <FilePlus2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span className="truncate">{t('dash.masterTemplates')}</span>
+          </div>
+          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+            {totalTemplates.toLocaleString()}
+          </div>
+          <div className="mt-0.5 text-xs text-slate-500 tabular-nums truncate">
+            {departments.length} · A4 &amp; A5
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenNotes}
+          className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
+            <Stethoscope className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+            <span className="truncate">{t('dash.doctorsNotes')}</span>
+          </div>
+          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+            {notesCount.toLocaleString()}
+          </div>
+          <div className="mt-0.5 text-xs text-slate-500 truncate">{t('dash.notesSub')}</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenTemplates('HR')}
+          className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
+            <Building2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span className="truncate">{t('dash.adminHr')}</span>
+          </div>
+          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+            {adminTemplatesCount.toLocaleString()}
+          </div>
+          <div className="mt-0.5 text-xs text-slate-500 truncate">
+            {t('dash.opsDepts', {count: adminDepts.length})}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenRecords('FINALIZED')}
+          className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="truncate">{t('dash.finalized')}</span>
+          </div>
+          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+            {finalizedCount}
+          </div>
+          <div className="mt-0.5 text-xs text-slate-500 truncate">
+            {t('dash.activeCount', {count: draftCount + reviewCount})}
+          </div>
+        </button>
+      </div>
+
+      {/* HIM Officer Daily Workflow Checklist */}
+      {govSummary && onOpenEnterpriseDms && (() => {
+        const pendingReview = typeof queuePendingCount === 'number' ? queuePendingCount : reviewCount;
+        const govActionCount = govSummary.pendingDispositions + govSummary.openRoutingTasks;
+        const checklistItems = [
+          {
+            step: '01',
+            title: t('dash.himStep1'),
+            detail: `${govSummary.pendingCaptureItems}`,
+            count: govSummary.pendingCaptureItems,
+            overdue: 0,
+            cta: t('dash.viewAll'),
+            onAction: () => onOpenEnterpriseDms('capture'),
+          },
+          {
+            step: '02',
+            title: t('dash.himStep2'),
+            detail: `${govSummary.openDeficiencies}${govSummary.overdueDeficiencies > 0 ? ` · ${govSummary.overdueDeficiencies}` : ''}`,
+            count: govSummary.openDeficiencies,
+            overdue: govSummary.overdueDeficiencies,
+            cta: t('dash.viewAll'),
+            onAction: () => onOpenEnterpriseDms('deficiencies'),
+          },
+          {
+            step: '03',
+            title: t('dash.himStep3'),
+            detail: `${pendingReview}`,
+            count: pendingReview,
+            overdue: 0,
+            cta: t('ws.navQueue'),
+            onAction: () => (onOpenQueue ? onOpenQueue() : onOpenRecords('IN_REVIEW')),
+          },
+          {
+            step: '04',
+            title: t('dash.himStep4'),
+            detail: `${govSummary.pendingDispositions} · ${govSummary.openRoutingTasks} · ${govSummary.activeLegalHolds}`,
+            count: govActionCount,
+            overdue: govSummary.escalatedTasks,
+            cta: t('ws.navHimGovernance'),
+            onAction: () =>
+              onOpenEnterpriseDms(govSummary.openRoutingTasks > 0 ? 'routing' : 'disposition'),
+          },
+        ];
+        const completedSteps = checklistItems.filter((c) => c.count === 0).length;
+
+        return (
+          <section className="bg-white border border-slate-200 rounded-md overflow-hidden">
+            <div className="px-4 sm:px-5 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-[#0F2942]">
+                  {t('dash.himChecklist')}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                  {t('dash.queuesClear', {done: completedSteps, total: checklistItems.length})}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => onOpenVault?.()}
+                  className="font-medium text-slate-600 hover:text-[#0F2942] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  {t('dash.scopeVault')}
+                </button>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => onOpenEnterpriseDms('deficiencies')}
+                  className="font-semibold text-[#0F2942] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  {t('ws.navHimGovernance')}
+                </button>
+              </div>
+            </div>
+
+            <div className="divide-y divide-slate-200">
+              {checklistItems.map((item) => {
+                const isClear = item.count === 0;
+                return (
+                  <div
+                    key={item.step}
+                    className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      {isClear ? (
+                        <CheckCircle2 className="w-4 h-4 text-[#0D8A72] mt-0.5 shrink-0" />
+                      ) : (
+                        <span className="font-mono text-xs font-semibold text-[#0F2942] mt-0.5 w-5 shrink-0 tabular-nums">
+                          {item.step}.
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="text-sm font-semibold text-slate-900">
+                            {item.title}
+                          </span>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span
+                            className={`text-xs font-mono font-semibold tabular-nums ${
+                              item.overdue > 0
+                                ? 'text-red-700'
+                                : isClear
+                                  ? 'text-[#0D8A72]'
+                                  : 'text-[#0F2942]'
+                            }`}
+                          >
+                            {isClear ? '0' : `${item.count}`}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">{item.detail}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={item.onAction}
+                      className={`self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        isClear
+                          ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#0F2942]'
+                          : 'bg-[#0F2942] text-white hover:bg-[#173A5C]'
+                      }`}
+                    >
+                      {item.cta}
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* Two-Column Operational Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Recent Clinical Records */}
+        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-md overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#0F2942]">{t('dash.recentRecords')}</h2>
+            <button
+              type="button"
+              onClick={() => onOpenRecords('ALL')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B66] hover:text-[#0F2942] hover:underline cursor-pointer"
+            >
+              {t('dash.viewAll')}
+              <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+            </button>
+          </div>
+          <div className="divide-y divide-slate-200">
+            {documents.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500">
+                {t('dash.noRecords')}
+              </div>
+            ) : (
+              documents.slice(0, 6).map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => onOpenDocumentEditor(doc.id)}
+                  className="w-full px-5 py-3.5 text-start hover:bg-slate-50/80 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <DocumentTypeIcon type={doc.documentType} className={`w-4 h-4 shrink-0 mt-0.5 ${getDocumentTypeIconColor(doc.documentType)}`} />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 truncate">
+                        {translateFormTitle(doc.title, lang)}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5 truncate">
+                        {doc.patientName || t('dash.operational')} ·{' '}
+                        <span dir="ltr" className="font-mono tabular-nums">{doc.patientMrn || doc.uid}</span> ·{' '}
+                        {doc.departmentCode}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs font-medium text-slate-700">
+                      {STATUS_LABELS[doc.status] ?? doc.status}
+                    </div>
+                    <div className="text-xs font-mono tabular-nums text-slate-400">
+                      v{doc.versionNumber}
+                    </div>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* Frequently Used Templates */}
+        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-md overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#0F2942]">{t('dash.quickStartForms')}</h2>
+            <button
+              type="button"
+              onClick={() => onOpenTemplates('ALL')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B66] hover:text-[#0F2942] hover:underline cursor-pointer"
+            >
+              {t('dash.browseAll')}
+              <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+            </button>
+          </div>
+          <div className="divide-y divide-slate-200">
+            {quickTemplates.map((tpl) => {
+              const count = tpl.schemaJson.sections.reduce((acc, s) => acc + s.fields.length, 0);
+              return (
+                <div
+                  key={tpl.code}
+                  className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpenTemplateEditor(tpl, 'fill')}
+                    className="text-start min-w-0 flex-1 cursor-pointer group flex items-start gap-2.5"
+                  >
+                    <DocumentTypeIcon type={tpl.documentType} className={`w-4 h-4 shrink-0 mt-0.5 ${getDocumentTypeIconColor(tpl.documentType)}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold text-slate-900 truncate group-hover:text-[#0F2942] group-hover:underline">
+                        {translateFormTitle(tpl.title, lang)}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                        <span dir="ltr" className="font-mono">{tpl.code}</span> · {translateFormTitle(DOCUMENT_TYPE_LABELS[tpl.documentType], lang)} · {t('dash.fieldsCount', {count})}
+                      </div>
+                    </div>
+                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onPreviewTemplate(tpl)}
+                      title="Preview form"
+                      className="p-1.5 border border-slate-200 bg-white text-blue-600 hover:border-[#0F2942] hover:bg-slate-50 rounded-sm cursor-pointer transition-colors"
+                      aria-label={`Preview ${tpl.title}`}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenTemplateEditor(tpl, 'blank')}
+                      title="Print Blank Copy"
+                      className="p-1.5 border border-slate-200 bg-white text-slate-700 hover:border-[#0F2942] hover:bg-slate-50 rounded-sm cursor-pointer transition-colors"
+                      aria-label={`Print blank ${tpl.title}`}
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      {/* Browse by Hospital Department — Administration & Operational */}
+      {adminDepts.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-[#0F2942]">
+                {t('dash.adminSectionTitle')}
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {t('dash.adminSectionSub')}
+              </p>
+            </div>
+            <span className="text-xs text-slate-500 tabular-nums shrink-0">
+              {adminDepts.length} · {t('dash.scopeDepartments')}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+            {adminDepts.map((dept) => (
+              <button
+                key={dept.code}
+                type="button"
+                onClick={() => onOpenTemplates(dept.code)}
+                className="group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-[#0F2942] transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
+              >
+                <DepartmentIcon
+                  code={dept.code}
+                  className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-1.5">
+                    <span className="text-xs sm:text-sm font-semibold text-[#0F2942] leading-snug line-clamp-2 sm:line-clamp-1">
+                      {translateDepartmentName(dept.name, lang)}
+                    </span>
+                    <span dir="ltr" className="text-xs sm:text-xs font-mono tabular-nums text-[#0F6B66] font-semibold shrink-0">
+                      {dept.templateCount ?? 0}
+                    </span>
+                  </div>
+                  <p className="hidden sm:block text-xs text-slate-500 mt-1 line-clamp-2">{dept.description}</p>
+                  <div dir="ltr" className="text-xs sm:text-xs font-mono text-slate-400 mt-1 sm:mt-2 truncate">{dept.code} · {dept.floorWing}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Browse by Hospital Department — Clinical Departments */}
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-[#0F2942]">{t('dash.clinicalSectionTitle')}</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {t('dash.clinicalSectionSub')}
+            </p>
+          </div>
+          <span className="text-xs text-slate-500 tabular-nums shrink-0">
+            {clinicalDepts.length} · {t('dash.scopeDepartments')}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+          {clinicalDepts.map((dept) => (
+            <button
+              key={dept.code}
+              type="button"
+              onClick={() => onOpenTemplates(dept.code)}
+              className="group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-[#0F2942] transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
+            >
+              <DepartmentIcon
+                code={dept.code}
+                className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-1.5">
+                  <span className="text-xs sm:text-sm font-semibold text-[#0F2942] leading-snug line-clamp-2 sm:line-clamp-1">
+                    {translateDepartmentName(dept.name, lang)}
+                  </span>
+                  <span dir="ltr" className="text-xs sm:text-xs font-mono tabular-nums text-[#0F6B66] font-semibold shrink-0">
+                    {dept.templateCount ?? 0}
+                  </span>
+                </div>
+                <p className="hidden sm:block text-xs text-slate-500 mt-1 line-clamp-2">{dept.description}</p>
+                <div dir="ltr" className="text-xs sm:text-xs font-mono text-slate-400 mt-1 sm:mt-2 truncate">{dept.code} · {dept.floorWing}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

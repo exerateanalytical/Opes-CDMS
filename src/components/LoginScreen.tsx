@@ -1,0 +1,451 @@
+import {useEffect, useState} from 'react';
+import {AlertCircle, ArrowLeft, ArrowRight, HeartPulse, KeyRound, Lock, ShieldCheck, Stethoscope, UserCog} from 'lucide-react';
+import {DEFAULT_BRANDING, type HospitalBranding} from '../shared/types.ts';
+import {HospitalSeal} from './HospitalSeal.tsx';
+import {OpesBrandLockup, OpesOfficialSeal} from './OpesBrandMark.tsx';
+
+export type DemoRoleKey = 'ADMIN' | 'PHYSICIAN' | 'NURSE' | 'EXECUTIVE';
+
+export interface MfaChallengeState {
+  challengeToken: string;
+  profilePreview: {displayName: string; email: string; staffId: string; role: string};
+}
+
+interface LoginScreenProps {
+  onStaffSignIn?: (identifier: string, password: string) => Promise<MfaChallengeState | void>;
+  onStaffMfaVerify?: (challengeToken: string, code: string) => Promise<void>;
+  onStaffPinSignIn?: (identifier: string, pin: string) => Promise<void>;
+  onDemoSignIn?: (role: DemoRoleKey) => Promise<void>;
+  onOpenVerify: () => void;
+  onOpenHospitalBook?: () => void;
+  onBackHome?: () => void;
+  onOpenRoiPortal?: () => void;
+  authError?: string | null;
+  branding?: HospitalBranding;
+  totalTemplates?: number;
+  totalDepartments?: number;
+}
+
+const DEMO_CARDS: Array<{
+  role: DemoRoleKey;
+  label: string;
+  sub: string;
+  icon: typeof ShieldCheck;
+  color: string;
+}> = [
+  {role: 'ADMIN', label: 'Hospital Admin', sub: 'STF-101 · Full Access', icon: ShieldCheck, color: 'text-indigo-600'},
+  {role: 'PHYSICIAN', label: 'Doctor', sub: 'STF-104 · Clinical', icon: Stethoscope, color: 'text-blue-600'},
+  {role: 'NURSE', label: 'Ward Nurse', sub: 'STF-208 · Bedside', icon: HeartPulse, color: 'text-rose-600'},
+  {role: 'EXECUTIVE', label: 'Medical Director', sub: 'STF-102 · HIM Lead', icon: UserCog, color: 'text-teal-600'},
+];
+
+export function LoginScreen({
+  onStaffSignIn,
+  onStaffMfaVerify,
+  onStaffPinSignIn,
+  onDemoSignIn,
+  onOpenVerify,
+  onBackHome,
+  onOpenRoiPortal,
+  authError,
+  branding = DEFAULT_BRANDING,
+}: LoginScreenProps) {
+  const [signingIn, setSigningIn] = useState(false);
+  const [demoBusyRole, setDemoBusyRole] = useState<DemoRoleKey | null>(null);
+  const [loginMode, setLoginMode] = useState<'password' | 'pin'>('password');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [pin, setPin] = useState('');
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallengeState | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [enabledDemoRoles, setEnabledDemoRoles] = useState<DemoRoleKey[]>([
+    'ADMIN',
+    'PHYSICIAN',
+    'NURSE',
+    'EXECUTIVE',
+  ]);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/auth/config')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {demoLoginAllowed?: boolean; enabledDemoAccounts?: Array<{role: DemoRoleKey}>} | null) => {
+        if (!active || !data) return;
+        if (data.demoLoginAllowed === false) {
+          setEnabledDemoRoles([]);
+        } else if (Array.isArray(data.enabledDemoAccounts)) {
+          setEnabledDemoRoles(data.enabledDemoAccounts.map((a) => a.role));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleDemoClick = async (role: DemoRoleKey) => {
+    if (!onDemoSignIn || signingIn || demoBusyRole) return;
+    setDemoBusyRole(role);
+    setLocalError(null);
+    try {
+      await onDemoSignIn(role);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Unable to start demo session.');
+    } finally {
+      setDemoBusyRole(null);
+    }
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onStaffSignIn) return;
+    if (!identifier.trim() || !password) {
+      setLocalError('Enter your username, Staff ID, or email and password.');
+      return;
+    }
+    setSigningIn(true);
+    setLocalError(null);
+    try {
+      const challenge = await onStaffSignIn(identifier.trim(), password);
+      if (challenge && challenge.challengeToken) {
+        setMfaChallenge(challenge);
+        setMfaCode('');
+      }
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleMfaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onStaffMfaVerify || !mfaChallenge) return;
+    if (mfaCode.trim().length < 6) {
+      setLocalError('Enter your 6-digit authenticator code or recovery code.');
+      return;
+    }
+    setSigningIn(true);
+    setLocalError(null);
+    try {
+      await onStaffMfaVerify(mfaChallenge.challengeToken, mfaCode.trim());
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Invalid authenticator code.');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handlePinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onStaffPinSignIn) return;
+    const cleanPin = pin.trim();
+    if (!identifier.trim()) {
+      setLocalError('Enter your username, Staff ID, or email.');
+      return;
+    }
+    if (!/^\d{4,6}$/.test(cleanPin)) {
+      setLocalError('Enter a valid 4 to 6 digit PIN.');
+      return;
+    }
+    setSigningIn(true);
+    setLocalError(null);
+    try {
+      await onStaffPinSignIn(identifier.trim(), cleanPin);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Invalid Staff ID or PIN.');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const visibleDemoCards = DEMO_CARDS.filter((d) => enabledDemoRoles.includes(d.role));
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+      {/* Minimal Single-Row Header */}
+      <header className="h-14 md:h-16 px-4 sm:px-8 flex items-center justify-between border-b border-slate-200 bg-white">
+        <button
+          type="button"
+          onClick={onBackHome}
+          className="inline-flex items-center gap-2.5 min-w-0 cursor-pointer"
+        >
+          {branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl ? (
+            <OpesBrandLockup markSize={28} />
+          ) : (
+            <>
+              <HospitalSeal size={28} src={branding.logoDataUrl} alt={branding.hospitalName} />
+              <span className="font-display text-base font-bold tracking-tight text-[#0B2545] whitespace-nowrap truncate">
+                {branding.hospitalName}
+              </span>
+            </>
+          )}
+        </button>
+        {onBackHome && (
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0B2545] whitespace-nowrap cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Home</span>
+          </button>
+        )}
+      </header>
+
+      {/* Calm, Simple Centered Staff Sign-In Card */}
+      <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
+        <div className="w-full max-w-[420px] bg-white border border-slate-200 rounded-md p-5 sm:p-8 space-y-5 sm:space-y-6">
+          <div className="text-center space-y-2.5">
+            <div className="flex justify-center">
+              {branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl ? (
+                <OpesOfficialSeal size={76} />
+              ) : (
+                <HospitalSeal size={64} src={branding.logoDataUrl} alt={`${branding.hospitalName} seal`} />
+              )}
+            </div>
+            <div>
+              <h1 className="font-display text-2xl font-bold text-[#0F2942] tracking-tight">
+                {mfaChallenge ? 'Authenticator verification' : 'Staff sign in'}
+              </h1>
+              <p className="mt-1 text-sm text-slate-600">
+                {mfaChallenge
+                  ? `Enter the 6-digit code for ${mfaChallenge.profilePreview.displayName}.`
+                  : 'Sign in with your username, Staff ID, password, or PIN.'}
+              </p>
+            </div>
+          </div>
+
+          {(authError || localError) && (
+            <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+              <span>{localError || authError}</span>
+            </div>
+          )}
+
+          {mfaChallenge ? (
+            <form onSubmit={(e) => void handleMfaSubmit(e)} className="space-y-4">
+              <div>
+                <label htmlFor="login-mfa-code" className="block text-xs font-semibold text-slate-700 mb-1">
+                  6-Digit TOTP Code or Recovery Code
+                </label>
+                <input
+                  id="login-mfa-code"
+                  type="text"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  placeholder="123456"
+                  className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-center font-mono text-lg tracking-[0.25em] text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={signingIn}
+                className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-[#0F2942] px-4 text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{signingIn ? 'Verifying…' : 'Verify & Sign In'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaChallenge(null);
+                  setMfaCode('');
+                  setLocalError(null);
+                }}
+                className="w-full text-xs text-slate-500 hover:text-[#0F2942] cursor-pointer"
+              >
+                Use a different account
+              </button>
+            </form>
+          ) : (
+            <>
+              {/* Password vs PIN Tabs */}
+              <div className="grid grid-cols-2 border border-slate-200 bg-white rounded-md overflow-hidden text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode('password');
+                    setLocalError(null);
+                  }}
+                  className={`py-2.5 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    loginMode === 'password'
+                      ? 'bg-[#0F2942] text-white font-semibold'
+                      : 'bg-white text-slate-700 hover:text-[#0F2942]'
+                  }`}
+                >
+                  <Lock className={`w-3.5 h-3.5 ${loginMode === 'password' ? 'text-white' : 'text-blue-600'}`} />
+                  Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode('pin');
+                    setLocalError(null);
+                  }}
+                  className={`py-2.5 border-l border-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    loginMode === 'pin'
+                      ? 'bg-[#0F2942] text-white font-semibold'
+                      : 'bg-white text-slate-700 hover:text-[#0F2942]'
+                  }`}
+                >
+                  <KeyRound className={`w-3.5 h-3.5 ${loginMode === 'pin' ? 'text-white' : 'text-teal-600'}`} />
+                  PIN
+                </button>
+              </div>
+
+              {loginMode === 'password' ? (
+                <form onSubmit={(e) => void handlePasswordSubmit(e)} className="space-y-4">
+                  <div>
+                    <label htmlFor="login-identifier" className="block text-xs font-semibold text-slate-700 mb-1">
+                      Username, Staff ID, or Email
+                    </label>
+                    <input
+                      id="login-identifier"
+                      type="text"
+                      autoComplete="username"
+                      required
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder="e.g. dr.mensah or STF-104"
+                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700 mb-1">
+                      Password
+                    </label>
+                    <input
+                      id="login-password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={signingIn}
+                    className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-[#0F2942] px-4 text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    <span>{signingIn ? 'Signing in…' : 'Sign in'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={(e) => void handlePinSubmit(e)} className="space-y-4">
+                  <div>
+                    <label htmlFor="login-pin-identifier" className="block text-xs font-semibold text-slate-700 mb-1">
+                      Username, Staff ID, or Email
+                    </label>
+                    <input
+                      id="login-pin-identifier"
+                      type="text"
+                      autoComplete="username"
+                      required
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder="e.g. nurse.ada or STF-208"
+                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="login-pin" className="block text-xs font-semibold text-slate-700 mb-1">
+                      Ward PIN (4–6 digits)
+                    </label>
+                    <input
+                      id="login-pin"
+                      type="password"
+                      inputMode="numeric"
+                      pattern="\d{4,6}"
+                      maxLength={6}
+                      autoComplete="one-time-code"
+                      required
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="••••"
+                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-center font-mono text-lg tracking-[0.35em] text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={signingIn}
+                    className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-[#0F2942] px-4 text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    <span>{signingIn ? 'Verifying PIN…' : 'Sign in with PIN'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+              )}
+
+              {onDemoSignIn && visibleDemoCards.length > 0 && (
+                <div className="pt-4 border-t border-slate-100 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Quick Demo Login
+                    </span>
+                    <span className="text-xs text-slate-400">One tap</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {visibleDemoCards.map((demo) => {
+                      const Icon = demo.icon;
+                      const busy = demoBusyRole === demo.role;
+                      return (
+                        <button
+                          key={demo.role}
+                          type="button"
+                          disabled={signingIn || demoBusyRole !== null}
+                          onClick={() => void handleDemoClick(demo.role)}
+                          className="bg-white border border-slate-200 hover:border-[#0F2942] rounded-md px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          <Icon className={`w-4 h-4 shrink-0 ${demo.color}`} />
+                          <span className="min-w-0">
+                            <span className="block text-xs font-semibold text-[#0F2942] truncate">
+                              {busy ? 'Signing in…' : demo.label}
+                            </span>
+                            <span className="block text-xs font-mono text-slate-500 truncate">
+                              {demo.sub}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+            <button
+              type="button"
+              onClick={onOpenVerify}
+              className="hover:text-[#0F2942] hover:underline cursor-pointer"
+            >
+              Verify printed document
+            </button>
+            {onOpenRoiPortal && (
+              <>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <button
+                  type="button"
+                  onClick={onOpenRoiPortal}
+                  className="hover:text-[#0F2942] hover:underline cursor-pointer"
+                >
+                  Patient records request
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
