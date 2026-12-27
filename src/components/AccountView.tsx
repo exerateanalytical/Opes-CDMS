@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {
   Check,
@@ -74,6 +75,7 @@ export function AccountView({
   onOpenDocument,
   onProfileSaved,
 }: AccountViewProps) {
+  const {t} = useLanguage();
   const [tab, setTab] = useState<AccountTab>('profile');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -318,7 +320,7 @@ export function AccountView({
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
         <div className="h-32 bg-white border border-slate-200 rounded-md flex items-center justify-center text-xs text-slate-500">
           Loading account profile…
         </div>
@@ -343,12 +345,12 @@ export function AccountView({
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight">
-            {draft.displayName || 'Clinician Account'}
+          <h1 className="text-2xl font-bold text-navy tracking-tight">
+            {draft.displayName || t('wsx.accountTitle')}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
             {[
@@ -379,10 +381,10 @@ export function AccountView({
           className="bg-white p-4 text-left hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <FileText className="w-3.5 h-3.5 text-[#0F2942]" />
+            <FileText className="w-3.5 h-3.5 text-navy" />
             Forms Filed
           </div>
-          <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+          <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-navy">
             {stats.filedCount}
           </div>
         </button>
@@ -393,10 +395,10 @@ export function AccountView({
           className="bg-white p-4 text-left hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <UserCheck className="w-3.5 h-3.5 text-[#0F2942]" />
+            <UserCheck className="w-3.5 h-3.5 text-navy" />
             Contributed To
           </div>
-          <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+          <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-navy">
             {stats.contributedCount}
           </div>
         </button>
@@ -407,10 +409,10 @@ export function AccountView({
           className="bg-white p-4 text-left hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <Printer className="w-3.5 h-3.5 text-[#0F2942]" />
+            <Printer className="w-3.5 h-3.5 text-navy" />
             Forms Printed
           </div>
-          <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+          <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-navy">
             {stats.printedCount}
           </div>
         </button>
@@ -421,17 +423,17 @@ export function AccountView({
           className="bg-white p-4 text-left hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <Download className="w-3.5 h-3.5 text-[#0F2942]" />
+            <Download className="w-3.5 h-3.5 text-navy" />
             Downloaded / Exported
           </div>
-          <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+          <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-navy">
             {stats.downloadedCount}
           </div>
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200">
+      <div className="tab-strip flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200">
         {tabs.map((item) => (
           <button
             key={item.id}
@@ -439,7 +441,7 @@ export function AccountView({
             onClick={() => setTab(item.id)}
             className={`px-3.5 py-2 text-xs font-semibold rounded-t-sm whitespace-nowrap cursor-pointer border-b-2 transition-colors ${
               tab === item.id
-                ? 'border-[#0F2942] text-[#0F2942]'
+                ? 'border-navy text-navy'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -454,7 +456,7 @@ export function AccountView({
       </div>
 
       {error && (
-        <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+        <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
           {error}
         </div>
       )}
@@ -473,7 +475,7 @@ export function AccountView({
                 required
                 value={draft.displayName}
                 onChange={(e) => setDraft((p) => ({...p, displayName: e.target.value}))}
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-navy focus:outline-none"
               />
             </div>
 
@@ -485,7 +487,7 @@ export function AccountView({
                 value={draft.role}
                 disabled={!isAdmin}
                 onChange={(e) => setDraft((p) => ({...p, role: e.target.value}))}
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-600 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-600 focus:border-navy focus:outline-none"
               >
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>
@@ -502,7 +504,7 @@ export function AccountView({
                 value={draft.jobTitle}
                 onChange={(e) => setDraft((p) => ({...p, jobTitle: e.target.value}))}
                 placeholder="e.g., Consultant Physician, Internal Medicine"
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-navy focus:outline-none"
               />
             </div>
 
@@ -511,7 +513,7 @@ export function AccountView({
               <select
                 value={draft.departmentCode}
                 onChange={(e) => setDraft((p) => ({...p, departmentCode: e.target.value}))}
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm bg-white focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white focus:border-navy focus:outline-none"
               >
                 <option value="">Select department…</option>
                 {departments.map((dept) => (
@@ -529,7 +531,7 @@ export function AccountView({
                 value={draft.facility}
                 onChange={(e) => setDraft((p) => ({...p, facility: e.target.value}))}
                 placeholder="OPES CDMS — Main Campus"
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-navy focus:outline-none"
               />
             </div>
 
@@ -540,7 +542,7 @@ export function AccountView({
                 value={draft.education}
                 onChange={(e) => setDraft((p) => ({...p, education: e.target.value}))}
                 placeholder="e.g., MBChB, MD, FWACP"
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-navy focus:outline-none"
               />
             </div>
 
@@ -551,7 +553,7 @@ export function AccountView({
                 value={draft.licenseNumber}
                 onChange={(e) => setDraft((p) => ({...p, licenseNumber: e.target.value}))}
                 placeholder="e.g., MDC-2026-88412"
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm font-mono focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono focus:border-navy focus:outline-none"
               />
             </div>
 
@@ -562,7 +564,7 @@ export function AccountView({
                 value={draft.licensingBody}
                 onChange={(e) => setDraft((p) => ({...p, licensingBody: e.target.value}))}
                 placeholder="e.g., Medical & Dental Council"
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-navy focus:outline-none"
               />
             </div>
 
@@ -573,14 +575,14 @@ export function AccountView({
                 value={draft.phone}
                 onChange={(e) => setDraft((p) => ({...p, phone: e.target.value}))}
                 placeholder="e.g., Ext. 4120 / +1 555-0144"
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-navy focus:outline-none"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Personal Digital Signature</label>
-              <div className="flex items-center gap-3">
-                <div className="h-12 flex-1 border border-dashed border-slate-300 rounded-sm bg-slate-50 flex items-center justify-center px-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="h-12 min-w-[160px] flex-1 border border-dashed border-slate-300 rounded-md bg-slate-50 flex items-center justify-center px-2">
                   {draft.signatureDataUrl ? (
                     <img
                       src={draft.signatureDataUrl}
@@ -594,14 +596,14 @@ export function AccountView({
                 <input
                   ref={sigInputRef}
                   type="file"
-                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  accept="image/png,image/jpeg,image/webp"
                   onChange={(e) => void handleSigUpload(e)}
                   className="hidden"
                 />
                 <button
                   type="button"
                   onClick={() => setSigPadOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer shrink-0"
                 >
                   <PenTool className="w-3.5 h-3.5 text-white" />
                   Draw
@@ -609,7 +611,7 @@ export function AccountView({
                 <button
                   type="button"
                   onClick={() => sigInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer shrink-0"
                 >
                   <Upload className="w-3.5 h-3.5 text-white" />
                   Upload
@@ -618,11 +620,11 @@ export function AccountView({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-4">
-            <div className="text-xs text-[#0F2942] font-semibold">
+          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-navy font-semibold">
               {savedNotice && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <Check className="w-3.5 h-3.5 text-navy" />
                   Account profile and credentials saved.
                 </span>
               )}
@@ -630,7 +632,7 @@ export function AccountView({
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 cursor-pointer"
+              className="px-5 py-2.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Saving…' : 'Save Account Profile'}
             </button>
@@ -638,8 +640,8 @@ export function AccountView({
 
           <div className="pt-5 border-t border-slate-200 space-y-3">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F2942]">
-                Shared Workstation Ward PIN &amp; Staff ID
+              <h3 className="text-xs font-bold uppercase tracking-wider text-navy">
+                {t('wsx.accountWardPin')}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Configure a 4–6 digit PIN to switch shifts quickly on ward or triage computers without re-typing full passwords.
@@ -647,7 +649,7 @@ export function AccountView({
               </p>
             </div>
             {credNotice && (
-              <div className="border border-emerald-200 bg-emerald-50 text-emerald-900 px-3 py-2 text-xs rounded-sm">
+              <div className="border border-emerald-200 bg-emerald-50 text-emerald-900 px-3 py-2 text-xs rounded-md">
                 {credNotice}
               </div>
             )}
@@ -659,7 +661,7 @@ export function AccountView({
                   value={ownStaffId}
                   onChange={(e) => setOwnStaffId(e.target.value.toUpperCase())}
                   placeholder="e.g., MD-001"
-                  className="w-full rounded-sm border border-slate-300 px-3 py-2 text-xs font-mono uppercase focus:border-[#0F2942] focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs font-mono uppercase focus:border-navy focus:outline-none"
                 />
               </div>
               <div>
@@ -671,7 +673,7 @@ export function AccountView({
                   value={ownPin}
                   onChange={(e) => setOwnPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="••••"
-                  className="w-full rounded-sm border border-slate-300 px-3 py-2 text-xs font-mono focus:border-[#0F2942] focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs font-mono focus:border-navy focus:outline-none"
                 />
               </div>
               <div>
@@ -679,7 +681,7 @@ export function AccountView({
                   type="button"
                   disabled={savingPin}
                   onClick={() => void handleSaveOwnPin()}
-                  className="w-full px-4 py-2 rounded-sm bg-[#0D8A72] text-xs font-bold text-white hover:bg-[#0b7560] disabled:opacity-50 cursor-pointer"
+                  className="w-full px-4 py-2 rounded-md bg-teal-clinical text-xs font-bold text-white hover:bg-[#0b7560] disabled:opacity-50 cursor-pointer"
                 >
                   {savingPin ? 'Saving PIN…' : 'Set / Update Ward PIN'}
                 </button>
@@ -692,15 +694,15 @@ export function AccountView({
       {/* Filed Forms */}
       {tab === 'filed' && (
         <div className="bg-white border border-slate-200 rounded-md overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[680px]">
+          <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                <th className="py-2.5 px-5">Document</th>
-                <th className="py-2.5 px-3">Patient / MRN</th>
-                <th className="py-2.5 px-3 w-28">Status</th>
-                <th className="py-2.5 px-3 w-20 text-right">Rev</th>
-                <th className="py-2.5 px-3 w-36">Updated</th>
-                <th className="py-2.5 px-5 w-24 text-right">Action</th>
+                <th className="py-2.5 px-3 sm:px-5">Document</th>
+                <th className="py-2.5 px-3 hidden sm:table-cell">Patient / MRN</th>
+                <th className="py-2.5 px-3 hidden md:table-cell">Status</th>
+                <th className="py-2.5 px-3 text-right hidden lg:table-cell">Rev</th>
+                <th className="py-2.5 px-3 hidden xl:table-cell">Updated</th>
+                <th className="py-2.5 px-3 sm:px-5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-xs">
@@ -713,9 +715,9 @@ export function AccountView({
               ) : (
                 (summary?.authoredDocuments ?? []).map((doc) => (
                   <tr key={doc.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-5">
+                    <td className="py-3 px-3 sm:px-5">
                       <div className="flex items-start gap-2.5">
-                        <DocumentTypeIcon type={doc.documentType} className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5" />
+                        <DocumentTypeIcon type={doc.documentType} className="w-4 h-4 text-navy shrink-0 mt-0.5" />
                         <div className="min-w-0">
                           <div className="font-semibold text-slate-900">{doc.title}</div>
                           <div className="font-mono text-xs text-slate-500">
@@ -724,20 +726,20 @@ export function AccountView({
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-3 px-3 hidden sm:table-cell">
                       <div className="font-medium text-slate-800">{doc.patientName || 'Unassigned'}</div>
                       <div className="font-mono text-xs text-slate-500">{doc.patientMrn || '—'}</div>
                     </td>
-                    <td className="py-3 px-3">{STATUS_LABELS[doc.status] ?? doc.status}</td>
-                    <td className="py-3 px-3 text-right font-mono">v{doc.versionNumber}</td>
-                    <td className="py-3 px-3 font-mono text-xs text-slate-500">
+                    <td className="py-3 px-3 hidden md:table-cell">{STATUS_LABELS[doc.status] ?? doc.status}</td>
+                    <td className="py-3 px-3 text-right font-mono hidden lg:table-cell">v{doc.versionNumber}</td>
+                    <td className="py-3 px-3 font-mono text-xs text-slate-500 hidden xl:table-cell">
                       {new Date(doc.updatedAt).toLocaleDateString()}
                     </td>
-                    <td className="py-3 px-5 text-right">
+                    <td className="py-3 px-3 sm:px-5 text-right">
                       <button
                         type="button"
                         onClick={() => onOpenDocument(doc.id)}
-                        className="px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                        className="px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                       >
                         Open
                       </button>
@@ -753,14 +755,14 @@ export function AccountView({
       {/* Contributed Forms */}
       {tab === 'contributed' && (
         <div className="bg-white border border-slate-200 rounded-md overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[680px]">
+          <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                <th className="py-2.5 px-5">Document</th>
-                <th className="py-2.5 px-3">Contribution</th>
-                <th className="py-2.5 px-3 w-28">Status</th>
-                <th className="py-2.5 px-3 w-36">Updated</th>
-                <th className="py-2.5 px-5 w-24 text-right">Action</th>
+                <th className="py-2.5 px-3 sm:px-5">Document</th>
+                <th className="py-2.5 px-3 hidden sm:table-cell">Contribution</th>
+                <th className="py-2.5 px-3 hidden md:table-cell">Status</th>
+                <th className="py-2.5 px-3 hidden lg:table-cell">Updated</th>
+                <th className="py-2.5 px-3 sm:px-5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-xs">
@@ -773,9 +775,9 @@ export function AccountView({
               ) : (
                 (summary?.contributedDocuments ?? []).map((doc) => (
                   <tr key={doc.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-5">
+                    <td className="py-3 px-3 sm:px-5">
                       <div className="flex items-start gap-2.5">
-                        <DocumentTypeIcon type={doc.documentType} className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5" />
+                        <DocumentTypeIcon type={doc.documentType} className="w-4 h-4 text-navy shrink-0 mt-0.5" />
                         <div className="min-w-0">
                           <div className="font-semibold text-slate-900">{doc.title}</div>
                           <div className="font-mono text-xs text-slate-500">
@@ -784,16 +786,16 @@ export function AccountView({
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-[#0F2942] font-semibold">{doc.contributionRole}</td>
-                    <td className="py-3 px-3">{STATUS_LABELS[doc.status] ?? doc.status}</td>
-                    <td className="py-3 px-3 font-mono text-xs text-slate-500">
+                    <td className="py-3 px-3 text-navy font-semibold hidden sm:table-cell">{doc.contributionRole}</td>
+                    <td className="py-3 px-3 hidden md:table-cell">{STATUS_LABELS[doc.status] ?? doc.status}</td>
+                    <td className="py-3 px-3 font-mono text-xs text-slate-500 hidden lg:table-cell">
                       {new Date(doc.updatedAt).toLocaleDateString()}
                     </td>
-                    <td className="py-3 px-5 text-right">
+                    <td className="py-3 px-3 sm:px-5 text-right">
                       <button
                         type="button"
                         onClick={() => onOpenDocument(doc.id)}
-                        className="px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                        className="px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                       >
                         Open
                       </button>
@@ -809,7 +811,7 @@ export function AccountView({
       {/* Printed History */}
       {tab === 'printed' && (
         <div className="bg-white border border-slate-200 rounded-md overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[600px]">
+          <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
                 <th className="py-2.5 px-5">Event</th>
@@ -847,7 +849,7 @@ export function AccountView({
       {/* Downloaded / Exported History */}
       {tab === 'downloaded' && (
         <div className="bg-white border border-slate-200 rounded-md overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[600px]">
+          <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
                 <th className="py-2.5 px-5">Document Ref</th>
@@ -870,7 +872,7 @@ export function AccountView({
                       {String(ev.details?.['uid'] ?? ev.documentId ?? '—')}
                     </td>
                     <td className="py-3 px-3 font-mono text-slate-600">{ev.templateCode ?? '—'}</td>
-                    <td className="py-3 px-3 font-mono font-semibold text-[#0F2942]">
+                    <td className="py-3 px-3 font-mono font-semibold text-navy">
                       {String(ev.details?.['format'] ?? 'JSON')}
                     </td>
                     <td className="py-3 px-5 text-right font-mono text-xs text-slate-500">
@@ -894,14 +896,14 @@ export function AccountView({
             <button
               type="button"
               onClick={() => setCredOpen((v) => !v)}
-              className="px-3 py-1.5 rounded-sm bg-[#0F2942] text-white font-bold text-xs hover:bg-[#173a5e] cursor-pointer"
+              className="px-3 py-1.5 rounded-md bg-navy text-white font-bold text-xs hover:bg-navy-hover cursor-pointer"
             >
               {credOpen ? 'Hide Credential Form' : '+ Issue Staff Login / Ward PIN'}
             </button>
           </div>
 
           {credNotice && (
-            <div className="mx-5 mt-4 border border-emerald-200 bg-emerald-50 text-emerald-900 px-3 py-2 text-xs rounded-sm">
+            <div className="mx-5 mt-4 border border-emerald-200 bg-emerald-50 text-emerald-900 px-3 py-2 text-xs rounded-md">
               {credNotice}
             </div>
           )}
@@ -909,9 +911,9 @@ export function AccountView({
           {credOpen && (
             <form
               onSubmit={(e) => void handleIssueCredential(e)}
-              className="m-5 p-4 border border-slate-300 bg-slate-50 rounded-sm space-y-3 text-xs"
+              className="m-5 p-4 border border-slate-300 bg-slate-50 rounded-md space-y-3 text-xs"
             >
-              <div className="font-bold text-[#0F2942]">
+              <div className="font-bold text-navy">
                 Provision or Reset Staff Credentials
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -923,7 +925,7 @@ export function AccountView({
                     value={credForm.displayName}
                     onChange={(e) => setCredForm((p) => ({...p, displayName: e.target.value}))}
                     placeholder="Nurse Aline Mbarga"
-                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-sm"
+                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-md"
                   />
                 </div>
                 <div>
@@ -934,7 +936,7 @@ export function AccountView({
                     value={credForm.email}
                     onChange={(e) => setCredForm((p) => ({...p, email: e.target.value}))}
                     placeholder="aline@hospital.org"
-                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-sm"
+                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-md"
                   />
                 </div>
                 <div>
@@ -945,7 +947,7 @@ export function AccountView({
                     value={credForm.staffId}
                     onChange={(e) => setCredForm((p) => ({...p, staffId: e.target.value.toUpperCase()}))}
                     placeholder="RN-104"
-                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-sm font-mono uppercase"
+                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-md font-mono uppercase"
                   />
                 </div>
                 <div>
@@ -953,7 +955,7 @@ export function AccountView({
                   <select
                     value={credForm.role}
                     onChange={(e) => setCredForm((p) => ({...p, role: e.target.value}))}
-                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-sm"
+                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-md"
                   >
                     {ROLE_OPTIONS.map((r) => (
                       <option key={r} value={r}>
@@ -970,7 +972,7 @@ export function AccountView({
                     value={credForm.password}
                     onChange={(e) => setCredForm((p) => ({...p, password: e.target.value}))}
                     placeholder="Min 6 chars (optional)"
-                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-sm"
+                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-md"
                   />
                 </div>
                 <div>
@@ -984,7 +986,7 @@ export function AccountView({
                       setCredForm((p) => ({...p, pin: e.target.value.replace(/\D/g, '').slice(0, 6)}))
                     }
                     placeholder="e.g., 2468"
-                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-sm font-mono"
+                    className="w-full border border-slate-300 bg-white px-2.5 py-1.5 rounded-md font-mono"
                   />
                 </div>
               </div>
@@ -992,14 +994,14 @@ export function AccountView({
                 <button
                   type="button"
                   onClick={() => setCredOpen(false)}
-                  className="px-3 py-1.5 border border-slate-300 bg-white rounded-sm font-semibold"
+                  className="px-3 py-1.5 border border-slate-300 bg-white rounded-md font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={credSaving}
-                  className="px-4 py-1.5 bg-[#0D8A72] text-white rounded-sm font-bold hover:bg-[#0b7560]"
+                  className="px-4 py-1.5 bg-teal-clinical text-white rounded-md font-bold hover:bg-[#0b7560]"
                 >
                   {credSaving ? 'Provisioning…' : 'Save Staff Credentials'}
                 </button>
@@ -1008,29 +1010,29 @@ export function AccountView({
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[640px]">
+            <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                  <th className="py-2.5 px-5">Staff Member</th>
-                  <th className="py-2.5 px-3">Department / Credentials</th>
-                  <th className="py-2.5 px-5 w-60 text-right">Assigned Role</th>
+                  <th className="py-2.5 px-3 sm:px-5">Staff Member</th>
+                  <th className="py-2.5 px-3 hidden md:table-cell">Department / Credentials</th>
+                  <th className="py-2.5 px-3 sm:px-5 text-right">Assigned Role</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-xs">
                 {staff.map((member) => (
                   <tr key={member.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-5">
+                    <td className="py-3 px-3 sm:px-5">
                       <div className="font-semibold text-slate-900">
                         {member.displayName || 'Unnamed User'}
                         {member.staffId && (
-                          <span className="ml-2 font-mono text-xs px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded-sm text-[#0F2942]">
+                          <span className="ml-2 font-mono text-xs px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded-md text-navy">
                             {member.staffId}
                           </span>
                         )}
                       </div>
                       <div className="text-xs font-mono text-slate-500">{member.email}</div>
                     </td>
-                    <td className="py-3 px-3 text-slate-600">
+                    <td className="py-3 px-3 text-slate-600 hidden md:table-cell">
                       <div>
                         {member.departmentCode ? `${member.departmentCode} · ` : ''}
                         {member.jobTitle || 'Hospital Staff'}
@@ -1058,7 +1060,7 @@ export function AccountView({
                             });
                             setCredOpen(true);
                           }}
-                          className="px-2 py-1 border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] rounded-sm hover:bg-slate-50 cursor-pointer"
+                          className="px-2 py-1 border border-slate-300 bg-white text-xs font-semibold text-navy rounded-md hover:bg-slate-50 cursor-pointer"
                         >
                           Reset PIN/Pwd
                         </button>
@@ -1066,7 +1068,7 @@ export function AccountView({
                           value={member.role}
                           disabled={roleUpdatingId === member.id}
                           onChange={(e) => void handleRoleChange(member.id, e.target.value)}
-                          className="rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-medium text-[#0F2942] focus:border-[#0F2942] focus:outline-none"
+                          className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-medium text-navy focus:border-navy focus:outline-none"
                         >
                           {ROLE_OPTIONS.map((r) => (
                             <option key={r} value={r}>

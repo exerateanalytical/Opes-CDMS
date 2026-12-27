@@ -178,8 +178,8 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
       .slice(0, 4) ?? [];
 
   return (
-    <div dir={rtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#F8FAFC] flex flex-col">
-      <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-2">
+    <div dir={rtl ? 'rtl' : 'ltr'} className="workspace-glass-shell min-h-screen bg-white flex flex-col">
+      <header className="glass-chrome sticky top-0 z-30 h-14 border-b border-slate-200 px-4 flex items-center justify-between gap-2">
         <button type="button" onClick={onBackHome} className="cursor-pointer">
           <OpesBrandLockup markSize={26} />
         </button>
@@ -189,7 +189,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
             aria-label="Choose language"
             value={lang}
             onChange={(e) => setLang(e.target.value as FormLanguageCode)}
-            className="h-9 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-[#0F2942]"
+            className="h-9 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-navy"
           >
             {FORM_LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
@@ -210,13 +210,13 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
             <div className="flex justify-center">
               <CheckCircle2 className="w-12 h-12 text-emerald-600" />
             </div>
-            <h1 className="font-display text-2xl font-bold text-[#0F2942]">
+            <h1 className="font-display text-2xl font-bold text-navy">
               {t('Pre-Check-In Submitted')}
             </h1>
             <p className="text-sm text-slate-600">
-              Thank you, <strong className="text-[#0F2942]">{receipt.patientName}</strong>. Please show this confirmation code at the reception desk or triage nurse station.
+              Thank you, <strong className="text-navy">{receipt.patientName}</strong>. Please show this confirmation code at the reception desk or triage nurse station.
             </p>
-            <div className="inline-block border border-slate-200 bg-slate-50 rounded-md px-6 py-3 font-mono text-2xl font-bold tracking-widest text-[#0F2942]">
+            <div className="inline-block border border-slate-200 bg-slate-50 rounded-md px-6 py-3 font-mono text-2xl font-bold tracking-widest text-navy">
               {receipt.confirmationCode}
             </div>
             <div className="text-xs text-slate-500">
@@ -237,7 +237,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
               <div className="text-xs font-semibold uppercase tracking-wider text-blue-700">
                 {data.session.campusName} · {t('Patient Pre-Check-In')}
               </div>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0F2942]">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-navy">
                 {t(data.template.title)}
               </h1>
               <p className="text-xs text-slate-600">
@@ -254,7 +254,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
 
             {/* Core Patient Identity */}
             <section className="bg-white border border-slate-200 rounded-md p-5 space-y-3.5">
-              <h2 className="text-sm font-bold text-[#0F2942]">{t('Patient Identification')}</h2>
+              <h2 className="text-sm font-bold text-navy">{t('Patient Identification')}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -265,7 +265,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
                     value={patientName}
                     onChange={(e) => setPatientName(e.target.value)}
                     placeholder="First and last name"
-                    className="w-full h-11 rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                    className="w-full h-11 rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-navy focus:outline-none"
                   />
                 </div>
                 <div>
@@ -276,7 +276,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
                     type="date"
                     value={patientDob}
                     onChange={(e) => setPatientDob(e.target.value)}
-                    className="w-full h-11 rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                    className="w-full h-11 rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-navy focus:outline-none"
                   />
                 </div>
                 <div>
@@ -288,7 +288,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
                     value={patientPhone}
                     onChange={(e) => setPatientPhone(e.target.value)}
                     placeholder="+1 555 0100"
-                    className="w-full h-11 rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                    className="w-full h-11 rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-navy focus:outline-none"
                   />
                 </div>
               </div>
@@ -297,7 +297,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
             {/* Translated Form Sections */}
             {fillableSections.map((sec) => (
               <section key={sec.id} className="bg-white border border-slate-200 rounded-md p-5 space-y-3.5">
-                <h2 className="text-sm font-bold text-[#0F2942]">{t(sec.title)}</h2>
+                <h2 className="text-sm font-bold text-navy">{t(sec.title)}</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {sec.fields.map((field) => {
                     const val = formData[field.key];
@@ -324,7 +324,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
                                 rows={3}
                                 value={String(val ?? '')}
                                 onChange={(e) => setFormData((p) => ({...p, [field.key]: e.target.value}))}
-                                className="w-full rounded-md border border-slate-300 p-3 text-sm text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                                className="w-full rounded-md border border-slate-300 p-3 text-sm text-slate-900 focus:border-navy focus:outline-none"
                               />
                             ) : field.type === 'select' || field.type === 'radio' ? (
                               <select
@@ -344,7 +344,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
                                 type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'time' ? 'time' : 'text'}
                                 value={String(val ?? '')}
                                 onChange={(e) => setFormData((p) => ({...p, [field.key]: e.target.value}))}
-                                className="w-full h-11 rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                                className="w-full h-11 rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-navy focus:outline-none"
                               />
                             )}
                           </>
@@ -359,11 +359,11 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
             {/* Finger / Touch Signature Pad */}
             <section className="bg-white border border-slate-200 rounded-md p-5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-[#0F2942]">{t('Patient Signature')}</h2>
+                <h2 className="text-sm font-bold text-navy">{t('Patient Signature')}</h2>
                 <button
                   type="button"
                   onClick={clearSignature}
-                  className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-[#0F2942] cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-navy cursor-pointer"
                 >
                   <Eraser className="w-3.5 h-3.5" />
                   Clear
@@ -387,7 +387,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-12 rounded-md bg-[#0F2942] text-white text-sm font-semibold hover:bg-[#173A5C] disabled:opacity-60 inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full h-12 rounded-md bg-navy text-white text-sm font-semibold hover:bg-navy-hover disabled:opacity-60 inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>{submitting ? 'Submitting…' : t('Submit Pre-Check-In')}</span>

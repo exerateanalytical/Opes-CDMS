@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {Copy, FileText, Loader2, Plus, Search, Trash2, X} from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
@@ -20,6 +21,7 @@ export function MacroPickerModal({
   onInsert,
   onToast,
 }: MacroPickerModalProps) {
+  const {t} = useLanguage();
   const [macros, setMacros] = useState<ClinicalMacro[]>([]);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
@@ -123,7 +125,7 @@ export function MacroPickerModal({
       <div className="w-full max-w-3xl max-h-[86vh] flex flex-col bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#0F2942]">Clinical Macros &amp; Smart Phrases</h2>
+            <h2 className="text-base font-bold text-navy">{t('wsx.macrosTitle')}</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {targetFieldLabel
                 ? `Insert directly into: ${targetFieldLabel}`
@@ -133,10 +135,10 @@ export function MacroPickerModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-sm text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 rounded-sm text-navy hover:bg-slate-100 cursor-pointer"
             aria-label="Close macros modal"
           >
-            <X className="w-4 h-4 text-[#0F2942]" />
+            <X className="w-4 h-4 text-navy" />
           </button>
         </div>
 
@@ -149,8 +151,8 @@ export function MacroPickerModal({
                 onClick={() => setCategory(cat)}
                 className={`px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
                   category === cat
-                    ? 'bg-[#0F2942] text-white'
-                    : 'bg-white border border-slate-300 text-[#0F2942] hover:bg-slate-100'
+                    ? 'bg-navy text-white'
+                    : 'bg-white border border-slate-300 text-navy hover:bg-slate-100'
                 }`}
               >
                 {cat === 'ALL' ? 'All' : cat}
@@ -159,7 +161,7 @@ export function MacroPickerModal({
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#0F2942] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-navy absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={query}
@@ -169,16 +171,16 @@ export function MacroPickerModal({
                 }}
                 placeholder="Live search .shortcut or text…"
                 autoComplete="off"
-                className="w-52 rounded-sm border border-slate-300 bg-white pl-8 pr-12 py-1 text-xs focus:border-[#0F2942] focus:outline-none"
+                className="w-52 rounded-sm border border-slate-300 bg-white pl-8 pr-12 py-1 text-xs focus:border-navy focus:outline-none"
               />
               <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {loading && <Loader2 className="w-3 h-3 text-[#0F2942] animate-spin" />}
+                {loading && <Loader2 className="w-3 h-3 text-navy animate-spin" />}
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear macro search"
-                    className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
+                    className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-navy cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -191,7 +193,7 @@ export function MacroPickerModal({
                 setShowCreate((v) => !v);
                 setError(null);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 text-white" />
               New Macro
@@ -213,7 +215,7 @@ export function MacroPickerModal({
                     value={shortcut}
                     onChange={(e) => setShortcut(e.target.value)}
                     placeholder=".cardiofu"
-                    className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 font-mono focus:border-[#0F2942] focus:outline-none"
+                    className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 font-mono focus:border-navy focus:outline-none"
                   />
                 </label>
                 <label className="space-y-1">
@@ -223,7 +225,7 @@ export function MacroPickerModal({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Cardiology Follow-up"
-                    className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                    className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 focus:border-navy focus:outline-none"
                   />
                 </label>
                 <label className="space-y-1">
@@ -231,7 +233,7 @@ export function MacroPickerModal({
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                    className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 focus:border-navy focus:outline-none"
                   >
                     {CATEGORIES.filter((c) => c !== 'ALL').map((cat) => (
                       <option key={cat} value={cat}>
@@ -248,7 +250,7 @@ export function MacroPickerModal({
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Enter reusable clinical wording…"
-                  className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                  className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 focus:border-navy focus:outline-none"
                 />
               </label>
               {error && <div className="text-red-700 font-medium">{error}</div>}
@@ -256,14 +258,14 @@ export function MacroPickerModal({
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="px-3 py-1 rounded-sm border border-slate-300 bg-white font-semibold text-[#0F2942] cursor-pointer"
+                  className="px-3 py-1 rounded-sm border border-slate-300 bg-white font-semibold text-navy cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-sm bg-[#0F2942] font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-sm bg-navy font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
                 >
                   {saving && <Loader2 className="w-3 h-3 animate-spin text-white" />}
                   Save Macro
@@ -274,7 +276,7 @@ export function MacroPickerModal({
 
           {loading ? (
             <div className="py-10 flex items-center justify-center text-xs text-slate-500">
-              <Loader2 className="w-4 h-4 mr-2 animate-spin text-[#0F2942]" />
+              <Loader2 className="w-4 h-4 mr-2 animate-spin text-navy" />
               Loading smart phrases…
             </div>
           ) : macros.length === 0 ? (
@@ -286,12 +288,12 @@ export function MacroPickerModal({
               {macros.map((m) => (
                 <div
                   key={m.id}
-                  className="rounded-md border border-slate-200 p-3.5 hover:border-[#0F2942]/40 transition-colors"
+                  className="rounded-md border border-slate-200 p-3.5 hover:border-navy/40 transition-colors"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#0F2942]">
+                        <span className="font-mono text-xs font-bold text-navy">
                           {m.shortcut}
                         </span>
                         <span className="text-xs font-semibold text-slate-900">{m.title}</span>
@@ -310,11 +312,11 @@ export function MacroPickerModal({
                           void navigator.clipboard?.writeText(m.content);
                           onToast(`Copied ${m.shortcut} to clipboard.`);
                         }}
-                        className="p-1.5 rounded-sm border border-slate-300 bg-white text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                        className="p-1.5 rounded-sm border border-slate-300 bg-white text-navy hover:bg-slate-50 cursor-pointer"
                         title="Copy phrase"
                         aria-label={`Copy ${m.shortcut}`}
                       >
-                        <Copy className="w-3.5 h-3.5 text-[#0F2942]" />
+                        <Copy className="w-3.5 h-3.5 text-navy" />
                       </button>
                       <button
                         type="button"
@@ -322,7 +324,7 @@ export function MacroPickerModal({
                           onInsert(m);
                           onClose();
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                       >
                         <FileText className="w-3 h-3 text-white" />
                         Insert
@@ -330,7 +332,7 @@ export function MacroPickerModal({
                       <button
                         type="button"
                         onClick={() => void handleDelete(m.id)}
-                        className="p-1.5 rounded-sm border border-slate-300 bg-white text-[#0F2942] hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                        className="p-1.5 rounded-sm border border-slate-300 bg-white text-navy hover:bg-red-50 hover:text-red-700 cursor-pointer"
                         title="Delete macro"
                         aria-label={`Delete ${m.shortcut}`}
                       >

@@ -35,6 +35,7 @@ export function verifySecret(rawSecret: string, storedHash: string): boolean {
 }
 
 export interface StaffTokenPayload {
+  jti?: string;
   uid: string;
   email: string;
   name: string;
@@ -48,6 +49,7 @@ export interface StaffTokenPayload {
 const SESSION_TTL_SEC = 12 * 60 * 60; // 12-hour clinical shift token
 
 export function createStaffSessionToken(input: {
+  jti?: string;
   uid: string;
   email: string;
   name: string;
@@ -58,6 +60,7 @@ export function createStaffSessionToken(input: {
 }): string {
   const nowSec = Math.floor(Date.now() / 1000);
   const payload: StaffTokenPayload = {
+    jti: input.jti || randomBytes(16).toString('hex'),
     uid: input.uid,
     email: input.email,
     name: input.name,

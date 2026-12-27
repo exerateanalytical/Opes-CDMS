@@ -107,7 +107,7 @@ export function MinsanteCoverSheet({
   const admTitlePair = tp('cov.admTitle');
 
   return (
-    <div className="border-[3px] border-[#0F2942] p-1 bg-white">
+    <div className="border-[3px] border-navy p-1 bg-white">
       <div className="border border-slate-500 p-4 sm:p-6 bg-slate-50/40 space-y-4">
         {/* Official Republic of Cameroon / MINSANTE Header */}
         <div className={`grid grid-cols-1 ${hasSecondary ? 'sm:grid-cols-3' : 'sm:grid-cols-3'} items-start gap-3 pb-2 border-b border-slate-300`}>
@@ -119,7 +119,7 @@ export function MinsanteCoverSheet({
           </div>
 
           <div className="text-center py-1">
-            <div className="text-lg sm:text-[22px] font-extrabold tracking-wide text-[#0F2942] leading-tight uppercase">
+            <div className="text-lg sm:text-[22px] font-extrabold tracking-wide text-navy leading-tight uppercase">
               {admTitlePair.primary}
             </div>
             {admTitlePair.secondary && (
@@ -190,7 +190,7 @@ export function MinsanteCoverSheet({
                             checked={checked}
                             disabled={readOnly}
                             onChange={() => onFieldChange('facility_category', opt)}
-                            className="w-3.5 h-3.5 accent-[#0F2942] shrink-0"
+                            className="w-3.5 h-3.5 accent-navy shrink-0"
                           />
                         )}
                         <span className="font-medium">{opt}</span>
@@ -219,7 +219,7 @@ export function MinsanteCoverSheet({
                             checked={checked}
                             disabled={readOnly}
                             onChange={() => onFieldChange('facility_status', opt)}
-                            className="w-3.5 h-3.5 accent-[#0F2942] shrink-0"
+                            className="w-3.5 h-3.5 accent-navy shrink-0"
                           />
                         )}
                         <span className="font-medium">{opt}</span>
@@ -257,7 +257,7 @@ export function MinsanteCoverSheet({
 
           {/* Right Side: Period of Use + Ward + Register Volume */}
           <div className="lg:col-span-5 border border-slate-700 bg-white p-3 space-y-2.5">
-            <div className="text-[11px] font-bold text-[#0F2942] uppercase tracking-wide border-b border-slate-200 pb-1">
+            <div className="text-[11px] font-bold text-navy uppercase tracking-wide border-b border-slate-200 pb-1">
               {labelText('cov.period')}
             </div>
             <div className="grid grid-cols-2 gap-2.5">

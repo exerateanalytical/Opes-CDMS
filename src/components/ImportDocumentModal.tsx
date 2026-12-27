@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useRef, useState} from 'react';
 import {Upload, X} from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
@@ -23,6 +24,7 @@ const SAMPLE_PAYLOAD = `{
 }`;
 
 export function ImportDocumentModal({onClose, onImported}: ImportDocumentModalProps) {
+  const {t} = useLanguage();
   const [rawJson, setRawJson] = useState(SAMPLE_PAYLOAD);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export function ImportDocumentModal({onClose, onImported}: ImportDocumentModalPr
       >
         <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold text-[#0F2942]">Import Form JSON from External Software</h2>
+            <h2 className="text-sm font-bold text-navy">{t('wsx.importJsonTitle')}</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Accepts OPES Canonical JSON (<span className="font-mono">opes.clinical.document/v1</span>) or flat <span className="font-mono">{`{templateCode, patientName, formData}`}</span>.
             </p>
@@ -97,10 +99,10 @@ export function ImportDocumentModal({onClose, onImported}: ImportDocumentModalPr
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-[#0F2942] hover:bg-slate-100 rounded-sm cursor-pointer"
+            className="p-1 text-navy hover:bg-slate-100 rounded-sm cursor-pointer"
             aria-label="Close"
           >
-            <X className="w-4 h-4 text-[#0F2942]" />
+            <X className="w-4 h-4 text-navy" />
           </button>
         </div>
 
@@ -117,7 +119,7 @@ export function ImportDocumentModal({onClose, onImported}: ImportDocumentModalPr
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5 text-white" />
               Load .json File
@@ -128,7 +130,7 @@ export function ImportDocumentModal({onClose, onImported}: ImportDocumentModalPr
             rows={12}
             value={rawJson}
             onChange={(e) => setRawJson(e.target.value)}
-            className="w-full font-mono text-xs rounded-sm border border-slate-300 bg-slate-50 p-3 focus:border-[#0F2942] focus:bg-white focus:outline-none"
+            className="w-full font-mono text-xs rounded-sm border border-slate-300 bg-slate-50 p-3 focus:border-navy focus:bg-white focus:outline-none"
           />
 
           {error && (
@@ -142,14 +144,14 @@ export function ImportDocumentModal({onClose, onImported}: ImportDocumentModalPr
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+            className="px-3.5 py-2 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 cursor-pointer"
+            className="px-4 py-2 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60 cursor-pointer"
           >
             {submitting ? 'Importing…' : 'Ingest & Create Record'}
           </button>

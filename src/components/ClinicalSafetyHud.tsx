@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {Activity, AlertTriangle, CheckCircle2, ClipboardPlus, ShieldAlert} from 'lucide-react';
 import {analyzeClinicalSafety, type ClinicalSeverity} from '../shared/clinical-scoring.ts';
 
@@ -22,6 +23,7 @@ export function ClinicalSafetyHud({
   linkedPatientAllergies = '',
   onInsertSummary,
 }: ClinicalSafetyHudProps) {
+  const {t} = useLanguage();
   const analysis = analyzeClinicalSafety(formData, linkedPatientAllergies);
 
   if (analysis.scores.length === 0 && analysis.allergyConflicts.length === 0) {
@@ -32,10 +34,10 @@ export function ClinicalSafetyHud({
     <div
       className="no-print bg-white border border-slate-200 rounded-md p-3.5 space-y-3"
       role="region"
-      aria-label="Live Clinical Safety and Auto-Scoring HUD"
+      aria-label="Live {t('wsx.safetyHudTitle')} and Auto-Scoring HUD"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0F2942]">
+        <div className="inline-flex items-center gap-2 text-xs font-bold text-navy">
           <Activity className="w-4 h-4 text-blue-600 shrink-0" />
           <span>Clinical Auto-Scoring &amp; Safety Check</span>
         </div>
@@ -43,7 +45,7 @@ export function ClinicalSafetyHud({
           <button
             type="button"
             onClick={() => onInsertSummary(analysis.summaryText)}
-            className="h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:border-[#0F2942] inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ClipboardPlus className="w-3.5 h-3.5 text-blue-600" />
             <span>Insert Clinical Summary</span>
@@ -70,7 +72,7 @@ export function ClinicalSafetyHud({
             return (
               <div
                 key={score.id}
-                className={`rounded-md border ${st.border} bg-[#F8FAFC] px-3 py-2.5 flex flex-col justify-between gap-1`}
+                className={`rounded-md border ${st.border} bg-canvas px-3 py-2.5 flex flex-col justify-between gap-1`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-600">{score.label}</span>
@@ -79,7 +81,7 @@ export function ClinicalSafetyHud({
                     <span>{st.badgeText}</span>
                   </span>
                 </div>
-                <div className="font-display text-lg font-bold text-[#0F2942] tabular-nums leading-tight">
+                <div className="font-display text-lg font-bold text-navy tabular-nums leading-tight">
                   {score.value}
                 </div>
                 <div className="text-xs text-slate-600 leading-snug">{score.interpretation}</div>

@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useState} from 'react';
 import {Download, Play} from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
@@ -16,6 +17,7 @@ interface ArchitectureData {
 }
 
 export function ApiSpecView() {
+  const {t} = useLanguage();
   const [spec, setSpec] = useState<OpenApiSpec | null>(null);
   const [arch, setArch] = useState<ArchitectureData | null>(null);
   const [testOutput, setTestOutput] = useState<{path: string; status: number; body: string} | null>(null);
@@ -66,23 +68,23 @@ export function ApiSpecView() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight">
-            API-First Platform & OpenAPI Specification
+          <h1 className="text-2xl font-bold text-navy tracking-tight">
+            {t('wsx.apiTitle')}
           </h1>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
             Every clinical template, versioned record, collaboration comment, audit event, and QR verification check is exposed as a versioned REST API contract ready for web, mobile, and EHR integration.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-md">
             <button
               type="button"
               onClick={() => setActiveTab('openapi')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-sm transition-colors whitespace-nowrap cursor-pointer ${
-                activeTab === 'openapi' ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+                activeTab === 'openapi' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
               }`}
             >
               OpenAPI 3.1
@@ -91,7 +93,7 @@ export function ApiSpecView() {
               type="button"
               onClick={() => setActiveTab('springboot')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-sm transition-colors whitespace-nowrap cursor-pointer ${
-                activeTab === 'springboot' ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+                activeTab === 'springboot' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
               }`}
             >
               Spring Boot Blueprint
@@ -101,7 +103,7 @@ export function ApiSpecView() {
             type="button"
             onClick={handleDownloadJson}
             disabled={!spec}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#0F2942] text-white rounded-md hover:bg-[#173A5C] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-navy text-white rounded-md hover:bg-navy-hover disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-white" />
             Export JSON
@@ -111,7 +113,7 @@ export function ApiSpecView() {
 
       {activeTab === 'openapi' ? (
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 border border-slate-200 bg-white rounded-md overflow-hidden">
+          <div className="lg:col-span-7 border border-slate-200 bg-white rounded-md overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
@@ -128,7 +130,7 @@ export function ApiSpecView() {
                       const canTry = method === 'get' && !path.includes('{');
                       return (
                         <tr key={`${method}-${path}`} className="hover:bg-slate-50/70">
-                          <td className="py-2.5 px-4 font-mono font-semibold uppercase text-[#0F2942]">
+                          <td className="py-2.5 px-4 font-mono font-semibold uppercase text-navy">
                             {method}
                           </td>
                           <td className="py-2.5 px-3">
@@ -144,7 +146,7 @@ export function ApiSpecView() {
                                 type="button"
                                 onClick={() => void handleTryGet(path)}
                                 disabled={testingPath === path}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                               >
                                 <Play className="w-3 h-3 text-white" />
                                 Run
@@ -170,9 +172,9 @@ export function ApiSpecView() {
 
           <div className="lg:col-span-5 border border-slate-200 bg-white rounded-md p-4 self-start lg:sticky lg:top-20">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-              <h2 className="text-xs font-semibold text-[#0F2942]">Live Response Inspector</h2>
+              <h2 className="text-xs font-semibold text-navy">{t('wsx.apiInspector')}</h2>
               {testOutput && (
-                <span className="font-mono text-xs font-semibold tabular-nums text-[#0F2942]">
+                <span className="font-mono text-xs font-semibold tabular-nums text-navy">
                   HTTP {testOutput.status}
                 </span>
               )}
@@ -223,7 +225,7 @@ export function ApiSpecView() {
                 <tbody className="divide-y divide-slate-100">
                   {arch?.springBootModules.map((mod) => (
                     <tr key={mod.module}>
-                      <td className="py-3 pr-4 font-mono text-[#0F2942] align-top whitespace-nowrap">
+                      <td className="py-3 pr-4 font-mono text-navy align-top whitespace-nowrap">
                         {mod.module}
                       </td>
                       <td className="py-3 px-4 text-slate-700 align-top">{mod.responsibility}</td>

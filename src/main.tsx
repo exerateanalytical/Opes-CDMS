@@ -1,5 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import {LanguageProvider} from './contexts/LanguageContext.tsx';
 import './index.css';
 
@@ -20,8 +21,21 @@ if (import.meta.env.DEV && typeof navigator !== 'undefined' && 'serviceWorker' i
     });
 }
 
+try {
+  const savedTextScale = window.localStorage.getItem('opes_cdms_text_scale_v1');
+  if (savedTextScale === 'standard' || savedTextScale === 'large' || savedTextScale === 'xlarge') {
+    document.documentElement.dataset.textScale = savedTextScale;
+  } else {
+    document.documentElement.dataset.textScale = 'large';
+  }
+} catch {
+  document.documentElement.dataset.textScale = 'large';
+}
+
 createRoot(document.getElementById('root')!).render(
-  <LanguageProvider>
-    <App />
-  </LanguageProvider>,
+  <ErrorBoundary>
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>
+  </ErrorBoundary>,
 );

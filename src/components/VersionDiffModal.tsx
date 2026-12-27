@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useMemo, useState} from 'react';
 import {GitCompareArrows, X} from 'lucide-react';
 import type {CustomFieldDef, DocumentTemplate, DocumentVersion} from '../shared/types.ts';
@@ -27,6 +28,7 @@ export function VersionDiffModal({
   versions,
   onClose,
 }: VersionDiffModalProps) {
+  const {t} = useLanguage();
   const sorted = useMemo(
     () => [...versions].sort((a, b) => a.versionNumber - b.versionNumber),
     [versions],
@@ -96,13 +98,13 @@ export function VersionDiffModal({
   const changedCount = rows.filter((r) => r.kind !== 'unchanged').length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
-      <div className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-md border border-slate-200 bg-white overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-200 bg-slate-50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-2 sm:p-4">
+      <div className="glass-modal-surface w-full max-w-5xl max-h-[90vh] flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div className="glass-chrome flex items-center justify-between gap-4 px-4 sm:px-5 py-4 border-b border-slate-200">
           <div className="flex items-center gap-2.5">
-            <GitCompareArrows className="w-5 h-5 text-[#0F2942]" />
+            <GitCompareArrows className="w-5 h-5 text-navy" />
             <div>
-              <h2 className="text-base font-bold text-[#0F2942]">Side-by-Side Version Comparison</h2>
+              <h2 className="text-base font-bold text-navy">{t('wsx.diffTitle')}</h2>
               <p className="text-xs text-slate-600 font-mono tabular-nums">
                 {documentUid} · {changedCount} field{changedCount === 1 ? '' : 's'} changed
               </p>
@@ -112,20 +114,20 @@ export function VersionDiffModal({
             type="button"
             onClick={onClose}
             aria-label="Close comparison"
-            className="text-[#0F2942] hover:opacity-70 cursor-pointer"
+            className="text-navy hover:opacity-70 cursor-pointer"
           >
-            <X className="w-4 h-4 text-[#0F2942]" />
+            <X className="w-4 h-4 text-navy" />
           </button>
         </div>
 
         <div className="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <label className="inline-flex items-center gap-2">
-              <span className="font-semibold text-[#0F2942]">Base:</span>
+              <span className="font-semibold text-navy">Base:</span>
               <select
                 value={leftVersionNum}
                 onChange={(e) => setLeftVersionNum(Number(e.target.value))}
-                className="rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-mono text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                className="rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-mono text-slate-900 focus:border-navy focus:outline-none"
               >
                 {sorted.map((v) => (
                   <option key={v.id} value={v.versionNumber}>
@@ -135,11 +137,11 @@ export function VersionDiffModal({
               </select>
             </label>
             <label className="inline-flex items-center gap-2">
-              <span className="font-semibold text-[#0F2942]">Compare:</span>
+              <span className="font-semibold text-navy">Compare:</span>
               <select
                 value={rightVersionNum}
                 onChange={(e) => setRightVersionNum(Number(e.target.value))}
-                className="rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-mono text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                className="rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-mono text-slate-900 focus:border-navy focus:outline-none"
               >
                 {sorted.map((v) => (
                   <option key={v.id} value={v.versionNumber}>
@@ -154,7 +156,7 @@ export function VersionDiffModal({
               type="checkbox"
               checked={showUnchanged}
               onChange={(e) => setShowUnchanged(e.target.checked)}
-              className="w-3.5 h-3.5 accent-[#0F2942]"
+              className="w-3.5 h-3.5 accent-navy"
             />
             Show unchanged fields ({rows.length - changedCount})
           </label>
@@ -166,9 +168,9 @@ export function VersionDiffModal({
               No field differences found between v{leftVersionNum} and v{rightVersionNum}.
             </div>
           ) : (
-            <table className="w-full text-left border-collapse text-xs min-w-[680px]">
+            <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 sticky top-0">
+                <tr className="bg-white border-b border-slate-200 text-xs font-semibold text-slate-600 sticky top-0">
                   <th className="py-2.5 px-4 w-[28%]">Field</th>
                   <th className="py-2.5 px-4 w-[10%]">Change</th>
                   <th className="py-2.5 px-4 w-[31%]">v{leftVersionNum}</th>
@@ -179,7 +181,7 @@ export function VersionDiffModal({
                 {visibleRows.map((row) => (
                   <tr key={row.key}>
                     <td className="py-2.5 px-4 font-medium text-slate-900">{row.label}</td>
-                    <td className="py-2.5 px-4 font-mono text-xs uppercase font-semibold text-[#0F2942]">
+                    <td className="py-2.5 px-4 font-mono text-xs uppercase font-semibold text-navy">
                       {row.kind}
                     </td>
                     <td

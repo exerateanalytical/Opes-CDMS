@@ -270,12 +270,11 @@ export function canSignPki(role?: string | null): boolean {
   );
 }
 
-export type RoleLandingRoute = 'dashboard' | 'ops-hub' | 'doctor-workspace';
+export type RoleLandingRoute = 'dashboard' | 'ops-hub';
 
 export function getDefaultRouteForRole(role?: string | null): RoleLandingRoute {
   const r = normalizeRole(role);
   if (r === 'HR_MANAGER' || r === 'PROCUREMENT_MANAGER' || r === 'FINANCE_OFFICER') return 'ops-hub';
-  if (r === 'PHYSICIAN' || r === 'SURGEON' || r === 'CLINICIAN') return 'doctor-workspace';
   return 'dashboard';
 }
 

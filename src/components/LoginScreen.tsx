@@ -1,5 +1,6 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useState} from 'react';
-import {AlertCircle, ArrowLeft, ArrowRight, HeartPulse, KeyRound, Lock, ShieldCheck, Stethoscope, UserCog} from 'lucide-react';
+import {AlertCircle, ArrowLeft, ArrowRight, HeartPulse, KeyRound, Lock, ServerCog, ShieldCheck, Stethoscope, UserCog} from 'lucide-react';
 import {DEFAULT_BRANDING, type HospitalBranding} from '../shared/types.ts';
 import {HospitalSeal} from './HospitalSeal.tsx';
 import {OpesBrandLockup, OpesOfficialSeal} from './OpesBrandMark.tsx';
@@ -15,7 +16,7 @@ interface LoginScreenProps {
   onStaffSignIn?: (identifier: string, password: string) => Promise<MfaChallengeState | void>;
   onStaffMfaVerify?: (challengeToken: string, code: string) => Promise<void>;
   onStaffPinSignIn?: (identifier: string, pin: string) => Promise<void>;
-  onDemoSignIn?: (role: DemoRoleKey) => Promise<void>;
+  onDemoSignIn?: (role: DemoRoleKey, targetRoute?: 'admin-panel') => Promise<void>;
   onOpenVerify: () => void;
   onOpenHospitalBook?: () => void;
   onBackHome?: () => void;
@@ -50,6 +51,7 @@ export function LoginScreen({
   authError,
   branding = DEFAULT_BRANDING,
 }: LoginScreenProps) {
+  const {t} = useLanguage();
   const [signingIn, setSigningIn] = useState(false);
   const [demoBusyRole, setDemoBusyRole] = useState<DemoRoleKey | null>(null);
   const [loginMode, setLoginMode] = useState<'password' | 'pin'>('password');
@@ -84,12 +86,12 @@ export function LoginScreen({
     };
   }, []);
 
-  const handleDemoClick = async (role: DemoRoleKey) => {
+  const handleDemoClick = async (role: DemoRoleKey, targetRoute?: 'admin-panel') => {
     if (!onDemoSignIn || signingIn || demoBusyRole) return;
     setDemoBusyRole(role);
     setLocalError(null);
     try {
-      await onDemoSignIn(role);
+      await onDemoSignIn(role, targetRoute);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Unable to start demo session.');
     } finally {
@@ -163,7 +165,7 @@ export function LoginScreen({
   const visibleDemoCards = DEMO_CARDS.filter((d) => enabledDemoRoles.includes(d.role));
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen bg-canvas flex flex-col">
       {/* Minimal Single-Row Header */}
       <header className="h-14 md:h-16 px-4 sm:px-8 flex items-center justify-between border-b border-slate-200 bg-white">
         <button
@@ -176,7 +178,7 @@ export function LoginScreen({
           ) : (
             <>
               <HospitalSeal size={28} src={branding.logoDataUrl} alt={branding.hospitalName} />
-              <span className="font-display text-base font-bold tracking-tight text-[#0B2545] whitespace-nowrap truncate">
+              <span className="font-display text-base font-bold tracking-tight text-navy-hover whitespace-nowrap truncate">
                 {branding.hospitalName}
               </span>
             </>
@@ -186,7 +188,7 @@ export function LoginScreen({
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0B2545] whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-navy-hover whitespace-nowrap cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Home</span>
@@ -206,13 +208,13 @@ export function LoginScreen({
               )}
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold text-[#0F2942] tracking-tight">
-                {mfaChallenge ? 'Authenticator verification' : 'Staff sign in'}
+              <h1 className="font-display text-2xl font-bold text-navy tracking-tight">
+                {mfaChallenge ? 'Authenticator verification' : t('wsx.loginTitle')}
               </h1>
               <p className="mt-1 text-sm text-slate-600">
                 {mfaChallenge
                   ? `Enter the 6-digit code for ${mfaChallenge.profilePreview.displayName}.`
-                  : 'Sign in with your username, Staff ID, password, or PIN.'}
+                  : t('wsx.loginSubtitle')}
               </p>
             </div>
           </div>
@@ -239,13 +241,13 @@ export function LoginScreen({
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value)}
                   placeholder="123456"
-                  className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-center font-mono text-lg tracking-[0.25em] text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                  className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-center font-mono text-lg tracking-[0.25em] text-slate-900 focus:border-navy focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={signingIn}
-                className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-[#0F2942] px-4 text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 transition-colors cursor-pointer"
+                className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-60 transition-colors cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>{signingIn ? 'Verifying…' : 'Verify & Sign In'}</span>
@@ -257,7 +259,7 @@ export function LoginScreen({
                   setMfaCode('');
                   setLocalError(null);
                 }}
-                className="w-full text-xs text-slate-500 hover:text-[#0F2942] cursor-pointer"
+                className="w-full text-xs text-slate-500 hover:text-navy cursor-pointer"
               >
                 Use a different account
               </button>
@@ -274,8 +276,8 @@ export function LoginScreen({
                   }}
                   className={`py-2.5 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     loginMode === 'password'
-                      ? 'bg-[#0F2942] text-white font-semibold'
-                      : 'bg-white text-slate-700 hover:text-[#0F2942]'
+                      ? 'bg-navy text-white font-semibold'
+                      : 'bg-white text-slate-700 hover:text-navy'
                   }`}
                 >
                   <Lock className={`w-3.5 h-3.5 ${loginMode === 'password' ? 'text-white' : 'text-blue-600'}`} />
@@ -289,8 +291,8 @@ export function LoginScreen({
                   }}
                   className={`py-2.5 border-l border-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     loginMode === 'pin'
-                      ? 'bg-[#0F2942] text-white font-semibold'
-                      : 'bg-white text-slate-700 hover:text-[#0F2942]'
+                      ? 'bg-navy text-white font-semibold'
+                      : 'bg-white text-slate-700 hover:text-navy'
                   }`}
                 >
                   <KeyRound className={`w-3.5 h-3.5 ${loginMode === 'pin' ? 'text-white' : 'text-teal-600'}`} />
@@ -312,7 +314,7 @@ export function LoginScreen({
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder="e.g. dr.mensah or STF-104"
-                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
                     />
                   </div>
                   <div>
@@ -327,15 +329,15 @@ export function LoginScreen({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={signingIn}
-                    className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-[#0F2942] px-4 text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 transition-colors cursor-pointer"
+                    className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-60 transition-colors cursor-pointer"
                   >
-                    <span>{signingIn ? 'Signing in…' : 'Sign in'}</span>
+                    <span>{signingIn ? 'Signing in…' : t('wsx.loginSignIn')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
@@ -353,7 +355,7 @@ export function LoginScreen({
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder="e.g. nurse.ada or STF-208"
-                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
                     />
                   </div>
                   <div>
@@ -371,13 +373,13 @@ export function LoginScreen({
                       value={pin}
                       onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       placeholder="••••"
-                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-center font-mono text-lg tracking-[0.35em] text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                      className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-center font-mono text-lg tracking-[0.35em] text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={signingIn}
-                    className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-[#0F2942] px-4 text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 transition-colors cursor-pointer"
+                    className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-md bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-60 transition-colors cursor-pointer"
                   >
                     <span>{signingIn ? 'Verifying PIN…' : 'Sign in with PIN'}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -393,6 +395,27 @@ export function LoginScreen({
                     </span>
                     <span className="text-xs text-slate-400">One tap</span>
                   </div>
+                  {enabledDemoRoles.includes('ADMIN') && (
+                    <button
+                      type="button"
+                      disabled={signingIn || demoBusyRole !== null}
+                      onClick={() => void handleDemoClick('ADMIN', 'admin-panel')}
+                      className="w-full bg-slate-50 border border-navy/25 hover:border-navy hover:bg-slate-100/80 rounded-md px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <ServerCog className="w-4 h-4 shrink-0 text-navy" />
+                        <span className="min-w-0">
+                          <span className="block text-xs font-bold text-navy truncate">
+                            {demoBusyRole === 'ADMIN' ? 'Opening Platform Admin…' : 'Platform Admin'}
+                          </span>
+                          <span className="block text-xs font-mono text-slate-600 truncate">
+                            STF-101 · cPanel, Users, Flags &amp; CMS
+                          </span>
+                        </span>
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 text-navy" />
+                    </button>
+                  )}
                   <div className="grid grid-cols-2 gap-2">
                     {visibleDemoCards.map((demo) => {
                       const Icon = demo.icon;
@@ -403,11 +426,11 @@ export function LoginScreen({
                           type="button"
                           disabled={signingIn || demoBusyRole !== null}
                           onClick={() => void handleDemoClick(demo.role)}
-                          className="bg-white border border-slate-200 hover:border-[#0F2942] rounded-md px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors disabled:opacity-50 cursor-pointer"
+                          className="bg-white border border-slate-200 hover:border-navy rounded-md px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           <Icon className={`w-4 h-4 shrink-0 ${demo.color}`} />
                           <span className="min-w-0">
-                            <span className="block text-xs font-semibold text-[#0F2942] truncate">
+                            <span className="block text-xs font-semibold text-navy truncate">
                               {busy ? 'Signing in…' : demo.label}
                             </span>
                             <span className="block text-xs font-mono text-slate-500 truncate">
@@ -427,7 +450,7 @@ export function LoginScreen({
             <button
               type="button"
               onClick={onOpenVerify}
-              className="hover:text-[#0F2942] hover:underline cursor-pointer"
+              className="hover:text-navy hover:underline cursor-pointer"
             >
               Verify printed document
             </button>
@@ -437,7 +460,7 @@ export function LoginScreen({
                 <button
                   type="button"
                   onClick={onOpenRoiPortal}
-                  className="hover:text-[#0F2942] hover:underline cursor-pointer"
+                  className="hover:text-navy hover:underline cursor-pointer"
                 >
                   Patient records request
                 </button>

@@ -412,7 +412,7 @@ export function ConsultationBookLedger({
       <div className="border border-slate-700 bg-white overflow-x-auto print:overflow-visible">
         <div
           className={`${
-            blankLayout ? 'bg-slate-800' : 'bg-[#0F2942]'
+            blankLayout ? 'bg-slate-800' : 'bg-navy'
           } text-white px-3 py-1.5 flex items-center justify-between gap-2 text-[10.5px] font-semibold tracking-wide`}
         >
           <span>
@@ -508,7 +508,7 @@ export function ConsultationBookLedger({
                     !blankLayout && !compactFit ? 'sticky left-0 z-10' : ''
                   } bg-slate-200/85 border-r border-slate-500 px-0.5 py-1 text-center font-mono ${
                     compactFit ? 'text-[7.5px]' : 'text-[10px]'
-                  } print:static print:text-[6.5px] font-bold text-[#0F2942] align-middle`}
+                  } print:static print:text-[6.5px] font-bold text-navy align-middle`}
                 >
                   {blankLayout ? (
                     rIdx + 1
@@ -552,10 +552,10 @@ export function ConsultationBookLedger({
                       <button
                         type="button"
                         onClick={() => removeRow(rIdx)}
-                        className="text-[#0F2942] hover:opacity-70 cursor-pointer"
+                        className="text-navy hover:opacity-70 cursor-pointer"
                         aria-label={`Remove consultation row ${rIdx + 1}`}
                       >
-                        <Trash2 className="w-3 h-3 text-[#0F2942]" />
+                        <Trash2 className="w-3 h-3 text-navy" />
                       </button>
                     )}
                   </td>
@@ -578,37 +578,37 @@ export function ConsultationBookLedger({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="no-print rounded-sm border border-slate-200 bg-slate-50 px-3 py-2 space-y-2">
+      <div className="no-print rounded-md border border-slate-200 bg-slate-50 px-3 py-2 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#0F2942] mr-1">Book View:</span>
+            <span className="text-[11px] font-semibold text-navy mr-1">Book View:</span>
             <button
               type="button"
               onClick={() => setViewMode('continuous')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                 viewMode === 'continuous'
-                  ? 'bg-[#0F2942] text-white'
+                  ? 'bg-navy text-white'
                   : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <FileSpreadsheet className={`w-3.5 h-3.5 ${viewMode === 'continuous' ? 'text-white' : 'text-[#0F2942]'}`} />
+              <FileSpreadsheet className={`w-3.5 h-3.5 ${viewMode === 'continuous' ? 'text-white' : 'text-navy'}`} />
               Long Consultation Table (Cols 1–18)
             </button>
             {!isBlank && (
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                   viewMode === 'card'
-                    ? 'bg-[#0F2942] text-white'
+                    ? 'bg-navy text-white'
                     : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <LayoutList className={`w-3.5 h-3.5 ${viewMode === 'card' ? 'text-white' : 'text-[#0F2942]'}`} />
+                <LayoutList className={`w-3.5 h-3.5 ${viewMode === 'card' ? 'text-white' : 'text-navy'}`} />
                 Guided Consultation Entry
               </button>
             )}
-            <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-200/80 rounded-sm ml-1">
+            <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-200/80 rounded-md ml-1">
               {(
                 [
                   {id: 'both', label: 'Both (Filled + Unfilled)'},
@@ -620,10 +620,10 @@ export function ConsultationBookLedger({
                   key={opt.id}
                   type="button"
                   onClick={() => setTableDisplay(opt.id)}
-                  className={`px-2 py-0.5 rounded-sm text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
                     tableDisplay === opt.id
-                      ? 'bg-[#0F2942] text-white'
-                      : 'text-[#0F2942] hover:bg-slate-100'
+                      ? 'bg-navy text-white'
+                      : 'text-navy hover:bg-slate-100'
                   }`}
                 >
                   {opt.label}
@@ -634,16 +634,16 @@ export function ConsultationBookLedger({
               <button
                 type="button"
                 onClick={() => setFitAllOnScreen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                   fitAllOnScreen
-                    ? 'bg-[#173A5C] text-white'
-                    : 'bg-white border border-slate-300 text-[#0F2942] hover:bg-slate-100'
+                    ? 'bg-navy-hover text-white'
+                    : 'bg-white border border-slate-300 text-navy hover:bg-slate-100'
                 }`}
               >
                 {fitAllOnScreen ? (
                   <Maximize2 className="w-3.5 h-3.5 text-white" />
                 ) : (
-                  <Minimize2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <Minimize2 className="w-3.5 h-3.5 text-navy" />
                 )}
                 {fitAllOnScreen ? `Panoramic ${paperSpec.shortLabel} (${wideScrollPx}px)` : 'Fit All 18 Cols on Screen'}
               </button>
@@ -652,13 +652,13 @@ export function ConsultationBookLedger({
               <button
                 type="button"
                 onClick={() => setHardCopyHeaders((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                   hardCopyHeaders
-                    ? 'bg-[#173A5C] text-white'
-                    : 'bg-white border border-slate-300 text-[#0F2942] hover:bg-slate-100'
+                    ? 'bg-navy-hover text-white'
+                    : 'bg-white border border-slate-300 text-navy hover:bg-slate-100'
                 }`}
               >
-                <RotateCw className={`w-3.5 h-3.5 ${hardCopyHeaders ? 'text-white' : 'text-[#0F2942]'}`} />
+                <RotateCw className={`w-3.5 h-3.5 ${hardCopyHeaders ? 'text-white' : 'text-navy'}`} />
                 {hardCopyHeaders ? 'Hard-Copy Headers: ON' : 'Hard-Copy Headers: OFF'}
               </button>
             )}
@@ -670,19 +670,19 @@ export function ConsultationBookLedger({
                 <button
                   type="button"
                   onClick={() => setReportModalMode('daily')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                   title="Generate printable Daily 3-Copy Collection Sheet"
                 >
-                  <ClipboardCheck className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <ClipboardCheck className="w-3.5 h-3.5 text-navy" />
                   Daily 3-Copy Slip
                 </button>
                 <button
                   type="button"
                   onClick={() => setReportModalMode('monthly')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                   title="Generate aggregated Monthly Activity Report (MAR / RMA)"
                 >
-                  <CalendarDays className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <CalendarDays className="w-3.5 h-3.5 text-navy" />
                   Monthly MAR/RMA
                 </button>
               </>
@@ -690,16 +690,16 @@ export function ConsultationBookLedger({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#0F2942]" />
+              <Download className="w-3.5 h-3.5 text-navy" />
               Export CSV
             </button>
             {!readOnly && (
               <button
                 type="button"
                 onClick={addRow}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-white" />
                 Add Consultation Row
@@ -711,8 +711,8 @@ export function ConsultationBookLedger({
         {/* Patient Auto-Fill Bar */}
         {!readOnly && (
           <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0F2942] whitespace-nowrap">
-              <UserCheck className="w-3.5 h-3.5 text-[#1D6B6F]" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-navy whitespace-nowrap">
+              <UserCheck className="w-3.5 h-3.5 text-teal-clinical" />
               Auto-Fill Patient:
             </span>
             <select
@@ -723,7 +723,7 @@ export function ConsultationBookLedger({
                 if (found) applyPatientToRow(found);
                 e.target.value = '';
               }}
-              className="rounded-sm border border-[#0F2942]/30 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-[#0F2942] focus:outline-none max-w-[300px]"
+              className="rounded-md border border-navy/30 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-navy focus:outline-none max-w-[300px]"
             >
               <option value="">
                 {patients.length > 0
@@ -747,7 +747,7 @@ export function ConsultationBookLedger({
               onChange={(e) =>
                 setTargetRowChoice(e.target.value === 'auto' ? 'auto' : Number(e.target.value))
               }
-              className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-[#0F2942] focus:outline-none"
+              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-navy focus:outline-none"
             >
               <option value="auto">Into: Next Empty / New Row</option>
               {rows.map((r, i) => (
@@ -764,12 +764,12 @@ export function ConsultationBookLedger({
         )}
 
         {autoFillNotice && (
-          <div className="rounded-sm border border-teal-300 bg-teal-50 px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-[#0F2942]">
+          <div className="rounded-md border border-teal-300 bg-teal-50 px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-navy">
             <span className="font-medium">{autoFillNotice.message}</span>
             <button
               type="button"
               onClick={() => setAutoFillNotice(null)}
-              className="p-0.5 text-[#0F2942] hover:opacity-70 cursor-pointer shrink-0"
+              className="p-0.5 text-navy hover:opacity-70 cursor-pointer shrink-0"
               aria-label="Dismiss notice"
             >
               <X className="w-3.5 h-3.5" />
@@ -786,14 +786,14 @@ export function ConsultationBookLedger({
               value={rowSearch}
               onChange={(e) => setRowSearch(e.target.value)}
               placeholder="Search patient, complaint, diagnosis, Rx..."
-              className="w-full pl-7 pr-2 py-1 rounded-sm border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+              className="w-full pl-7 pr-2 py-1 rounded-md border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
             />
           </div>
           <select
             aria-label="Filter by disposition"
             value={dispFilter}
             onChange={(e) => setDispFilter(e.target.value)}
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-[#0F2942] focus:outline-none"
+            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-navy focus:outline-none"
           >
             <option value="ALL">All Dispositions (Décision)</option>
             {CONSULTATION_DISPOSITION_OPTIONS.map((o) => (
@@ -809,13 +809,13 @@ export function ConsultationBookLedger({
       {showFilledSection && (
         <div className="space-y-3">
           {tableDisplay === 'both' && (
-            <div className="border border-slate-200 rounded-sm bg-slate-50 px-3 py-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#0F2942]">
+            <div className="border border-slate-200 rounded-md bg-slate-50 px-3 py-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-navy">
                 1. Filled &amp; Fillable Doctor&apos;s Consultation Book ({rows.length} Active Rows)
               </div>
               <div className="text-[11px] text-slate-600">
                 Select any patient to auto-fill demographics &amp; history, or type consultation notes directly · Formatted for{' '}
-                <span className="font-mono font-semibold text-[#0F2942]">{paperSpec.label}</span>
+                <span className="font-mono font-semibold text-navy">{paperSpec.label}</span>
               </div>
             </div>
           )}
@@ -825,13 +825,13 @@ export function ConsultationBookLedger({
               {renderUnifiedTable(filteredIndexedRows, false, fitAllOnScreen)}
             </div>
           ) : (
-            <div className="border border-slate-300 rounded-sm bg-white p-4 space-y-4">
+            <div className="border border-slate-300 rounded-md bg-white p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-[#0F2942] text-white">
+                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-navy text-white">
                     CONSULT #{activeCardIdx + 1} of {rows.length}
                   </span>
-                  <span className="text-sm font-bold text-[#0F2942]">
+                  <span className="text-sm font-bold text-navy">
                     {activeCardRow.col4Name || 'New Consultation Entry'}
                   </span>
                 </div>
@@ -840,7 +840,7 @@ export function ConsultationBookLedger({
                     type="button"
                     disabled={activeCardIdx <= 0}
                     onClick={() => setSelectedRowIdx((i) => Math.max(0, i - 1))}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     Prev
@@ -849,7 +849,7 @@ export function ConsultationBookLedger({
                     type="button"
                     disabled={activeCardIdx >= rows.length - 1}
                     onClick={() => setSelectedRowIdx((i) => Math.min(rows.length - 1, i + 1))}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy disabled:opacity-40 cursor-pointer"
                   >
                     Next
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -876,16 +876,16 @@ export function ConsultationBookLedger({
           )}
 
           {/* Filled Consultation Summary */}
-          <div className="border border-slate-300 rounded-sm bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
-            <div className="font-bold text-[#0F2942] uppercase tracking-wide text-[10.5px]">
+          <div className="border border-slate-300 rounded-md bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+            <div className="font-bold text-navy uppercase tracking-wide text-[10.5px]">
               Filled Consultation Book · Daily Summary
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-[11px]">
-              <span>Consults: <strong className="text-[#0F2942]">{summary.totalConsults}</strong></span>
+              <span>Consults: <strong className="text-navy">{summary.totalConsults}</strong></span>
               <span>New (1): <strong>{summary.newCases}</strong></span>
               <span>Old (2): <strong>{summary.oldCases}</strong></span>
               <span className="text-emerald-700">Home: <strong>{summary.homeCount}</strong></span>
-              <span className="text-[#0F2942]">Admitted: <strong>{summary.admittedCount}</strong></span>
+              <span className="text-navy">Admitted: <strong>{summary.admittedCount}</strong></span>
               <span className="text-amber-700">Referred: <strong>{summary.referredCount}</strong></span>
               <span className="text-teal-700">Follow-Up: <strong>{summary.followUpCount}</strong></span>
               <span className="text-red-700">Died: <strong>{summary.diedCount}</strong></span>
@@ -897,7 +897,7 @@ export function ConsultationBookLedger({
       {/* SECTION B — UNFILLED / BLANK PRINTABLE CONSULTATION BOOK TABLE (Always Shown!) */}
       {showBlankSection && (
         <div className="space-y-3 pt-2">
-          <div className="border border-slate-200 rounded-sm bg-slate-100/80 px-3 py-2">
+          <div className="border border-slate-200 rounded-md bg-slate-100/80 px-3 py-2">
             <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
               {tableDisplay === 'both' ? '2. ' : ''}Unfilled / Blank Printable Consultation Book Table ({CONSULTATION_ROWS_PER_PAGE} Empty Ruled Rows)
             </div>
@@ -911,7 +911,7 @@ export function ConsultationBookLedger({
             {renderUnifiedTable(blankIndexedRows, true, fitAllOnScreen)}
           </div>
 
-          <div className="border border-slate-300 rounded-sm bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+          <div className="border border-slate-300 rounded-md bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
             <div className="font-bold text-slate-800 uppercase tracking-wide text-[10.5px]">
               Unfilled Consultation Sheet · Daily Summary
             </div>

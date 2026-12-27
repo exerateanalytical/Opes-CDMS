@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useState} from 'react';
 import {
   Archive,
@@ -52,6 +53,7 @@ export function IntakeQueueView({
   onOpenDocument,
   onOpenPublicIntake,
 }: IntakeQueueViewProps) {
+  const {t} = useLanguage();
   const [sessions, setSessions] = useState<IntakeSessionRow[]>([]);
   const [submissions, setSubmissions] = useState<IntakeSubmissionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -183,11 +185,11 @@ export function IntakeQueueView({
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F2942]">
-            Patient QR Pre-Check-In &amp; Intake Queue
+          <h1 className="font-display text-2xl font-bold text-navy">
+            {t('wsx.intakeTitle')}
           </h1>
           <p className="text-xs text-slate-600 mt-0.5">
             Generate zero-login waiting-room QR codes in 20 languages and convert completed mobile submissions into linked patient charts in 1 click.
@@ -196,7 +198,7 @@ export function IntakeQueueView({
         <button
           type="button"
           onClick={() => void loadAll()}
-          className="h-10 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:border-[#0F2942] inline-flex items-center gap-1.5 cursor-pointer"
+          className="h-10 px-3 rounded-md border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh Queue
@@ -222,7 +224,7 @@ export function IntakeQueueView({
       >
         <div className="flex items-center gap-2">
           <QrCode className="w-4 h-4 text-blue-600" />
-          <h2 className="text-sm font-bold text-[#0F2942]">Create Waiting-Room QR Intake Code</h2>
+          <h2 className="text-sm font-bold text-navy">{t('wsx.intakeCreateQr')}</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="relative">
@@ -238,7 +240,7 @@ export function IntakeQueueView({
           <select
             value={selectedCode}
             onChange={(e) => setSelectedCode(e.target.value)}
-            className="h-10 rounded-md border border-slate-300 bg-white px-3 text-xs"
+            className="h-10 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 text-xs"
           >
             {templateOptions.length === 0 ? (
               <option value="ER-TRI-001">ER-TRI-001 · Emergency Triage Intake</option>
@@ -250,17 +252,17 @@ export function IntakeQueueView({
               ))
             )}
           </select>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap gap-2 min-w-0">
             <input
               value={sessionTitle}
               onChange={(e) => setSessionTitle(e.target.value)}
               placeholder="Waiting room label (optional)"
-              className="flex-1 h-10 rounded-md border border-slate-300 px-3 text-xs"
+              className="flex-1 min-w-0 h-10 rounded-md border border-slate-300 px-3 text-xs"
             />
             <button
               type="submit"
               disabled={creating}
-              className="h-10 px-4 rounded-md bg-[#0F2942] text-white text-xs font-semibold hover:bg-[#173A5C] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="h-10 px-4 rounded-md bg-navy text-white text-xs font-semibold hover:bg-navy-hover inline-flex items-center justify-center gap-1.5 w-full sm:w-auto shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               {creating ? 'Creating…' : 'Generate QR'}
@@ -271,7 +273,7 @@ export function IntakeQueueView({
 
       {/* Active Waiting-Room QR Codes */}
       <section className="space-y-3">
-        <h2 className="text-sm font-bold text-[#0F2942]">
+        <h2 className="text-sm font-bold text-navy">
           Waiting-Room QR Posters ({sessions.length})
         </h2>
         {sessions.length === 0 ? (
@@ -297,7 +299,7 @@ export function IntakeQueueView({
                           {s.isActive ? 'Active' : 'Paused'}
                         </span>
                       </div>
-                      <h3 className="text-xs font-bold text-[#0F2942] line-clamp-2 mt-0.5">{s.title}</h3>
+                      <h3 className="text-xs font-bold text-navy line-clamp-2 mt-0.5">{s.title}</h3>
                       <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
                         {s.submissionCount} patient submission{s.submissionCount === 1 ? '' : 's'}
                       </div>
@@ -306,7 +308,7 @@ export function IntakeQueueView({
                       <button
                         type="button"
                         onClick={() => void copyLink(s.token)}
-                        className="h-7 px-2 rounded border border-slate-200 text-xs text-slate-700 hover:border-[#0F2942] inline-flex items-center gap-1 cursor-pointer"
+                        className="h-7 px-2 rounded border border-slate-200 text-xs text-slate-700 hover:border-navy inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" /> Copy
                       </button>
@@ -314,7 +316,7 @@ export function IntakeQueueView({
                         <button
                           type="button"
                           onClick={() => onOpenPublicIntake(s.token)}
-                          className="h-7 px-2 rounded border border-slate-200 text-xs text-slate-700 hover:border-[#0F2942] inline-flex items-center gap-1 cursor-pointer"
+                          className="h-7 px-2 rounded border border-slate-200 text-xs text-slate-700 hover:border-navy inline-flex items-center gap-1 cursor-pointer"
                         >
                           <ExternalLink className="w-3 h-3" /> Open
                         </button>
@@ -322,14 +324,14 @@ export function IntakeQueueView({
                       <button
                         type="button"
                         onClick={() => window.print()}
-                        className="h-7 px-2 rounded border border-slate-200 text-xs text-slate-700 hover:border-[#0F2942] inline-flex items-center gap-1 cursor-pointer"
+                        className="h-7 px-2 rounded border border-slate-200 text-xs text-slate-700 hover:border-navy inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Printer className="w-3 h-3" /> Print
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleToggleSession(s)}
-                        className="h-7 px-2 rounded border border-slate-200 text-xs text-slate-700 hover:border-[#0F2942] cursor-pointer"
+                        className="h-7 px-2 rounded border border-slate-200 text-xs text-slate-700 hover:border-navy cursor-pointer"
                       >
                         {s.isActive ? 'Pause' : 'Resume'}
                       </button>
@@ -345,7 +347,7 @@ export function IntakeQueueView({
       {/* Incoming Patient Submissions Queue */}
       <section className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[#0F2942]">
+          <h2 className="text-sm font-bold text-navy">
             Incoming Patient Pre-Check-Ins ({submissions.length})
           </h2>
           <select
@@ -364,11 +366,11 @@ export function IntakeQueueView({
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
               <tr>
-                <th className="py-2.5 px-3">Code</th>
+                <th className="py-2.5 px-3 hidden sm:table-cell">Code</th>
                 <th className="py-2.5 px-3">Patient</th>
-                <th className="py-2.5 px-3">Form</th>
-                <th className="py-2.5 px-3">Lang</th>
-                <th className="py-2.5 px-3">Status</th>
+                <th className="py-2.5 px-3 hidden md:table-cell">Form</th>
+                <th className="py-2.5 px-3 hidden lg:table-cell">Lang</th>
+                <th className="py-2.5 px-3 hidden md:table-cell">Status</th>
                 <th className="py-2.5 px-3 text-right">Action</th>
               </tr>
             </thead>
@@ -382,19 +384,20 @@ export function IntakeQueueView({
               ) : (
                 submissions.map((sub) => (
                   <tr key={sub.id} className="hover:bg-slate-50">
-                    <td className="py-2.5 px-3 font-mono font-semibold text-[#0F2942] whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono font-semibold text-navy whitespace-nowrap hidden sm:table-cell">
                       {sub.confirmationCode}
                     </td>
                     <td className="py-2.5 px-3">
-                      <div className="font-semibold text-[#0F2942]">{sub.patientName}</div>
+                      <div className="font-semibold text-navy">{sub.patientName}</div>
                       <div className="text-xs text-slate-500">
+                        <span className="sm:hidden font-mono font-semibold text-navy mr-1.5">{sub.confirmationCode} ·</span>
                         {sub.patientDob ? `DOB ${sub.patientDob}` : 'DOB —'}
                         {sub.patientPhone ? ` · ${sub.patientPhone}` : ''}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-slate-700">{sub.templateCode}</td>
-                    <td className="py-2.5 px-3 uppercase font-mono text-slate-600">{sub.language}</td>
-                    <td className="py-2.5 px-3 font-semibold text-slate-700">{sub.status}</td>
+                    <td className="py-2.5 px-3 font-mono text-slate-700 hidden md:table-cell">{sub.templateCode}</td>
+                    <td className="py-2.5 px-3 uppercase font-mono text-slate-600 hidden lg:table-cell">{sub.language}</td>
+                    <td className="py-2.5 px-3 font-semibold text-slate-700 hidden md:table-cell">{sub.status}</td>
                     <td className="py-2.5 px-3 text-right whitespace-nowrap">
                       {sub.status === 'PENDING' ? (
                         <div className="inline-flex items-center gap-1.5">
@@ -402,7 +405,7 @@ export function IntakeQueueView({
                             type="button"
                             disabled={convertingId === sub.id}
                             onClick={() => void handleConvert(sub)}
-                            className="h-8 px-3 rounded-md bg-[#0F2942] text-white text-xs font-semibold hover:bg-[#173A5C] inline-flex items-center gap-1 cursor-pointer"
+                            className="h-8 px-3 rounded-md bg-navy text-white text-xs font-semibold hover:bg-navy-hover inline-flex items-center gap-1 cursor-pointer"
                           >
                             <span>{convertingId === sub.id ? 'Converting…' : 'Convert to Chart'}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -420,7 +423,7 @@ export function IntakeQueueView({
                         <button
                           type="button"
                           onClick={() => onOpenDocument(sub.convertedDocumentId!)}
-                          className="h-8 px-3 rounded-md border border-[#0F2942] text-[#0F2942] text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                          className="h-8 px-3 rounded-md border border-navy text-navy text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                         >
                           Open Chart
                         </button>

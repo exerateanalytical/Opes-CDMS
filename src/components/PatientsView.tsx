@@ -161,11 +161,22 @@ export function PatientsView({
         onToast('Could not download vaulted file.');
         return;
       }
+      const disp = res.headers.get('content-disposition') || '';
+      const dispMatch = disp.match(/filename="([^"]+)"/i);
+      const mime = (res.headers.get('content-type') || '').toLowerCase();
+      const ext = mime.includes('png')
+        ? 'png'
+        : mime.includes('jpeg') || mime.includes('jpg')
+          ? 'jpg'
+          : mime.includes('webp')
+            ? 'webp'
+            : 'pdf';
+      const fileName = dispMatch?.[1]?.trim() || `${uid}.${ext}`;
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${uid}.pdf`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -292,10 +303,10 @@ export function PatientsView({
   const isFr = language === 'fr';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-5">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight">
+          <h1 className="text-2xl font-bold text-navy tracking-tight">
             {isFr ? 'Dossiers & Profils Patients' : 'Patient Profiles'}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
@@ -306,7 +317,7 @@ export function PatientsView({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-[#0F2942] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-navy absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={query}
@@ -318,16 +329,16 @@ export function PatientsView({
                 isFr ? 'Rechercher nom, MRN, service, allergie…' : 'Search name, MRN, ward, allergy…'
               }
               autoComplete="off"
-              className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-14 py-2 text-xs text-slate-900 focus:border-[#0F2942] focus:outline-none"
+              className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-14 py-2 text-xs text-slate-900 focus:border-navy focus:outline-none"
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-              {loading && <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />}
+              {loading && <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />}
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Clear patient search"
-                  className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
+                  className="p-0.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-navy cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -337,7 +348,7 @@ export function PatientsView({
           <button
             type="button"
             onClick={() => setImportModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5 text-indigo-600" />
             {isFr ? 'Importer CSV' : 'Import CSV'}
@@ -349,7 +360,7 @@ export function PatientsView({
               setError(null);
               setEditorOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap shrink-0 cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5 text-white" />
             {isFr ? 'Nouveau Patient' : 'Add Patient'}
@@ -364,16 +375,16 @@ export function PatientsView({
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#0F2942]" />
-              <h2 className="text-sm font-bold text-[#0F2942]">Save Patient Profile</h2>
+              <Users className="w-4 h-4 text-navy" />
+              <h2 className="text-sm font-bold text-navy">Save Patient Profile</h2>
             </div>
             <button
               type="button"
               onClick={() => setEditorOpen(false)}
-              className="text-[#0F2942] hover:opacity-70 cursor-pointer"
+              className="text-navy hover:opacity-70 cursor-pointer"
               aria-label="Close form"
             >
-              <X className="w-4 h-4 text-[#0F2942]" />
+              <X className="w-4 h-4 text-navy" />
             </button>
           </div>
 
@@ -385,7 +396,7 @@ export function PatientsView({
                 value={form.mrn}
                 onChange={(e) => setForm((p) => ({...p, mrn: e.target.value}))}
                 placeholder="MRN-10042"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 font-mono uppercase focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono uppercase focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -395,7 +406,7 @@ export function PatientsView({
                 value={form.fullName}
                 onChange={(e) => setForm((p) => ({...p, fullName: e.target.value}))}
                 placeholder="Jane Doe"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1">
@@ -404,7 +415,7 @@ export function PatientsView({
                 type="date"
                 value={form.dateOfBirth}
                 onChange={(e) => setForm((p) => ({...p, dateOfBirth: e.target.value}))}
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1">
@@ -412,7 +423,7 @@ export function PatientsView({
               <select
                 value={form.sex}
                 onChange={(e) => setForm((p) => ({...p, sex: e.target.value}))}
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 bg-white focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 bg-white focus:border-navy focus:outline-none"
               >
                 <option value="">Not specified</option>
                 <option value="Female">Female</option>
@@ -427,7 +438,7 @@ export function PatientsView({
                 value={form.bloodGroup}
                 onChange={(e) => setForm((p) => ({...p, bloodGroup: e.target.value}))}
                 placeholder="O+"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -437,7 +448,7 @@ export function PatientsView({
                 value={form.phone}
                 onChange={(e) => setForm((p) => ({...p, phone: e.target.value}))}
                 placeholder="+1 (555) 010-0099"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -447,7 +458,7 @@ export function PatientsView({
                 value={form.allergies}
                 onChange={(e) => setForm((p) => ({...p, allergies: e.target.value}))}
                 placeholder="NKDA or list medications / reactions"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -457,7 +468,7 @@ export function PatientsView({
                 value={form.address}
                 onChange={(e) => setForm((p) => ({...p, address: e.target.value}))}
                 placeholder="Street, city"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -467,7 +478,7 @@ export function PatientsView({
                 value={form.wardUnit}
                 onChange={(e) => setForm((p) => ({...p, wardUnit: e.target.value}))}
                 placeholder="General Ward, ICU, Pulmonary / Step-Down"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -477,7 +488,7 @@ export function PatientsView({
                 value={form.bedLabel}
                 onChange={(e) => setForm((p) => ({...p, bedLabel: e.target.value}))}
                 placeholder="e.g. Bed 4B"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1">
@@ -485,7 +496,7 @@ export function PatientsView({
               <select
                 value={form.maritalStatus}
                 onChange={(e) => setForm((p) => ({...p, maritalStatus: e.target.value}))}
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 bg-white focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 bg-white focus:border-navy focus:outline-none"
               >
                 <option value="">Not specified</option>
                 <option value="CE/S">CE/S · Single</option>
@@ -504,7 +515,7 @@ export function PatientsView({
                 value={form.motherInitial}
                 onChange={(e) => setForm((p) => ({...p, motherInitial: e.target.value.toUpperCase()}))}
                 placeholder="e.g. M"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 font-mono uppercase focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono uppercase focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -514,7 +525,7 @@ export function PatientsView({
                 value={form.occupation}
                 onChange={(e) => setForm((p) => ({...p, occupation: e.target.value}))}
                 placeholder="e.g. Farmer / Trader / Student"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -524,7 +535,7 @@ export function PatientsView({
                 value={form.emergencyContact}
                 onChange={(e) => setForm((p) => ({...p, emergencyContact: e.target.value}))}
                 placeholder="Name / phone number"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-2">
@@ -534,7 +545,7 @@ export function PatientsView({
                 value={form.indigenceStatus}
                 onChange={(e) => setForm((p) => ({...p, indigenceStatus: e.target.value}))}
                 placeholder="e.g. Indigent / Exemption / Receipt No."
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 focus:border-navy focus:outline-none"
               />
             </label>
             <label className="space-y-1 sm:col-span-1">
@@ -545,7 +556,7 @@ export function PatientsView({
                 value={form.opesHealthId}
                 onChange={(e) => setForm((p) => ({...p, opesHealthId: e.target.value.toUpperCase()}))}
                 placeholder="OHN-2026-XXXXXX"
-                className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 font-mono focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono focus:border-navy focus:outline-none"
               />
             </label>
             <label className="flex items-center gap-2 pt-5 sm:col-span-1 cursor-pointer">
@@ -553,7 +564,7 @@ export function PatientsView({
                 type="checkbox"
                 checked={form.healthIdConsent}
                 onChange={(e) => setForm((p) => ({...p, healthIdConsent: e.target.checked}))}
-                className="w-4 h-4 accent-[#0D7A6E]"
+                className="w-4 h-4 accent-teal-clinical"
               />
               <span className="font-medium text-slate-700 text-xs">
                 {t('hn.patientConsentLabel')}
@@ -562,7 +573,7 @@ export function PatientsView({
           </div>
 
           {error && (
-            <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">
               {error}
             </div>
           )}
@@ -571,14 +582,14 @@ export function PatientsView({
             <button
               type="button"
               onClick={() => setEditorOpen(false)}
-              className="px-3.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+              className="px-3.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+              className="px-4 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
             >
               {saving ? 'Saving…' : 'Save Profile'}
             </button>
@@ -586,15 +597,102 @@ export function PatientsView({
         </form>
       )}
 
-      <div className="border border-slate-200 bg-white rounded-md overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[760px]">
+      {/* Mobile Auto-Fit Patient Cards */}
+      <div className="md:hidden border border-slate-200 bg-white rounded-lg overflow-hidden divide-y divide-slate-200">
+        {loading ? (
+          <div className="py-10 text-center text-xs text-slate-500">Loading patient profiles…</div>
+        ) : patients.length === 0 ? (
+          <div className="py-10 text-center text-xs text-slate-500">
+            No saved patient profiles match your search.
+          </div>
+        ) : (
+          patients.map((patient) => {
+            const recordCount = documents.filter(
+              (d) => d.patientMrn.toUpperCase() === patient.mrn.toUpperCase(),
+            ).length;
+            return (
+              <div key={patient.id} className="p-3.5 space-y-2.5 bg-white">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPatient(patient)}
+                  className="w-full text-start cursor-pointer"
+                >
+                  <div className="text-sm font-semibold text-slate-900 leading-snug">{patient.fullName}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                    <span className="font-mono font-semibold text-navy">{patient.mrn}</span>
+                    {patient.dateOfBirth && <span>· {patient.dateOfBirth}</span>}
+                    {patient.bloodGroup && <span>· {patient.bloodGroup}</span>}
+                    <span className="font-mono tabular-nums">· {recordCount} rec</span>
+                  </div>
+                  {(patient.allergies || patient.phone) && (
+                    <div className="mt-0.5 text-xs text-slate-600 truncate">
+                      {patient.allergies || 'No allergies'}{patient.phone ? ` · ${patient.phone}` : ''}
+                    </div>
+                  )}
+                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPatient(patient)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                  >
+                    <ClipboardList className="w-3.5 h-3.5 text-white" />
+                    Chart
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onStartFormForPatient(patient)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                  >
+                    <FilePlus2 className="w-3.5 h-3.5 text-navy" />
+                    Start Form
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm({
+                        mrn: patient.mrn,
+                        fullName: patient.fullName,
+                        dateOfBirth: patient.dateOfBirth,
+                        sex: patient.sex,
+                        phone: patient.phone,
+                        address: patient.address,
+                        bloodGroup: patient.bloodGroup,
+                        allergies: patient.allergies,
+                        wardUnit: patient.wardUnit ?? 'General Ward',
+                        bedLabel: patient.bedLabel ?? '',
+                        maritalStatus: patient.maritalStatus ?? '',
+                        occupation: patient.occupation ?? '',
+                        emergencyContact: patient.emergencyContact ?? '',
+                        motherInitial: patient.motherInitial ?? '',
+                        indigenceStatus: patient.indigenceStatus ?? '',
+                        notes: patient.notes,
+                        opesHealthId: patient.opesHealthId ?? '',
+                        healthIdConsent: Boolean(patient.healthIdConsent),
+                      });
+                      setEditorOpen(true);
+                    }}
+                    className="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop / Tablet Auto-Fitting Fluid Table */}
+      <div className="hidden md:block border border-slate-200 bg-white rounded-lg overflow-x-auto">
+        <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-              <th className="py-2.5 px-4">Patient / MRN</th>
-              <th className="py-2.5 px-3 w-32">DOB / Blood</th>
-              <th className="py-2.5 px-3">Allergies &amp; Contact</th>
-              <th className="py-2.5 px-3 w-24 text-right">Records</th>
-              <th className="py-2.5 px-4 w-64 text-right">Actions</th>
+            <tr className="bg-white border-b border-slate-200 text-xs font-semibold text-slate-600">
+              <th className="py-3 px-4">Patient / MRN</th>
+              <th className="py-3 px-3 whitespace-nowrap">DOB / Blood</th>
+              <th className="hidden lg:table-cell py-3 px-3">Allergies &amp; Contact</th>
+              <th className="py-3 px-3 text-right whitespace-nowrap">Records</th>
+              <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 text-xs">
@@ -623,10 +721,10 @@ export function PatientsView({
                         onClick={() => setSelectedPatient(patient)}
                         className="text-left group cursor-pointer"
                       >
-                        <div className="text-sm font-semibold text-slate-900 group-hover:text-[#0F2942] group-hover:underline">
+                        <div className="text-sm font-semibold text-slate-900 group-hover:text-navy group-hover:underline">
                           {patient.fullName}
                         </div>
-                        <div className="text-xs font-mono text-[#0F2942] tabular-nums mt-0.5">
+                        <div className="text-xs font-mono text-navy tabular-nums mt-0.5">
                           {patient.mrn}
                           {(patient.wardUnit || patient.bedLabel) && (
                             <span className="ml-2 font-sans text-slate-500">
@@ -640,7 +738,7 @@ export function PatientsView({
                       <div>{patient.dateOfBirth || '—'}</div>
                       <div className="text-slate-500">{patient.bloodGroup || '—'}</div>
                     </td>
-                    <td className="py-3.5 px-3 text-slate-700">
+                    <td className="hidden lg:table-cell py-3.5 px-3 text-slate-700">
                       <div>{patient.allergies || 'No allergies recorded'}</div>
                       <div className="text-xs text-slate-500 mt-0.5">{patient.phone || '—'}</div>
                     </td>
@@ -654,14 +752,14 @@ export function PatientsView({
                             <button
                               type="button"
                               onClick={() => void handleDelete(patient.id)}
-                              className="px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -671,7 +769,7 @@ export function PatientsView({
                             <button
                               type="button"
                               onClick={() => setSelectedPatient(patient)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                             >
                               <ClipboardList className="w-3 h-3 text-white" />
                               Chart
@@ -679,7 +777,7 @@ export function PatientsView({
                             <button
                               type="button"
                               onClick={() => onStartFormForPatient(patient)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                             >
                               <FilePlus2 className="w-3 h-3 text-white" />
                               Start Form
@@ -709,7 +807,7 @@ export function PatientsView({
                                 });
                                 setEditorOpen(true);
                               }}
-                              className="px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                             >
                               Edit
                             </button>
@@ -717,7 +815,7 @@ export function PatientsView({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(patient.id)}
-                                className="inline-flex items-center justify-center p-1.5 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] cursor-pointer"
+                                className="inline-flex items-center justify-center p-1.5 rounded-md bg-navy text-white hover:bg-navy-hover cursor-pointer"
                                 aria-label={`Delete ${patient.fullName}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5 text-white" />
@@ -808,14 +906,14 @@ export function PatientsView({
               <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#0F2942]">
+                    <span className="font-mono text-xs font-bold text-navy">
                       {selectedPatient.mrn}
                     </span>
                     <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Unified Chart Dossier
                     </span>
                   </div>
-                  <h2 className="text-lg font-bold text-[#0F2942] mt-0.5">{selectedPatient.fullName}</h2>
+                  <h2 className="text-lg font-bold text-navy mt-0.5">{selectedPatient.fullName}</h2>
                   <p className="text-xs text-slate-500">
                     DOB: {selectedPatient.dateOfBirth || '—'} · Sex: {selectedPatient.sex || '—'} · Blood:{' '}
                     {selectedPatient.bloodGroup || '—'}
@@ -827,7 +925,7 @@ export function PatientsView({
                   className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md hover:bg-slate-100 cursor-pointer"
                   aria-label="Close patient drawer"
                 >
-                  <X className="w-5 h-5 text-[#0F2942]" />
+                  <X className="w-5 h-5 text-navy" />
                 </button>
               </div>
 
@@ -835,7 +933,7 @@ export function PatientsView({
                 {/* Unified Dossier Summary Metrics */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
                   <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
-                    <div className="text-lg font-bold tabular-nums text-[#0F2942]">
+                    <div className="text-lg font-bold tabular-nums text-navy">
                       {dossierCounts.documents}
                     </div>
                     <div className="text-xs font-semibold uppercase text-slate-500">
@@ -843,7 +941,7 @@ export function PatientsView({
                     </div>
                   </div>
                   <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
-                    <div className="text-lg font-bold tabular-nums text-[#0D8A72]">
+                    <div className="text-lg font-bold tabular-nums text-teal-clinical">
                       {dossierCounts.vaultFiles}
                     </div>
                     <div className="text-xs font-semibold uppercase text-slate-500">
@@ -853,7 +951,7 @@ export function PatientsView({
                   <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
                     <div
                       className={`text-lg font-bold tabular-nums ${
-                        dossierCounts.openDeficiencies > 0 ? 'text-amber-700' : 'text-[#0D8A72]'
+                        dossierCounts.openDeficiencies > 0 ? 'text-amber-700' : 'text-teal-clinical'
                       }`}
                     >
                       {dossierCounts.openDeficiencies}
@@ -881,7 +979,13 @@ export function PatientsView({
                 <div className="space-y-2 rounded-lg border border-slate-200 p-3.5 text-xs">
                   <div className="flex justify-between gap-3">
                     <span className="font-semibold text-slate-500">Allergies</span>
-                    <span className="text-right font-semibold text-[#0F2942]">
+                    <span
+                      className={`text-right font-semibold ${
+                        selectedPatient.allergies && !/^nkda$/i.test(selectedPatient.allergies.trim())
+                          ? 'text-red-700'
+                          : 'text-navy'
+                      }`}
+                    >
                       {selectedPatient.allergies || 'No known allergies recorded'}
                     </span>
                   </div>
@@ -895,7 +999,7 @@ export function PatientsView({
                   </div>
                   <div className="flex justify-between gap-3">
                     <span className="font-semibold text-slate-500">{t('hn.patientHealthIdLabel')}</span>
-                    <span dir="ltr" className="text-right font-mono text-[#0D7A6E] font-semibold">
+                    <span dir="ltr" className="text-right font-mono text-teal-clinical font-semibold">
                       {selectedPatient.opesHealthId
                         ? `${selectedPatient.opesHealthId} (${selectedPatient.healthIdConsent ? t('hn.consented') : t('hn.pending')})`
                         : '—'}
@@ -907,7 +1011,7 @@ export function PatientsView({
                     selectedPatient.motherInitial ||
                     selectedPatient.indigenceStatus) && (
                     <div className="border-t border-slate-100 pt-2 space-y-1.5">
-                      <div className="text-xs font-bold uppercase tracking-wide text-[#0F2942]">
+                      <div className="text-xs font-bold uppercase tracking-wide text-navy">
                         MINSANTE Register Profile
                       </div>
                       {selectedPatient.maritalStatus && (
@@ -953,8 +1057,8 @@ export function PatientsView({
                 {/* Printable Patient QR IDs */}
                 <div className="rounded-lg border border-slate-200 p-3.5 space-y-2.5 text-xs">
                   <div className="flex items-center gap-1.5">
-                    <QrCode className="w-4 h-4 text-[#0F2942]" />
-                    <h3 className="text-xs font-bold uppercase tracking-wide text-[#0F2942]">
+                    <QrCode className="w-4 h-4 text-navy" />
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-navy">
                       Patient QR Identification Cards
                     </h3>
                   </div>
@@ -963,18 +1067,18 @@ export function PatientsView({
                       type="button"
                       disabled={printingCard !== null}
                       onClick={() => void handlePrintPatientId('card')}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                     >
-                      <QrCode className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <QrCode className="w-3.5 h-3.5 text-navy" />
                       {printingCard === 'card' ? 'Generating…' : 'Patient QR Card (PDF)'}
                     </button>
                     <button
                       type="button"
                       disabled={printingCard !== null}
                       onClick={() => void handlePrintPatientId('band')}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                     >
-                      <QrCode className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <QrCode className="w-3.5 h-3.5 text-navy" />
                       {printingCard === 'band' ? 'Generating…' : 'Wristband Strip (PDF)'}
                     </button>
                   </div>
@@ -989,7 +1093,7 @@ export function PatientsView({
                       setSelectedPatient(null);
                       onStartFormForPatient(p);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     <FilePlus2 className="w-3.5 h-3.5 text-white" />
                     New Clinical Form
@@ -1002,7 +1106,7 @@ export function PatientsView({
                         setSelectedPatient(null);
                         onBuildPacketForPatient(p);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                     >
                       <FileStack className="w-3.5 h-3.5 text-white" />
                       Build Visit Packet
@@ -1015,7 +1119,7 @@ export function PatientsView({
                       setSelectedPatient(null);
                       onFilterRecordsByMrn(mrn);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                   >
                     Filter in Records
                   </button>
@@ -1026,7 +1130,7 @@ export function PatientsView({
                         setSelectedPatient(null);
                         onOpenVault();
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                     >
                       <Archive className="w-3.5 h-3.5" />
                       Open Vault
@@ -1046,8 +1150,8 @@ export function PatientsView({
                     <div className="rounded-lg border border-slate-200 p-3.5 space-y-2.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          <AlertTriangle className="w-4 h-4 text-[#0F2942]" />
-                          <h3 className="text-xs font-bold uppercase tracking-wide text-[#0F2942]">
+                          <AlertTriangle className="w-4 h-4 text-navy" />
+                          <h3 className="text-xs font-bold uppercase tracking-wide text-navy">
                             HIM Chart Deficiencies ({openDefs.length} Open)
                           </h3>
                         </div>
@@ -1059,11 +1163,11 @@ export function PatientsView({
                       </div>
                       {loadingDossier ? (
                         <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F2942]" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-navy" />
                           Checking chart completeness…
                         </div>
                       ) : openDefs.length === 0 ? (
-                        <div className="flex items-center gap-1.5 text-xs text-[#0D8A72] font-medium">
+                        <div className="flex items-center gap-1.5 text-xs text-teal-clinical font-medium">
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           Chart is complete — no open missing documents or unsigned records.
                         </div>
@@ -1077,7 +1181,7 @@ export function PatientsView({
                               <div key={def.id} className="py-2 flex items-start justify-between gap-2">
                                 <div className="min-w-0 space-y-0.5">
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="font-mono text-xs font-bold text-[#0F2942]">
+                                    <span className="font-mono text-xs font-bold text-navy">
                                       {def.deficiencyType.replace(/_/g, ' ')}
                                     </span>
                                     {def.templateCode && (
@@ -1107,7 +1211,7 @@ export function PatientsView({
                                         setSelectedPatient(null);
                                         onOpenDocument(def.documentId!);
                                       }}
-                                      className="rounded-sm bg-[#0F2942] px-2 py-1 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                                      className="rounded-md bg-navy px-2 py-1 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                                     >
                                       Open Doc
                                     </button>
@@ -1117,7 +1221,7 @@ export function PatientsView({
                                       type="button"
                                       disabled={resolvingDefId === def.id}
                                       onClick={() => void handleResolvePatientDeficiency(def.id)}
-                                      className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                                     >
                                       {resolvingDefId === def.id ? '…' : 'Resolve'}
                                     </button>
@@ -1170,7 +1274,7 @@ export function PatientsView({
                   return (
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-xs font-bold uppercase tracking-wide text-[#0F2942]">
+                        <h3 className="text-xs font-bold uppercase tracking-wide text-navy">
                           Chronological Patient Chart Dossier ({fullTimeline.length})
                         </h3>
                         {loadingDossier && (
@@ -1189,9 +1293,9 @@ export function PatientsView({
                               key={ft.id}
                               type="button"
                               onClick={() => setDossierFilter(ft.id)}
-                              className={`px-2.5 py-1.5 rounded-sm text-xs font-semibold transition-colors cursor-pointer ${
+                              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                                 active
-                                  ? 'bg-[#0F2942] text-white'
+                                  ? 'bg-navy text-white'
                                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                               }`}
                             >
@@ -1207,14 +1311,14 @@ export function PatientsView({
                       {!loadingDossier && filteredTimeline.length === 0 ? (
                         <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center space-y-3">
                           <div className="space-y-1">
-                            <p className="text-xs font-bold text-[#0F2942]">
+                            <p className="text-xs font-bold text-navy">
                               {dossierFilter === 'ALL'
                                 ? 'No chart artifacts filed for this patient yet'
                                 : `No ${filterTabs.find((f) => f.id === dossierFilter)?.label.toLowerCase()} in this chart`}
                             </p>
                             <p className="text-xs text-slate-500 max-w-sm mx-auto">
                               Start a structured clinical form or index scanned consents &amp; diagnostic packets under MRN{' '}
-                              <span className="font-mono font-semibold text-[#0F2942]">{selectedPatient.mrn}</span>.
+                              <span className="font-mono font-semibold text-navy">{selectedPatient.mrn}</span>.
                             </p>
                           </div>
                           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1225,7 +1329,7 @@ export function PatientsView({
                                 setSelectedPatient(null);
                                 onStartFormForPatient(p);
                               }}
-                              className="inline-flex items-center gap-1.5 rounded-sm bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 rounded-md bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                             >
                               <FilePlus2 className="w-3.5 h-3.5" />
                               New Clinical Form
@@ -1237,7 +1341,7 @@ export function PatientsView({
                                   setSelectedPatient(null);
                                   onOpenCaptureQueue();
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-sm border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                               >
                                 <ScanLine className="w-3.5 h-3.5" />
                                 Open Scan Queue
@@ -1280,8 +1384,8 @@ export function PatientsView({
                               >
                                 <div className="min-w-0 flex-1 space-y-1">
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                                    <KindIcon className="w-3.5 h-3.5 text-[#0F2942] shrink-0" />
-                                    <span className="font-bold uppercase tracking-wide text-[#0F2942]">
+                                    <KindIcon className="w-3.5 h-3.5 text-navy shrink-0" />
+                                    <span className="font-bold uppercase tracking-wide text-navy">
                                       {kindLabel}
                                     </span>
                                     <span className="font-mono font-semibold text-slate-700">
@@ -1318,7 +1422,7 @@ export function PatientsView({
                                     <div className="mt-1 space-y-1 border-t border-slate-100 pt-1">
                                       {registerMatches.slice(0, 3).map((m, idx) => (
                                         <div key={idx} className="text-xs text-slate-700 leading-snug">
-                                          <span className="font-semibold text-[#0F2942]">{m.kind}</span>
+                                          <span className="font-semibold text-navy">{m.kind}</span>
                                           {m.date ? ` · ${m.date}` : ''}
                                           {m.dx ? ` · ${m.dx}` : ''}
                                           {m.outcome ? ` · ${m.outcome}` : ''}
@@ -1336,7 +1440,7 @@ export function PatientsView({
                                         setSelectedPatient(null);
                                         onOpenDocument(item.id);
                                       }}
-                                      className="rounded-sm bg-[#0F2942] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                                      className="rounded-md bg-navy px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                                     >
                                       Open
                                     </button>
@@ -1347,7 +1451,7 @@ export function PatientsView({
                                         type="button"
                                         disabled={downloadingVaultId === item.id}
                                         onClick={() => void handleDownloadDossierVaultFile(item.id, item.uid)}
-                                        className="inline-flex items-center gap-1 rounded-sm bg-[#0F2942] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                                        className="inline-flex items-center gap-1 rounded-md bg-navy px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
                                       >
                                         <Download className="w-3 h-3" />
                                         {downloadingVaultId === item.id ? '…' : 'File'}
@@ -1359,7 +1463,7 @@ export function PatientsView({
                                             setSelectedPatient(null);
                                             onOpenVault();
                                           }}
-                                          className="rounded-sm border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                                          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                                         >
                                           Vault
                                         </button>
@@ -1373,7 +1477,7 @@ export function PatientsView({
                                         type="button"
                                         disabled={resolvingDefId === item.id}
                                         onClick={() => void handleResolvePatientDeficiency(item.id)}
-                                        className="rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                                       >
                                         {resolvingDefId === item.id ? '…' : 'Resolve'}
                                       </button>
@@ -1385,7 +1489,7 @@ export function PatientsView({
                                         setSelectedPatient(null);
                                         onOpenVault();
                                       }}
-                                      className="rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                                     >
                                       Binder
                                     </button>

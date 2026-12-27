@@ -1,15 +1,22 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {and, asc, desc, eq, ilike, or, sql} from 'drizzle-orm';
+import {and, asc, desc, eq, ilike, inArray, or, sql} from 'drizzle-orm';
 import {db, pool} from '../db/index.ts';
 import {
+  blogPostComments,
+  blogPostRatings,
+  blogPostRevisions,
   blogPosts,
+  departmentOverrides,
+  departments,
   documentInstances,
   documentTemplates,
+  formSuggestions,
   intakeSessions,
   intakeSubmissions,
   mfaSecrets,
+  outboundMessages,
   patients,
   paymentTransactions,
   platformSettings,
@@ -19,6 +26,7 @@ import {
 import {appendChainedAuditEvent} from './audit-chain.ts';
 import {getSmtpConfigSummary} from './enterprise-suite-automation.ts';
 import {computeDocumentHash, generateVerificationCode} from './hash.ts';
+import {SEO_100_BLOG_ARTICLES} from './seo-blog-catalog.ts';
 import {hashSecret} from './staff-auth.ts';
 import {DEMO_ACCOUNT_SPECS, seedDemoStaffAccounts} from './staff-repository.ts';
 
@@ -163,18 +171,141 @@ export async function ensurePlatformDefaultsSeeded(): Promise<void> {
         .onConflictDoNothing({target: tenants.slug});
     }
 
-    const existingPosts = await db.select({id: blogPosts.id}).from(blogPosts).limit(1);
-    if (existingPosts.length === 0) {
-      const now = new Date();
-      for (let i = 0; i < STARTER_BLOG_POSTS.length; i++) {
-        const post = STARTER_BLOG_POSTS[i]!;
+    // Idempotently seed & sync v1 SEO authority blog articles without overwriting admin-edited (v2+) posts
+    const now = new Date();
+    const existingBlogRows = await db
+      .select({
+        id: blogPosts.id,
+        slug: blogPosts.slug,
+        versionNumber: blogPosts.versionNumber,
+        contentHash: blogPosts.contentHash,
+      })
+      .from(blogPosts);
+    const existingBySlug = new Map(existingBlogRows.map((r) => [r.slug, r]));
+
+    const missingRows = SEO_100_BLOG_ARTICLES.filter((art) => !existingBySlug.has(art.slug)).map((art) => ({
+      slug: art.slug,
+      title: art.title,
+      category: art.category,
+      summary: art.summary,
+      content: art.content,
+      authorName: art.authorName,
+      authorEmail: art.authorEmail,
+      coverImageUrl: '',
+      seoDescription: art.seoDescription,
+      seoKeywords: art.seoKeywords,
+      readingMinutes: art.readingMinutes,
+      relatedFormCodes: art.relatedFormCodes,
+      versionNumber: 1,
+      contentHash: art.contentHash,
+      ratingSum: 0,
+      ratingCount: 0,
+      featured: art.featured,
+      status: 'PUBLISHED' as const,
+      publishedAt: new Date(now.getTime() - art.publishedDaysAgo * 86_400_000),
+    }));
+
+    if (missingRows.length > 0) {
+      for (let i = 0; i < missingRows.length; i += 25) {
         await db
           .insert(blogPosts)
-          .values({
-            ...post,
-            publishedAt: new Date(now.getTime() - i * 86_400_000 * 3),
-          })
+          .values(missingRows.slice(i, i + 25))
           .onConflictDoNothing({target: blogPosts.slug});
+      }
+    }
+
+    for (const art of SEO_100_BLOG_ARTICLES) {
+      const existing = existingBySlug.get(art.slug);
+      if (existing && (existing.versionNumber ?? 1) === 1 && existing.contentHash !== art.contentHash) {
+        await db
+          .update(blogPosts)
+          .set({
+            title: art.title,
+            category: art.category,
+            summary: art.summary,
+            content: art.content,
+            seoDescription: art.seoDescription,
+            seoKeywords: art.seoKeywords,
+            readingMinutes: art.readingMinutes,
+            relatedFormCodes: art.relatedFormCodes,
+            contentHash: art.contentHash,
+            featured: art.featured,
+            updatedAt: now,
+          })
+          .where(eq(blogPosts.id, existing.id));
+        await db
+          .update(blogPostRevisions)
+          .set({
+            title: art.title,
+            summary: art.summary,
+            content: art.content,
+            contentHash: art.contentHash,
+          })
+          .where(eq(blogPostRevisions.postId, existing.id));
+      }
+    }
+
+    // Backfill v1 revision snapshots & hashes for any posts lacking a v1 entry
+    const postsMissingHash = await db
+      .select({
+        id: blogPosts.id,
+        slug: blogPosts.slug,
+        title: blogPosts.title,
+        summary: blogPosts.summary,
+        content: blogPosts.content,
+        contentHash: blogPosts.contentHash,
+        versionNumber: blogPosts.versionNumber,
+        authorName: blogPosts.authorName,
+        authorEmail: blogPosts.authorEmail,
+        publishedAt: blogPosts.publishedAt,
+        createdAt: blogPosts.createdAt,
+      })
+      .from(blogPosts);
+
+    const existingRevRows = await db
+      .select({postId: blogPostRevisions.postId})
+      .from(blogPostRevisions);
+    const hasRevSet = new Set(existingRevRows.map((r) => r.postId));
+
+    const revInserts: Array<typeof blogPostRevisions.$inferInsert> = [];
+    for (const p of postsMissingHash) {
+      const hash =
+        p.contentHash && p.contentHash.length >= 16
+          ? p.contentHash
+          : crypto
+              .createHash('sha256')
+              .update(`${p.slug}|v${p.versionNumber}|${p.title}|${p.content}`, 'utf8')
+              .digest('hex');
+
+      if (!p.contentHash) {
+        await db
+          .update(blogPosts)
+          .set({contentHash: hash})
+          .where(eq(blogPosts.id, p.id));
+      }
+
+      if (!hasRevSet.has(p.id)) {
+        revInserts.push({
+          postId: p.id,
+          versionNumber: p.versionNumber || 1,
+          title: p.title,
+          summary: p.summary,
+          content: p.content,
+          contentHash: hash,
+          changeSummary: 'Initial peer-reviewed publication',
+          editorName: p.authorName || 'OPES Editorial Team',
+          editorEmail: p.authorEmail || 'editorial@opeshealth.org',
+          createdAt: p.publishedAt ?? p.createdAt,
+        });
+      }
+    }
+
+    if (revInserts.length > 0) {
+      for (let i = 0; i < revInserts.length; i += 25) {
+        await db
+          .insert(blogPostRevisions)
+          .values(revInserts.slice(i, i + 25))
+          .onConflictDoNothing();
       }
     }
 
@@ -784,7 +915,24 @@ function slugifyTitle(text: string): string {
     .slice(0, 90);
 }
 
-export async function listPublicBlogPosts(params?: {category?: string; q?: string}) {
+function computeBlogContentHash(slug: string, versionNumber: number, title: string, content: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(`${slug}|v${versionNumber}|${title}|${content}`, 'utf8')
+    .digest('hex');
+}
+
+function estimateReadingMins(content: string): number {
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(2, Math.min(25, Math.round(words / 185) + 1));
+}
+
+export async function listPublicBlogPosts(params?: {
+  category?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+}) {
   await ensurePlatformDefaultsSeeded();
   const conds = [eq(blogPosts.status, 'PUBLISHED')];
   if (params?.category && params.category !== 'ALL') {
@@ -793,24 +941,77 @@ export async function listPublicBlogPosts(params?: {category?: string; q?: strin
   if (params?.q && params.q.trim()) {
     const like = `%${params.q.trim()}%`;
     conds.push(
-      or(ilike(blogPosts.title, like), ilike(blogPosts.summary, like), ilike(blogPosts.content, like))!,
+      or(
+        ilike(blogPosts.title, like),
+        ilike(blogPosts.summary, like),
+        ilike(blogPosts.seoKeywords, like),
+        ilike(blogPosts.content, like),
+      )!,
     );
   }
+
+  const allPublishedCategories = await db
+    .select({
+      category: blogPosts.category,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(blogPosts)
+    .where(eq(blogPosts.status, 'PUBLISHED'))
+    .groupBy(blogPosts.category)
+    .orderBy(asc(blogPosts.category));
+
+  const totalRows = await db
+    .select({count: sql<number>`count(*)::int`})
+    .from(blogPosts)
+    .where(and(...conds));
+  const total = totalRows[0]?.count ?? 0;
+
+  const limit = Math.min(Math.max(params?.limit ?? 120, 1), 150);
+  const page = Math.max(params?.page ?? 1, 1);
+  const offset = (page - 1) * limit;
+
   const rows = await db
     .select()
     .from(blogPosts)
     .where(and(...conds))
-    .orderBy(desc(blogPosts.publishedAt), desc(blogPosts.createdAt));
+    .orderBy(desc(blogPosts.featured), desc(blogPosts.publishedAt), desc(blogPosts.createdAt))
+    .limit(limit)
+    .offset(offset);
 
-  return rows.map((p) => ({
+  // Aggregate visible comment counts per post in one fast query
+  const commentCounts = await db
+    .select({
+      postId: blogPostComments.postId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(blogPostComments)
+    .where(eq(blogPostComments.status, 'VISIBLE'))
+    .groupBy(blogPostComments.postId);
+  const commentCountMap = new Map(commentCounts.map((r) => [r.postId, r.count]));
+
+  const posts = rows.map((p) => ({
     ...p,
+    ratingAvg: p.ratingCount > 0 ? Number((p.ratingSum / p.ratingCount).toFixed(2)) : 0,
+    commentCount: commentCountMap.get(p.id) ?? 0,
     publishedAt: p.publishedAt?.toISOString() ?? null,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
   }));
+
+  return {
+    posts,
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+    categories: allPublishedCategories,
+  };
 }
 
-export async function getPublicBlogPostBySlug(slug: string) {
+export async function getPublicBlogPostBySlug(
+  slug: string,
+  options?: {voterKey?: string; includeHiddenComments?: boolean},
+) {
   await ensurePlatformDefaultsSeeded();
   const [post] = await db
     .select()
@@ -818,12 +1019,255 @@ export async function getPublicBlogPostBySlug(slug: string) {
     .where(and(eq(blogPosts.slug, slug.trim().toLowerCase()), eq(blogPosts.status, 'PUBLISHED')))
     .limit(1);
   if (!post) return null;
+
+  const commentConds = [eq(blogPostComments.postId, post.id)];
+  if (!options?.includeHiddenComments) {
+    commentConds.push(eq(blogPostComments.status, 'VISIBLE'));
+  }
+
+  const [comments, revisions, relatedRows, myRatingRow] = await Promise.all([
+    db
+      .select()
+      .from(blogPostComments)
+      .where(and(...commentConds))
+      .orderBy(desc(blogPostComments.createdAt))
+      .limit(200),
+    db
+      .select()
+      .from(blogPostRevisions)
+      .where(eq(blogPostRevisions.postId, post.id))
+      .orderBy(desc(blogPostRevisions.versionNumber))
+      .limit(50),
+    db
+      .select({
+        id: blogPosts.id,
+        slug: blogPosts.slug,
+        title: blogPosts.title,
+        category: blogPosts.category,
+        summary: blogPosts.summary,
+        readingMinutes: blogPosts.readingMinutes,
+        versionNumber: blogPosts.versionNumber,
+        ratingSum: blogPosts.ratingSum,
+        ratingCount: blogPosts.ratingCount,
+        publishedAt: blogPosts.publishedAt,
+      })
+      .from(blogPosts)
+      .where(and(eq(blogPosts.status, 'PUBLISHED'), eq(blogPosts.category, post.category)))
+      .orderBy(desc(blogPosts.featured), desc(blogPosts.publishedAt))
+      .limit(5),
+    options?.voterKey
+      ? db
+          .select({rating: blogPostRatings.rating})
+          .from(blogPostRatings)
+          .where(and(eq(blogPostRatings.postId, post.id), eq(blogPostRatings.voterKey, options.voterKey)))
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
+
+  const relatedPosts = relatedRows
+    .filter((r) => r.id !== post.id)
+    .slice(0, 4)
+    .map((r) => ({
+      ...r,
+      ratingAvg: r.ratingCount > 0 ? Number((r.ratingSum / r.ratingCount).toFixed(2)) : 0,
+      publishedAt: r.publishedAt?.toISOString() ?? null,
+    }));
+
   return {
-    ...post,
-    publishedAt: post.publishedAt?.toISOString() ?? null,
-    createdAt: post.createdAt.toISOString(),
-    updatedAt: post.updatedAt.toISOString(),
+    post: {
+      ...post,
+      ratingAvg: post.ratingCount > 0 ? Number((post.ratingSum / post.ratingCount).toFixed(2)) : 0,
+      commentCount: comments.filter((c) => c.status === 'VISIBLE').length,
+      publishedAt: post.publishedAt?.toISOString() ?? null,
+      createdAt: post.createdAt.toISOString(),
+      updatedAt: post.updatedAt.toISOString(),
+    },
+    comments: comments.map((c) => ({
+      id: c.id,
+      postId: c.postId,
+      authorName: c.authorName,
+      authorRole: c.authorRole,
+      isVerifiedStaff: c.isVerifiedStaff,
+      body: c.body,
+      status: c.status,
+      moderatedBy: c.moderatedBy,
+      moderatedAt: c.moderatedAt?.toISOString() ?? null,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    revisions: revisions.map((r) => ({
+      id: r.id,
+      versionNumber: r.versionNumber,
+      title: r.title,
+      summary: r.summary,
+      content: r.content,
+      contentHash: r.contentHash,
+      changeSummary: r.changeSummary,
+      editorName: r.editorName,
+      createdAt: r.createdAt.toISOString(),
+    })),
+    userRating: myRatingRow[0]?.rating ?? null,
+    relatedPosts,
   };
+}
+
+export async function ratePublicBlogPost(input: {
+  slug: string;
+  rating: number;
+  voterKey: string;
+  voterName?: string;
+}) {
+  await ensurePlatformDefaultsSeeded();
+  const [post] = await db
+    .select({id: blogPosts.id, slug: blogPosts.slug})
+    .from(blogPosts)
+    .where(and(eq(blogPosts.slug, input.slug.trim().toLowerCase()), eq(blogPosts.status, 'PUBLISHED')))
+    .limit(1);
+  if (!post) throw new Error('Blog article not found.');
+
+  const clampedRating = Math.min(5, Math.max(1, Math.round(input.rating)));
+  const [existing] = await db
+    .select({id: blogPostRatings.id})
+    .from(blogPostRatings)
+    .where(and(eq(blogPostRatings.postId, post.id), eq(blogPostRatings.voterKey, input.voterKey)))
+    .limit(1);
+
+  if (existing) {
+    await db
+      .update(blogPostRatings)
+      .set({
+        rating: clampedRating,
+        voterName: (input.voterName || '').trim().slice(0, 120),
+        updatedAt: new Date(),
+      })
+      .where(eq(blogPostRatings.id, existing.id));
+  } else {
+    await db.insert(blogPostRatings).values({
+      postId: post.id,
+      voterKey: input.voterKey,
+      voterName: (input.voterName || '').trim().slice(0, 120),
+      rating: clampedRating,
+    });
+  }
+
+  const [agg] = await db
+    .select({
+      ratingSum: sql<number>`coalesce(sum(${blogPostRatings.rating}), 0)::int`,
+      ratingCount: sql<number>`count(*)::int`,
+    })
+    .from(blogPostRatings)
+    .where(eq(blogPostRatings.postId, post.id));
+
+  const ratingSum = agg?.ratingSum ?? clampedRating;
+  const ratingCount = agg?.ratingCount ?? 1;
+
+  await db
+    .update(blogPosts)
+    .set({ratingSum, ratingCount})
+    .where(eq(blogPosts.id, post.id));
+
+  return {
+    ratingAvg: ratingCount > 0 ? Number((ratingSum / ratingCount).toFixed(2)) : 0,
+    ratingCount,
+    userRating: clampedRating,
+  };
+}
+
+export async function addPublicBlogComment(input: {
+  slug: string;
+  authorName: string;
+  authorRole?: string;
+  authorEmail?: string;
+  isVerifiedStaff?: boolean;
+  body: string;
+}) {
+  await ensurePlatformDefaultsSeeded();
+  const [post] = await db
+    .select({id: blogPosts.id})
+    .from(blogPosts)
+    .where(and(eq(blogPosts.slug, input.slug.trim().toLowerCase()), eq(blogPosts.status, 'PUBLISHED')))
+    .limit(1);
+  if (!post) throw new Error('Blog article not found.');
+
+  const [created] = await db
+    .insert(blogPostComments)
+    .values({
+      postId: post.id,
+      authorName: input.authorName.trim().slice(0, 120),
+      authorRole: (input.authorRole || '').trim().slice(0, 120),
+      authorEmail: (input.authorEmail || '').trim().slice(0, 160),
+      isVerifiedStaff: Boolean(input.isVerifiedStaff),
+      body: input.body.trim().slice(0, 2000),
+      status: 'VISIBLE',
+    })
+    .returning();
+
+  return {
+    id: created!.id,
+    postId: created!.postId,
+    authorName: created!.authorName,
+    authorRole: created!.authorRole,
+    isVerifiedStaff: created!.isVerifiedStaff,
+    body: created!.body,
+    status: created!.status,
+    moderatedBy: created!.moderatedBy,
+    moderatedAt: created!.moderatedAt?.toISOString() ?? null,
+    createdAt: created!.createdAt.toISOString(),
+  };
+}
+
+export async function moderateBlogComment(input: {
+  commentId: number;
+  status: 'VISIBLE' | 'HIDDEN';
+  actor: {name: string; email: string};
+}) {
+  const [existing] = await db
+    .select()
+    .from(blogPostComments)
+    .where(eq(blogPostComments.id, input.commentId))
+    .limit(1);
+  if (!existing) throw new Error('Comment not found.');
+
+  const [updated] = await db
+    .update(blogPostComments)
+    .set({
+      status: input.status,
+      moderatedBy: input.actor.email,
+      moderatedAt: new Date(),
+    })
+    .where(eq(blogPostComments.id, input.commentId))
+    .returning();
+
+  await appendChainedAuditEvent({
+    action: 'ADMIN_BLOG_COMMENT_MODERATED',
+    actorName: input.actor.name,
+    actorEmail: input.actor.email,
+    details: {commentId: input.commentId, postId: existing.postId, status: input.status},
+  });
+
+  return {
+    id: updated!.id,
+    status: updated!.status,
+    moderatedBy: updated!.moderatedBy,
+    moderatedAt: updated!.moderatedAt?.toISOString() ?? null,
+  };
+}
+
+export async function deleteBlogComment(commentId: number, actor: {name: string; email: string}) {
+  const [existing] = await db
+    .select()
+    .from(blogPostComments)
+    .where(eq(blogPostComments.id, commentId))
+    .limit(1);
+  if (!existing) throw new Error('Comment not found.');
+
+  await db.delete(blogPostComments).where(eq(blogPostComments.id, commentId));
+  await appendChainedAuditEvent({
+    action: 'ADMIN_BLOG_COMMENT_DELETED',
+    actorName: actor.name,
+    actorEmail: actor.email,
+    details: {commentId, postId: existing.postId, authorName: existing.authorName},
+  });
+  return {deleted: true, id: commentId};
 }
 
 export async function listAdminBlogPosts() {
@@ -831,6 +1275,7 @@ export async function listAdminBlogPosts() {
   const rows = await db.select().from(blogPosts).orderBy(desc(blogPosts.updatedAt));
   return rows.map((p) => ({
     ...p,
+    ratingAvg: p.ratingCount > 0 ? Number((p.ratingSum / p.ratingCount).toFixed(2)) : 0,
     publishedAt: p.publishedAt?.toISOString() ?? null,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
@@ -845,6 +1290,10 @@ export async function createBlogPost(input: {
   content: string;
   coverImageUrl?: string;
   seoDescription?: string;
+  seoKeywords?: string;
+  relatedFormCodes?: string[];
+  featured?: boolean;
+  changeSummary?: string;
   status: 'DRAFT' | 'PUBLISHED';
   authorName: string;
   authorEmail: string;
@@ -852,6 +1301,7 @@ export async function createBlogPost(input: {
   const base = slugifyTitle(input.slug || input.title) || `post-${crypto.randomBytes(3).toString('hex')}`;
   const existing = await db.select({id: blogPosts.id}).from(blogPosts).where(eq(blogPosts.slug, base)).limit(1);
   const slug = existing.length > 0 ? `${base}-${crypto.randomBytes(2).toString('hex')}` : base;
+  const contentHash = computeBlogContentHash(slug, 1, input.title.trim(), input.content.trim());
 
   const [created] = await db
     .insert(blogPosts)
@@ -863,6 +1313,12 @@ export async function createBlogPost(input: {
       content: input.content.trim(),
       coverImageUrl: (input.coverImageUrl || '').trim(),
       seoDescription: (input.seoDescription || input.summary).trim().slice(0, 160),
+      seoKeywords: (input.seoKeywords || '').trim().slice(0, 300),
+      readingMinutes: estimateReadingMins(input.content),
+      relatedFormCodes: input.relatedFormCodes ?? [],
+      versionNumber: 1,
+      contentHash,
+      featured: Boolean(input.featured),
       status: input.status,
       authorName: input.authorName,
       authorEmail: input.authorEmail,
@@ -870,14 +1326,27 @@ export async function createBlogPost(input: {
     })
     .returning();
 
+  await db.insert(blogPostRevisions).values({
+    postId: created!.id,
+    versionNumber: 1,
+    title: created!.title,
+    summary: created!.summary,
+    content: created!.content,
+    contentHash,
+    changeSummary: (input.changeSummary || 'Initial publication').trim().slice(0, 240),
+    editorName: input.authorName,
+    editorEmail: input.authorEmail,
+  });
+
   await appendChainedAuditEvent({
     action: 'ADMIN_BLOG_POST_CREATED',
     actorName: input.authorName,
     actorEmail: input.authorEmail,
-    details: {slug: created!.slug, status: created!.status},
+    details: {slug: created!.slug, status: created!.status, versionNumber: 1},
   });
   return {
     ...created!,
+    ratingAvg: 0,
     publishedAt: created!.publishedAt?.toISOString() ?? null,
     createdAt: created!.createdAt.toISOString(),
     updatedAt: created!.updatedAt.toISOString(),
@@ -893,6 +1362,10 @@ export async function updateBlogPost(input: {
   content?: string;
   coverImageUrl?: string;
   seoDescription?: string;
+  seoKeywords?: string;
+  relatedFormCodes?: string[];
+  featured?: boolean;
+  changeSummary?: string;
   status?: 'DRAFT' | 'PUBLISHED';
   actor: {name: string; email: string};
 }) {
@@ -902,17 +1375,31 @@ export async function updateBlogPost(input: {
   const nextStatus = input.status ?? (existing.status as 'DRAFT' | 'PUBLISHED');
   const nextPublishedAt =
     nextStatus === 'PUBLISHED' ? existing.publishedAt ?? new Date() : null;
+  const nextTitle = input.title !== undefined ? input.title.trim() : existing.title;
+  const nextSummary = input.summary !== undefined ? input.summary.trim() : existing.summary;
+  const nextContent = input.content !== undefined ? input.content.trim() : existing.content;
+  const nextSlug = input.slug !== undefined && input.slug.trim() ? slugifyTitle(input.slug) : existing.slug;
+  const contentChanged =
+    nextTitle !== existing.title || nextSummary !== existing.summary || nextContent !== existing.content;
+  const nextVersion = contentChanged ? (existing.versionNumber || 1) + 1 : existing.versionNumber || 1;
+  const nextHash = computeBlogContentHash(nextSlug, nextVersion, nextTitle, nextContent);
 
   const [updated] = await db
     .update(blogPosts)
     .set({
-      ...(input.title !== undefined ? {title: input.title.trim()} : {}),
-      ...(input.slug !== undefined && input.slug.trim() ? {slug: slugifyTitle(input.slug)} : {}),
+      title: nextTitle,
+      slug: nextSlug,
       ...(input.category !== undefined ? {category: input.category.trim()} : {}),
-      ...(input.summary !== undefined ? {summary: input.summary.trim()} : {}),
-      ...(input.content !== undefined ? {content: input.content.trim()} : {}),
+      summary: nextSummary,
+      content: nextContent,
       ...(input.coverImageUrl !== undefined ? {coverImageUrl: input.coverImageUrl.trim()} : {}),
       ...(input.seoDescription !== undefined ? {seoDescription: input.seoDescription.trim().slice(0, 160)} : {}),
+      ...(input.seoKeywords !== undefined ? {seoKeywords: input.seoKeywords.trim().slice(0, 300)} : {}),
+      ...(input.relatedFormCodes !== undefined ? {relatedFormCodes: input.relatedFormCodes} : {}),
+      ...(input.featured !== undefined ? {featured: input.featured} : {}),
+      readingMinutes: estimateReadingMins(nextContent),
+      versionNumber: nextVersion,
+      contentHash: nextHash,
       status: nextStatus,
       publishedAt: nextPublishedAt,
       updatedAt: new Date(),
@@ -920,15 +1407,33 @@ export async function updateBlogPost(input: {
     .where(eq(blogPosts.id, existing.id))
     .returning();
 
+  if (contentChanged) {
+    await db
+      .insert(blogPostRevisions)
+      .values({
+        postId: existing.id,
+        versionNumber: nextVersion,
+        title: nextTitle,
+        summary: nextSummary,
+        content: nextContent,
+        contentHash: nextHash,
+        changeSummary: (input.changeSummary || `Editorial revision v${nextVersion}`).trim().slice(0, 240),
+        editorName: input.actor.name,
+        editorEmail: input.actor.email,
+      })
+      .onConflictDoNothing();
+  }
+
   await appendChainedAuditEvent({
     action: 'ADMIN_BLOG_POST_UPDATED',
     actorName: input.actor.name,
     actorEmail: input.actor.email,
-    details: {id: existing.id, slug: updated!.slug, status: updated!.status},
+    details: {id: existing.id, slug: updated!.slug, status: updated!.status, versionNumber: nextVersion},
   });
 
   return {
     ...updated!,
+    ratingAvg: updated!.ratingCount > 0 ? Number((updated!.ratingSum / updated!.ratingCount).toFixed(2)) : 0,
     publishedAt: updated!.publishedAt?.toISOString() ?? null,
     createdAt: updated!.createdAt.toISOString(),
     updatedAt: updated!.updatedAt.toISOString(),
@@ -1159,11 +1664,85 @@ export async function capturePayPalOrder(orderId: string, actor: {name: string; 
   return {orderId, status: finalStatus, transaction: updated ?? null};
 }
 
-export async function handlePayPalWebhook(payload: Record<string, unknown>) {
+export async function handlePayPalWebhook(
+  payload: Record<string, unknown>,
+  headers: Record<string, string | string[] | undefined> = {},
+) {
   const eventType = String(payload['event_type'] ?? '');
   const resource = (payload['resource'] as Record<string, unknown> | undefined) ?? {};
-  const externalId = String(resource['id'] ?? '');
+  const relatedIds =
+    (
+      (resource['supplementary_data'] as Record<string, unknown> | undefined)?.[
+        'related_ids'
+      ] as Record<string, unknown> | undefined
+    ) ?? {};
+  const externalId = String(relatedIds['order_id'] ?? resource['id'] ?? '').trim();
   if (!externalId) return {processed: false};
+
+  const [existingTx] = await db
+    .select()
+    .from(paymentTransactions)
+    .where(and(eq(paymentTransactions.provider, 'PAYPAL'), eq(paymentTransactions.externalId, externalId)))
+    .limit(1);
+  if (!existingTx) {
+    throw new Error('WEBHOOK_VERIFICATION_FAILED: Unknown PayPal transaction reference.');
+  }
+
+  const settings = await getPlatformSettings();
+  const {baseUrl, accessToken} = await getPayPalAccessToken(settings.paypalMode);
+  const webhookId = (process.env['PAYPAL_WEBHOOK_ID'] || '').trim();
+
+  if (webhookId) {
+    const readHeader = (name: string) => {
+      const val = headers[name.toLowerCase()];
+      return Array.isArray(val) ? String(val[0] ?? '') : String(val ?? '');
+    };
+    const transmissionId = readHeader('paypal-transmission-id');
+    const transmissionTime = readHeader('paypal-transmission-time');
+    const certUrl = readHeader('paypal-cert-url');
+    const authAlgo = readHeader('paypal-auth-algo');
+    const transmissionSig = readHeader('paypal-transmission-sig');
+    if (!transmissionId || !transmissionTime || !certUrl || !authAlgo || !transmissionSig) {
+      throw new Error('WEBHOOK_VERIFICATION_FAILED: Missing PayPal webhook signature headers.');
+    }
+    const verifyRes = await fetch(`${baseUrl}/v1/notifications/verify-webhook-signature`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        auth_algo: authAlgo,
+        cert_url: certUrl,
+        transmission_id: transmissionId,
+        transmission_sig: transmissionSig,
+        transmission_time: transmissionTime,
+        webhook_id: webhookId,
+        webhook_event: payload,
+      }),
+    });
+    if (!verifyRes.ok) {
+      throw new Error('WEBHOOK_VERIFICATION_FAILED: PayPal signature verification request failed.');
+    }
+    const verifyData = (await verifyRes.json()) as {verification_status?: string};
+    if (verifyData.verification_status !== 'SUCCESS') {
+      throw new Error('WEBHOOK_VERIFICATION_FAILED: Invalid PayPal webhook signature.');
+    }
+  } else {
+    // Fallback authoritative check against PayPal Orders v2 API when PAYPAL_WEBHOOK_ID is not configured
+    const orderRes = await fetch(`${baseUrl}/v2/checkout/orders/${encodeURIComponent(externalId)}`, {
+      headers: {Authorization: `Bearer ${accessToken}`},
+    });
+    if (!orderRes.ok) {
+      throw new Error('WEBHOOK_VERIFICATION_FAILED: Unable to verify order state with PayPal API.');
+    }
+    const orderData = (await orderRes.json()) as {status?: string};
+    if (eventType === 'PAYMENT.CAPTURE.COMPLETED' || eventType === 'CHECKOUT.ORDER.APPROVED') {
+      if (orderData.status !== 'COMPLETED' && orderData.status !== 'APPROVED') {
+        throw new Error('WEBHOOK_VERIFICATION_FAILED: PayPal API order status does not match webhook event.');
+      }
+    }
+  }
 
   let status: 'COMPLETED' | 'FAILED' | 'CANCELLED' | null = null;
   if (eventType === 'PAYMENT.CAPTURE.COMPLETED' || eventType === 'CHECKOUT.ORDER.APPROVED') {
@@ -1178,7 +1757,7 @@ export async function handlePayPalWebhook(payload: Record<string, unknown>) {
   await db
     .update(paymentTransactions)
     .set({status, updatedAt: new Date()})
-    .where(eq(paymentTransactions.externalId, externalId));
+    .where(eq(paymentTransactions.id, existingTx.id));
   return {processed: true, externalId, status};
 }
 
@@ -1344,16 +1923,40 @@ export async function checkMtnMomoPaymentStatus(reference: string) {
   };
 }
 
-export async function handleMtnMomoCallback(payload: Record<string, unknown>) {
+export async function handleMtnMomoCallback(
+  payload: Record<string, unknown>,
+  headers: Record<string, string | string[] | undefined> = {},
+) {
+  const expectedSecret = (process.env['MTN_MOMO_CALLBACK_SECRET'] || '').trim();
+  if (expectedSecret) {
+    const rawHeader = headers['x-momo-callback-secret'] ?? headers['authorization'];
+    const rawStr = Array.isArray(rawHeader) ? String(rawHeader[0] ?? '') : String(rawHeader ?? '');
+    const supplied = rawStr.replace(/^Bearer\s+/i, '').trim();
+    const expectedBuf = Buffer.from(expectedSecret, 'utf8');
+    const suppliedBuf = Buffer.from(supplied, 'utf8');
+    if (
+      suppliedBuf.length !== expectedBuf.length ||
+      !crypto.timingSafeEqual(suppliedBuf, expectedBuf)
+    ) {
+      throw new Error('WEBHOOK_VERIFICATION_FAILED: Invalid MTN MoMo callback secret.');
+    }
+  }
+
   const ref = String(payload['referenceId'] ?? payload['externalId'] ?? '').trim();
-  const rawStatus = String(payload['status'] ?? '').toUpperCase();
   if (!ref) return {processed: false};
-  const status = rawStatus === 'SUCCESSFUL' ? 'COMPLETED' : rawStatus === 'FAILED' ? 'FAILED' : 'PENDING';
-  await db
-    .update(paymentTransactions)
-    .set({status, updatedAt: new Date()})
-    .where(or(eq(paymentTransactions.reference, ref), eq(paymentTransactions.externalId, ref)));
-  return {processed: true, reference: ref, status};
+
+  const [tx] = await db
+    .select()
+    .from(paymentTransactions)
+    .where(and(eq(paymentTransactions.provider, 'MTN_MOMO'), eq(paymentTransactions.reference, ref)))
+    .limit(1);
+  if (!tx) {
+    throw new Error('WEBHOOK_VERIFICATION_FAILED: Unknown MTN MoMo payment reference.');
+  }
+
+  // Always verify authoritative payment status directly with MTN MoMo API instead of trusting unauthenticated JSON
+  const verified = await checkMtnMomoPaymentStatus(tx.reference);
+  return {processed: true, reference: tx.reference, status: verified.status};
 }
 
 // ─── Zero-Login Patient QR Pre-Check-In & Intake Queue ──────────────────────
@@ -1697,7 +2300,7 @@ export async function getDeepReadinessStatus() {
     tableCount = Number(tRes.rows[0]?.cnt ?? 0);
     const tplRes = await pool.query(`SELECT count(*)::int AS cnt FROM document_templates`);
     templateCount = Number(tplRes.rows[0]?.cnt ?? 0);
-    dbOk = tableCount >= 50;
+    dbOk = tableCount >= 60;
   } catch {
     dbOk = false;
   }
@@ -1726,5 +2329,639 @@ export async function getDeepReadinessStatus() {
     smtpConfigured: smtp.configured,
     payments,
     timestamp: new Date().toISOString(),
+  };
+}
+
+// ─── Unified cPanel Extensions ──────────────────────────────────────────────
+
+function csvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+// 1. Departments Full CRUD
+export async function listAdminDepartments() {
+  const [deptRows, tplCounts, staffCounts] = await Promise.all([
+    db.select().from(departments).orderBy(asc(departments.sortOrder), asc(departments.code)),
+    db
+      .select({
+        departmentCode: documentTemplates.departmentCode,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(documentTemplates)
+      .groupBy(documentTemplates.departmentCode),
+    db
+      .select({
+        departmentCode: users.departmentCode,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(users)
+      .groupBy(users.departmentCode),
+  ]);
+  const tplMap = new Map(tplCounts.map((r) => [r.departmentCode, r.count]));
+  const staffMap = new Map(staffCounts.map((r) => [r.departmentCode ?? '', r.count]));
+  return deptRows.map((d) => ({
+    ...d,
+    templateCount: tplMap.get(d.code) ?? 0,
+    staffCount: staffMap.get(d.code) ?? 0,
+  }));
+}
+
+export async function createAdminDepartment(input: {
+  code: string;
+  name: string;
+  description: string;
+  floorWing?: string;
+  sortOrder?: number;
+  actor: {name: string; email: string};
+}) {
+  const code = input.code.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '');
+  if (!code || code.length < 2) throw new Error('Department code must be 2–16 letters or numbers.');
+  const existing = await db.select({id: departments.id}).from(departments).where(eq(departments.code, code)).limit(1);
+  if (existing.length > 0) throw new Error(`Department code "${code}" already exists.`);
+  const [created] = await db
+    .insert(departments)
+    .values({
+      code,
+      name: input.name.trim(),
+      description: input.description.trim(),
+      floorWing: (input.floorWing || '').trim(),
+      sortOrder: input.sortOrder ?? 99,
+    })
+    .returning();
+  await appendChainedAuditEvent({
+    action: 'ADMIN_DEPARTMENT_CREATED',
+    actorName: input.actor.name,
+    actorEmail: input.actor.email,
+    details: {code, name: created!.name},
+  });
+  return {...created!, templateCount: 0, staffCount: 0};
+}
+
+export async function updateAdminDepartment(input: {
+  code: string;
+  name?: string;
+  description?: string;
+  floorWing?: string;
+  sortOrder?: number;
+  actor: {name: string; email: string};
+}) {
+  const code = input.code.trim().toUpperCase();
+  const [updated] = await db
+    .update(departments)
+    .set({
+      ...(input.name !== undefined ? {name: input.name.trim()} : {}),
+      ...(input.description !== undefined ? {description: input.description.trim()} : {}),
+      ...(input.floorWing !== undefined ? {floorWing: input.floorWing.trim()} : {}),
+      ...(input.sortOrder !== undefined ? {sortOrder: input.sortOrder} : {}),
+    })
+    .where(eq(departments.code, code))
+    .returning();
+  if (!updated) throw new Error('Department not found.');
+  await appendChainedAuditEvent({
+    action: 'ADMIN_DEPARTMENT_UPDATED',
+    actorName: input.actor.name,
+    actorEmail: input.actor.email,
+    details: {code, name: updated.name},
+  });
+  return updated;
+}
+
+export async function deleteAdminDepartment(codeInput: string, actor: {name: string; email: string}) {
+  const code = codeInput.trim().toUpperCase();
+  const [existing] = await db.select().from(departments).where(eq(departments.code, code)).limit(1);
+  if (!existing) throw new Error('Department not found.');
+  const [tplUse] = await db
+    .select({cnt: sql<number>`count(*)::int`})
+    .from(documentTemplates)
+    .where(eq(documentTemplates.departmentCode, code));
+  if ((tplUse?.cnt ?? 0) > 0) {
+    throw new Error(
+      `Cannot delete ${code}: ${tplUse?.cnt} form template(s) belong to this department. Reassign or retire them first.`,
+    );
+  }
+  await db.delete(departments).where(eq(departments.code, code));
+  await appendChainedAuditEvent({
+    action: 'ADMIN_DEPARTMENT_DELETED',
+    actorName: actor.name,
+    actorEmail: actor.email,
+    details: {code, name: existing.name},
+  });
+  return {deleted: true, code};
+}
+
+// 2. Forms Clone, Bulk Status & CSV Export
+export async function cloneAdminForm(codeInput: string, actor: {name: string; email: string}) {
+  const code = codeInput.trim().toUpperCase();
+  const [src] = await db
+    .select()
+    .from(documentTemplates)
+    .where(sql`upper(${documentTemplates.code}) = ${code}`)
+    .limit(1);
+  if (!src) throw new Error('Source form template not found.');
+  const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+  const newCode = `${src.code}-COPY-${suffix}`.slice(0, 60);
+  const [created] = await db
+    .insert(documentTemplates)
+    .values({
+      code: newCode,
+      title: `${src.title} (Copy)`,
+      departmentCode: src.departmentCode,
+      documentType: src.documentType,
+      category: src.category,
+      currentVersion: '1.0',
+      status: 'DRAFT',
+      pageSize: src.pageSize,
+      orientation: src.orientation,
+      description: src.description,
+      retentionYears: src.retentionYears,
+      requiresCosign: src.requiresCosign,
+      downloadCount: 0,
+      isCustom: true,
+      clonedFromCode: src.code,
+      createdByEmail: actor.email,
+      schemaJson: src.schemaJson,
+    })
+    .returning();
+  await appendChainedAuditEvent({
+    templateCode: created!.code,
+    action: 'ADMIN_FORM_CLONED',
+    actorName: actor.name,
+    actorEmail: actor.email,
+    details: {sourceCode: src.code, newCode: created!.code},
+  });
+  return {...created!, updatedAt: created!.updatedAt.toISOString()};
+}
+
+export async function bulkSetAdminFormStatus(
+  codes: string[],
+  status: 'ACTIVE' | 'DRAFT' | 'RETIRED',
+  actor: {name: string; email: string},
+) {
+  const normalized = Array.from(new Set(codes.map((c) => c.trim().toUpperCase()).filter(Boolean))).slice(0, 200);
+  if (normalized.length === 0) throw new Error('Select at least one form template.');
+  const updated = await db
+    .update(documentTemplates)
+    .set({status, updatedAt: new Date()})
+    .where(inArray(documentTemplates.code, normalized))
+    .returning({code: documentTemplates.code});
+  await appendChainedAuditEvent({
+    action: 'ADMIN_FORMS_BULK_STATUS',
+    actorName: actor.name,
+    actorEmail: actor.email,
+    details: {status, count: updated.length, codes: normalized.slice(0, 25)},
+  });
+  return {updatedCount: updated.length, status};
+}
+
+export async function exportAdminFormsCsv(): Promise<string> {
+  const rows = await db
+    .select({
+      code: documentTemplates.code,
+      title: documentTemplates.title,
+      departmentCode: documentTemplates.departmentCode,
+      documentType: documentTemplates.documentType,
+      category: documentTemplates.category,
+      currentVersion: documentTemplates.currentVersion,
+      status: documentTemplates.status,
+      pageSize: documentTemplates.pageSize,
+      orientation: documentTemplates.orientation,
+      retentionYears: documentTemplates.retentionYears,
+      isCustom: documentTemplates.isCustom,
+      downloadCount: documentTemplates.downloadCount,
+    })
+    .from(documentTemplates)
+    .orderBy(asc(documentTemplates.departmentCode), asc(documentTemplates.code));
+  const header = [
+    'Code',
+    'Title',
+    'Department',
+    'DocumentType',
+    'Category',
+    'Version',
+    'Status',
+    'PageSize',
+    'Orientation',
+    'RetentionYears',
+    'IsCustom',
+    'Downloads',
+  ].join(',');
+  const lines = rows.map((r) =>
+    [
+      csvCell(r.code),
+      csvCell(r.title),
+      csvCell(r.departmentCode),
+      csvCell(r.documentType),
+      csvCell(r.category),
+      csvCell(r.currentVersion),
+      csvCell(r.status),
+      csvCell(r.pageSize),
+      csvCell(r.orientation),
+      csvCell(r.retentionYears),
+      csvCell(r.isCustom),
+      csvCell(r.downloadCount),
+    ].join(','),
+  );
+  return [header, ...lines].join('\n');
+}
+
+// 3. Users CSV Export (secrets strictly excluded)
+export async function exportAdminUsersCsv(): Promise<string> {
+  const rows = await listAdminUsersWithMfa();
+  const header = [
+    'ID',
+    'StaffID',
+    'DisplayName',
+    'Email',
+    'Role',
+    'Department',
+    'JobTitle',
+    'Facility',
+    'Active',
+    'MFAEnabled',
+    'HasPIN',
+    'CreatedAt',
+  ].join(',');
+  const lines = rows.map((u) =>
+    [
+      csvCell(u.id),
+      csvCell(u.staffId),
+      csvCell(u.displayName),
+      csvCell(u.email),
+      csvCell(u.role),
+      csvCell(u.departmentCode ?? ''),
+      csvCell(u.jobTitle),
+      csvCell(u.facility),
+      csvCell(u.isActive),
+      csvCell(u.mfaEnabled),
+      csvCell(u.hasPin),
+      csvCell(u.createdAt),
+    ].join(','),
+  );
+  return [header, ...lines].join('\n');
+}
+
+// 4. Contact Form Inbox & Outbound Dispatch Log
+export async function listAdminMessages(params: {channel?: string; status?: string; q?: string; limit?: number}) {
+  const conds = [];
+  if (params.channel && params.channel !== 'ALL') {
+    conds.push(eq(outboundMessages.channel, params.channel.toUpperCase()));
+  }
+  if (params.status && params.status !== 'ALL') {
+    conds.push(eq(outboundMessages.status, params.status.toUpperCase()));
+  }
+  if (params.q && params.q.trim()) {
+    const like = `%${params.q.trim()}%`;
+    conds.push(
+      or(
+        ilike(outboundMessages.messageCode, like),
+        ilike(outboundMessages.recipient, like),
+        ilike(outboundMessages.subject, like),
+        ilike(outboundMessages.bodyPreview, like),
+      )!,
+    );
+  }
+  const whereClause = conds.length > 0 ? and(...conds) : undefined;
+  const limit = Math.min(300, Math.max(10, params.limit ?? 120));
+  const [rows, countsRows] = await Promise.all([
+    db
+      .select()
+      .from(outboundMessages)
+      .where(whereClause)
+      .orderBy(desc(outboundMessages.createdAt))
+      .limit(limit),
+    db
+      .select({
+        channel: outboundMessages.channel,
+        status: outboundMessages.status,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(outboundMessages)
+      .groupBy(outboundMessages.channel, outboundMessages.status),
+  ]);
+  const contactQueued = countsRows
+    .filter((c) => c.channel === 'CONTACT_FORM' && c.status === 'QUEUED')
+    .reduce((acc, c) => acc + c.count, 0);
+  const totalContact = countsRows
+    .filter((c) => c.channel === 'CONTACT_FORM')
+    .reduce((acc, c) => acc + c.count, 0);
+  return {
+    messages: rows.map((m) => ({...m, createdAt: m.createdAt.toISOString()})),
+    summary: {
+      total: rows.length,
+      contactQueued,
+      totalContact,
+    },
+  };
+}
+
+export async function updateAdminMessageStatus(
+  id: number,
+  status: 'QUEUED' | 'SENT' | 'FAILED' | 'RESOLVED' | 'ARCHIVED',
+  actor: {name: string; email: string},
+) {
+  const [updated] = await db
+    .update(outboundMessages)
+    .set({status})
+    .where(eq(outboundMessages.id, id))
+    .returning();
+  if (!updated) throw new Error('Message not found.');
+  await appendChainedAuditEvent({
+    action: 'ADMIN_MESSAGE_STATUS_UPDATED',
+    actorName: actor.name,
+    actorEmail: actor.email,
+    details: {id, messageCode: updated.messageCode, channel: updated.channel, status},
+  });
+  return {...updated, createdAt: updated.createdAt.toISOString()};
+}
+
+export async function deleteAdminMessage(id: number, actor: {name: string; email: string}) {
+  const [existing] = await db.select().from(outboundMessages).where(eq(outboundMessages.id, id)).limit(1);
+  if (!existing) throw new Error('Message not found.');
+  await db.delete(outboundMessages).where(eq(outboundMessages.id, id));
+  await appendChainedAuditEvent({
+    action: 'ADMIN_MESSAGE_DELETED',
+    actorName: actor.name,
+    actorEmail: actor.email,
+    details: {id, messageCode: existing.messageCode, channel: existing.channel},
+  });
+  return {deleted: true, id};
+}
+
+// 5. Global Blog Comments Moderation & Revision History Restore
+export async function listAllAdminBlogComments(params: {status?: string; q?: string}) {
+  const conds = [];
+  if (params.status && params.status !== 'ALL') {
+    conds.push(eq(blogPostComments.status, params.status.toUpperCase()));
+  }
+  if (params.q && params.q.trim()) {
+    const like = `%${params.q.trim()}%`;
+    conds.push(
+      or(
+        ilike(blogPostComments.authorName, like),
+        ilike(blogPostComments.authorEmail, like),
+        ilike(blogPostComments.body, like),
+        ilike(blogPosts.title, like),
+      )!,
+    );
+  }
+  const rows = await db
+    .select({
+      id: blogPostComments.id,
+      postId: blogPostComments.postId,
+      postTitle: blogPosts.title,
+      postSlug: blogPosts.slug,
+      authorName: blogPostComments.authorName,
+      authorRole: blogPostComments.authorRole,
+      authorEmail: blogPostComments.authorEmail,
+      isVerifiedStaff: blogPostComments.isVerifiedStaff,
+      body: blogPostComments.body,
+      status: blogPostComments.status,
+      moderatedBy: blogPostComments.moderatedBy,
+      moderatedAt: blogPostComments.moderatedAt,
+      createdAt: blogPostComments.createdAt,
+    })
+    .from(blogPostComments)
+    .innerJoin(blogPosts, eq(blogPostComments.postId, blogPosts.id))
+    .where(conds.length > 0 ? and(...conds) : undefined)
+    .orderBy(desc(blogPostComments.createdAt))
+    .limit(200);
+
+  return rows.map((c) => ({
+    ...c,
+    moderatedAt: c.moderatedAt?.toISOString() ?? null,
+    createdAt: c.createdAt.toISOString(),
+  }));
+}
+
+export async function listBlogPostRevisions(postId: number) {
+  const rows = await db
+    .select()
+    .from(blogPostRevisions)
+    .where(eq(blogPostRevisions.postId, postId))
+    .orderBy(desc(blogPostRevisions.versionNumber))
+    .limit(50);
+  return rows.map((r) => ({...r, createdAt: r.createdAt.toISOString()}));
+}
+
+export async function restoreBlogPostRevision(
+  postId: number,
+  revisionId: number,
+  actor: {name: string; email: string},
+) {
+  const [rev] = await db
+    .select()
+    .from(blogPostRevisions)
+    .where(and(eq(blogPostRevisions.id, revisionId), eq(blogPostRevisions.postId, postId)))
+    .limit(1);
+  if (!rev) throw new Error('Revision not found for this article.');
+  return updateBlogPost({
+    id: postId,
+    title: rev.title,
+    summary: rev.summary,
+    content: rev.content,
+    changeSummary: `Restored from version v${rev.versionNumber}`,
+    actor,
+  });
+}
+
+// 6. Payment Status / Refund Tracking
+export async function updatePaymentTransactionStatus(
+  id: number,
+  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'REFUNDED',
+  note: string | undefined,
+  actor: {name: string; email: string},
+) {
+  const [existing] = await db.select().from(paymentTransactions).where(eq(paymentTransactions.id, id)).limit(1);
+  if (!existing) throw new Error('Payment transaction not found.');
+  const prevMeta = (existing.metadataJson && typeof existing.metadataJson === 'object'
+    ? existing.metadataJson
+    : {}) as Record<string, unknown>;
+  const [updated] = await db
+    .update(paymentTransactions)
+    .set({
+      status,
+      metadataJson: {
+        ...prevMeta,
+        ...(note && note.trim() ? {adminNote: note.trim().slice(0, 300)} : {}),
+        statusUpdatedBy: actor.email,
+        statusUpdatedAt: new Date().toISOString(),
+      },
+      updatedAt: new Date(),
+    })
+    .where(eq(paymentTransactions.id, id))
+    .returning();
+  await appendChainedAuditEvent({
+    action: 'ADMIN_PAYMENT_STATUS_UPDATED',
+    actorName: actor.name,
+    actorEmail: actor.email,
+    details: {id, reference: existing.reference, fromStatus: existing.status, toStatus: status},
+  });
+  return {...updated!, createdAt: updated!.createdAt.toISOString(), updatedAt: updated!.updatedAt.toISOString()};
+}
+
+// 7. Safe JSON Snapshot Restore / Import (non-destructive upserts only)
+export async function importSanitizedJsonBackup(
+  payload: Record<string, unknown>,
+  actor: {name: string; email: string},
+) {
+  const data = (payload['data'] && typeof payload['data'] === 'object'
+    ? (payload['data'] as Record<string, unknown>)
+    : payload) as Record<string, unknown>;
+
+  let departmentsRestored = 0;
+  let institutionsRestored = 0;
+  let overridesRestored = 0;
+  let blogPostsRestored = 0;
+  let settingsRestored = false;
+
+  const deptList = Array.isArray(data['departments']) ? data['departments'] : [];
+  for (const raw of deptList.slice(0, 200)) {
+    const r = raw as Record<string, unknown>;
+    const code = String(r['code'] || '').trim().toUpperCase();
+    const name = String(r['name'] || '').trim();
+    if (!code || !name) continue;
+    await db
+      .insert(departments)
+      .values({
+        code,
+        name,
+        description: String(r['description'] || '').trim(),
+        floorWing: String(r['floorWing'] || '').trim(),
+        sortOrder: Number.isFinite(Number(r['sortOrder'])) ? Number(r['sortOrder']) : 0,
+      })
+      .onConflictDoNothing({target: departments.code});
+    departmentsRestored += 1;
+  }
+
+  const tenantList = Array.isArray(data['tenants']) ? data['tenants'] : [];
+  for (const raw of tenantList.slice(0, 200)) {
+    const r = raw as Record<string, unknown>;
+    const slug = String(r['slug'] || '').trim().toLowerCase();
+    const name = String(r['name'] || '').trim();
+    if (!slug || !name) continue;
+    await db
+      .insert(tenants)
+      .values({
+        slug,
+        name,
+        region: String(r['region'] || 'primary').trim(),
+        complianceProfile: String(r['complianceProfile'] || 'HIPAA_ISO15489').trim(),
+        retentionDefaultYears: Number.isFinite(Number(r['retentionDefaultYears']))
+          ? Math.min(50, Math.max(1, Number(r['retentionDefaultYears'])))
+          : 7,
+        isPrimary: Boolean(r['isPrimary']),
+        isActive: r['isActive'] !== false,
+      })
+      .onConflictDoNothing({target: tenants.slug});
+    institutionsRestored += 1;
+  }
+
+  const overrideList = Array.isArray(data['departmentOverrides']) ? data['departmentOverrides'] : [];
+  for (const raw of overrideList.slice(0, 200)) {
+    const r = raw as Record<string, unknown>;
+    const departmentCode = String(r['departmentCode'] || '').trim().toUpperCase();
+    const customHeaderTitle = String(r['customHeaderTitle'] || '').trim();
+    if (!departmentCode || !customHeaderTitle) continue;
+    await db
+      .insert(departmentOverrides)
+      .values({
+        departmentCode,
+        customHeaderTitle,
+        customSubtitle: String(r['customSubtitle'] || '').trim(),
+        accentHex: String(r['accentHex'] || '#0F2942').trim().slice(0, 16),
+        slaHours: Number.isFinite(Number(r['slaHours']))
+          ? Math.min(720, Math.max(1, Number(r['slaHours'])))
+          : 24,
+        escalationEmail: String(r['escalationEmail'] || '').trim(),
+        isActive: r['isActive'] !== false,
+        updatedByEmail: actor.email,
+      })
+      .onConflictDoNothing({target: departmentOverrides.departmentCode});
+    overridesRestored += 1;
+  }
+
+  const blogList = Array.isArray(data['blogPosts']) ? data['blogPosts'] : [];
+  for (const raw of blogList.slice(0, 300)) {
+    const r = raw as Record<string, unknown>;
+    const slug = String(r['slug'] || '').trim().toLowerCase();
+    const title = String(r['title'] || '').trim();
+    if (!slug || !title) continue;
+    await db
+      .insert(blogPosts)
+      .values({
+        slug,
+        title,
+        category: String(r['category'] || 'Clinical Governance').trim(),
+        summary: String(r['summary'] || '').trim(),
+        content: String(r['content'] || '').trim(),
+        authorName: String(r['authorName'] || actor.name).trim(),
+        authorEmail: String(r['authorEmail'] || actor.email).trim(),
+        seoDescription: String(r['seoDescription'] || '').trim().slice(0, 160),
+        seoKeywords: String(r['seoKeywords'] || '').trim().slice(0, 300),
+        status: r['status'] === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
+        publishedAt: r['status'] === 'PUBLISHED' ? new Date() : null,
+      })
+      .onConflictDoNothing({target: blogPosts.slug});
+    blogPostsRestored += 1;
+  }
+
+  const settingsList = Array.isArray(data['platformSettings']) ? data['platformSettings'] : [];
+  const s = settingsList[0] as Record<string, unknown> | undefined;
+  if (s && typeof s === 'object') {
+    await db
+      .update(platformSettings)
+      .set({
+        ...(typeof s['freeTierNotice'] === 'string' ? {freeTierNotice: s['freeTierNotice'].slice(0, 400)} : {}),
+        ...(typeof s['alertRecipientEmail'] === 'string'
+          ? {alertRecipientEmail: s['alertRecipientEmail'].slice(0, 180)}
+          : {}),
+        ...(Array.isArray(s['billingPlansJson']) && s['billingPlansJson'].length > 0
+          ? {billingPlansJson: s['billingPlansJson']}
+          : {}),
+        updatedByEmail: actor.email,
+        updatedAt: new Date(),
+      })
+      .where(eq(platformSettings.slug, 'default'));
+    settingsRestored = true;
+  }
+
+  await appendChainedAuditEvent({
+    action: 'ADMIN_BACKUP_JSON_RESTORED',
+    actorName: actor.name,
+    actorEmail: actor.email,
+    details: {departmentsRestored, institutionsRestored, overridesRestored, blogPostsRestored, settingsRestored},
+  });
+
+  return {
+    departmentsRestored,
+    institutionsRestored,
+    overridesRestored,
+    blogPostsRestored,
+    settingsRestored,
+  };
+}
+
+// 8. Admin Overview Counts Extension
+export async function getAdminInboxAndQueueCounts() {
+  const [contactQueuedRows, pendingSuggestionsRows, commentsRows] = await Promise.all([
+    db
+      .select({count: sql<number>`count(*)::int`})
+      .from(outboundMessages)
+      .where(and(eq(outboundMessages.channel, 'CONTACT_FORM'), eq(outboundMessages.status, 'QUEUED'))),
+    db
+      .select({count: sql<number>`count(*)::int`})
+      .from(formSuggestions)
+      .where(inArray(formSuggestions.status, ['PENDING', 'UNDER_REVIEW'])),
+    db
+      .select({count: sql<number>`count(*)::int`})
+      .from(blogPostComments)
+      .where(eq(blogPostComments.status, 'VISIBLE')),
+  ]);
+  return {
+    contactQueued: contactQueuedRows[0]?.count ?? 0,
+    pendingSuggestions: pendingSuggestionsRows[0]?.count ?? 0,
+    totalVisibleComments: commentsRows[0]?.count ?? 0,
   };
 }

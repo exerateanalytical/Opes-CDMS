@@ -128,7 +128,7 @@ export function PublicPricingView({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             <div className="text-xs font-semibold text-blue-700">{t('price.eyebrow')}</div>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F2942] [text-wrap:balance]">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-navy [text-wrap:balance]">
               {t('price.title')}
             </h1>
             <p className="text-sm sm:text-base text-slate-600">
@@ -140,7 +140,7 @@ export function PublicPricingView({
               type="button"
               onClick={() => setCurrencyView('USD')}
               className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
-                currencyView === 'USD' ? 'bg-white text-[#0F2942]' : 'text-slate-600 hover:text-[#0F2942]'
+                currencyView === 'USD' ? 'bg-white text-navy' : 'text-slate-600 hover:text-navy'
               }`}
             >
               USD ($)
@@ -149,7 +149,7 @@ export function PublicPricingView({
               type="button"
               onClick={() => setCurrencyView('XAF')}
               className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
-                currencyView === 'XAF' ? 'bg-white text-[#0F2942]' : 'text-slate-600 hover:text-[#0F2942]'
+                currencyView === 'XAF' ? 'bg-white text-navy' : 'text-slate-600 hover:text-navy'
               }`}
             >
               FCFA (XAF)
@@ -171,7 +171,7 @@ export function PublicPricingView({
             <button
               type="button"
               onClick={() => onNavigate('/get-started')}
-              className="min-h-[44px] px-4 py-2 rounded-md bg-[#0F2942] text-white text-xs font-semibold hover:bg-[#163a5f] cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-4 py-2 rounded-md bg-navy text-white text-xs font-semibold hover:bg-navy-hover cursor-pointer whitespace-nowrap shrink-0"
             >
               {t('price.startFreeWorkspace')}
             </button>
@@ -195,7 +195,7 @@ export function PublicPricingView({
                 <div
                   key={plan.code}
                   className={`bg-white rounded-md p-6 flex flex-col justify-between gap-6 border ${
-                    idx === 1 ? 'border-[#0F2942]' : 'border-slate-200'
+                    idx === 1 ? 'border-navy' : 'border-slate-200'
                   }`}
                 >
                   <div className="space-y-4">
@@ -207,11 +207,11 @@ export function PublicPricingView({
                             ? t('price.tierHospitals')
                             : t('price.tierSystems')}
                       </div>
-                      <h2 className="text-lg font-bold text-[#0F2942]">{plan.name}</h2>
+                      <h2 className="text-lg font-bold text-navy">{plan.name}</h2>
                     </div>
 
                     <div className="flex items-baseline gap-2">
-                      <span dir="ltr" className="text-3xl font-bold font-mono tabular-nums text-[#0F2942]">
+                      <span dir="ltr" className="text-3xl font-bold font-mono tabular-nums text-navy">
                         {!billingEnabled ? '$0' : priceLabel}
                       </span>
                       <span className="text-xs text-slate-500">
@@ -238,8 +238,8 @@ export function PublicPricingView({
                       onClick={() => onNavigate('/get-started')}
                       className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold cursor-pointer ${
                         idx === 1
-                          ? 'bg-[#0F2942] text-white hover:bg-[#163a5f]'
-                          : 'border border-slate-300 bg-white text-[#0F2942] hover:bg-slate-50'
+                          ? 'bg-navy text-white hover:bg-navy-hover'
+                          : 'border border-slate-300 bg-white text-navy hover:bg-slate-50'
                       }`}
                     >
                       <span>{t('price.launchFree')}</span>
@@ -255,8 +255,8 @@ export function PublicPricingView({
                       }}
                       className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold cursor-pointer ${
                         idx === 1
-                          ? 'bg-[#0F2942] text-white hover:bg-[#163a5f]'
-                          : 'border border-slate-300 bg-white text-[#0F2942] hover:bg-slate-50'
+                          ? 'bg-navy text-white hover:bg-navy-hover'
+                          : 'border border-slate-300 bg-white text-navy hover:bg-slate-50'
                       }`}
                     >
                       <CreditCard className="w-4 h-4" />
@@ -275,7 +275,7 @@ export function PublicPricingView({
           <div className="bg-white border border-slate-200 rounded-md max-w-md w-full p-6 space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-[#0F2942]">{checkoutPlan.name}</h3>
+                <h3 className="text-base font-bold text-navy">{checkoutPlan.name}</h3>
                 <p className="text-xs text-slate-500 font-mono tabular-nums">
                   ${(checkoutPlan.monthlyUsdCents / 100).toFixed(2)} USD / {checkoutPlan.monthlyXaf.toLocaleString()} XAF
                   monthly
@@ -297,7 +297,7 @@ export function PublicPricingView({
                 onClick={() => setPaymentMethod('PAYPAL')}
                 className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md border text-xs font-semibold cursor-pointer ${
                   paymentMethod === 'PAYPAL'
-                    ? 'border-[#0F2942] bg-[#0F2942] text-white'
+                    ? 'border-navy bg-navy text-white'
                     : 'border-slate-200 bg-white text-slate-700'
                 }`}
               >
@@ -309,7 +309,7 @@ export function PublicPricingView({
                 onClick={() => setPaymentMethod('MTN_MOMO')}
                 className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md border text-xs font-semibold cursor-pointer ${
                   paymentMethod === 'MTN_MOMO'
-                    ? 'border-[#0F2942] bg-[#0F2942] text-white'
+                    ? 'border-navy bg-navy text-white'
                     : 'border-slate-200 bg-white text-slate-700'
                 }`}
               >
@@ -387,7 +387,7 @@ export function PublicPricingView({
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[44px] w-full rounded-md bg-[#0F2942] text-white text-sm font-semibold hover:bg-[#163a5f] disabled:opacity-60 cursor-pointer"
+                className="min-h-[44px] w-full rounded-md bg-navy text-white text-sm font-semibold hover:bg-navy-hover disabled:opacity-60 cursor-pointer"
               >
                 {submitting
                   ? t('price.processing')

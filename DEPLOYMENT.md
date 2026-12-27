@@ -85,7 +85,7 @@ openssl rand -hex 32
 # 1. Start PostgreSQL and build the OPES CDMS container
 docker compose up -d --build
 
-# 2. Apply all 59 PostgreSQL tables cleanly via Drizzle migrations
+# 2. Apply all 63 PostgreSQL tables cleanly via Drizzle migrations
 docker compose exec app npm run db:migrate
 
 # 3. Seed 29 hospital departments, 1,323 bilingual clinical forms, default institution, blog posts & settings (idempotent)

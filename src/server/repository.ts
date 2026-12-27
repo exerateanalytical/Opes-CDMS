@@ -76,6 +76,9 @@ function mapBrandingRow(row: typeof hospitalBranding.$inferSelect): HospitalBran
     signatureName: row.signatureName,
     signatureTitle: row.signatureTitle,
     stampDataUrl: row.stampDataUrl,
+    certificateLogoDataUrl: row.certificateLogoDataUrl ?? '',
+    defaultCertificateBorderId: row.defaultCertificateBorderId ?? '',
+    certificateSealConfig: (row.certificateSealConfig as HospitalBranding['certificateSealConfig']) ?? null,
     headerLayout: (row.headerLayout as HospitalBranding['headerLayout']) || 'CLASSIC',
     defaultPaperSize:
       row.defaultPaperSize === 'A5' ||
@@ -87,8 +90,19 @@ function mapBrandingRow(row: typeof hospitalBranding.$inferSelect): HospitalBran
   };
 }
 
-export async function getHospitalBranding(): Promise<HospitalBranding> {
+function brandingSlugForTenant(tenantId?: number | null): string {
+  return tenantId && Number.isInteger(tenantId) && tenantId > 0 ? `tenant-${tenantId}` : 'default';
+}
+
+export async function getHospitalBranding(tenantId?: number | null): Promise<HospitalBranding> {
   try {
+    if (tenantId && Number.isInteger(tenantId) && tenantId > 0) {
+      const [campusRow] = await db
+        .select()
+        .from(hospitalBranding)
+        .where(eq(hospitalBranding.slug, brandingSlugForTenant(tenantId)));
+      if (campusRow) return mapBrandingRow(campusRow);
+    }
     const [row] = await db
       .select()
       .from(hospitalBranding)
@@ -100,26 +114,74 @@ export async function getHospitalBranding(): Promise<HospitalBranding> {
   }
 }
 
-export async function updateHospitalBranding(patch: HospitalBranding): Promise<HospitalBranding> {
+export async function updateHospitalBranding(
+  patch: HospitalBranding,
+  tenantId?: number | null,
+): Promise<HospitalBranding> {
   try {
+    const slug = brandingSlugForTenant(tenantId);
+    const dbPatch = {
+      ...patch,
+      certificateLogoDataUrl: patch.certificateLogoDataUrl ?? '',
+      defaultCertificateBorderId: patch.defaultCertificateBorderId ?? '',
+      certificateSealConfig: (patch.certificateSealConfig ?? null) as Record<string, unknown> | null,
+      updatedAt: new Date(),
+    };
     const [row] = await db
       .insert(hospitalBranding)
       .values({
-        slug: 'default',
-        ...patch,
-        updatedAt: new Date(),
+        slug,
+        ...dbPatch,
       })
       .onConflictDoUpdate({
         target: hospitalBranding.slug,
-        set: {
-          ...patch,
-          updatedAt: new Date(),
-        },
+        set: dbPatch,
       })
       .returning();
     return mapBrandingRow(row);
   } catch (error) {
     sanitizeDbError('updateHospitalBranding', error);
+  }
+}
+
+export async function listCampusBrandingSlugs(): Promise<
+  Array<{slug: string; tenantId: number | null; hospitalName: string; primaryColor: string; updatedAt: string}>
+> {
+  try {
+    const rows = await db
+      .select({
+        slug: hospitalBranding.slug,
+        hospitalName: hospitalBranding.hospitalName,
+        primaryColor: hospitalBranding.primaryColor,
+        updatedAt: hospitalBranding.updatedAt,
+      })
+      .from(hospitalBranding);
+    return rows.map((r) => {
+      const match = /^tenant-(\d+)$/.exec(r.slug);
+      return {
+        slug: r.slug,
+        tenantId: match ? Number(match[1]) : null,
+        hospitalName: r.hospitalName,
+        primaryColor: r.primaryColor,
+        updatedAt: r.updatedAt.toISOString(),
+      };
+    });
+  } catch (error) {
+    sanitizeDbError('listCampusBrandingSlugs', error);
+  }
+}
+
+export async function deleteCampusBrandingOverride(tenantId: number): Promise<boolean> {
+  try {
+    const slug = brandingSlugForTenant(tenantId);
+    if (slug === 'default') return false;
+    const deleted = await db
+      .delete(hospitalBranding)
+      .where(eq(hospitalBranding.slug, slug))
+      .returning({id: hospitalBranding.id});
+    return deleted.length > 0;
+  } catch (error) {
+    sanitizeDbError('deleteCampusBrandingOverride', error);
   }
 }
 

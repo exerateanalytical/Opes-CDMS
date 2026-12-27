@@ -21,6 +21,13 @@ import {
   isLongBookPaper,
 } from '../shared/types.ts';
 import {
+  buildCertificateBorderGeometry,
+  isIntaglioCertificateBorder,
+  resolveCertificateBorderId,
+  type CertTone,
+} from '../shared/certificate-borders.ts';
+import {getEngravedPlateAsset} from './certificate-engraved-plates.ts';
+import {
   ADMISSION_REGISTER_COLUMNS,
   MINSANTE_COL2_ROLLOVER_EXAMPLES,
   MINSANTE_EXPLOITATION_SECTION,
@@ -130,6 +137,50 @@ async function loadImageAsPngDataUrl(
       dataUrl: canvas.toDataURL('image/png'),
       width: w,
       height: h,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function loadCertificatePlateImage(
+  src: string | undefined | null,
+  rotateLandscape = false,
+): Promise<LoadedImage | null> {
+  if (!src) return null;
+  try {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Plate image load failed'));
+      img.src = src;
+    });
+    const natW = img.naturalWidth || 1200;
+    const natH = img.naturalHeight || 1600;
+    const maxDim = 1800;
+    const scale = Math.min(1, maxDim / Math.max(natW, natH));
+    const drawW = Math.max(1, Math.round(natW * scale));
+    const drawH = Math.max(1, Math.round(natH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = rotateLandscape ? drawH : drawW;
+    canvas.height = rotateLandscape ? drawW : drawH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (rotateLandscape) {
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    } else {
+      ctx.drawImage(img, 0, 0, drawW, drawH);
+    }
+    return {
+      dataUrl: canvas.toDataURL('image/jpeg', 0.93),
+      width: canvas.width,
+      height: canvas.height,
     };
   } catch {
     return null;
@@ -246,12 +297,21 @@ export async function generateClinicalPdfBlob(
       (f) => f.type === 'admission_register_table' || f.type === 'consultation_register_table',
     ),
   );
+  const resolvedCertBorderId = resolveCertificateBorderId(
+    template.code,
+    template.title,
+    typeof formData['__certBorderId'] === 'string' ? formData['__certBorderId'] : undefined,
+    branding.defaultCertificateBorderId,
+  );
+  const activeEngravedPlate = isCertificate ? getEngravedPlateAsset(resolvedCertBorderId) : null;
+  const usesIntaglioPlate = Boolean(activeEngravedPlate && isIntaglioCertificateBorder(resolvedCertBorderId));
+
   let pageW = pdf.internal.pageSize.getWidth();
   let pageH = pdf.internal.pageSize.getHeight();
   const marginX = isCertificate
     ? isA5
-      ? 11.5
-      : 15.5
+      ? 10.5
+      : 14
     : hasWideRegisterEarly
       ? isA5
         ? 6
@@ -261,8 +321,8 @@ export async function generateClinicalPdfBlob(
         : 11;
   const marginTop = isCertificate
     ? isA5
-      ? 11.5
-      : 15.5
+      ? 10.5
+      : 14
     : hasWideRegisterEarly
       ? isA5
         ? 6
@@ -272,8 +332,8 @@ export async function generateClinicalPdfBlob(
         : 11;
   const footerReserve = isCertificate
     ? isA5
-      ? 21
-      : 25
+      ? 19
+      : 23
     : hasWideRegisterEarly
       ? isA5
         ? 12
@@ -311,7 +371,10 @@ export async function generateClinicalPdfBlob(
     doc?.verificationCode ?? `TPL-${template.code}-V${template.currentVersion}`;
   const verifyUrl = `${window.location.origin}/?verify=${encodeURIComponent(verificationCode)}`;
 
-  const logoSrc = branding.logoDataUrl || DEFAULT_BRANDING.logoDataUrl;
+  const logoSrc =
+    (isCertificate && branding.certificateLogoDataUrl ? branding.certificateLogoDataUrl : '') ||
+    branding.logoDataUrl ||
+    DEFAULT_BRANDING.logoDataUrl;
   const watermarkSrc = branding.watermarkDataUrl || logoSrc;
   const watermarkOpacity = Math.min(Math.max((branding.watermarkOpacity ?? 7) / 100, 0.02), 0.22);
 
@@ -326,12 +389,15 @@ export async function generateClinicalPdfBlob(
     }
   }
 
-  // Preload all visual assets in parallel
-  const [logoImg, watermarkImg, sigImg, stampImg, qrDataUrl, loadedFieldSigs] = await Promise.all([
+  // Preload all visual assets in parallel (including full-res Intaglio Certificate Plate when active)
+  const [logoImg, watermarkImg, sigImg, stampImg, certPlateImg, qrDataUrl, loadedFieldSigs] = await Promise.all([
     loadImageAsPngDataUrl(logoSrc, 1, true),
     branding.watermarkEnabled ? loadImageAsPngDataUrl(watermarkSrc, watermarkOpacity, true) : Promise.resolve(null),
     branding.signatureDataUrl ? loadImageAsPngDataUrl(branding.signatureDataUrl, 1, false) : Promise.resolve(null),
     branding.stampDataUrl ? loadImageAsPngDataUrl(branding.stampDataUrl, 1, false) : Promise.resolve(null),
+    activeEngravedPlate
+      ? loadCertificatePlateImage(activeEngravedPlate.imageUrl, pageW > pageH)
+      : Promise.resolve(null),
     QRCode.toDataURL(verifyUrl, {
       margin: 1,
       width: 240,
@@ -345,189 +411,13 @@ export async function generateClinicalPdfBlob(
     if (img) fieldSignatureMap.set(k, img);
   }
 
+  const certBorderMeta = buildCertificateBorderGeometry(resolvedCertBorderId, pageW, pageH, isA5).spec;
+
   const drawCertificateSecurityLayers = () => {
-    if (!isCertificate) return;
-
-    const scale = isA5 ? 0.72 : 1;
-    const outerInset = 2.6 * scale;
-    const secondInset = 4.2 * scale;
-    const railMid = 6.8 * scale;
-    const innerAccentInset = 9.4 * scale;
-    const innerHairInset = 10.6 * scale;
-
-    const primarySoft = mixWithWhite(primaryRgb, 0.91);
-    const accentSoft = mixWithWhite(accentRgb, 0.91);
-    const primaryRosette = mixWithWhite(primaryRgb, 0.87);
-    const accentRosette = mixWithWhite(accentRgb, 0.87);
-    const hatchInk = mixWithWhite(primaryRgb, 0.92);
-    const railPrimary = mixWithWhite(primaryRgb, 0.52);
-    const railAccent = mixWithWhite(accentRgb, 0.48);
-
-    const strokePolyline = (pts: Array<[number, number]>, close = false) => {
-      if (pts.length < 2) return;
-      pdf.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i += 1) {
-        pdf.lineTo(pts[i][0], pts[i][1]);
-      }
-      if (close) pdf.close();
-      pdf.stroke();
-    };
-
-    const drawRosette = (
-      cx: number,
-      cy: number,
-      outerR: number,
-      amp: number,
-      petals: number,
-      phase: number,
-      samples = 96,
-    ) => {
-      const pts: Array<[number, number]> = [];
-      for (let i = 0; i <= samples; i += 1) {
-        const theta = (i / samples) * Math.PI * 2;
-        const r = outerR + Math.sin(theta * petals + phase) * amp;
-        pts.push([cx + Math.cos(theta) * r, cy + Math.sin(theta) * r]);
-      }
-      strokePolyline(pts, true);
-    };
-
-    // Layer 1: Subtle micro-hatch top/bottom anti-copy tint rails
-    pdf.setDrawColor(...hatchInk);
-    pdf.setLineWidth(0.12);
-    const bandTopY = secondInset;
-    const bandH = innerAccentInset - secondInset;
-    for (let x = secondInset; x < pageW - secondInset + bandH; x += 2.6 * scale) {
-      pdf.line(Math.max(secondInset, x - bandH), bandTopY + bandH, Math.min(pageW - secondInset, x), bandTopY);
-      const botY = pageH - innerAccentInset;
-      pdf.line(Math.max(secondInset, x - bandH), botY + bandH, Math.min(pageW - secondInset, x), botY);
-    }
-
-    // Layer 2: Multi-band subtle guilloché interference waves across sheet body
-    pdf.setLineWidth(0.18);
-    const bandFractions = [0.16, 0.27, 0.39, 0.50, 0.62, 0.74, 0.85];
-    bandFractions.forEach((frac, bi) => {
-      const yc = pageH * frac;
-      for (let i = 0; i < 4; i += 1) {
-        const pts: Array<[number, number]> = [];
-        const samples = 90;
-        const amp = (4.6 + (i % 2) * 1.9) * scale;
-        const cycles = 3.5 + (bi % 2) * 0.5;
-        const phase = i * 0.9 + bi * 0.4;
-        for (let s = 0; s <= samples; s += 1) {
-          const t = s / samples;
-          const x = innerHairInset + t * (pageW - innerHairInset * 2);
-          const y = yc + (i - 1.5) * 2.1 * scale + Math.sin(t * cycles * Math.PI * 2 + phase) * amp;
-          pts.push([x, y]);
-        }
-        pdf.setDrawColor(...(i % 2 === 0 ? primarySoft : accentSoft));
-        strokePolyline(pts);
-      }
-    });
-
-    // Layer 3: Centered concentric lathe-work security rosette behind watermark
-    const cx = pageW / 2;
-    const cy = pageH / 2;
-    pdf.setLineWidth(0.2);
-    pdf.setDrawColor(...primaryRosette);
-    drawRosette(cx, cy, 48 * scale, 4.8 * scale, 18, 0, 120);
-    pdf.setDrawColor(...accentRosette);
-    drawRosette(cx, cy, 48 * scale, 4.8 * scale, 18, Math.PI / 18, 120);
-    pdf.setDrawColor(...primaryRosette);
-    drawRosette(cx, cy, 40 * scale, 3.1 * scale, 24, 0, 120);
-    pdf.setDrawColor(...accentRosette);
-    drawRosette(cx, cy, 33 * scale, 2.0 * scale, 12, Math.PI / 12, 96);
-
-    pdf.setDrawColor(...primaryRosette);
-    pdf.setLineWidth(0.18);
-    pdf.circle(cx, cy, 53.5 * scale, 'S');
-    pdf.setDrawColor(...accentRosette);
-    pdf.circle(cx, cy, 29.5 * scale, 'S');
-
-    // Layer 4: Interlocking triple security border frame
-    pdf.setDrawColor(...primaryRgb);
-    pdf.setLineWidth(0.62);
-    pdf.rect(outerInset, outerInset, pageW - outerInset * 2, pageH - outerInset * 2, 'S');
-    pdf.setDrawColor(...mixWithWhite(primaryRgb, 0.35));
-    pdf.setLineWidth(0.22);
-    pdf.rect(secondInset, secondInset, pageW - secondInset * 2, pageH - secondInset * 2, 'S');
-    pdf.setDrawColor(...mixWithWhite(accentRgb, 0.28));
-    pdf.setLineWidth(0.28);
-    pdf.rect(innerAccentInset, innerAccentInset, pageW - innerAccentInset * 2, pageH - innerAccentInset * 2, 'S');
-    pdf.setDrawColor(...mixWithWhite(primaryRgb, 0.55));
-    pdf.setLineWidth(0.16);
-    pdf.rect(innerHairInset, innerHairInset, pageW - innerHairInset * 2, pageH - innerHairInset * 2, 'S');
-
-    // Woven 3-strand sinusoidal guilloché border rails (all 4 sides)
-    pdf.setLineWidth(0.16);
-    const waveAmp = 1.35 * scale;
-    const hSamples = 140;
-    const vSamples = 160;
-    const hCycles = orientation === 'landscape' ? 32 : 24;
-    const vCycles = orientation === 'landscape' ? 22 : 34;
-
-    for (let strand = 0; strand < 3; strand += 1) {
-      const phase = strand * ((Math.PI * 2) / 3);
-      pdf.setDrawColor(...(strand === 1 ? railAccent : railPrimary));
-
-      const topPts: Array<[number, number]> = [];
-      const botPts: Array<[number, number]> = [];
-      for (let s = 0; s <= hSamples; s += 1) {
-        const t = s / hSamples;
-        const x = secondInset + t * (pageW - secondInset * 2);
-        const offset = Math.sin(t * hCycles * Math.PI * 2 + phase) * waveAmp;
-        topPts.push([x, railMid + offset]);
-        botPts.push([x, pageH - railMid + offset]);
-      }
-      strokePolyline(topPts);
-      strokePolyline(botPts);
-
-      const leftPts: Array<[number, number]> = [];
-      const rightPts: Array<[number, number]> = [];
-      for (let s = 0; s <= vSamples; s += 1) {
-        const t = s / vSamples;
-        const y = secondInset + t * (pageH - secondInset * 2);
-        const offset = Math.sin(t * vCycles * Math.PI * 2 + phase) * waveAmp;
-        leftPts.push([railMid + offset, y]);
-        rightPts.push([pageW - railMid + offset, y]);
-      }
-      strokePolyline(leftPts);
-      strokePolyline(rightPts);
-    }
-
-    // Layer 5: 4 white-backed engraved spirograph corner rosettes
-    const corners: Array<[number, number]> = [
-      [railMid, railMid],
-      [pageW - railMid, railMid],
-      [railMid, pageH - railMid],
-      [pageW - railMid, pageH - railMid],
-    ];
-    for (const [rx, ry] of corners) {
-      pdf.setFillColor(255, 255, 255);
-      pdf.setDrawColor(...primaryRgb);
-      pdf.setLineWidth(0.32);
-      pdf.circle(rx, ry, 4.7 * scale, 'FD');
-
-      pdf.setLineWidth(0.18);
-      pdf.setDrawColor(...mixWithWhite(primaryRgb, 0.2));
-      drawRosette(rx, ry, 3.8 * scale, 1.15 * scale, 10, 0, 64);
-      pdf.setDrawColor(...mixWithWhite(accentRgb, 0.15));
-      drawRosette(rx, ry, 3.8 * scale, 1.15 * scale, 10, Math.PI / 10, 64);
-      pdf.setDrawColor(...primaryRgb);
-      drawRosette(rx, ry, 2.0 * scale, 0.5 * scale, 6, 0, 48);
-
-      pdf.setFillColor(...primaryRgb);
-      pdf.circle(rx, ry, 0.62 * scale, 'F');
-    }
-
-    // Layer 6: Repeating microprint security text rails (top & bottom)
-    const microTextRaw = `OFFICIAL CERTIFIED RECORD · ${branding.hospitalName.toUpperCase()} · ${verificationCode} · VERIFY VIA QR · OPES HEALTH SYSTEMS · `.repeat(4);
-    pdf.setFont('courier', 'normal');
-    pdf.setFontSize(isA5 ? 2.6 : 3.1);
-    pdf.setTextColor(...mixWithWhite(primaryRgb, 0.36));
-    const microMaxW = pageW - innerHairInset * 2 - 4;
-    const microLine = (pdf.splitTextToSize(microTextRaw, microMaxW)[0] ?? microTextRaw.slice(0, 120)) as string;
-    pdf.text(microLine, pageW / 2, innerHairInset + (isA5 ? 1.5 : 1.9), {align: 'center'});
-    pdf.text(microLine, pageW / 2, pageH - innerHairInset - (isA5 ? 0.65 : 0.8), {align: 'center'});
+    // Decorative certificate border edges removed for spotless white institutional PDFs.
+    void certPlateImg;
+    void usesIntaglioPlate;
+    void activeEngravedPlate;
   };
 
   const drawWatermark = () => {
@@ -2813,7 +2703,7 @@ export async function generateClinicalPdfBlob(
     pdf.setFontSize(isA5 ? 4.7 : 5.3);
     pdf.setTextColor(...slate600);
     const descLines = pdf.splitTextToSize(
-      'Protected by fine-line guilloché wave field, interlocking corner rosettes, microprint rails, embossed watermark seal, and live QR registry verification.',
+      `Protected by ISO 216 precision security frame (${certBorderMeta.name} · ${certBorderMeta.heritage}), microprint rails, embossed watermark seal, and live QR verification.`,
       textMaxW,
     ) as string[];
     pdf.text(descLines.slice(0, 2), tx, cursorY + (isA5 ? 7.8 : 9.1));
@@ -2825,7 +2715,7 @@ export async function generateClinicalPdfBlob(
     pdf.setFontSize(isA5 ? 4.5 : 5.1);
     pdf.setTextColor(...primaryRgb);
     pdf.text(
-      `Serial: ${verificationCode}   |   Fingerprint: ${shortHash}`,
+      `Serial: ${verificationCode}   |   Fingerprint: ${shortHash}   |   Frame #${String(certBorderMeta.index).padStart(2, '0')}`,
       tx,
       cursorY + stripH - (isA5 ? 2.6 : 3.2),
     );

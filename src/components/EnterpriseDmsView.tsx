@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   AlertTriangle,
@@ -173,6 +174,7 @@ export function EnterpriseDmsView({
   onOpenDocument,
   onToast,
 }: EnterpriseDmsViewProps) {
+  const {t} = useLanguage();
   const [tab, setTab] = useState<EnterpriseDmsTab>(initialTab ?? 'deficiencies');
   const [loading, setLoading] = useState(false);
 
@@ -1383,15 +1385,15 @@ export function EnterpriseDmsView({
   ];
 
   return (
-    <div className="p-5 sm:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0D8A72]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-teal-clinical">
             OPES CDMS · Enterprise Records Governance
           </p>
-          <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight mt-0.5">
-            Enterprise Document Management Console
+          <h1 className="text-2xl font-bold text-navy tracking-tight mt-0.5">
+            {t('wsx.edmsTitle')}
           </h1>
           <p className="text-xs text-slate-600 mt-1">
             HIM chart deficiency tracking, batch scanning &amp; indexing, 4-eyes retention destruction, automated routing, dynamic metadata views, per-record ACLs, and X.509 PKI PDF signing.
@@ -1399,8 +1401,8 @@ export function EnterpriseDmsView({
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {storageStatus && (
-            <div className="flex items-center gap-2 text-xs font-mono text-slate-600 border border-slate-200 bg-white px-2.5 py-1.5 rounded-sm">
-              <HardDrive className="w-3.5 h-3.5 text-[#0F2942]" />
+            <div className="flex items-center gap-2 text-xs font-mono text-slate-600 border border-slate-200 bg-white px-2.5 py-1.5 rounded-md">
+              <HardDrive className="w-3.5 h-3.5 text-navy" />
               <span>
                 {storageStatus.driver.toUpperCase()} ({storageStatus.objectStorageCount ?? 0}/{storageStatus.totalVaultFiles ?? 0} objects · FTS GIN {storageStatus.ftsGinIndexesActive ?? 0}/3)
               </span>
@@ -1409,7 +1411,7 @@ export function EnterpriseDmsView({
                   type="button"
                   disabled={migratingStorage}
                   onClick={() => void handleMigrateLegacyStorage()}
-                  className="ml-1 px-2 py-0.5 bg-[#0F2942] text-white text-xs font-semibold rounded-sm hover:bg-[#173A5C] cursor-pointer"
+                  className="ml-1 px-2 py-0.5 bg-navy text-white text-xs font-semibold rounded-md hover:bg-navy-hover cursor-pointer"
                 >
                   {migratingStorage ? 'Migrating…' : `Migrate ${storageStatus.legacyBase64Count} Legacy`}
                 </button>
@@ -1419,16 +1421,16 @@ export function EnterpriseDmsView({
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer whitespace-nowrap"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#0F2942] ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-navy ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
         </div>
       </div>
 
       {/* Segmented Navigation Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200">
+      <div className="tab-strip flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -1439,14 +1441,14 @@ export function EnterpriseDmsView({
               onClick={() => setTab(t.id)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-b-2 transition-colors ${
                 active
-                  ? 'border-[#0F2942] text-[#0F2942] bg-slate-50'
-                  : 'border-transparent text-slate-600 hover:text-[#0F2942] hover:bg-slate-50/70'
+                  ? 'border-navy text-navy bg-slate-50'
+                  : 'border-transparent text-slate-600 hover:text-navy hover:bg-slate-50/70'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{t.label}</span>
               {t.count !== undefined && t.count > 0 && (
-                <span className="font-mono tabular-nums text-xs text-[#0D8A72] font-bold">
+                <span className="font-mono tabular-nums text-xs text-teal-clinical font-bold">
                   {t.count}
                 </span>
               )}
@@ -1459,33 +1461,33 @@ export function EnterpriseDmsView({
       {tab === 'deficiencies' && (
         <div className="space-y-5">
           {/* KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200 rounded-md p-4">
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Open Deficiencies</div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-[#0F2942] mt-1">{openDefCount}</div>
-              <div className="text-xs text-slate-500 mt-0.5">Pending physician completion</div>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="bg-white border border-slate-200 rounded-md p-4 min-w-0">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 truncate">Open Deficiencies</div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-navy mt-1">{openDefCount}</div>
+              <div className="text-xs text-slate-500 mt-0.5 truncate">Pending physician completion</div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-md p-4">
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Overdue SLA</div>
-              <div className={`text-2xl font-bold font-mono tabular-nums mt-1 ${overdueDefCount > 0 ? 'text-red-700' : 'text-[#0D8A72]'}`}>
+            <div className="bg-white border border-slate-200 rounded-md p-4 min-w-0">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 truncate">Overdue SLA</div>
+              <div className={`text-2xl font-bold font-mono tabular-nums mt-1 ${overdueDefCount > 0 ? 'text-red-700' : 'text-teal-clinical'}`}>
                 {overdueDefCount}
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">Past institutional deadline</div>
+              <div className="text-xs text-slate-500 mt-0.5 truncate">Past institutional deadline</div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-md p-4">
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Resolved / Waived</div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-[#0D8A72] mt-1">
+            <div className="bg-white border border-slate-200 rounded-md p-4 min-w-0">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 truncate">Resolved / Waived</div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-teal-clinical mt-1">
                 {deficiencies.filter((d) => d.status === 'RESOLVED' || d.status === 'WAIVED').length}
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">Charts brought into compliance</div>
+              <div className="text-xs text-slate-500 mt-0.5 truncate">Charts brought into compliance</div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-md p-4">
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Completeness Rules</div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-[#0F2942] mt-1">
+            <div className="bg-white border border-slate-200 rounded-md p-4 min-w-0">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 truncate">Completeness Rules</div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-navy mt-1">
                 {defRules.filter((r) => r.isActive).length}
                 <span className="text-xs font-normal text-slate-400"> / {defRules.length}</span>
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">Active HIM audit rules</div>
+              <div className="text-xs text-slate-500 mt-0.5 truncate">Active HIM audit rules</div>
             </div>
           </div>
 
@@ -1497,9 +1499,9 @@ export function EnterpriseDmsView({
                   key={f}
                   type="button"
                   onClick={() => setDefFilter(f)}
-                  className={`px-3 py-1.5 rounded-sm text-xs font-semibold cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
                     defFilter === f
-                      ? 'bg-[#0F2942] text-white'
+                      ? 'bg-navy text-white'
                       : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -1512,7 +1514,7 @@ export function EnterpriseDmsView({
                 type="button"
                 disabled={scanningDef}
                 onClick={() => void handleScanDeficiencies()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
               >
                 {scanningDef ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
                 Scan All Patient Charts
@@ -1521,7 +1523,7 @@ export function EnterpriseDmsView({
                 <button
                   type="button"
                   onClick={() => setShowManualDef((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#0F2942] bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-navy bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Assign Deficiency
@@ -1531,7 +1533,7 @@ export function EnterpriseDmsView({
                 <button
                   type="button"
                   onClick={() => setShowNewDefRule((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   New Completeness Rule
@@ -1542,31 +1544,31 @@ export function EnterpriseDmsView({
 
           {showManualDef && (
             <form onSubmit={handleManualDeficiency} className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
-              <div className="text-xs font-bold text-[#0F2942]">Assign Chart Deficiency to Clinician</div>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
-                <input required value={manMrn} onChange={(e) => setManMrn(e.target.value)} placeholder="Patient MRN *" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <input required value={manPatient} onChange={(e) => setManPatient(e.target.value)} placeholder="Patient Full Name *" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <select value={manDept} onChange={(e) => setManDept(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+              <div className="text-xs font-bold text-navy">Assign Chart Deficiency to Clinician</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                <input required value={manMrn} onChange={(e) => setManMrn(e.target.value)} placeholder="Patient MRN *" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <input required value={manPatient} onChange={(e) => setManPatient(e.target.value)} placeholder="Patient Full Name *" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <select value={manDept} onChange={(e) => setManDept(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   {departments.map((d) => (
                     <option key={d.code} value={d.code}>{d.code} — {d.name}</option>
                   ))}
                 </select>
-                <select value={manType} onChange={(e) => setManType(e.target.value as typeof manType)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <select value={manType} onChange={(e) => setManType(e.target.value as typeof manType)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="MISSING_DOCUMENT">Missing Required Document</option>
                   <option value="MISSING_SIGNATURE">Missing Attending Signature</option>
                   <option value="MISSING_COSIGN">Missing Co-Signature</option>
                   <option value="INCOMPLETE_FIELDS">Incomplete Mandatory Fields</option>
                 </select>
-                <input value={manTemplateCode} onChange={(e) => setManTemplateCode(e.target.value)} placeholder="Form Code (e.g., CON-001)" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <input value={manTemplateTitle} onChange={(e) => setManTemplateTitle(e.target.value)} placeholder="Document Title" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <input value={manAssigneeEmail} onChange={(e) => setManAssigneeEmail(e.target.value)} placeholder="Assignee Email" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
+                <input value={manTemplateCode} onChange={(e) => setManTemplateCode(e.target.value)} placeholder="Form Code (e.g., CON-001)" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <input value={manTemplateTitle} onChange={(e) => setManTemplateTitle(e.target.value)} placeholder="Document Title" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <input value={manAssigneeEmail} onChange={(e) => setManAssigneeEmail(e.target.value)} placeholder="Assignee Email" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
                 <div className="flex gap-2">
-                  <select value={manPriority} onChange={(e) => setManPriority(e.target.value as typeof manPriority)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                  <select value={manPriority} onChange={(e) => setManPriority(e.target.value as typeof manPriority)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                     <option value="ROUTINE">Routine</option>
                     <option value="URGENT">Urgent</option>
                     <option value="STAT">STAT</option>
                   </select>
-                  <button type="submit" className="flex-1 bg-[#0F2942] text-white font-semibold rounded-sm px-3 py-1.5 cursor-pointer">
+                  <button type="submit" className="flex-1 bg-navy text-white font-semibold rounded-md px-3 py-1.5 cursor-pointer">
                     Log
                   </button>
                 </div>
@@ -1576,27 +1578,27 @@ export function EnterpriseDmsView({
 
           {showNewDefRule && (
             <form onSubmit={handleCreateDefRule} className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
-              <div className="text-xs font-bold text-[#0F2942]">Create HIM Chart Completeness Rule</div>
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
-                <input required value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder="Rule Name (e.g., Surgical Packet)" className="sm:col-span-2 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <select value={ruleEncounter} onChange={(e) => setRuleEncounter(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+              <div className="text-xs font-bold text-navy">Create HIM Chart Completeness Rule</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+                <input required value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder="Rule Name (e.g., Surgical Packet)" className="sm:col-span-2 border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <select value={ruleEncounter} onChange={(e) => setRuleEncounter(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="INPATIENT">Inpatient</option>
                   <option value="SURGERY">Surgery / OR</option>
                   <option value="EMERGENCY">Emergency</option>
                   <option value="MATERNITY">Maternity</option>
                   <option value="OUTPATIENT">Outpatient</option>
                 </select>
-                <select value={ruleDept} onChange={(e) => setRuleDept(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <select value={ruleDept} onChange={(e) => setRuleDept(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="ALL">All Departments</option>
                   {departments.map((d) => (
                     <option key={d.code} value={d.code}>{d.code}</option>
                   ))}
                 </select>
-                <input type="number" min={1} max={720} value={ruleSla} onChange={(e) => setRuleSla(Number(e.target.value))} placeholder="SLA Hours" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
+                <input type="number" min={1} max={720} value={ruleSla} onChange={(e) => setRuleSla(Number(e.target.value))} placeholder="SLA Hours" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <input required value={ruleCodes} onChange={(e) => setRuleCodes(e.target.value)} placeholder="Required Template Codes (comma-separated)" className="flex-1 min-w-[260px] border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
-                <button type="submit" className="px-4 py-1.5 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">
+                <input required value={ruleCodes} onChange={(e) => setRuleCodes(e.target.value)} placeholder="Required Template Codes (comma-separated)" className="w-full sm:flex-1 sm:min-w-[220px] min-w-0 border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
+                <button type="submit" className="px-4 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">
                   Save Rule
                 </button>
               </div>
@@ -1604,10 +1606,10 @@ export function EnterpriseDmsView({
           )}
 
           {/* Physician Deficiency Worklist Table */}
-          <div className="bg-white border border-slate-200 rounded-md overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[820px]">
+          <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+            <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <tr className="bg-white border-b border-slate-200 text-xs font-semibold text-slate-600">
                   <th className="py-2.5 px-4">Code / Patient</th>
                   <th className="py-2.5 px-3">Deficiency</th>
                   <th className="py-2.5 px-3">Assigned Physician</th>
@@ -1627,7 +1629,7 @@ export function EnterpriseDmsView({
                   visibleDeficiencies.map((def) => (
                     <tr key={def.id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-4">
-                        <div className="font-mono text-xs font-semibold text-[#0F2942]">{def.deficiencyCode}</div>
+                        <div className="font-mono text-xs font-semibold text-navy">{def.deficiencyCode}</div>
                         <div className="font-semibold text-slate-900">{def.patientName}</div>
                         <div className="text-xs font-mono text-slate-500">
                           MRN {def.patientMrn} · {def.departmentCode}
@@ -1656,7 +1658,7 @@ export function EnterpriseDmsView({
                         <span
                           className={`text-xs font-bold ${
                             def.status === 'RESOLVED'
-                              ? 'text-[#0D8A72]'
+                              ? 'text-teal-clinical'
                               : def.status === 'WAIVED'
                                 ? 'text-slate-500'
                                 : def.isOverdue
@@ -1672,7 +1674,7 @@ export function EnterpriseDmsView({
                           <button
                             type="button"
                             onClick={() => onOpenDocument(def.documentId!)}
-                            className="text-xs font-semibold text-[#0F2942] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-navy hover:underline cursor-pointer"
                           >
                             Open Doc
                           </button>
@@ -1682,7 +1684,7 @@ export function EnterpriseDmsView({
                             <button
                               type="button"
                               onClick={() => void handleUpdateDefStatus(def.id, 'RESOLVED')}
-                              className="text-xs font-semibold text-[#0D8A72] hover:underline cursor-pointer"
+                              className="text-xs font-semibold text-teal-clinical hover:underline cursor-pointer"
                             >
                               Resolve
                             </button>
@@ -1707,12 +1709,12 @@ export function EnterpriseDmsView({
 
           {/* Completeness Rules List */}
           <div className="bg-white border border-slate-200 rounded-md p-4 space-y-2.5">
-            <div className="text-xs font-bold text-[#0F2942]">HIM Chart Completeness Rules</div>
+            <div className="text-xs font-bold text-navy">HIM Chart Completeness Rules</div>
             <div className="divide-y divide-slate-200">
               {defRules.map((r) => (
                 <div key={r.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
-                    <span className="font-mono font-semibold text-[#0F2942]">{r.code}</span>
+                    <span className="font-mono font-semibold text-navy">{r.code}</span>
                     <span className="mx-1.5 text-slate-300">·</span>
                     <span className="font-semibold text-slate-900">{r.name}</span>
                     <div className="text-xs text-slate-500 font-mono mt-0.5">
@@ -1723,9 +1725,9 @@ export function EnterpriseDmsView({
                     type="button"
                     disabled={!canManageDeficiencyRules(userRole)}
                     onClick={() => void handleToggleDefRule(r)}
-                    className={`px-2.5 py-1 rounded-sm text-xs font-semibold border cursor-pointer disabled:opacity-40 ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold border cursor-pointer disabled:opacity-40 ${
                       r.isActive
-                        ? 'border-[#0D8A72] text-[#0D8A72] hover:bg-emerald-50'
+                        ? 'border-teal-clinical text-teal-clinical hover:bg-emerald-50'
                         : 'border-slate-300 text-slate-500 hover:bg-slate-50'
                     }`}
                   >
@@ -1743,10 +1745,10 @@ export function EnterpriseDmsView({
         <div className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Batch PDF Upload & Split */}
-            <form onSubmit={handleBatchUpload} className="lg:col-span-7 bg-white border border-slate-200 rounded-md p-4 space-y-3">
+            <form onSubmit={handleBatchUpload} className="lg:col-span-7 bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-bold text-[#0F2942]">Multi-Page Scanner Batch Upload &amp; Splitter</h2>
+                  <h2 className="text-sm font-bold text-navy">{t('wsx.edmsBatch')}</h2>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Upload a bulk scanned PDF stack; automatically split on OPES-SEP QR separator cover sheets, fixed pages, or custom page ranges.
                   </p>
@@ -1760,13 +1762,13 @@ export function EnterpriseDmsView({
                     type="file"
                     accept="application/pdf,image/png,image/jpeg,image/webp"
                     onChange={(e) => setBatchFile(e.target.files?.[0] ?? null)}
-                    className="w-full text-xs border border-slate-300 rounded-sm p-2 bg-slate-50"
+                    className="w-full text-xs border border-slate-300 rounded-md p-2 bg-slate-50"
                   />
                 </div>
                 <select
                   value={batchSplitMode}
                   onChange={(e) => setBatchSplitMode(e.target.value as typeof batchSplitMode)}
-                  className="border border-slate-300 rounded-sm px-2.5 py-1.5 bg-white"
+                  className="border border-slate-300 rounded-md px-2.5 py-1.5 bg-white"
                 >
                   <option value="SEPARATOR_AUTO">Auto-Split on QR Separator</option>
                   <option value="PER_PAGE">Split Every N Pages</option>
@@ -1777,7 +1779,7 @@ export function EnterpriseDmsView({
                     value={batchRanges}
                     onChange={(e) => setBatchRanges(e.target.value)}
                     placeholder="e.g., 1-2, 3-5, 6"
-                    className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono"
+                    className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono"
                   />
                 )}
                 {batchSplitMode === 'PER_PAGE' && (
@@ -1787,7 +1789,7 @@ export function EnterpriseDmsView({
                     max={20}
                     value={batchPagesPerDoc}
                     onChange={(e) => setBatchPagesPerDoc(Number(e.target.value))}
-                    className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono"
+                    className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono"
                   />
                 )}
                 <label className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
@@ -1805,7 +1807,7 @@ export function EnterpriseDmsView({
                   <button
                     type="submit"
                     disabled={batchUploading || !batchFile}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-45 cursor-pointer"
                   >
                     {batchUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileUp className="w-3.5 h-3.5" />}
                     Upload &amp; Split Batch
@@ -1814,7 +1816,7 @@ export function EnterpriseDmsView({
                     type="button"
                     disabled={watchScanning}
                     onClick={() => void handleWatchScan()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border border-[#0F2942] bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-navy bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                   >
                     {watchScanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FolderSearch className="w-3.5 h-3.5" />}
                     Scan Watched Folder
@@ -1823,7 +1825,7 @@ export function EnterpriseDmsView({
                     type="button"
                     disabled={simulatingInbound}
                     onClick={() => void handleSimulateInboundBundle()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border border-[#0D8A72] bg-white text-xs font-semibold text-[#0D8A72] hover:bg-emerald-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-teal-clinical bg-white text-xs font-semibold text-teal-clinical hover:bg-emerald-50 cursor-pointer"
                   >
                     {simulatingInbound ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ScanLine className="w-3.5 h-3.5" />}
                     Test eFax/Email Separator Stack
@@ -1836,29 +1838,29 @@ export function EnterpriseDmsView({
             </form>
 
             {/* Printable Barcode / QR Separator Sheet Generator */}
-            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-3">
+            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
               <div>
-                <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-                  <QrCode className="w-4 h-4 text-[#0F2942]" />
+                <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+                  <QrCode className="w-4 h-4 text-navy" />
                   Printable QR Separator Cover Sheet
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Print and insert between paper stacks so batch scans automatically split on exact page boundaries, strip cover sheets, and pre-fill MRN, Department, and Category.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <select value={sepDept} onChange={(e) => setSepDept(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <select value={sepDept} onChange={(e) => setSepDept(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   {departments.map((d) => (
                     <option key={d.code} value={d.code}>{d.code} — {d.name}</option>
                   ))}
                 </select>
-                <select value={sepCategory} onChange={(e) => setSepCategory(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <select value={sepCategory} onChange={(e) => setSepCategory(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   {Object.entries(VAULT_CATEGORY_LABELS).map(([k, lbl]) => (
                     <option key={k} value={k}>{lbl}</option>
                   ))}
                 </select>
-                <input value={sepMrn} onChange={(e) => setSepMrn(e.target.value)} placeholder="Optional Patient MRN" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
-                <input value={sepLabel} onChange={(e) => setSepLabel(e.target.value)} placeholder="Optional Stack Label" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
+                <input value={sepMrn} onChange={(e) => setSepMrn(e.target.value)} placeholder="Optional Patient MRN" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
+                <input value={sepLabel} onChange={(e) => setSepLabel(e.target.value)} placeholder="Optional Stack Label" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
               </div>
               <button
                 type="button"
@@ -1871,7 +1873,7 @@ export function EnterpriseDmsView({
                     branding,
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm bg-[#0D8A72] text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-teal-clinical text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 Download Printable QR Cover Sheet (PDF)
@@ -1884,16 +1886,16 @@ export function EnterpriseDmsView({
             {/* Workbench Toolbar */}
             <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-sm font-semibold text-[#0F2942]">
-                  Split-Screen Indexing Workbench
+                <h2 className="text-sm font-semibold text-navy">
+                  {t('wsx.edmsIndexing')}
                 </h2>
                 <div className="inline-flex items-center gap-1 p-0.5 bg-slate-200/70 rounded-md">
                   <button
                     type="button"
                     onClick={() => setCaptureQueueFilter('PENDING')}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                       captureQueueFilter === 'PENDING'
-                        ? 'bg-white text-[#0F2942]'
+                        ? 'bg-white text-navy'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -1902,9 +1904,9 @@ export function EnterpriseDmsView({
                   <button
                     type="button"
                     onClick={() => setCaptureQueueFilter('ALL')}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                       captureQueueFilter === 'ALL'
-                        ? 'bg-white text-[#0F2942]'
+                        ? 'bg-white text-navy'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -1923,11 +1925,11 @@ export function EnterpriseDmsView({
                         const prev = idx <= 0 ? visibleCaptureItems.length - 1 : idx - 1;
                         setSelectedCaptureItemId(visibleCaptureItems[prev]!.id);
                       }}
-                      className="p-1.5 rounded-sm border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
+                      className="p-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
                       title="Previous item (K)"
                       aria-label="Previous scan slice"
                     >
-                      <ChevronLeft className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <ChevronLeft className="w-3.5 h-3.5 text-navy" />
                     </button>
                     <span className="font-mono text-xs tabular-nums px-1.5">
                       {visibleCaptureItems.findIndex((i) => i.id === activeCaptureItem.id) + 1} / {visibleCaptureItems.length}
@@ -1939,20 +1941,20 @@ export function EnterpriseDmsView({
                         const next = (idx + 1) % visibleCaptureItems.length;
                         setSelectedCaptureItemId(visibleCaptureItems[next]!.id);
                       }}
-                      className="p-1.5 rounded-sm border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
+                      className="p-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
                       title="Next item (J)"
                       aria-label="Next scan slice"
                     >
-                      <ChevronRight className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <ChevronRight className="w-3.5 h-3.5 text-navy" />
                     </button>
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => setShowCaptureShortcuts((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border text-xs font-medium cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer whitespace-nowrap ${
                     showCaptureShortcuts
-                      ? 'border-[#0F2942] bg-[#0F2942] text-white'
+                      ? 'border-navy bg-navy text-white'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -1964,19 +1966,19 @@ export function EnterpriseDmsView({
 
             {showCaptureShortcuts && (
               <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
-                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-[#0F2942]">Ctrl+Enter</kbd> Index &amp; advance</span>
-                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-[#0F2942]">J</kbd> / <kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-[#0F2942]">K</kbd> Next / Previous scan</span>
-                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-[#0F2942]">Alt+F</kbd> Focus title</span>
-                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-[#0F2942]">Alt+R</kbd> Reject blank/duplicate</span>
-                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-[#0F2942]">?</kbd> Toggle legend</span>
+                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-navy">Ctrl+Enter</kbd> Index &amp; advance</span>
+                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-navy">J</kbd> / <kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-navy">K</kbd> Next / Previous scan</span>
+                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-navy">Alt+F</kbd> Focus title</span>
+                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-navy">Alt+R</kbd> Reject blank/duplicate</span>
+                <span><kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-white font-mono text-xs text-navy">?</kbd> Toggle legend</span>
               </div>
             )}
 
             {visibleCaptureItems.length === 0 ? (
               /* Guided Empty State */
               <div className="py-12 px-6 text-center max-w-lg mx-auto space-y-3">
-                <CheckCircle2 className="w-7 h-7 text-[#0D8A72] mx-auto" />
-                <div className="text-sm font-semibold text-[#0F2942]">
+                <CheckCircle2 className="w-7 h-7 text-teal-clinical mx-auto" />
+                <div className="text-sm font-semibold text-navy">
                   {captureQueueFilter === 'PENDING' && queueItems.length > 0
                     ? 'All scanned documents are indexed'
                     : 'No captured scan slices in the queue'}
@@ -1990,7 +1992,7 @@ export function EnterpriseDmsView({
                   <button
                     type="button"
                     onClick={() => batchInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Choose Batch PDF
@@ -1999,7 +2001,7 @@ export function EnterpriseDmsView({
                     type="button"
                     disabled={watchScanning}
                     onClick={() => void handleWatchScan()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                   >
                     <FolderSearch className="w-3.5 h-3.5" />
                     Scan Watched Folder
@@ -2008,7 +2010,7 @@ export function EnterpriseDmsView({
                     type="button"
                     disabled={simulatingInbound}
                     onClick={() => void handleSimulateInboundBundle()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0D8A72] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-teal-clinical hover:bg-slate-50 cursor-pointer"
                   >
                     <ScanLine className="w-3.5 h-3.5" />
                     Run Sample eFax Stack
@@ -2017,7 +2019,7 @@ export function EnterpriseDmsView({
                     <button
                       type="button"
                       onClick={() => setCaptureQueueFilter('ALL')}
-                      className="text-xs font-semibold text-[#0F2942] hover:underline px-2 py-2 cursor-pointer"
+                      className="text-xs font-semibold text-navy hover:underline px-2 py-2 cursor-pointer"
                     >
                       View All ({queueItems.length})
                     </button>
@@ -2027,25 +2029,25 @@ export function EnterpriseDmsView({
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
                 {/* LEFT PANE: Live PDF / Image Preview & OCR Toggle */}
-                <div className="lg:col-span-6 flex flex-col bg-slate-50/40">
+                <div className="lg:col-span-6 flex flex-col bg-slate-50/40 min-w-0">
                   {activeCaptureItem && (
                     <>
                       <div className="px-4 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-mono font-bold text-[#0F2942]">{activeCaptureItem.itemUid}</span>
+                          <span className="font-mono font-bold text-navy">{activeCaptureItem.itemUid}</span>
                           <span className="text-slate-300" aria-hidden="true">·</span>
                           <span className="font-mono text-xs text-slate-600 tabular-nums">
                             Pages {activeCaptureItem.pageRange} ({activeCaptureItem.pageCount}p · {formatBytes(activeCaptureItem.fileSizeBytes)})
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-sm">
+                          <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md">
                             <button
                               type="button"
                               onClick={() => setCapturePreviewPaneTab('VISUAL')}
                               className={`px-2 py-0.5 text-xs font-medium rounded-xs cursor-pointer ${
                                 capturePreviewPaneTab === 'VISUAL'
-                                  ? 'bg-white text-[#0F2942]'
+                                  ? 'bg-white text-navy'
                                   : 'text-slate-600 hover:text-slate-900'
                               }`}
                             >
@@ -2056,7 +2058,7 @@ export function EnterpriseDmsView({
                               onClick={() => setCapturePreviewPaneTab('OCR')}
                               className={`px-2 py-0.5 text-xs font-medium rounded-xs cursor-pointer ${
                                 capturePreviewPaneTab === 'OCR'
-                                  ? 'bg-white text-[#0F2942]'
+                                  ? 'bg-white text-navy'
                                   : 'text-slate-600 hover:text-slate-900'
                               }`}
                             >
@@ -2066,7 +2068,7 @@ export function EnterpriseDmsView({
                           <button
                             type="button"
                             onClick={() => void handlePreviewCaptureItem(activeCaptureItem)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-navy hover:underline cursor-pointer"
                           >
                             <Download className="w-3 h-3" />
                             Save
@@ -2074,10 +2076,10 @@ export function EnterpriseDmsView({
                         </div>
                       </div>
 
-                      <div className="flex-1 bg-slate-100/80 flex items-center justify-center min-h-[420px] lg:min-h-[540px]">
+                      <div className="flex-1 bg-white flex items-center justify-center min-h-[300px] sm:min-h-[420px] lg:min-h-[540px]">
                         {capturePreviewPaneTab === 'OCR' ? (
                           <div className="w-full h-full p-4 overflow-y-auto bg-white self-stretch">
-                            <div className="text-xs font-semibold text-[#0F2942] mb-2">
+                            <div className="text-xs font-semibold text-navy mb-2">
                               Extracted Scan Text
                             </div>
                             <pre className="text-xs font-mono text-slate-700 whitespace-pre-wrap leading-relaxed">
@@ -2086,7 +2088,7 @@ export function EnterpriseDmsView({
                           </div>
                         ) : loadingCapturePreview ? (
                           <div className="flex items-center gap-2 text-xs text-slate-500">
-                            <Loader2 className="w-4 h-4 animate-spin text-[#0F2942]" />
+                            <Loader2 className="w-4 h-4 animate-spin text-navy" />
                             Loading scan preview…
                           </div>
                         ) : capturePreviewUrl ? (
@@ -2094,13 +2096,13 @@ export function EnterpriseDmsView({
                             <img
                               src={capturePreviewUrl}
                               alt={`Scan slice ${activeCaptureItem.itemUid}`}
-                              className="max-h-[540px] w-full object-contain bg-white"
+                              className="max-h-[360px] sm:max-h-[480px] lg:max-h-[540px] w-full object-contain bg-white"
                             />
                           ) : (
                             <iframe
                               src={capturePreviewUrl}
                               title={`PDF Preview ${activeCaptureItem.itemUid}`}
-                              className="w-full h-[540px] border-0 bg-white"
+                              className="w-full h-[340px] sm:h-[460px] lg:h-[540px] border-0 bg-white"
                             />
                           )
                         ) : (
@@ -2112,7 +2114,7 @@ export function EnterpriseDmsView({
                 </div>
 
                 {/* RIGHT PANE: Focused Rapid Indexing Form + Queue List */}
-                <div className="lg:col-span-6 flex flex-col">
+                <div className="lg:col-span-6 flex flex-col min-w-0">
                   {activeCaptureItem && (() => {
                     const draft = indexDrafts[activeCaptureItem.id] ?? {
                       title: activeCaptureItem.suggestedTitle || activeCaptureItem.itemUid,
@@ -2129,12 +2131,12 @@ export function EnterpriseDmsView({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2 text-xs">
-                              <span className="font-mono font-bold text-[#0F2942]">{activeCaptureItem.itemUid}</span>
+                              <span className="font-mono font-bold text-navy">{activeCaptureItem.itemUid}</span>
                               <span className="text-slate-300" aria-hidden="true">·</span>
                               <span
                                 className={`font-semibold ${
                                   activeCaptureItem.status === 'INDEXED'
-                                    ? 'text-[#0D8A72]'
+                                    ? 'text-teal-clinical'
                                     : activeCaptureItem.status === 'REJECTED'
                                       ? 'text-red-700'
                                       : 'text-amber-700'
@@ -2144,7 +2146,7 @@ export function EnterpriseDmsView({
                               </span>
                             </div>
                             {activeCaptureItem.detectedSeparatorCode && (
-                              <div className="mt-0.5 font-mono text-xs text-[#0D8A72]">
+                              <div className="mt-0.5 font-mono text-xs text-teal-clinical">
                                 Separator matched: {activeCaptureItem.detectedSeparatorCode}
                               </div>
                             )}
@@ -2170,7 +2172,7 @@ export function EnterpriseDmsView({
                                   }))
                                 }
                                 placeholder="e.g. Signed Surgical Consent — Ward 2"
-                                className="w-full border border-slate-300 rounded-md px-3 py-2 bg-white focus:border-[#0F2942] focus:outline-none"
+                                className="w-full border border-slate-300 rounded-md px-3 py-2 bg-white focus:border-navy focus:outline-none"
                               />
                             </label>
 
@@ -2185,7 +2187,7 @@ export function EnterpriseDmsView({
                                   }))
                                 }
                                 placeholder="MRN-10042"
-                                className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono uppercase bg-white focus:border-[#0F2942] focus:outline-none"
+                                className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono uppercase bg-white focus:border-navy focus:outline-none"
                               />
                             </label>
 
@@ -2200,7 +2202,7 @@ export function EnterpriseDmsView({
                                   }))
                                 }
                                 placeholder="Full patient name"
-                                className="w-full border border-slate-300 rounded-md px-3 py-2 bg-white focus:border-[#0F2942] focus:outline-none"
+                                className="w-full border border-slate-300 rounded-md px-3 py-2 bg-white focus:border-navy focus:outline-none"
                               />
                             </label>
 
@@ -2214,7 +2216,7 @@ export function EnterpriseDmsView({
                                     [activeCaptureItem.id]: {...draft, departmentCode: e.target.value},
                                   }))
                                 }
-                                className="w-full border border-slate-300 rounded-md px-2.5 py-2 bg-white focus:border-[#0F2942] focus:outline-none"
+                                className="w-full border border-slate-300 rounded-md px-2.5 py-2 bg-white focus:border-navy focus:outline-none"
                               >
                                 {departments.map((d) => (
                                   <option key={d.code} value={d.code}>
@@ -2234,7 +2236,7 @@ export function EnterpriseDmsView({
                                     [activeCaptureItem.id]: {...draft, category: e.target.value},
                                   }))
                                 }
-                                className="w-full border border-slate-300 rounded-md px-2.5 py-2 bg-white focus:border-[#0F2942] focus:outline-none"
+                                className="w-full border border-slate-300 rounded-md px-2.5 py-2 bg-white focus:border-navy focus:outline-none"
                               >
                                 {Object.entries(VAULT_CATEGORY_LABELS).map(([k, lbl]) => (
                                   <option key={k} value={k}>
@@ -2254,7 +2256,7 @@ export function EnterpriseDmsView({
                                     [activeCaptureItem.id]: {...draft, binderId: e.target.value},
                                   }))
                                 }
-                                className="w-full border border-slate-300 rounded-md px-2.5 py-2 bg-white focus:border-[#0F2942] focus:outline-none"
+                                className="w-full border border-slate-300 rounded-md px-2.5 py-2 bg-white focus:border-navy focus:outline-none"
                               >
                                 <option value="">No binder</option>
                                 {binders.map((b) => (
@@ -2276,7 +2278,7 @@ export function EnterpriseDmsView({
                                   }))
                                 }
                                 placeholder="consent, urgent, ward-2"
-                                className="w-full border border-slate-300 rounded-md px-3 py-2 bg-white focus:border-[#0F2942] focus:outline-none"
+                                className="w-full border border-slate-300 rounded-md px-3 py-2 bg-white focus:border-navy focus:outline-none"
                               />
                             </label>
 
@@ -2285,7 +2287,7 @@ export function EnterpriseDmsView({
                                 type="button"
                                 disabled={indexingId === activeCaptureItem.id}
                                 onClick={() => void handleIndexCaptureItem(activeCaptureItem)}
-                                className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-[#0F2942] text-white font-semibold rounded-md px-4 py-2 hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                                className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-navy text-white font-semibold rounded-md px-4 py-2 hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
                               >
                                 {indexingId === activeCaptureItem.id ? (
                                   <>
@@ -2330,7 +2332,7 @@ export function EnterpriseDmsView({
                           type="button"
                           onClick={() => setSelectedCaptureItemId(item.id)}
                           className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left text-xs transition-colors cursor-pointer ${
-                            isSelected ? 'bg-[#0F2942]/[0.06]' : 'hover:bg-slate-50'
+                            isSelected ? 'bg-navy/[0.06]' : 'hover:bg-slate-50'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
@@ -2338,7 +2340,7 @@ export function EnterpriseDmsView({
                               {draft?.title || item.suggestedTitle || item.itemUid}
                             </div>
                             <div className="text-xs text-slate-500 truncate tabular-nums">
-                              <span className="font-mono text-[#0F2942]">{item.itemUid}</span>
+                              <span className="font-mono text-navy">{item.itemUid}</span>
                               <span aria-hidden="true"> · </span>
                               <span>p.{item.pageRange}</span>
                               {item.extractedMrn && (
@@ -2352,11 +2354,11 @@ export function EnterpriseDmsView({
                           <span
                             className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
                               item.status === 'INDEXED'
-                                ? 'text-[#0D8A72]'
+                                ? 'text-teal-clinical'
                                 : item.status === 'REJECTED'
                                   ? 'text-red-700'
                                   : isSelected
-                                    ? 'text-[#0F2942]'
+                                    ? 'text-navy'
                                     : 'text-amber-700'
                             }`}
                           >
@@ -2374,7 +2376,7 @@ export function EnterpriseDmsView({
           {/* Recent Capture Batches History */}
           {batches.length > 0 && (
             <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 text-xs font-bold text-[#0F2942]">
+              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 text-xs font-bold text-navy">
                 Recent Capture Batches ({batches.length})
               </div>
               <div className="overflow-x-auto">
@@ -2391,7 +2393,7 @@ export function EnterpriseDmsView({
                   <tbody className="divide-y divide-slate-200">
                     {batches.slice(0, 12).map((b) => (
                       <tr key={b.id}>
-                        <td className="py-2 px-4 font-mono font-semibold text-[#0F2942]">{b.batchUid}</td>
+                        <td className="py-2 px-4 font-mono font-semibold text-navy">{b.batchUid}</td>
                         <td className="py-2 px-3">
                           <div className="font-medium text-slate-900">{b.originalFileName}</div>
                           <div className="text-xs text-slate-500">{b.sourceType} · {b.sourceLabel}</div>
@@ -2400,7 +2402,7 @@ export function EnterpriseDmsView({
                         <td className="py-2 px-3 font-mono tabular-nums text-xs text-slate-800">
                           {b.indexedCount} / {b.splitCount} indexed
                         </td>
-                        <td className="py-2 px-4 text-right font-semibold text-xs text-[#0D8A72]">
+                        <td className="py-2 px-4 text-right font-semibold text-xs text-teal-clinical">
                           {b.status}
                         </td>
                       </tr>
@@ -2418,7 +2420,7 @@ export function EnterpriseDmsView({
         <div className="space-y-5">
           <div className="bg-white border border-slate-200 rounded-md p-4 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-sm font-bold text-[#0F2942]">4-Eyes Retention Disposition &amp; Defensible Destruction</h2>
+              <h2 className="text-sm font-bold text-navy">{t('wsx.edmsDisposition')}</h2>
               <p className="text-xs text-slate-600 mt-0.5">
                 Records under Legal Hold are strictly blocked. Permanent binary purge &amp; PHI scrubbing requires two distinct authorized officers and automatically issues an immutable SHA-256 Certificate of Destruction.
               </p>
@@ -2427,7 +2429,7 @@ export function EnterpriseDmsView({
               type="button"
               disabled={dispScanning || !canApproveDisposition(userRole)}
               onClick={() => void handleDispositionScan()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-45 cursor-pointer whitespace-nowrap"
             >
               {dispScanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
               Scan Expired Retention Schedules
@@ -2444,7 +2446,7 @@ export function EnterpriseDmsView({
                     setDispTargetType(e.target.value as 'DOCUMENT' | 'VAULT_FILE');
                     setDispTargetId('');
                   }}
-                  className="w-full border border-slate-300 rounded-sm px-2 py-1.5 bg-white"
+                  className="w-full border border-slate-300 rounded-md px-2 py-1.5 bg-white"
                 >
                   <option value="VAULT_FILE">Vault File</option>
                   <option value="DOCUMENT">Structured Record</option>
@@ -2455,7 +2457,7 @@ export function EnterpriseDmsView({
                 <select
                   value={dispTargetId}
                   onChange={(e) => setDispTargetId(e.target.value)}
-                  className="w-full border border-slate-300 rounded-sm px-2 py-1.5 bg-white"
+                  className="w-full border border-slate-300 rounded-md px-2 py-1.5 bg-white"
                 >
                   <option value="">Select record…</option>
                   {dispTargetType === 'VAULT_FILE'
@@ -2476,13 +2478,13 @@ export function EnterpriseDmsView({
                 <input
                   value={dispReason}
                   onChange={(e) => setDispReason(e.target.value)}
-                  className="w-full border border-slate-300 rounded-sm px-2.5 py-1.5"
+                  className="w-full border border-slate-300 rounded-md px-2.5 py-1.5"
                 />
               </div>
               <div className="sm:col-span-2">
                 <button
                   type="submit"
-                  className="w-full px-3 py-1.5 rounded-sm bg-[#0F2942] text-white font-semibold hover:bg-[#173A5C] cursor-pointer"
+                  className="w-full px-3 py-1.5 rounded-md bg-navy text-white font-semibold hover:bg-navy-hover cursor-pointer"
                 >
                   Queue for 4-Eyes
                 </button>
@@ -2490,10 +2492,10 @@ export function EnterpriseDmsView({
             </form>
           )}
 
-          <div className="bg-white border border-slate-200 rounded-md overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[840px]">
+          <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+            <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <tr className="bg-white border-b border-slate-200 text-xs font-semibold text-slate-600">
                   <th className="py-2.5 px-4">Disposition Batch</th>
                   <th className="py-2.5 px-3">Record</th>
                   <th className="py-2.5 px-3">1st Approver</th>
@@ -2517,7 +2519,7 @@ export function EnterpriseDmsView({
                     return (
                       <tr key={req.id} className="hover:bg-slate-50/70">
                         <td className="py-3 px-4 font-mono">
-                          <div className="font-bold text-[#0F2942]">{req.dispositionCode}</div>
+                          <div className="font-bold text-navy">{req.dispositionCode}</div>
                           <div className="text-xs text-slate-500">{req.targetType}</div>
                         </td>
                         <td className="py-3 px-3">
@@ -2555,7 +2557,7 @@ export function EnterpriseDmsView({
                                   ? 'text-amber-700'
                                   : req.status === 'CANCELLED'
                                     ? 'text-slate-400'
-                                    : 'text-[#0F2942]'
+                                    : 'text-navy'
                             }
                           >
                             {req.status.replaceAll('_', ' ')}
@@ -2569,7 +2571,7 @@ export function EnterpriseDmsView({
                             <button
                               type="button"
                               onClick={() => void downloadCertificateOfDestructionPdf(req, branding)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-white text-xs font-semibold cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-white text-xs font-semibold cursor-pointer"
                             >
                               <Download className="w-3 h-3" />
                               Certificate PDF
@@ -2581,7 +2583,7 @@ export function EnterpriseDmsView({
                                 disabled={dispBusyId === req.id || sameAsFirst}
                                 title={sameAsFirst ? '4-Eyes policy requires a different second officer' : undefined}
                                 onClick={() => void handleApproveDisposition(req)}
-                                className="px-2.5 py-1 rounded-sm bg-[#0F2942] text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                                className="px-2.5 py-1 rounded-md bg-navy text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
                               >
                                 {req.status === 'QUEUED' ? 'Approve Step 1' : 'Final Destroy (Step 2)'}
                               </button>
@@ -2611,7 +2613,7 @@ export function EnterpriseDmsView({
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-md p-4">
             <div>
-              <h2 className="text-sm font-bold text-[#0F2942]">Event-Driven Document Routing &amp; SLA Escalations</h2>
+              <h2 className="text-sm font-bold text-navy">Event-Driven Document Routing &amp; SLA Escalations</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Automatically route uploads, restrict VIP/tagged charts, flag missing MRNs, and escalate overdue review or contract renewals.
               </p>
@@ -2621,7 +2623,7 @@ export function EnterpriseDmsView({
                 type="button"
                 disabled={evalBusy}
                 onClick={() => void handleEvaluateSla()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 {evalBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
                 Run SLA Evaluator
@@ -2630,7 +2632,7 @@ export function EnterpriseDmsView({
                 <button
                   type="button"
                   onClick={() => setShowNewRoute((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border border-[#0F2942] bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-navy bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   New Routing Rule
@@ -2641,37 +2643,37 @@ export function EnterpriseDmsView({
 
           {showNewRoute && (
             <form onSubmit={handleCreateRoutingRule} className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
-              <div className="font-bold text-[#0F2942]">Define Automated Document Routing Rule</div>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                <input required value={rtName} onChange={(e) => setRtName(e.target.value)} placeholder="Rule Name *" className="sm:col-span-2 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <select value={rtTrigger} onChange={(e) => setRtTrigger(e.target.value as typeof rtTrigger)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+              <div className="font-bold text-navy">Define Automated Document Routing Rule</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <input required value={rtName} onChange={(e) => setRtName(e.target.value)} placeholder="Rule Name *" className="sm:col-span-2 border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <select value={rtTrigger} onChange={(e) => setRtTrigger(e.target.value as typeof rtTrigger)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="VAULT_UPLOAD">On Vault Upload</option>
                   <option value="DOCUMENT_CREATED">On Document Created</option>
                   <option value="DOCUMENT_SUBMITTED">On Submitted for Review</option>
                   <option value="CONTRACT_EXPIRING">Contract Expiring</option>
                   <option value="CAPTURE_UNINDEXED">Capture Queue Aging</option>
                 </select>
-                <select value={rtDept} onChange={(e) => setRtDept(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <select value={rtDept} onChange={(e) => setRtDept(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="ALL">Any Department</option>
                   {departments.map((d) => (
                     <option key={d.code} value={d.code}>{d.code}</option>
                   ))}
                 </select>
-                <select value={rtCategory} onChange={(e) => setRtCategory(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <select value={rtCategory} onChange={(e) => setRtCategory(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="ALL">Any Category</option>
                   {Object.entries(VAULT_CATEGORY_LABELS).map(([k, lbl]) => (
                     <option key={k} value={k}>{lbl}</option>
                   ))}
                 </select>
-                <input value={rtTag} onChange={(e) => setRtTag(e.target.value)} placeholder="Match Tag (e.g., VIP)" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <select value={rtActionType} onChange={(e) => setRtActionType(e.target.value as typeof rtActionType)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <input value={rtTag} onChange={(e) => setRtTag(e.target.value)} placeholder="Match Tag (e.g., VIP)" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <select value={rtActionType} onChange={(e) => setRtActionType(e.target.value as typeof rtActionType)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="CREATE_ESCALATION_TASK">Create Escalation Task</option>
                   <option value="AUTO_RESTRICT">Auto-Restrict VIP ACL</option>
                   <option value="ROUTE_TO_QUEUE">Route to Role Queue</option>
                   <option value="NOTIFY_ROLE">Notify Role</option>
                   <option value="AUTO_TAG">Auto-Tag</option>
                 </select>
-                <input value={rtActionTarget} onChange={(e) => setRtActionTarget(e.target.value)} placeholder="Target Role (e.g., HIM_OFFICER)" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
+                <input value={rtActionTarget} onChange={(e) => setRtActionTarget(e.target.value)} placeholder="Target Role (e.g., HIM_OFFICER)" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-4">
@@ -2681,10 +2683,10 @@ export function EnterpriseDmsView({
                   </label>
                   <label className="flex items-center gap-1.5">
                     <span>SLA Hours:</span>
-                    <input type="number" min={1} max={720} value={rtSla} onChange={(e) => setRtSla(Number(e.target.value))} className="w-20 border border-slate-300 rounded-sm px-2 py-1 font-mono" />
+                    <input type="number" min={1} max={720} value={rtSla} onChange={(e) => setRtSla(Number(e.target.value))} className="w-20 border border-slate-300 rounded-md px-2 py-1 font-mono" />
                   </label>
                 </div>
-                <button type="submit" className="px-4 py-1.5 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">
+                <button type="submit" className="px-4 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">
                   Create Rule
                 </button>
               </div>
@@ -2692,14 +2694,14 @@ export function EnterpriseDmsView({
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-2.5">
-              <div className="text-xs font-bold text-[#0F2942]">Active Routing Rules ({routingRules.length})</div>
+            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-2.5 min-w-0">
+              <div className="text-xs font-bold text-navy">Active Routing Rules ({routingRules.length})</div>
               <div className="divide-y divide-slate-200">
                 {routingRules.map((r) => (
                   <div key={r.id} className="py-2.5 flex items-start justify-between gap-2 text-xs">
-                    <div>
+                    <div className="min-w-0">
                       <div className="font-semibold text-slate-900">{r.name}</div>
-                      <div className="text-xs font-mono text-slate-500 mt-0.5">
+                      <div className="text-xs font-mono text-slate-500 mt-0.5 break-words">
                         {r.triggerEvent} → {r.actionType} ({r.actionTarget}) · SLA {r.slaHours}h
                       </div>
                     </div>
@@ -2707,8 +2709,8 @@ export function EnterpriseDmsView({
                       type="button"
                       disabled={!canManageRoutingRules(userRole)}
                       onClick={() => void handleToggleRoutingRule(r)}
-                      className={`px-2 py-0.5 rounded-sm border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
-                        r.isActive ? 'border-[#0D8A72] text-[#0D8A72]' : 'border-slate-300 text-slate-500'
+                      className={`px-2 py-0.5 rounded-md border text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-40 ${
+                        r.isActive ? 'border-teal-clinical text-teal-clinical' : 'border-slate-300 text-slate-500'
                       }`}
                     >
                       {r.isActive ? 'On' : 'Off'}
@@ -2718,8 +2720,8 @@ export function EnterpriseDmsView({
               </div>
             </div>
 
-            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-md overflow-x-auto">
-              <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 text-xs font-bold text-[#0F2942]">
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-md overflow-x-auto min-w-0">
+              <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 text-xs font-bold text-navy">
                 Escalation &amp; Routing Task Queue ({openTasksCount} open)
               </div>
               <table className="w-full text-left border-collapse">
@@ -2743,7 +2745,7 @@ export function EnterpriseDmsView({
                     routingTasks.map((t) => (
                       <tr key={t.id} className="hover:bg-slate-50/70">
                         <td className="py-2.5 px-4">
-                          <div className="font-mono text-xs font-bold text-[#0F2942]">{t.taskCode}</div>
+                          <div className="font-mono text-xs font-bold text-navy">{t.taskCode}</div>
                           <div className="text-xs text-slate-600">{t.ruleName}</div>
                         </td>
                         <td className="py-2.5 px-3">
@@ -2755,7 +2757,7 @@ export function EnterpriseDmsView({
                           <span
                             className={
                               t.status === 'COMPLETED'
-                                ? 'text-[#0D8A72]'
+                                ? 'text-teal-clinical'
                                 : t.status === 'ESCALATED' || t.isOverdue
                                   ? 'text-red-700'
                                   : 'text-amber-700'
@@ -2769,7 +2771,7 @@ export function EnterpriseDmsView({
                             <button
                               type="button"
                               onClick={() => void handleCompleteTask(t.id)}
-                              className="text-xs font-semibold text-[#0D8A72] hover:underline cursor-pointer"
+                              className="text-xs font-semibold text-teal-clinical hover:underline cursor-pointer"
                             >
                               Complete
                             </button>
@@ -2792,7 +2794,7 @@ export function EnterpriseDmsView({
           <div className="bg-white border border-slate-200 rounded-md p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#0F2942]">Dynamic Saved Metadata Views (M-Files Style)</h2>
+                <h2 className="text-sm font-bold text-navy">Dynamic Saved Metadata Views (M-Files Style)</h2>
                 <p className="text-xs text-slate-500">
                   Save live cross-repository metadata queries instead of duplicating files into rigid folder trees.
                 </p>
@@ -2800,7 +2802,7 @@ export function EnterpriseDmsView({
               <button
                 type="button"
                 onClick={() => setShowNewView((v) => !v)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Save New View
@@ -2808,27 +2810,27 @@ export function EnterpriseDmsView({
             </div>
 
             {showNewView && (
-              <form onSubmit={handleCreateSavedView} className="border border-slate-200 rounded-sm p-3 bg-slate-50/60 space-y-2.5 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                  <input required value={vwName} onChange={(e) => setVwName(e.target.value)} placeholder="View Name *" className="border border-slate-300 bg-white rounded-sm px-2.5 py-1.5" />
-                  <select value={vwEntity} onChange={(e) => setVwEntity(e.target.value as typeof vwEntity)} className="border border-slate-300 bg-white rounded-sm px-2 py-1.5">
+              <form onSubmit={handleCreateSavedView} className="border border-slate-200 rounded-md p-3 bg-slate-50/60 space-y-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                  <input required value={vwName} onChange={(e) => setVwName(e.target.value)} placeholder="View Name *" className="border border-slate-300 bg-white rounded-md px-2.5 py-1.5" />
+                  <select value={vwEntity} onChange={(e) => setVwEntity(e.target.value as typeof vwEntity)} className="border border-slate-300 bg-white rounded-md px-2 py-1.5">
                     <option value="ALL">All Entities</option>
                     <option value="DOCUMENTS">Clinical/Ops Documents</option>
                     <option value="VAULT_FILES">Vault Binary Files</option>
                     <option value="POLICIES">Policies &amp; SOPs</option>
                   </select>
-                  <select value={vwDept} onChange={(e) => setVwDept(e.target.value)} className="border border-slate-300 bg-white rounded-sm px-2 py-1.5">
+                  <select value={vwDept} onChange={(e) => setVwDept(e.target.value)} className="border border-slate-300 bg-white rounded-md px-2 py-1.5">
                     <option value="">Any Department</option>
                     {departments.map((d) => (
                       <option key={d.code} value={d.code}>{d.code}</option>
                     ))}
                   </select>
-                  <input value={vwStatus} onChange={(e) => setVwStatus(e.target.value)} placeholder="Status (e.g., FINALIZED)" className="border border-slate-300 bg-white rounded-sm px-2.5 py-1.5 font-mono" />
+                  <input value={vwStatus} onChange={(e) => setVwStatus(e.target.value)} placeholder="Status (e.g., FINALIZED)" className="border border-slate-300 bg-white rounded-md px-2.5 py-1.5 font-mono" />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <input value={vwQuery} onChange={(e) => setVwQuery(e.target.value)} placeholder="Keyword filter" className="flex-1 min-w-[160px] border border-slate-300 bg-white rounded-sm px-2.5 py-1.5" />
-                  <input value={vwTag} onChange={(e) => setVwTag(e.target.value)} placeholder="Tag (e.g., vip)" className="w-32 border border-slate-300 bg-white rounded-sm px-2.5 py-1.5 font-mono" />
-                  <input type="number" min={1} max={365} value={vwExpiringDays} onChange={(e) => setVwExpiringDays(e.target.value)} placeholder="Expiring ≤ days" className="w-36 border border-slate-300 bg-white rounded-sm px-2.5 py-1.5 font-mono" />
+                  <input value={vwQuery} onChange={(e) => setVwQuery(e.target.value)} placeholder="Keyword filter" className="flex-1 min-w-[160px] border border-slate-300 bg-white rounded-md px-2.5 py-1.5" />
+                  <input value={vwTag} onChange={(e) => setVwTag(e.target.value)} placeholder="Tag (e.g., vip)" className="w-32 border border-slate-300 bg-white rounded-md px-2.5 py-1.5 font-mono" />
+                  <input type="number" min={1} max={365} value={vwExpiringDays} onChange={(e) => setVwExpiringDays(e.target.value)} placeholder="Expiring ≤ days" className="w-36 border border-slate-300 bg-white rounded-md px-2.5 py-1.5 font-mono" />
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input type="checkbox" checked={vwLegalHold} onChange={(e) => setVwLegalHold(e.target.checked)} />
                     <span>Legal Hold Only</span>
@@ -2837,7 +2839,7 @@ export function EnterpriseDmsView({
                     <input type="checkbox" checked={vwCosign} onChange={(e) => setVwCosign(e.target.checked)} />
                     <span>Pending Co-Sign</span>
                   </label>
-                  <button type="submit" className="px-3.5 py-1.5 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">
+                  <button type="submit" className="px-3.5 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">
                     Save View
                   </button>
                 </div>
@@ -2846,9 +2848,9 @@ export function EnterpriseDmsView({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {savedViews.map((v) => (
-                <div key={v.id} className="border border-slate-200 rounded-sm p-3 flex flex-col justify-between gap-2">
+                <div key={v.id} className="border border-slate-200 rounded-md p-3 flex flex-col justify-between gap-2">
                   <div>
-                    <div className="text-xs font-bold text-[#0F2942]">{v.name}</div>
+                    <div className="text-xs font-bold text-navy">{v.name}</div>
                     <div className="text-xs text-slate-500 mt-0.5">{v.description || `${v.entityType} dynamic filter`}</div>
                   </div>
                   <div className="flex items-center justify-between pt-1 border-t border-slate-100">
@@ -2856,7 +2858,7 @@ export function EnterpriseDmsView({
                       type="button"
                       disabled={runningViewId === v.id}
                       onClick={() => void handleRunSavedView(v.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D8A72] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-teal-clinical hover:underline cursor-pointer"
                     >
                       {runningViewId === v.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
                       Run Live Query
@@ -2875,8 +2877,8 @@ export function EnterpriseDmsView({
             </div>
 
             {activeViewResult && (
-              <div className="border border-slate-200 rounded-sm overflow-hidden">
-                <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 text-xs font-bold text-[#0F2942] flex items-center justify-between gap-2">
+              <div className="border border-slate-200 rounded-md overflow-hidden">
+                <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 text-xs font-bold text-navy flex items-center justify-between gap-2">
                   <span>
                     View Results: {activeViewResult.view.name} ({activeViewResult.results.length} matching records)
                   </span>
@@ -2885,7 +2887,7 @@ export function EnterpriseDmsView({
                       type="button"
                       onClick={handleExportSavedViewCsv}
                       disabled={activeViewResult.results.length === 0}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D8A72] hover:underline disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-teal-clinical hover:underline disabled:opacity-40 cursor-pointer"
                     >
                       <Download className="w-3 h-3" />
                       Export CSV
@@ -2902,7 +2904,7 @@ export function EnterpriseDmsView({
                     activeViewResult.results.map((item) => (
                       <div key={`${item.sourceType}-${item.id}`} className="px-3 py-2 flex items-center justify-between gap-2">
                         <div>
-                          <span className="font-mono text-xs text-[#0F2942] font-semibold">{item.uidOrCode}</span>
+                          <span className="font-mono text-xs text-navy font-semibold">{item.uidOrCode}</span>
                           <span className="mx-1.5 text-slate-300">·</span>
                           <span className="font-medium text-slate-900">{item.title}</span>
                           <span className="ml-2 text-xs text-slate-500">
@@ -2913,7 +2915,7 @@ export function EnterpriseDmsView({
                           <button
                             type="button"
                             onClick={() => onOpenDocument(item.id)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-navy hover:underline cursor-pointer"
                           >
                             Open <ExternalLink className="w-3 h-3" />
                           </button>
@@ -2929,10 +2931,10 @@ export function EnterpriseDmsView({
           {/* Section B & C: Per-Resource ACLs & Cross-Document Links */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Per-Resource ACL Manager */}
-            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
+            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
               <div>
-                <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-                  <Lock className="w-4 h-4 text-[#0F2942]" />
+                <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+                  <Lock className="w-4 h-4 text-navy shrink-0" />
                   Per-Document &amp; VIP Break-Glass ACLs
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -2942,20 +2944,20 @@ export function EnterpriseDmsView({
 
               {canManageResourceAcls(userRole) && (
                 <form onSubmit={handleGrantAcl} className="space-y-2 text-xs border-b border-slate-200 pb-3">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <select
                       value={aclResType}
                       onChange={(e) => {
                         setAclResType(e.target.value as typeof aclResType);
                         setAclResId('');
                       }}
-                      className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white"
+                      className="border border-slate-300 rounded-md px-2 py-1.5 bg-white"
                     >
                       <option value="DOCUMENT">Structured Document</option>
                       <option value="VAULT_FILE">Vault File</option>
                       <option value="BINDER">DMS Binder</option>
                     </select>
-                    <select value={aclResId} onChange={(e) => setAclResId(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                    <select value={aclResId} onChange={(e) => setAclResId(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                       <option value="">Choose record…</option>
                       {aclResType === 'DOCUMENT'
                         ? documents.map((d) => (
@@ -2969,25 +2971,25 @@ export function EnterpriseDmsView({
                               <option key={b.id} value={b.id}>{b.code} — {b.name}</option>
                             ))}
                     </select>
-                    <select value={aclGranteeType} onChange={(e) => setAclGranteeType(e.target.value as typeof aclGranteeType)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                    <select value={aclGranteeType} onChange={(e) => setAclGranteeType(e.target.value as typeof aclGranteeType)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                       <option value="USER_EMAIL">Specific User Email</option>
                       <option value="ROLE">Staff Role</option>
                     </select>
-                    <input value={aclGranteeVal} onChange={(e) => setAclGranteeVal(e.target.value)} placeholder={aclGranteeType === 'ROLE' ? 'e.g., NURSE' : 'user@hospital.org'} className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
-                    <select value={aclPerm} onChange={(e) => setAclPerm(e.target.value as typeof aclPerm)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                    <input value={aclGranteeVal} onChange={(e) => setAclGranteeVal(e.target.value)} placeholder={aclGranteeType === 'ROLE' ? 'e.g., NURSE' : 'user@hospital.org'} className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
+                    <select value={aclPerm} onChange={(e) => setAclPerm(e.target.value as typeof aclPerm)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                       <option value="DENY">DENY (Block Access)</option>
                       <option value="VIEW">VIEW (Allow Read)</option>
                       <option value="EDIT">EDIT (Allow Modify)</option>
                       <option value="ADMIN">ADMIN (Full Control)</option>
                     </select>
-                    <input type="number" min={1} max={365} value={aclExpiryDays} onChange={(e) => setAclExpiryDays(e.target.value)} placeholder="Expires in days (optional)" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
+                    <input type="number" min={1} max={365} value={aclExpiryDays} onChange={(e) => setAclExpiryDays(e.target.value)} placeholder="Expires in days (optional)" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-amber-800">
                       <input type="checkbox" checked={aclVip} onChange={(e) => setAclVip(e.target.checked)} />
                       <span>VIP Restricted Mode (allowlist only)</span>
                     </label>
-                    <button type="submit" className="px-3 py-1.5 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">
+                    <button type="submit" className="px-3 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">
                       Apply ACL
                     </button>
                   </div>
@@ -3001,9 +3003,9 @@ export function EnterpriseDmsView({
                   acls.map((a) => (
                     <div key={a.id} className="py-2 flex items-center justify-between gap-2">
                       <div>
-                        <div className="font-mono text-xs font-bold text-[#0F2942]">
+                        <div className="font-mono text-xs font-bold text-navy">
                           {a.resourceType} #{a.resourceId} ·{' '}
-                          <span className={a.permission === 'DENY' ? 'text-red-700' : 'text-[#0D8A72]'}>
+                          <span className={a.permission === 'DENY' ? 'text-red-700' : 'text-teal-clinical'}>
                             {a.permission}
                           </span>
                           {a.isRestrictedMode ? ' · VIP' : ''}
@@ -3029,10 +3031,10 @@ export function EnterpriseDmsView({
             </div>
 
             {/* Cross-Document Relationship Graph */}
-            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
+            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
               <div>
-                <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-                  <Link2 className="w-4 h-4 text-[#0F2942]" />
+                <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+                  <Link2 className="w-4 h-4 text-navy shrink-0" />
                   Cross-Document Relationship Links
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -3041,18 +3043,18 @@ export function EnterpriseDmsView({
               </div>
 
               <form onSubmit={handleCreateLink} className="space-y-2 text-xs border-b border-slate-200 pb-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <select value={lnkSrcType} onChange={(e) => {setLnkSrcType(e.target.value as 'DOCUMENT' | 'VAULT_FILE'); setLnkSrcId('');}} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <select value={lnkSrcType} onChange={(e) => {setLnkSrcType(e.target.value as 'DOCUMENT' | 'VAULT_FILE'); setLnkSrcId('');}} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                     <option value="DOCUMENT">Source: Document</option>
                     <option value="VAULT_FILE">Source: Vault File</option>
                   </select>
-                  <select value={lnkSrcId} onChange={(e) => setLnkSrcId(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                  <select value={lnkSrcId} onChange={(e) => setLnkSrcId(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                     <option value="">Select source…</option>
                     {lnkSrcType === 'DOCUMENT'
                       ? documents.map((d) => <option key={d.id} value={d.id}>{d.uid} — {d.title}</option>)
                       : vaultFiles.map((v) => <option key={v.id} value={v.id}>{v.uid} — {v.title}</option>)}
                   </select>
-                  <select value={lnkRel} onChange={(e) => setLnkRel(e.target.value as typeof lnkRel)} className="col-span-2 border border-slate-300 rounded-sm px-2 py-1.5 bg-white font-semibold text-[#0F2942]">
+                  <select value={lnkRel} onChange={(e) => setLnkRel(e.target.value as typeof lnkRel)} className="sm:col-span-2 border border-slate-300 rounded-md px-2 py-1.5 bg-white font-semibold text-navy">
                     <option value="CONSENT_FOR">CONSENT FOR</option>
                     <option value="SUPPORTS">SUPPORTS</option>
                     <option value="REFERS_TO">REFERS TO</option>
@@ -3060,20 +3062,20 @@ export function EnterpriseDmsView({
                     <option value="ATTACHMENT_OF">ATTACHMENT OF</option>
                     <option value="COUNTER_REFERRAL">COUNTER REFERRAL</option>
                   </select>
-                  <select value={lnkTgtType} onChange={(e) => {setLnkTgtType(e.target.value as 'DOCUMENT' | 'VAULT_FILE'); setLnkTgtId('');}} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                  <select value={lnkTgtType} onChange={(e) => {setLnkTgtType(e.target.value as 'DOCUMENT' | 'VAULT_FILE'); setLnkTgtId('');}} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                     <option value="VAULT_FILE">Target: Vault File</option>
                     <option value="DOCUMENT">Target: Document</option>
                   </select>
-                  <select value={lnkTgtId} onChange={(e) => setLnkTgtId(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                  <select value={lnkTgtId} onChange={(e) => setLnkTgtId(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                     <option value="">Select target…</option>
                     {lnkTgtType === 'DOCUMENT'
                       ? documents.map((d) => <option key={d.id} value={d.id}>{d.uid} — {d.title}</option>)
                       : vaultFiles.map((v) => <option key={v.id} value={v.id}>{v.uid} — {v.title}</option>)}
                   </select>
                 </div>
-                <div className="flex gap-2">
-                  <input value={lnkNotes} onChange={(e) => setLnkNotes(e.target.value)} placeholder="Relationship note (optional)" className="flex-1 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                  <button type="submit" className="px-3 py-1.5 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">
+                <div className="flex flex-wrap gap-2">
+                  <input value={lnkNotes} onChange={(e) => setLnkNotes(e.target.value)} placeholder="Relationship note (optional)" className="flex-1 min-w-[160px] border border-slate-300 rounded-md px-2.5 py-1.5" />
+                  <button type="submit" className="px-3 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">
                     Link
                   </button>
                 </div>
@@ -3087,9 +3089,9 @@ export function EnterpriseDmsView({
                     <div key={l.id} className="py-2 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-slate-900 truncate">
-                          <span className="font-mono text-[#0F2942]">{l.sourceUid || `#${l.sourceId}`}</span>
-                          <span className="mx-1.5 text-[#0D8A72] font-bold">→ {l.relationType.replaceAll('_', ' ')} →</span>
-                          <span className="font-mono text-[#0F2942]">{l.targetUid || `#${l.targetId}`}</span>
+                          <span className="font-mono text-navy">{l.sourceUid || `#${l.sourceId}`}</span>
+                          <span className="mx-1.5 text-teal-clinical font-bold">→ {l.relationType.replaceAll('_', ' ')} →</span>
+                          <span className="font-mono text-navy">{l.targetUid || `#${l.targetId}`}</span>
                         </div>
                         <div className="text-xs text-slate-500 truncate">
                           {l.sourceTitle || l.sourceType} / {l.targetTitle || l.targetType}
@@ -3116,11 +3118,11 @@ export function EnterpriseDmsView({
       {tab === 'pki' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Hospital X.509 CA Certificate Info */}
-          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#0D8A72]" />
+                <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-teal-clinical" />
                   Hospital X.509 Root CA
                 </h2>
                 <p className="text-xs text-slate-500">RSA-2048 · SHA-256 Cryptographic PDF Signing</p>
@@ -3130,7 +3132,7 @@ export function EnterpriseDmsView({
                   <button
                     type="button"
                     onClick={handleDownloadCaPem}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-[#0F2942] text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-navy text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                   >
                     <Download className="w-3 h-3" />
                     .PEM
@@ -3140,7 +3142,7 @@ export function EnterpriseDmsView({
                       type="button"
                       disabled={pkiRotating}
                       onClick={() => void handleRotateHospitalCa()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-amber-300 text-xs font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-amber-300 text-xs font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer"
                       title="Rotate Hospital X.509 CA Key (historical certs remain trusted for verification)"
                     >
                       <RefreshCw className={`w-3 h-3 ${pkiRotating ? 'animate-spin' : ''}`} />
@@ -3182,11 +3184,11 @@ export function EnterpriseDmsView({
 
             {/* Sign Structured Document */}
             <form onSubmit={handlePkiSignDocument} className="border-t border-slate-200 pt-3 space-y-2.5 text-xs">
-              <div className="font-bold text-[#0F2942]">Cryptographically Sign Clinical/Ops Record</div>
+              <div className="font-bold text-navy">Cryptographically Sign Clinical/Ops Record</div>
               <select
                 value={pkiDocId}
                 onChange={(e) => setPkiDocId(e.target.value)}
-                className="w-full border border-slate-300 rounded-sm px-2.5 py-1.5 bg-white"
+                className="w-full border border-slate-300 rounded-md px-2.5 py-1.5 bg-white"
               >
                 <option value="">Choose document to X.509 sign…</option>
                 {documents.map((d) => (
@@ -3199,12 +3201,12 @@ export function EnterpriseDmsView({
                 value={pkiReason}
                 onChange={(e) => setPkiReason(e.target.value)}
                 placeholder="Attestation reason"
-                className="w-full border border-slate-300 rounded-sm px-2.5 py-1.5"
+                className="w-full border border-slate-300 rounded-md px-2.5 py-1.5"
               />
               <button
                 type="submit"
                 disabled={pkiSigning || !pkiDocId || !canSignPki(userRole)}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-sm bg-[#0F2942] text-white font-semibold hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-white font-semibold hover:bg-navy-hover disabled:opacity-45 cursor-pointer"
               >
                 {pkiSigning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileKey2 className="w-3.5 h-3.5" />}
                 Sign &amp; Download X.509 Sealed PDF
@@ -3216,10 +3218,10 @@ export function EnterpriseDmsView({
           </div>
 
           {/* Cryptographic PDF Verifier */}
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-md p-4 space-y-4">
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-md p-4 space-y-4 min-w-0">
             <div className="border-b border-slate-200 pb-3">
-              <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-[#0F2942]" />
+              <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-navy shrink-0" />
                 Verify Signed PDF Signature &amp; Tamper Check
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -3227,8 +3229,8 @@ export function EnterpriseDmsView({
               </p>
             </div>
 
-            <div className="border border-dashed border-slate-300 rounded-md p-6 text-center bg-slate-50/70 space-y-2">
-              <Upload className="w-6 h-6 text-[#0F2942] mx-auto" />
+            <div className="border border-dashed border-slate-300 rounded-md p-4 sm:p-6 text-center bg-slate-50/70 space-y-2">
+              <Upload className="w-6 h-6 text-navy mx-auto" />
               <div className="text-xs font-semibold text-slate-800">
                 Upload a PKI-Signed PDF to Verify Cryptographic Integrity
               </div>
@@ -3238,10 +3240,10 @@ export function EnterpriseDmsView({
                 accept="application/pdf"
                 disabled={pkiVerifying}
                 onChange={(e) => void handleVerifyUploadedPdf(e.target.files?.[0] ?? null)}
-                className="text-xs mx-auto block"
+                className="text-xs mx-auto block w-full max-w-xs"
               />
               {pkiVerifying && (
-                <div className="inline-flex items-center gap-1.5 text-xs text-[#0F2942] font-semibold">
+                <div className="inline-flex items-center gap-1.5 text-xs text-navy font-semibold">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   Verifying RSA-2048-SHA256 signature &amp; X.509 certificate chain…
                 </div>
@@ -3258,14 +3260,14 @@ export function EnterpriseDmsView({
               >
                 <div className="flex items-center gap-2 font-bold">
                   {pkiVerifyReport.valid && pkiVerifyReport.trustedByHospitalCa ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#0D8A72]" />
+                    <CheckCircle2 className="w-4 h-4 text-teal-clinical" />
                   ) : (
                     <AlertTriangle className="w-4 h-4 text-red-700" />
                   )}
                   <span
                     className={
                       pkiVerifyReport.valid && pkiVerifyReport.trustedByHospitalCa
-                        ? 'text-[#0D8A72]'
+                        ? 'text-teal-clinical'
                         : 'text-red-700'
                     }
                   >
@@ -3291,7 +3293,7 @@ export function EnterpriseDmsView({
                       <dt className="text-slate-500">Protocol &amp; Content Integrity</dt>
                       <dd className="font-mono text-slate-800">
                         {pkiVerifyReport.details.protocolVersion ?? 'OPES-PKI-V2'} ·{' '}
-                        <span className={pkiVerifyReport.contentIntegrityValid === false ? 'text-red-700 font-bold' : 'text-[#0D8A72] font-bold'}>
+                        <span className={pkiVerifyReport.contentIntegrityValid === false ? 'text-red-700 font-bold' : 'text-teal-clinical font-bold'}>
                           {pkiVerifyReport.contentIntegrityValid === false ? 'TAMPERED' : 'INTACT'}
                         </span>
                       </dd>
@@ -3313,7 +3315,7 @@ export function EnterpriseDmsView({
             <div className="border-t border-slate-200 pt-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-bold text-[#0F2942]">
+                  <h3 className="text-xs font-bold text-navy">
                     Hospital X.509 CA Trust Chain ({pkiCertHistory.length})
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -3325,7 +3327,7 @@ export function EnterpriseDmsView({
                     type="button"
                     disabled={exportingAuditPack !== null}
                     onClick={() => void handleExportAuditPack('json')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-[#0F2942] text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-45 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-navy text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-45 cursor-pointer"
                   >
                     <Download className="w-3 h-3" />
                     {exportingAuditPack === 'json' ? 'Exporting…' : 'Audit Pack (JSON)'}
@@ -3334,7 +3336,7 @@ export function EnterpriseDmsView({
                     type="button"
                     disabled={exportingAuditPack !== null}
                     onClick={() => void handleExportAuditPack('csv')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 cursor-pointer"
                   >
                     <Download className="w-3 h-3" />
                     {exportingAuditPack === 'csv' ? 'Exporting…' : 'Audit Pack (CSV)'}
@@ -3343,7 +3345,7 @@ export function EnterpriseDmsView({
               </div>
 
               {pkiCertHistory.length > 0 && (
-                <div className="divide-y divide-slate-200 border border-slate-200 rounded-sm text-xs max-h-52 overflow-y-auto">
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-md text-xs max-h-52 overflow-y-auto">
                   {pkiCertHistory.map((cert) => (
                     <div key={cert.id} className="px-3 py-2 flex items-center justify-between gap-2 bg-white">
                       <div className="min-w-0">
@@ -3351,7 +3353,7 @@ export function EnterpriseDmsView({
                           <span className="font-semibold text-slate-900 truncate">{cert.commonName}</span>
                           <span
                             className={`text-xs font-bold ${
-                              cert.isActive ? 'text-[#0D8A72]' : 'text-slate-500'
+                              cert.isActive ? 'text-teal-clinical' : 'text-slate-500'
                             }`}
                           >
                             {cert.isActive ? 'ACTIVE CA' : 'ARCHIVED TRUST'}
@@ -3364,7 +3366,7 @@ export function EnterpriseDmsView({
                       <button
                         type="button"
                         onClick={() => handleDownloadSpecificCaPem(cert)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-slate-300 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 text-xs font-semibold text-navy hover:bg-slate-50 shrink-0 cursor-pointer"
                       >
                         <Download className="w-3 h-3" />
                         .PEM

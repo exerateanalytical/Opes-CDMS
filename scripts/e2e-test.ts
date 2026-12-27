@@ -140,7 +140,6 @@ import type {DocumentInstance, DocumentTemplate} from '../src/shared/types.ts';
 const BASE_URL = process.env['E2E_BASE_URL'] ?? 'http://localhost:3000';
 
 const REMOVED_EMR_TABLES = [
-  'patient_vitals',
   'alert_rules',
   'alert_acknowledgements',
   'handover_tasks',
@@ -152,6 +151,11 @@ const REMOVED_EMR_TABLES = [
   'patient_notices',
   'diagnostic_orders',
   'cashier_shift_closes',
+  'patient_vitals',
+  'patient_problems',
+  'ward_beds',
+  'shift_handoffs',
+  'clinical_orders',
 ];
 
 interface StepResult {
@@ -194,7 +198,7 @@ async function main() {
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`,
     );
     const tableNames = res.rows.map((r) => r.table_name);
-    assert.ok(tableNames.length >= 34, `Expected >= 34 PostgreSQL tables, got ${tableNames.length}`);
+    assert.ok(tableNames.length >= 60, `Expected >= 60 PostgreSQL tables, got ${tableNames.length}`);
     for (const removed of REMOVED_EMR_TABLES) {
       assert.equal(
         tableNames.includes(removed),
@@ -239,8 +243,8 @@ async function main() {
     assert.equal(getDefaultRouteForRole('HR_MANAGER'), 'ops-hub');
     assert.equal(getDefaultRouteForRole('PROCUREMENT_MANAGER'), 'ops-hub');
     assert.equal(getDefaultRouteForRole('FINANCE_OFFICER'), 'ops-hub');
-    assert.equal(getDefaultRouteForRole('PHYSICIAN'), 'doctor-workspace');
-    assert.equal(getDefaultRouteForRole('SURGEON'), 'doctor-workspace');
+    assert.equal(getDefaultRouteForRole('PHYSICIAN'), 'dashboard');
+    assert.equal(getDefaultRouteForRole('SURGEON'), 'dashboard');
     assert.equal(getDefaultRouteForRole('NURSE'), 'dashboard');
     assert.equal(getDefaultRouteForRole('ADMIN'), 'dashboard');
   });
@@ -2247,16 +2251,16 @@ async function main() {
       await db.delete(vaultFileVersions).where(inArray(vaultFileVersions.vaultFileId, createdVaultIds));
       await db.delete(vaultFiles).where(inArray(vaultFiles.id, createdVaultIds));
     }
+    if (createdDocIds.length > 0) {
+      await db.delete(documentComments).where(inArray(documentComments.documentId, createdDocIds));
+      await db.delete(documentVersions).where(inArray(documentVersions.documentId, createdDocIds));
+      await db.delete(documentInstances).where(inArray(documentInstances.id, createdDocIds));
+    }
     if (createdStaffUserId !== null) {
       await db.delete(users).where(eq(users.id, createdStaffUserId));
     }
     if (createdClinicianUserId !== null) {
       await db.delete(users).where(eq(users.id, createdClinicianUserId));
-    }
-    if (createdDocIds.length > 0) {
-      await db.delete(documentComments).where(inArray(documentComments.documentId, createdDocIds));
-      await db.delete(documentVersions).where(inArray(documentVersions.documentId, createdDocIds));
-      await db.delete(documentInstances).where(inArray(documentInstances.id, createdDocIds));
     }
     if (createdPatientId !== null) {
       await db.delete(patients).where(eq(patients.id, createdPatientId));

@@ -4,23 +4,25 @@
   --font-display: "Manrope", system-ui, sans-serif;
   --font-sans: "Public Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* Canonical OPES CDMS Enterprise Palette (WCAG 2.1 AA+ on #FFFFFF / #F8FAFC) */
   --color-navy: #0F2942;
   --color-navy-hover: #173A5C;
-  --color-teal-clinical: #1D6B6F;
-  --color-canvas: #F8FAFC;
-  --color-border-hairline: #E2E8F0;
-  /* Industry-standard enterprise / clinical SaaS type scale (zero sub-12px UI copy) */
-  --text-xs: 0.78125rem;
-  --text-xs--line-height: 1.4;
-  --text-sm: 0.90625rem;
+  --color-teal-clinical: #0F6B66;
+  --color-teal-clinical-hover: #0B524E;
+  --color-canvas: #FFFFFF;
+  --color-border-hairline: #E4ECF4;
+  /* Comfortable enterprise clinical type scale — default 19px body (zero eye strain) */
+  --text-xs: 0.90625rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 1.03125rem;
   --text-sm--line-height: 1.5;
-  --text-base: 1rem;
+  --text-base: 1.1875rem;
   --text-base--line-height: 1.55;
-  --text-lg: 1.125rem;
+  --text-lg: 1.3125rem;
   --text-lg--line-height: 1.4;
-  --text-xl: 1.375rem;
+  --text-xl: 1.5rem;
   --text-xl--line-height: 1.3;
-  --text-2xl: 1.625rem;
+  --text-2xl: 1.75rem;
   --text-2xl--line-height: 1.25;
 }
 
@@ -28,15 +30,35 @@
   html {
     font-family: var(--font-sans);
     font-size: 16px;
-    background-color: var(--color-canvas);
+    background-color: #FFFFFF;
     color: #0F172A;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* User-selectable reading sizes (persisted in localStorage; default is large = 19px) */
+  html[data-text-scale="standard"] {
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.375rem;
+    --text-2xl: 1.625rem;
+  }
+
+  html[data-text-scale="xlarge"] {
+    --text-xs: 0.96875rem;
+    --text-sm: 1.09375rem;
+    --text-base: 1.25rem;
+    --text-lg: 1.375rem;
+    --text-xl: 1.625rem;
+    --text-2xl: 1.875rem;
+  }
+
   body {
-    font-size: 0.9375rem;
-    line-height: 1.5;
+    background-color: #FFFFFF;
+    font-size: var(--text-base);
+    line-height: 1.55;
   }
 
   h1, h2, h3, h4 {
@@ -44,14 +66,91 @@
     text-wrap: balance;
   }
 
-  /* Keep printable hospital A4/A5 sheets crisp and compact so page breaks stay exact */
+  /*
+   * Clean White Opaque Porcelain-Glass Workspace Theme
+   * Eliminates ash/slate-gray backgrounds across the entire dashboard & documents workspace
+   * while giving every card, bar, sidebar, and document sheet a crisp opaque glassy sheen.
+   */
+  .workspace-glass-shell,
+  .glass-modal-surface {
+    --color-canvas: #FFFFFF;
+    --color-slate-50: #FFFFFF;
+    --color-slate-100: #F6FAFF;
+    --color-slate-200: #E3ECF5;
+    background-color: #FFFFFF;
+    background-image:
+      radial-gradient(ellipse 90% 42% at 50% -14%, rgba(219, 238, 255, 0.28) 0%, rgba(255, 255, 255, 0) 68%),
+      linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 100%);
+  }
+
+  .glass-chrome {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.985) 0%, rgba(252, 254, 255, 0.965) 100%);
+    backdrop-filter: blur(20px) saturate(165%);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+    border-color: rgba(15, 41, 66, 0.085);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 1px 3px rgba(15, 41, 66, 0.035),
+      0 6px 20px -12px rgba(15, 41, 66, 0.07);
+  }
+
+  /* Opaque glassy porcelain elevation on workspace cards, toolbars, forms, and tables */
+  .workspace-glass-shell :is(section, form, aside, div).bg-white[class*="border-slate-"],
+  .workspace-glass-shell button.bg-white[class*="border-slate-"].rounded-md,
+  .glass-modal-surface :is(section, form, div).bg-white[class*="border-slate-"] {
+    background-color: #FFFFFF;
+    background-image: linear-gradient(180deg, #FFFFFF 0%, #FCFDFE 100%);
+    border-color: rgba(15, 41, 66, 0.095);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 1px 2px rgba(15, 41, 66, 0.03),
+      0 8px 22px -14px rgba(15, 41, 66, 0.08);
+  }
+
+  /* Prevent form controls or flex children from ever overflowing or cramping containers */
+  .workspace-glass-shell input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  .workspace-glass-shell select,
+  .workspace-glass-shell textarea,
+  .glass-modal-surface input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  .glass-modal-surface select,
+  .glass-modal-surface textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Keep table cells crisp and readable without distortion */
+  .workspace-glass-shell table {
+    border-collapse: collapse;
+  }
+
+  .workspace-glass-shell th,
+  .workspace-glass-shell td {
+    vertical-align: middle;
+  }
+
+  /* Sleek touch-friendly horizontal scroll strips for tabs on narrow viewports */
+  .tab-strip {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .tab-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Keep printable hospital A4/A5 sheets crisp pure white glassy paper on screen & compact for print */
   .print-sheet {
+    background: #FFFFFF;
+    font-size: 0.9375rem;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-base: 0.9375rem;
     --text-lg: 1.0625rem;
     --text-xl: 1.25rem;
     --text-2xl: 1.5rem;
+    box-shadow:
+      inset 0 1px 0 #FFFFFF,
+      0 2px 6px rgba(15, 41, 66, 0.04),
+      0 16px 36px -18px rgba(15, 41, 66, 0.11);
   }
 
   /* Prevent iOS Safari auto-zoom when tapping form controls on mobile */
@@ -122,7 +221,7 @@
 
 /* Precision Print Stylesheet for Hospital A4 / A5 Forms */
 @media print {
-  html, body {
+  html, html[data-text-scale], body {
     background: #FFFFFF !important;
     color: #0F172A !important;
     margin: 0 !important;
@@ -179,11 +278,11 @@
   }
 
   .print-sheet-cert {
-    padding: 13mm 14mm !important;
+    padding: 11mm 12mm !important;
   }
 
   .print-sheet-cert[data-paper-size="A5"] {
-    padding: 9.5mm 10.5mm !important;
+    padding: 8.5mm 9.5mm !important;
   }
 
   .print-section {

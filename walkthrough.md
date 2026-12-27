@@ -1,15 +1,24 @@
 # Security Summary
 
-**Reviewed Files**: 19
-**Issues Resolved**: 11
+**Reviewed Files**: 36
+**Issues Resolved**: 21
 
 ### Issues Resolved
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
 |---|---|---|---|---|---|---|
+| Public Onboarding Account Takeover | `src/server/clinical-ops-service.ts` | 76 | `submitHospitalOnboarding` and `provisionIsolatedHospitalTenant` accepted an existing staff email, elevated that user to `ADMIN`, reassigned their tenant, and returned a signed session token without verifying ownership. | High | Fixed | Added duplicate-email checks against `users` (lowercased) so onboarding rejects existing emails and forces authenticated sign-in instead of hijacking or elevating an existing account. |
+| Payment Webhook Spoofing (PayPal & MTN MoMo) | `src/server/admin-platform-service.ts`, `src/server/admin-platform-routes.ts` | 1162, 357 | Webhook callbacks trusted unverified JSON payload statuses and missing secrets, allowing forged `COMPLETED` / `SUCCESSFUL` updates to subscription invoices. | High | Fixed | Verified PayPal webhooks via PayPal's signature verification API (when `PAYPAL_WEBHOOK_ID` is set) plus authoritative Orders v2 status lookups, enforced timing-safe `MTN_MOMO_CALLBACK_SECRET` + authoritative MoMo collection status queries, and returned HTTP `401` on verification failure. |
+| Vault & Capture Preview Inline Content & Sensitivity Gaps | `server.ts`, `src/server/enterprise-dms-repository.ts` | 270, 4335 | Vault downloads, capture previews, and version uploads/downloads allowed inline rendering of non-raster/HTML/SVG files, skipped MIME allowlisting on new versions, and omitted HR/Finance sensitivity checks on capture previews and vault version operations. | High | Fixed | Restricted inline disposition strictly to `SAFE_INLINE_MIMES` (PDF + raster images), enforced `Content-Security-Policy: default-src 'none'; sandbox` + `X-Content-Type-Options: nosniff` + sanitized filenames, enforced `ALLOWED_VAULT_MIMES` on versions, and added `canAccessSensitiveDept()` checks on capture previews and vault version endpoints. |
+| Document Delivery & Enterprise Workflow Target Authorization | `src/server/clinical-ops-routes.ts`, `src/server/enterprise-suite-routes.ts` | 212, 107 | `POST /api/v1/documents/:id/deliver`, `POST /api/v1/enterprise/workflows/:id/run`, and `POST /api/v1/enterprise/envelopes` did not validate HR/Finance compartmentalization or resource ACL permissions before acting on target records. | High | Fixed | Enforced document/file existence lookup (`404`), `canAccessSensitiveDept()` compartmentalization checks, and `checkResourceAclAccess(..., 'VIEW')` authorization before delivering documents, triggering workflows, or dispatching e-sign envelopes. |
+| Saved Views & Document Links Ownership Bypass | `src/server/enterprise-dms-repository.ts`, `server.ts` | 2776, 3046 | `DELETE /api/v1/dms/saved-views/:id` and `DELETE /api/v1/dms/links/:id` permitted any signed-in staff user to delete another user's saved views or document links. | Medium | Fixed | Passed authenticated `actor` (`email`, `role`) into `deleteSavedMetadataView()` and `deleteDocumentLink()` and restricted deletion to the creator or `ADMIN`/`EXECUTIVE` roles (`403` otherwise). |
+| Public Signing / ROI Rate Limiting & Payload Validation | `src/server/enterprise-suite-routes.ts`, `src/server/admin-platform-routes.ts` | 151, 823 | Public signing/ROI endpoints lacked IP rate limiting, intake/signing signatures and admin blog cover URLs allowed non-raster or unsafe image strings, `alert-test` accepted unvalidated email destinations, and several routes leaked raw internal errors. | Medium | Fixed | Added `publicPortalLimiter` (40 req/min) on public sign/ROI endpoints, restricted `signatureDataUrl` to base64 raster PNG/JPEG/WEBP/GIF data URLs, restricted blog `coverImageUrl` to HTTPS or relative paths, validated `alert-test` email addresses with Zod, and sanitized `500` error responses. |
+| JSON-LD `<` Script Break-Out Escape | `src/server/seo-routes.ts` | 582 | Server-rendered `<script type="application/ld+json">` tags interpolated `JSON.stringify(...)` directly without escaping `<`. | Medium | Fixed | Escaped `<` characters as `\u003c` inside both `jsonLd` and `blogJsonLd` inline script blocks. |
+| Docker Build, Readiness Probe & Body Size Limit | `Dockerfile`, `src/server/admin-platform-service.ts`, `server.ts`, `.env.example` | 10, 1697, 227 | `Dockerfile` used unconditional `npm ci` (failing without `package-lock.json`), `getDeepReadinessStatus()` checked `tableCount >= 50` (actual schema has 63 tables), `express.json()` default `100kb` or `12mb` risked cutting off 12MB base64 PDFs/attachments, and production webhook/session env vars were undocumented. | Medium | Fixed | Updated `Dockerfile` to detect `package-lock.json` cleanly, aligned deep readiness to `tableCount >= 60`, raised `express.json({ limit: '18mb' })`, and documented `STAFF_SESSION_SECRET`, `DEMO_ACCOUNT_PASSWORD`, `PAYPAL_WEBHOOK_ID`, and `MTN_MOMO_CALLBACK_SECRET` in `.env.example`. |
+| Client Crash Resilience, Vault Download Extension & Mobile Responsiveness | `src/components/ErrorBoundary.tsx`, `src/components/PatientsView.tsx`, `src/components/IntakeQueueView.tsx`, `src/components/AuditView.tsx`, `src/components/ReviewQueueView.tsx`, `src/components/AccountView.tsx`, `src/components/BrandingView.tsx` | 1, 161 | Render exceptions produced a blank screen, Patient Dossier downloads hardcoded `.pdf` for PNG/JPEG scans, SVG uploads remained selectable in Account/Branding file inputs, and narrow (`375px`) viewports squeezed/clipped toolbar and table action controls. | Medium | Fixed | Wrapped `<App />` in `ErrorBoundary`, inferred file extension from `Content-Disposition`/MIME type in `PatientsView`, removed `image/svg+xml` from upload inputs to match server validation, and applied responsive flex/table sizing across Intake Queue, Audit, Review Queue, Account, and Branding views. |
 | Real-Time Collaboration Access Control | `src/server/collab.ts` | 145 | `room:join` verified only a Firebase token and immediately joined the socket to any room ID while trusting the client-supplied `role` field, allowing unauthorized clinicians to view live edits on restricted HR/Finance documents or spoof role presence. | High | Fixed | Enforced `^doc:(\d+)$` room validation, looked up the authoritative user role from PostgreSQL and document department sensitivity settings, blocked unauthorized `HR`/`FIN` rooms with close code `4003`, added a 15-second auth timeout, payload size caps, and 30-second proxy keepalive heartbeats. |
 | Unified Search Sensitive Data Exposure | `server.ts` | 677 | `GET /api/v1/search` called `unifiedSearch()` without passing the authenticated viewer's role and email, bypassing HR/Finance record and vault access filters. | High | Fixed | Loaded the authenticated user record and passed `viewer: { role, email }` into `unifiedSearch()` so restricted HR/Finance records and vault files are filtered cleanly. |
 | Review Queue & Audit Log Sensitivity Filtering | `src/server/repository.ts` | 1327 | `listReviewQueue()` and `listRecentAudit()` returned metadata for all departments, including restricted HR/Finance documents, regardless of caller permissions. | Medium | Fixed | Added optional viewer filtering in `listReviewQueue()` and `listRecentAudit()` backed by `opsSettings.restrictHrFinance` and `canAccessSensitiveDept()`. |
-| Document Lifecycle, Approval & Share Sensitivity Guards | `server.ts` | 1412 | Lifecycle routes (`DELETE`, `restore`, `submit-review`, `addendum`, `void`, `finalize`, `cosign`, `print-log`, `download-log`), `PATCH /api/v1/comments/:commentId`, approvals, `execute`, and `DELETE .../shares/:shareId` lacked `isAllowedSensitiveDoc()` checks (and `restore` lacked checkout lock enforcement). | High | Fixed | Added `isAllowedSensitiveDoc()` checks across all missing document/comment/approval/share routes, enforced formal checkout lock validation on version restore, and added role/ownership checks on document workflow execution. |
+| Document Lifecycle, Approval & Share Sensitivity Guards | `server.ts` | 1412 | Lifecycle routes (`DELETE`, `restore`, `submit-review`, `addendum`, `void`, `finalize`, `cosign`, `print-log`, `download-log`), comments, approvals, `execute`, and shares lacked `isAllowedSensitiveDoc()` checks (and `restore` lacked checkout lock enforcement). | High | Fixed | Added `isAllowedSensitiveDoc()` checks across all missing document/comment/approval/share routes, enforced formal checkout lock validation on version restore, and added role/ownership checks on document workflow execution. |
 | DMS Vault, Check-Out/In, Binders & ROI Access Guards | `src/server/dms-repository.ts` | 660 | Vault OCR/metadata/deletion, formal check-out/in, binder item resolution, and Release of Information (ROI) previews lacked sensitivity checks, and ROI previews + vault/vendor/contract/macro/binder deletions allowed unprivileged staff actions. | High | Fixed | Added `isViewerAllowedSensitive()` enforcement on vault OCR/edit/delete, checkout/checkin, binder item linking/listing, and ROI generation; restricted ROI previews and releases via `canManageRoiRelease()`; and enforced creator/admin/finance role rules on deletions. |
 | Branding & HTML Export Script Execution Risk | `server.ts`, `src/lib/clinical-html.ts` | 241 | `safeImageUrl` permitted `data:image/svg+xml` payloads inside hospital branding/signature fields, and standalone HTML exports retained any injected `<img src>` or active DOM tags. | Medium | Fixed | Restricted `data:image/*` URLs strictly to base64 raster formats (`png`, `jpeg`, `jpg`, `webp`, `gif`), added `Content-Security-Policy: default-src 'none'` on `/api/v1/qr`, and stripped active tags and unsafe image URLs during HTML snapshot export. |
 | CSV Formula Injection & Header Filenames | `src/server/interoperability.ts`, `server.ts` | 47 | CSV cell serialization in `buildFlatCsv()` and `buildErpCsvExport()` did not neutralize leading spreadsheet formula triggers (`=`, `+`, `-`, `@`, tab, carriage return), and export `Content-Disposition` filenames were unescaped. | Medium | Fixed | Updated `escapeCsvCell()` to quote/prefix formula triggers with a leading apostrophe (preserving plain negative numbers) and sanitized exported `Content-Disposition` filenames. |
@@ -21,13 +30,79 @@
 ### Safeguards Verified
 | Area | File | How It's Protected |
 |---|---|---|
-| Session Authentication | `src/middleware/auth.ts` | Verifies Firebase ID tokens via `adminAuth.verifyIdToken()` on all protected API routes before accessing clinical records. |
+| Session Authentication | `src/middleware/auth.ts` | Verifies signed staff session tokens and Firebase ID tokens on all protected API routes before accessing clinical records. |
 | Role Escalation Prevention | `server.ts` | `PUT /api/v1/account` preserves the existing database role unless the caller passes `canManageRoles()` (`ADMIN`). |
 | Database Query Safety | `src/server/repository.ts` | Uses Drizzle ORM parameterized queries and escaped `LIKE` patterns (`escapeLikePattern`) across searches and CRUD operations. |
-| Secrets Handling | `.env.example`, `src/server/gemini.ts` | Keeps `GEMINI_API_KEY` and database credentials strictly on the server via `process.env`; no credentials appear in client bundles or `.env.example`. |
+| Secrets Handling | `.env.example`, `src/server/gemini.ts` | Keeps `GEMINI_API_KEY`, `STAFF_SESSION_SECRET`, webhook secrets, and database credentials strictly on the server via `process.env`; no credentials appear in client bundles or `.env.example`. |
 | Legal Hold Compliance | `src/server/dms-repository.ts` | Blocks document and vault deletion/archival with HTTP `423 Locked` whenever an active `legalHold` flag is present. |
 
 ## PoC Verification
+
+### Public Onboarding Existing-Account Takeover Prevention
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Unauthenticated Account Takeover & Role Elevation |
+| Impact | High |
+| Affected File | `src/server/clinical-ops-service.ts:76` |
+| Test Scenario | Unauthenticated caller submits `POST /api/v1/public/onboarding` with `adminEmail: "admin@opeshealth.demo"` (an already-registered staff account). |
+
+#### How It Was Fixed
+Both `submitHospitalOnboarding()` and `provisionIsolatedHospitalTenant()` query `users` by lowercased `adminEmail` before provisioning and reject the request whenever an account already exists, rather than promoting or reassigning the existing user and issuing a session token.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | `POST /api/v1/public/onboarding` enters `src/server/clinical-ops-routes.ts:92` | Calls `submitHospitalOnboarding(parsed.data)` |
+| 2 | `submitHospitalOnboarding` checks `users` by `adminEmail` at `src/server/clinical-ops-service.ts:157` | Detects existing staff email and throws an error |
+| 3 | Route catches error and refuses token creation | HTTP `400`, zero role/tenant mutation, no session token issued |
+
+#### Conclusion
+**Fix Verified** - Public hospital onboarding cannot be abused to hijack or elevate an existing staff account.
+
+### Payment Webhook Forgery Rejection (PayPal & MTN MoMo)
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Missing Webhook Signature & Provider Verification |
+| Impact | High |
+| Affected File | `src/server/admin-platform-service.ts:1162`, `src/server/admin-platform-routes.ts:357` |
+| Test Scenario | Unauthenticated attacker posts `{ "event_type": "PAYMENT.CAPTURE.COMPLETED", "resource": { "id": "TX-1" } }` to `POST /api/v1/payments/paypal/webhook` or `{ "referenceId": "TX-1", "status": "SUCCESSFUL" }` to `POST /api/v1/payments/mtn-momo/callback`. |
+
+#### How It Was Fixed
+`handlePayPalWebhook()` verifies PayPal's transmission headers via `/v1/notifications/verify-webhook-signature` (when `PAYPAL_WEBHOOK_ID` is configured) and looks up the matching `PAYPAL` transaction plus authoritative Orders v2 API state before recording completion. `handleMtnMomoCallback()` compares `MTN_MOMO_CALLBACK_SECRET` using `crypto.timingSafeEqual` and queries `checkMtnMomoPaymentStatus()` authoritatively. Unverified requests fail with `WEBHOOK_VERIFICATION_FAILED` (HTTP `401`).
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Forged payload arrives at `src/server/admin-platform-routes.ts:357` or `404` | Passes headers and body into `handlePayPalWebhook` / `handleMtnMomoCallback` |
+| 2 | Handler checks webhook secret / PayPal signature / transaction row at `src/server/admin-platform-service.ts:1162` & `1421` | Missing/invalid proof throws `WEBHOOK_VERIFICATION_FAILED` |
+| 3 | Route maps error to HTTP `401` | **Handled Safely** — transaction status stays untouched |
+
+#### Conclusion
+**Fix Verified** - Unverified or forged PayPal and MTN MoMo webhook calls cannot mark unpaid subscription invoices as completed.
+
+### Vault Inline Content Sandbox, Capture Sensitivity & Ownership Checks
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Missing Sensitivity/Ownership Checks & Unsafe Inline Response Headers |
+| Impact | High |
+| Affected File | `server.ts:270, 4335, 5095, 5249`, `src/server/enterprise-dms-repository.ts:2776, 3046` |
+| Test Scenario | (1) Non-HR clinician calls `GET /api/v1/dms/capture/items/1/preview` on a restricted `HR` capture item; (2) Clinician deletes another staff member's saved view via `DELETE /api/v1/dms/saved-views/:id`; (3) Inline preview of a non-PDF/non-raster Vault artifact. |
+
+#### How It Was Fixed
+Capture previews and Vault version uploads/downloads enforce `canAccessSensitiveDept()` and `ALLOWED_VAULT_MIMES`, inline rendering is limited to `SAFE_INLINE_MIMES` with `Content-Security-Policy: default-src 'none'; sandbox` and `X-Content-Type-Options: nosniff`, and `deleteSavedMetadataView()` / `deleteDocumentLink()` verify the caller owns the resource or holds an `ADMIN`/`EXECUTIVE` role.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Capture preview loads `suggestedDepartment` at `server.ts:4335` | `canAccessSensitiveDept(user.role, bin.suggestedDepartment, false)` rejects non-HR access with `403` |
+| 2 | Vault download checks `SAFE_INLINE_MIMES.has(mimeLower)` at `server.ts:3344` | Non-raster/non-PDF forced to attachment; inline responses sandboxed via CSP |
+| 3 | `DELETE /api/v1/dms/saved-views/:id` passes `actor` at `server.ts:5095` | Non-owner non-Admin rejected with HTTP `403` |
+
+#### Conclusion
+**Fix Verified** - Capture previews, Vault versions, saved views, and document links consistently enforce compartmentalization, ownership, and sandbox headers.
 
 ### WebSocket Room Authorization Bypass & Role Spoofing
 #### Summary
@@ -50,47 +125,3 @@
 
 #### Conclusion
 **Fix Verified** - Clinicians cannot subscribe to restricted `HR`/`FIN` live collaboration rooms or spoof elevated presence roles over WebSockets.
-
-### Unified AJAX Search HR/Finance Data Exposure
-#### Summary
-| Field | Value |
-|---|---|
-| Issue Type | Missing Viewer Context in Search Query |
-| Impact | High |
-| Affected File | `server.ts:677` |
-| Test Scenario | An authenticated non-HR clinician queries `GET /api/v1/search?q=salary` while `opsSettings.restrictHrFinance` is active. |
-
-#### How It Was Fixed
-`GET /api/v1/search` now resolves the caller's database profile via `upsertUser()` and passes `viewer: { role: user.role, email: user.email }` to `unifiedSearch()`.
-
-#### Step-by-Step Trace
-| Step | What Happens in the Code | Outcome |
-|---|---|---|
-| 1 | Request reaches `GET /api/v1/search` with Bearer token | Authenticated via `requireAuth` |
-| 2 | Handler loads user role/email and passes `viewer` into `unifiedSearch()` | Viewer context provided to repository filter |
-| 3 | `unifiedSearch()` executes `canAccessSensitiveDept(viewerRole, d.departmentCode, isOwner)` in `src/server/repository.ts:666` | Restricted `HR`/`FIN` documents and vault files omitted from counts and hit lists |
-
-#### Conclusion
-**Fix Verified** - Global AJAX search results respect the same HR/Finance compartmentalization policy as document list and view endpoints.
-
-### SVG Payload in Branding Fields & CSV Formula Injection
-#### Summary
-| Field | Value |
-|---|---|
-| Issue Type | Stored Script Payload Validation & CSV Formula Neutralization |
-| Impact | Medium |
-| Affected File | `server.ts:241`, `src/server/interoperability.ts:47` |
-| Test Scenario | (1) `PUT /api/v1/branding` submitted with `logoDataUrl: "data:image/svg+xml;base64,PHNjcmlwdD4..."`; (2) `GET /api/v1/documents/:id/export?format=csv` on a field containing `"=CMD('calc')"`. |
-
-#### How It Was Fixed
-`safeImageUrl` rejects non-raster `data:` URIs (only permitting base64 `png`, `jpeg`, `jpg`, `webp`, or `gif`), `downloadClinicalHtmlSnapshot()` strips `<script>`/`<iframe>` tags and non-raster image URLs before serializing HTML, and `escapeCsvCell()` prefixes leading spreadsheet formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`) with an apostrophe unless the value is a plain negative number.
-
-#### Step-by-Step Trace
-| Step | What Happens in the Code | Outcome |
-|---|---|---|
-| 1 | `brandingSchema.safeParse(req.body)` runs on `data:image/svg+xml;base64,...` | Fails `safeImageUrl` regex check -> HTTP `400 Bad Request` |
-| 2 | `buildFlatCsv()` / `buildErpCsvExport()` passes `"=CMD('calc')"` to `escapeCsvCell()` | Prefixed to `"'=CMD('calc')"` at `src/server/interoperability.ts:47` |
-| 3 | CSV response sent with sanitized filename header | **Handled Safely** |
-
-#### Conclusion
-**Fix Verified** - SVG script payloads are rejected on save/export and CSV spreadsheet formula triggers are neutralized without corrupting numeric cells.

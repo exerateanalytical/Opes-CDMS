@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useState} from 'react';
 import {Check, Wand2, X} from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
@@ -16,6 +17,7 @@ export function FieldSuggestModal({
   onApplyField,
   onClose,
 }: FieldSuggestModalProps) {
+  const {t} = useLanguage();
   const [context, setContext] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,8 +89,8 @@ export function FieldSuggestModal({
       <div className="w-full max-w-2xl max-h-[88vh] bg-white border border-slate-300 rounded-md flex flex-col overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div>
-            <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-              <Wand2 className="w-4 h-4 text-[#0F2942]" />
+            <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+              <Wand2 className="w-4 h-4 text-navy" />
               Smart Form Field Suggestions
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -98,10 +100,10 @@ export function FieldSuggestModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-[#0F2942] hover:bg-slate-100 rounded-sm cursor-pointer"
-            aria-label="Close"
+            className="p-1 text-navy hover:bg-slate-100 rounded-sm cursor-pointer"
+            aria-label={t('wsx.close')}
           >
-            <X className="w-4 h-4 text-[#0F2942]" />
+            <X className="w-4 h-4 text-navy" />
           </button>
         </div>
 
@@ -115,7 +117,7 @@ export function FieldSuggestModal({
               value={context}
               onChange={(e) => setContext(e.target.value)}
               placeholder="e.g., 42yo presenting with 2 days of productive cough and fever; hemodynamically stable; starting oral amoxicillin..."
-              className="w-full rounded-sm border border-slate-300 px-3 py-2 text-xs focus:border-[#0F2942] focus:outline-none"
+              className="w-full rounded-sm border border-slate-300 px-3 py-2 text-xs focus:border-navy focus:outline-none"
             />
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
@@ -125,7 +127,7 @@ export function FieldSuggestModal({
                 type="button"
                 disabled={loading}
                 onClick={() => void handleGenerate()}
-                className="px-4 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 whitespace-nowrap cursor-pointer shrink-0"
+                className="px-4 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60 whitespace-nowrap cursor-pointer shrink-0"
               >
                 {loading ? 'Generating…' : 'Generate Suggestions'}
               </button>
@@ -141,13 +143,13 @@ export function FieldSuggestModal({
           {suggestions.length > 0 && (
             <div className="space-y-2.5 pt-2 border-t border-slate-200">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#0F2942]">
+                <span className="text-xs font-bold text-navy">
                   {suggestions.length} Suggested Field Drafts
                 </span>
                 <button
                   type="button"
                   onClick={applyAll}
-                  className="px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                  className="px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                 >
                   Apply All
                 </button>
@@ -171,13 +173,13 @@ export function FieldSuggestModal({
                         onClick={() => applyOne(item)}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-semibold shrink-0 cursor-pointer ${
                           isApplied
-                            ? 'bg-slate-100 text-[#0F2942] border border-[#0F2942]/30'
-                            : 'bg-[#0F2942] text-white hover:bg-[#173A5C]'
+                            ? 'bg-slate-100 text-navy border border-navy/30'
+                            : 'bg-navy text-white hover:bg-navy-hover'
                         }`}
                       >
                         {isApplied ? (
                           <>
-                            <Check className="w-3 h-3 text-[#0F2942]" />
+                            <Check className="w-3 h-3 text-navy" />
                             Applied
                           </>
                         ) : (

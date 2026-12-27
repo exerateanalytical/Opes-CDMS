@@ -7,31 +7,24 @@ import {
   requestMtnMomoPayment,
 } from './admin-platform-service.ts';
 import {
-  acknowledgeShiftHandoff,
   approveOnboardingRequest,
   buildSanitizedJsonBackup,
   buildSanitizedSqlBackup,
-  createClinicalOrder,
-  createShiftHandoff,
-  createWardBed,
   deleteDepartmentOverride,
   deliverDocumentSummary,
   getProductionMonitoringMetrics,
-  listClinicalOrders,
   listDepartmentOverrides,
   listOnboardingRequests,
-  listShiftHandoffs,
-  listWardBeds,
   rejectOnboardingRequest,
-  resolveCampusFilter,
   runDepartmentSlaReminders,
   submitHospitalOnboarding,
-  updateClinicalOrderStatus,
-  updateWardBed,
   upsertDepartmentOverride,
 } from './clinical-ops-service.ts';
+import {canAccessSensitiveDept} from '../shared/permissions.ts';
+import {checkResourceAclAccess} from './enterprise-dms-repository.ts';
 import {logOutboundMessage} from './enterprise-suite-automation.ts';
-import {upsertUser} from './repository.ts';
+import {getOpsSettings} from './ops-repository.ts';
+import {getDocumentById, upsertUser} from './repository.ts';
 
 function isAdminRole(role: string | undefined): boolean {
   return String(role || '').toUpperCase() === 'ADMIN';
@@ -87,7 +80,7 @@ export function createClinicalOpsRouter(
         adminEmail: z.string().trim().email().max(180),
         adminPhone: z.string().trim().max(40).optional().default(''),
         password: z.string().min(8).max(128),
-        selectedDepartments: z.array(z.string().max(16)).max(40).optional().default(['ER', 'IM', 'OB', 'LAB', 'PHARM']),
+        selectedDepartments: z.array(z.string().max(16)).max(40).optional().default(['ER', 'IM', 'OBGYN', 'LAB', 'PHARM']),
         requestedMode: z.enum(['INSTANT', 'APPROVAL_REQUIRED']).optional(),
       })
       .safeParse(req.body);
@@ -204,7 +197,33 @@ export function createClinicalOpsRouter(
       return;
     }
     try {
-      const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
+      const [actor, doc, settings] = await Promise.all([
+        upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined),
+        getDocumentById(docId),
+        getOpsSettings(),
+      ]);
+      if (!doc) {
+        res.status(404).json({error: 'Clinical document not found.'});
+        return;
+      }
+      const isAuthor = Boolean(doc.authorEmail && doc.authorEmail.toLowerCase() === actor.email.toLowerCase());
+      if (
+        settings.restrictHrFinance &&
+        !canAccessSensitiveDept(actor.role, doc.departmentCode, isAuthor)
+      ) {
+        res.status(403).json({error: 'Restricted HR/Finance record.'});
+        return;
+      }
+      const acl = await checkResourceAclAccess({
+        resourceType: 'DOCUMENT',
+        resourceId: doc.id,
+        viewer: {email: actor.email, role: actor.role},
+        requiredPermission: 'VIEW',
+      });
+      if (!acl.allowed) {
+        res.status(403).json({error: acl.reason || 'Access denied by document ACL policy.'});
+        return;
+      }
       const result = await deliverDocumentSummary({
         documentId: docId,
         channel: parsed.data.channel,
@@ -220,219 +239,7 @@ export function createClinicalOpsRouter(
     }
   });
 
-  // ── 4. Ward Bed Census & SBAR Shift Handoff Board ─────────────────────────
-  router.get('/api/v1/ward/beds', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    try {
-      const campus = await resolveCampusFilter(extractRequestedTenantId(req), 'ward');
-      const ward = typeof req.query['ward'] === 'string' ? req.query['ward'] : undefined;
-      const beds = await listWardBeds({
-        tenantId: campus.tenantId,
-        includeNullTenant: campus.includeNullTenant,
-        ward,
-      });
-      res.json({beds, campusMode: campus.mode});
-    } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to load ward beds'});
-    }
-  });
-
-  router.post('/api/v1/ward/beds', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    const parsed = z
-      .object({
-        bedCode: z.string().trim().min(2).max(32),
-        wardName: z.string().trim().min(2).max(80),
-        departmentCode: z.string().trim().min(2).max(16).optional().default('ER'),
-      })
-      .safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({error: 'Bed code and ward name are required.'});
-      return;
-    }
-    try {
-      const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
-      const bed = await createWardBed({
-        ...parsed.data,
-        tenantId: extractRequestedTenantId(req),
-        actorEmail: actor.email,
-      });
-      res.status(201).json({bed});
-    } catch (err) {
-      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to create ward bed'});
-    }
-  });
-
-  router.patch('/api/v1/ward/beds/:id', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    const id = Number(req.params['id']);
-    if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({error: 'Invalid bed ID.'});
-      return;
-    }
-    const parsed = z
-      .object({
-        status: z.enum(['AVAILABLE', 'OCCUPIED', 'CLEANING', 'ISOLATION', 'MAINTENANCE']).optional(),
-        patientMrn: z.string().max(64).optional(),
-        patientName: z.string().max(120).optional(),
-        attendingName: z.string().max(120).optional(),
-        acuity: z.enum(['ROUTINE', 'WATCH', 'URGENT', 'CRITICAL']).optional(),
-        admissionNotes: z.string().max(500).optional(),
-      })
-      .safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({error: 'Invalid bed update payload.'});
-      return;
-    }
-    try {
-      const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
-      const bed = await updateWardBed(id, {...parsed.data, actorEmail: actor.email});
-      res.json({bed});
-    } catch (err) {
-      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to update bed'});
-    }
-  });
-
-  router.get('/api/v1/ward/handoffs', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    try {
-      const campus = await resolveCampusFilter(extractRequestedTenantId(req), 'ward');
-      const shiftType = typeof req.query['shiftType'] === 'string' ? req.query['shiftType'] : undefined;
-      const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
-      const handoffs = await listShiftHandoffs({
-        tenantId: campus.tenantId,
-        includeNullTenant: campus.includeNullTenant,
-        shiftType,
-        status,
-      });
-      res.json({handoffs});
-    } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to load SBAR handoffs'});
-    }
-  });
-
-  router.post('/api/v1/ward/handoffs', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    const parsed = z
-      .object({
-        wardName: z.string().trim().min(2).max(80),
-        shiftType: z.enum(['DAY', 'EVENING', 'NIGHT']),
-        bedCode: z.string().max(32).optional().default(''),
-        patientMrn: z.string().max(64).optional().default(''),
-        patientName: z.string().trim().min(2).max(120),
-        acuity: z.enum(['ROUTINE', 'WATCH', 'URGENT', 'CRITICAL']).optional().default('ROUTINE'),
-        situation: z.string().trim().min(2).max(800),
-        background: z.string().max(800).optional().default(''),
-        assessment: z.string().max(800).optional().default(''),
-        recommendation: z.string().trim().min(2).max(800),
-      })
-      .safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({error: 'Ward, patient name, situation, and recommendation are required for SBAR handoff.'});
-      return;
-    }
-    try {
-      const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
-      const handoff = await createShiftHandoff({
-        ...parsed.data,
-        tenantId: extractRequestedTenantId(req),
-        actor: {name: actor.displayName || actor.email, email: actor.email},
-      });
-      res.status(201).json({handoff});
-    } catch (err) {
-      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to save SBAR handoff'});
-    }
-  });
-
-  router.post('/api/v1/ward/handoffs/:id/acknowledge', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    const id = Number(req.params['id']);
-    if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({error: 'Invalid handoff ID.'});
-      return;
-    }
-    try {
-      const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
-      const handoff = await acknowledgeShiftHandoff(id, {
-        name: actor.displayName || actor.email,
-        email: actor.email,
-      });
-      res.json({handoff});
-    } catch (err) {
-      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to acknowledge handoff'});
-    }
-  });
-
-  // ── 5. Lab, Pharmacy & Imaging Order-to-Result Tracker ────────────────────
-  router.get('/api/v1/orders', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    try {
-      const campus = await resolveCampusFilter(extractRequestedTenantId(req), 'orders');
-      const orders = await listClinicalOrders({
-        tenantId: campus.tenantId,
-        includeNullTenant: campus.includeNullTenant,
-        orderType: typeof req.query['orderType'] === 'string' ? req.query['orderType'] : undefined,
-        status: typeof req.query['status'] === 'string' ? req.query['status'] : undefined,
-        patientMrn: typeof req.query['patientMrn'] === 'string' ? req.query['patientMrn'] : undefined,
-      });
-      res.json({orders});
-    } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to load clinical orders'});
-    }
-  });
-
-  router.post('/api/v1/orders', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    const parsed = z
-      .object({
-        orderType: z.enum(['LAB', 'PHARMACY', 'IMAGING']),
-        patientMrn: z.string().max(64).optional().default(''),
-        patientName: z.string().trim().min(2).max(120),
-        documentId: z.number().int().positive().nullable().optional(),
-        itemName: z.string().trim().min(2).max(200),
-        dosageOrSpecimen: z.string().max(240).optional().default(''),
-        clinicalIndication: z.string().max(400).optional().default(''),
-        priority: z.enum(['ROUTINE', 'URGENT', 'STAT']).optional().default('ROUTINE'),
-      })
-      .safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({error: 'Order type, patient name, and medication/test name are required.'});
-      return;
-    }
-    try {
-      const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
-      const order = await createClinicalOrder({
-        ...parsed.data,
-        tenantId: extractRequestedTenantId(req),
-        actor: {name: actor.displayName || actor.email, email: actor.email},
-      });
-      res.status(201).json({order});
-    } catch (err) {
-      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to place clinical order'});
-    }
-  });
-
-  router.patch('/api/v1/orders/:id', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    const id = Number(req.params['id']);
-    if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({error: 'Invalid order ID.'});
-      return;
-    }
-    const parsed = z
-      .object({
-        status: z.enum(['ORDERED', 'IN_PROGRESS', 'DISPENSED', 'RESULTED', 'CANCELLED']),
-        resultSummary: z.string().max(1500).optional(),
-      })
-      .safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({error: 'Invalid order status update.'});
-      return;
-    }
-    try {
-      const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
-      const order = await updateClinicalOrderStatus(id, {
-        ...parsed.data,
-        actor: {name: actor.displayName || actor.email, email: actor.email},
-      });
-      res.json({order});
-    } catch (err) {
-      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to update clinical order'});
-    }
-  });
-
-  // ── 6. Admin-Only Onboarding Queue, Dept Branding/SLA, Monitoring & Backups
+  // ── 4. Admin-Only Onboarding Queue, Dept Branding/SLA, Monitoring & Backups
   router.get('/api/v1/admin/onboarding-requests', withSeed, requireAuth, async (req: AuthRequest, res) => {
     try {
       const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
@@ -443,7 +250,8 @@ export function createClinicalOpsRouter(
       const requests = await listOnboardingRequests();
       res.json({requests});
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to load onboarding requests'});
+      console.error('Admin onboarding requests error:', err);
+      res.status(500).json({error: 'Unable to load onboarding requests'});
     }
   });
 
@@ -500,7 +308,8 @@ export function createClinicalOpsRouter(
       const overrides = await listDepartmentOverrides();
       res.json({overrides});
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to load department branding'});
+      console.error('Department overrides load error:', err);
+      res.status(500).json({error: 'Unable to load department branding'});
     }
   });
 
@@ -564,7 +373,8 @@ export function createClinicalOpsRouter(
       });
       res.json(result);
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to run SLA reminders'});
+      console.error('SLA reminders error:', err);
+      res.status(500).json({error: 'Unable to run SLA reminders'});
     }
   });
 
@@ -578,11 +388,21 @@ export function createClinicalOpsRouter(
       const metrics = await getProductionMonitoringMetrics();
       res.json(metrics);
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to read monitoring metrics'});
+      console.error('Monitoring metrics error:', err);
+      res.status(500).json({error: 'Unable to read monitoring metrics'});
     }
   });
 
   router.post('/api/v1/admin/monitoring/alert-test', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const bodyParsed = z
+      .object({
+        to: z.string().trim().email().max(180).optional().or(z.literal('')),
+      })
+      .safeParse(req.body ?? {});
+    if (!bodyParsed.success) {
+      res.status(400).json({error: 'Provide a valid recipient email address.'});
+      return;
+    }
     try {
       const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
       if (!isAdminRole(actor.role)) {
@@ -591,7 +411,7 @@ export function createClinicalOpsRouter(
       }
       const settings = await getPlatformSettings();
       const targetEmail =
-        (typeof req.body?.to === 'string' && req.body.to.trim()) || settings.alertRecipientEmail || actor.email;
+        bodyParsed.data.to?.trim() || settings.alertRecipientEmail || actor.email;
       const metrics = await getProductionMonitoringMetrics();
       const msg = await logOutboundMessage({
         channel: 'EMAIL',
@@ -601,7 +421,8 @@ export function createClinicalOpsRouter(
       });
       res.json({sentTo: targetEmail, status: msg.status, provider: msg.provider});
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Health alert dispatch failed'});
+      console.error('Health alert dispatch error:', err);
+      res.status(500).json({error: 'Health alert dispatch failed'});
     }
   });
 
@@ -621,7 +442,8 @@ export function createClinicalOpsRouter(
       res.setHeader('Content-Disposition', `attachment; filename="opes-cdms-backup-${stamp}.json"`);
       res.send(JSON.stringify(backup, null, 2));
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to generate JSON backup'});
+      console.error('JSON backup error:', err);
+      res.status(500).json({error: 'Unable to generate JSON backup'});
     }
   });
 

@@ -1190,6 +1190,7 @@ export async function getCaptureItemBinary(itemId: number): Promise<{
   buffer: Buffer;
   fileName: string;
   mimeType: string;
+  suggestedDepartment: string;
 } | null> {
   const [item] = await db
     .select()
@@ -1207,6 +1208,7 @@ export async function getCaptureItemBinary(itemId: number): Promise<{
     buffer,
     fileName: `${item.itemUid}.pdf`,
     mimeType: item.mimeType || 'application/pdf',
+    suggestedDepartment: item.suggestedDepartment || 'HIM',
   };
 }
 
@@ -2771,7 +2773,23 @@ export async function createSavedMetadataView(input: {
   };
 }
 
-export async function deleteSavedMetadataView(id: number): Promise<boolean> {
+export async function deleteSavedMetadataView(
+  id: number,
+  actor?: {email: string; role: string},
+): Promise<boolean> {
+  const [existing] = await db
+    .select({id: savedMetadataViews.id, ownerEmail: savedMetadataViews.ownerEmail})
+    .from(savedMetadataViews)
+    .where(eq(savedMetadataViews.id, id))
+    .limit(1);
+  if (!existing) return false;
+  if (actor) {
+    const roleUpper = normalizeRole(actor.role);
+    const isOwner = existing.ownerEmail.toLowerCase() === actor.email.toLowerCase();
+    if (!isOwner && roleUpper !== 'ADMIN' && roleUpper !== 'EXECUTIVE') {
+      throw new Error('FORBIDDEN_SAVED_VIEW_DELETE');
+    }
+  }
   const res = await db
     .delete(savedMetadataViews)
     .where(eq(savedMetadataViews.id, id))
@@ -3025,7 +3043,23 @@ export async function createDocumentLink(input: {
   return match;
 }
 
-export async function deleteDocumentLink(id: number): Promise<boolean> {
+export async function deleteDocumentLink(
+  id: number,
+  actor?: {email: string; role: string},
+): Promise<boolean> {
+  const [existing] = await db
+    .select({id: documentLinks.id, createdByEmail: documentLinks.createdByEmail})
+    .from(documentLinks)
+    .where(eq(documentLinks.id, id))
+    .limit(1);
+  if (!existing) return false;
+  if (actor) {
+    const roleUpper = normalizeRole(actor.role);
+    const isCreator = existing.createdByEmail.toLowerCase() === actor.email.toLowerCase();
+    if (!isCreator && roleUpper !== 'ADMIN' && roleUpper !== 'EXECUTIVE') {
+      throw new Error('FORBIDDEN_LINK_DELETE');
+    }
+  }
   const res = await db
     .delete(documentLinks)
     .where(eq(documentLinks.id, id))

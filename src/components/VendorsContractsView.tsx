@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Building2,
@@ -60,6 +61,7 @@ function daysUntil(dateStr: string): number | null {
 }
 
 export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsContractsViewProps) {
+  const {t} = useLanguage();
   const [tab, setTab] = useState<'contracts' | 'vendors'>('contracts');
   const [vendors, setVendors] = useState<VendorRecord[]>([]);
   const [contracts, setContracts] = useState<ContractRecord[]>([]);
@@ -200,7 +202,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <h1 className="text-xl font-bold text-[#0F2942]">Vendors, Suppliers &amp; Contracts</h1>
+          <h1 className="text-xl font-bold text-navy">{t('wsx.vendorsTitle')}</h1>
           <p className="text-xs text-slate-600 mt-1">
             Central directory of approved suppliers, SLAs, supply agreements, and automatic renewal expiry alerts.
           </p>
@@ -209,9 +211,9 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
           <button
             type="button"
             onClick={() => onOpenTemplateByCode('PRO-PO-101')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
           >
-            <FilePlus2 className="w-3.5 h-3.5 text-[#0F2942]" />
+            <FilePlus2 className="w-3.5 h-3.5 text-navy" />
             New PO
           </button>
           <button
@@ -227,7 +229,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                 setContractModalOpen(true);
               }
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-white" />
             {tab === 'vendors' ? 'Add Vendor' : 'Add Contract'}
@@ -241,28 +243,28 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
           <button
             type="button"
             onClick={() => setTab('contracts')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold cursor-pointer ${
-              tab === 'contracts' ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+              tab === 'contracts' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
             }`}
           >
-            <FileSignature className={`w-3.5 h-3.5 ${tab === 'contracts' ? 'text-white' : 'text-[#0F2942]'}`} />
+            <FileSignature className={`w-3.5 h-3.5 ${tab === 'contracts' ? 'text-white' : 'text-navy'}`} />
             Contracts &amp; Renewals ({contracts.length})
           </button>
           <button
             type="button"
             onClick={() => setTab('vendors')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold cursor-pointer ${
-              tab === 'vendors' ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+              tab === 'vendors' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
             }`}
           >
-            <Building2 className={`w-3.5 h-3.5 ${tab === 'vendors' ? 'text-white' : 'text-[#0F2942]'}`} />
+            <Building2 className={`w-3.5 h-3.5 ${tab === 'vendors' ? 'text-white' : 'text-navy'}`} />
             Vendors ({vendors.length})
           </button>
         </div>
 
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#0F2942] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-navy absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={query}
@@ -272,16 +274,16 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
               }}
               placeholder={tab === 'vendors' ? 'Live search vendors…' : 'Live search contracts…'}
               autoComplete="off"
-              className="pl-8 pr-14 py-1.5 rounded-md border border-slate-300 text-xs bg-white focus:border-[#0F2942] focus:outline-none w-56"
+              className="pl-8 pr-14 py-1.5 rounded-md border border-slate-300 text-xs bg-white focus:border-navy focus:outline-none w-56"
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-              {searching && <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />}
+              {searching && <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />}
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Clear search"
-                  className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
+                  className="p-0.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-navy cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -292,7 +294,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+              className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy focus:outline-none"
             >
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active</option>
@@ -308,13 +310,13 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
       <div className="rounded-md border border-slate-200 bg-white overflow-x-auto">
         {loading ? (
           <div className="p-10 text-center text-xs text-slate-500 inline-flex items-center justify-center gap-2 w-full">
-            <Loader2 className="w-4 h-4 animate-spin text-[#0F2942]" />
+            <Loader2 className="w-4 h-4 animate-spin text-navy" />
             Loading directory…
           </div>
         ) : tab === 'contracts' ? (
-          <table className="w-full text-left border-collapse min-w-[760px]">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+              <tr className="border-b border-slate-200 bg-white text-xs font-semibold text-slate-600">
                 <th className="py-2.5 px-3">Contract</th>
                 <th className="py-2.5 px-3">Vendor</th>
                 <th className="py-2.5 px-3">Category / Dept</th>
@@ -330,7 +332,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                 return (
                   <tr key={c.id} className="hover:bg-slate-50">
                     <td className="py-2.5 px-3">
-                      <div className="font-semibold text-[#0F2942]">
+                      <div className="font-semibold text-navy">
                         <HighlightText text={c.title} query={query} />
                       </div>
                       <div className="font-mono text-xs text-slate-500">
@@ -356,12 +358,12 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                     </td>
                     <td className="py-2.5 px-3">
                       <span
-                        className={`inline-block rounded-sm px-2 py-0.5 text-xs font-bold border ${
+                        className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold border ${
                           c.status === 'EXPIRED'
                             ? 'bg-red-50 border-red-200 text-red-800'
                             : c.status === 'EXPIRING_SOON'
                               ? 'bg-amber-50 border-amber-200 text-amber-900'
-                              : 'bg-slate-50 border-slate-200 text-[#0F2942]'
+                              : 'bg-slate-50 border-slate-200 text-navy'
                         }`}
                       >
                         {c.status.replace('_', ' ')}
@@ -387,7 +389,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                               : 'No — Explicit Renewal Required',
                           })
                         }
-                        className="px-2 py-1 rounded-sm border border-slate-200 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                        className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                       >
                         Draft Form
                       </button>
@@ -414,7 +416,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                           });
                           setContractModalOpen(true);
                         }}
-                        className="p-1.5 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] cursor-pointer"
+                        className="p-1.5 rounded-md bg-navy text-white hover:bg-navy-hover cursor-pointer"
                         aria-label="Edit contract"
                       >
                         <Pencil className="w-3 h-3 text-white" />
@@ -422,7 +424,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                       <button
                         type="button"
                         onClick={() => void removeContract(c.id)}
-                        className="p-1.5 rounded-sm border border-slate-200 text-slate-500 hover:text-red-700 cursor-pointer"
+                        className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:text-red-700 cursor-pointer"
                         aria-label="Delete contract"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -434,9 +436,9 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
             </tbody>
           </table>
         ) : (
-          <table className="w-full text-left border-collapse min-w-[740px]">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+              <tr className="border-b border-slate-200 bg-white text-xs font-semibold text-slate-600">
                 <th className="py-2.5 px-3">Supplier</th>
                 <th className="py-2.5 px-3">Category</th>
                 <th className="py-2.5 px-3">Primary Contact</th>
@@ -449,7 +451,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
               {filteredVendors.map((v) => (
                 <tr key={v.id} className="hover:bg-slate-50">
                   <td className="py-2.5 px-3">
-                    <div className="font-semibold text-[#0F2942]">
+                    <div className="font-semibold text-navy">
                       <HighlightText text={v.name} query={query} />
                     </div>
                     <div className="font-mono text-xs text-slate-500">
@@ -464,7 +466,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                   </td>
                   <td className="py-2.5 px-3 text-slate-700">{v.paymentTerms}</td>
                   <td className="py-2.5 px-3">
-                    <span className="inline-block rounded-sm border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-bold text-[#0F2942]">
+                    <span className="inline-block rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-bold text-navy">
                       {v.status} · {v.rating}/5
                     </span>
                   </td>
@@ -486,7 +488,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                           payment_terms: v.paymentTerms || 'Net 30',
                         });
                       }}
-                      className="px-2 py-1 rounded-sm border border-slate-200 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                      className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                     >
                       {v.category === 'PHARMACEUTICAL' ? 'Drug Order' : 'Draft PO'}
                     </button>
@@ -510,7 +512,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                         });
                         setVendorModalOpen(true);
                       }}
-                      className="p-1.5 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] cursor-pointer"
+                      className="p-1.5 rounded-md bg-navy text-white hover:bg-navy-hover cursor-pointer"
                       aria-label="Edit vendor"
                     >
                       <Pencil className="w-3 h-3 text-white" />
@@ -518,7 +520,7 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
                     <button
                       type="button"
                       onClick={() => void removeVendor(v.id)}
-                      className="p-1.5 rounded-sm border border-slate-200 text-slate-500 hover:text-red-700 cursor-pointer"
+                      className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:text-red-700 cursor-pointer"
                       aria-label="Delete vendor"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -536,24 +538,24 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
           <form onSubmit={saveVendor} className="w-full max-w-lg rounded-md bg-white border border-slate-200 p-5 space-y-3 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-              <h2 className="text-sm font-bold text-[#0F2942]">{editingVendorId ? 'Edit Vendor' : 'Add Approved Vendor'}</h2>
+              <h2 className="text-sm font-bold text-navy">{editingVendorId ? 'Edit Vendor' : 'Add Approved Vendor'}</h2>
               <button type="button" onClick={() => setVendorModalOpen(false)} className="cursor-pointer"><X className="w-4 h-4 text-slate-500" /></button>
             </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <label className="space-y-1"><span className="font-medium text-slate-700">Vendor Code *</span><input required value={vendorForm.code} onChange={(e) => setVendorForm({...vendorForm, code: e.target.value})} placeholder="VND-PHM-09" className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Category</span><select value={vendorForm.category} onChange={(e) => setVendorForm({...vendorForm, category: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 bg-white"><option value="PHARMACEUTICAL">Pharmaceutical</option><option value="MEDICAL_SUPPLIES">Medical Supplies</option><option value="EQUIPMENT">Equipment / Biomed</option><option value="FACILITIES">Facilities</option><option value="IT_SOFTWARE">IT / Software</option><option value="SERVICES">Services</option></select></label>
-              <label className="col-span-2 space-y-1"><span className="font-medium text-slate-700">Legal Name *</span><input required value={vendorForm.name} onChange={(e) => setVendorForm({...vendorForm, name: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Contact Person</span><input value={vendorForm.contactName} onChange={(e) => setVendorForm({...vendorForm, contactName: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Email</span><input type="email" value={vendorForm.contactEmail} onChange={(e) => setVendorForm({...vendorForm, contactEmail: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Phone</span><input value={vendorForm.contactPhone} onChange={(e) => setVendorForm({...vendorForm, contactPhone: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Payment Terms</span><input value={vendorForm.paymentTerms} onChange={(e) => setVendorForm({...vendorForm, paymentTerms: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Status</span><select value={vendorForm.status} onChange={(e) => setVendorForm({...vendorForm, status: e.target.value as VendorRecord['status']})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 bg-white"><option value="ACTIVE">Active</option><option value="PREFERRED">Preferred</option><option value="PROBATION">Probation</option><option value="INACTIVE">Inactive</option></select></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Rating (1–5)</span><input type="number" min={1} max={5} value={vendorForm.rating} onChange={(e) => setVendorForm({...vendorForm, rating: Number(e.target.value)})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="col-span-2 space-y-1"><span className="font-medium text-slate-700">Notes</span><textarea rows={2} value={vendorForm.notes} onChange={(e) => setVendorForm({...vendorForm, notes: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <label className="space-y-1"><span className="font-medium text-slate-700">Vendor Code *</span><input required value={vendorForm.code} onChange={(e) => setVendorForm({...vendorForm, code: e.target.value})} placeholder="VND-PHM-09" className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Category</span><select value={vendorForm.category} onChange={(e) => setVendorForm({...vendorForm, category: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 bg-white"><option value="PHARMACEUTICAL">Pharmaceutical</option><option value="MEDICAL_SUPPLIES">Medical Supplies</option><option value="EQUIPMENT">Equipment / Biomed</option><option value="FACILITIES">Facilities</option><option value="IT_SOFTWARE">IT / Software</option><option value="SERVICES">Services</option></select></label>
+              <label className="sm:col-span-2 space-y-1"><span className="font-medium text-slate-700">Legal Name *</span><input required value={vendorForm.name} onChange={(e) => setVendorForm({...vendorForm, name: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Contact Person</span><input value={vendorForm.contactName} onChange={(e) => setVendorForm({...vendorForm, contactName: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Email</span><input type="email" value={vendorForm.contactEmail} onChange={(e) => setVendorForm({...vendorForm, contactEmail: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Phone</span><input value={vendorForm.contactPhone} onChange={(e) => setVendorForm({...vendorForm, contactPhone: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Payment Terms</span><input value={vendorForm.paymentTerms} onChange={(e) => setVendorForm({...vendorForm, paymentTerms: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Status</span><select value={vendorForm.status} onChange={(e) => setVendorForm({...vendorForm, status: e.target.value as VendorRecord['status']})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 bg-white"><option value="ACTIVE">Active</option><option value="PREFERRED">Preferred</option><option value="PROBATION">Probation</option><option value="INACTIVE">Inactive</option></select></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Rating (1–5)</span><input type="number" min={1} max={5} value={vendorForm.rating} onChange={(e) => setVendorForm({...vendorForm, rating: Number(e.target.value)})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="sm:col-span-2 space-y-1"><span className="font-medium text-slate-700">Notes</span><textarea rows={2} value={vendorForm.notes} onChange={(e) => setVendorForm({...vendorForm, notes: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setVendorModalOpen(false)} className="px-3 py-1.5 rounded-sm border border-slate-300 text-xs cursor-pointer">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer">{saving ? 'Saving…' : 'Save Vendor'}</button>
+              <button type="button" onClick={() => setVendorModalOpen(false)} className="px-3 py-1.5 rounded-md border border-slate-300 text-xs cursor-pointer">Cancel</button>
+              <button type="submit" disabled={saving} className="px-4 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer">{saving ? 'Saving…' : 'Save Vendor'}</button>
             </div>
           </form>
         </div>
@@ -564,26 +566,26 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
           <form onSubmit={saveContract} className="w-full max-w-lg rounded-md bg-white border border-slate-200 p-5 space-y-3 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-              <h2 className="text-sm font-bold text-[#0F2942]">{editingContractId ? 'Edit Contract' : 'Register Contract / SLA'}</h2>
+              <h2 className="text-sm font-bold text-navy">{editingContractId ? 'Edit Contract' : 'Register Contract / SLA'}</h2>
               <button type="button" onClick={() => setContractModalOpen(false)} className="cursor-pointer"><X className="w-4 h-4 text-slate-500" /></button>
             </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <label className="space-y-1"><span className="font-medium text-slate-700">Contract Code *</span><input required value={contractForm.contractCode} onChange={(e) => setContractForm({...contractForm, contractCode: e.target.value})} placeholder="CON-2026-007" className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Category</span><select value={contractForm.category} onChange={(e) => setContractForm({...contractForm, category: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 bg-white"><option value="SUPPLY">Supply</option><option value="PHARMACEUTICAL">Pharmaceutical</option><option value="SLA">SLA</option><option value="NDA">NDA</option><option value="EMPLOYMENT">Employment</option><option value="LEASE">Lease</option><option value="SERVICE">Service</option></select></label>
-              <label className="col-span-2 space-y-1"><span className="font-medium text-slate-700">Title *</span><input required value={contractForm.title} onChange={(e) => setContractForm({...contractForm, title: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Vendor Name</span><input value={contractForm.vendorName} onChange={(e) => setContractForm({...contractForm, vendorName: e.target.value})} list="ops-vendors-list" className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /><datalist id="ops-vendors-list">{vendors.map((v) => <option key={v.id} value={v.name} />)}</datalist></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Department</span><input value={contractForm.departmentCode} onChange={(e) => setContractForm({...contractForm, departmentCode: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Value Amount</span><input value={contractForm.valueAmount} onChange={(e) => setContractForm({...contractForm, valueAmount: e.target.value})} placeholder="125,000" className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Currency</span><input value={contractForm.currency} onChange={(e) => setContractForm({...contractForm, currency: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Start Date</span><input type="date" value={contractForm.startDate} onChange={(e) => setContractForm({...contractForm, startDate: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">End / Renewal Date *</span><input required type="date" value={contractForm.endDate} onChange={(e) => setContractForm({...contractForm, endDate: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="space-y-1"><span className="font-medium text-slate-700">Notice Days</span><input type="number" min={7} max={365} value={contractForm.renewalNoticeDays} onChange={(e) => setContractForm({...contractForm, renewalNoticeDays: Number(e.target.value)})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
-              <label className="flex items-center gap-2 pt-5"><input type="checkbox" checked={contractForm.autoRenew} onChange={(e) => setContractForm({...contractForm, autoRenew: e.target.checked})} /><span>Auto-renew clause</span></label>
-              <label className="col-span-2 space-y-1"><span className="font-medium text-slate-700">Notes</span><textarea rows={2} value={contractForm.notes} onChange={(e) => setContractForm({...contractForm, notes: e.target.value})} className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5" /></label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <label className="space-y-1"><span className="font-medium text-slate-700">Contract Code *</span><input required value={contractForm.contractCode} onChange={(e) => setContractForm({...contractForm, contractCode: e.target.value})} placeholder="CON-2026-007" className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Category</span><select value={contractForm.category} onChange={(e) => setContractForm({...contractForm, category: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 bg-white"><option value="SUPPLY">Supply</option><option value="PHARMACEUTICAL">Pharmaceutical</option><option value="SLA">SLA</option><option value="NDA">NDA</option><option value="EMPLOYMENT">Employment</option><option value="LEASE">Lease</option><option value="SERVICE">Service</option></select></label>
+              <label className="sm:col-span-2 space-y-1"><span className="font-medium text-slate-700">Title *</span><input required value={contractForm.title} onChange={(e) => setContractForm({...contractForm, title: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Vendor Name</span><input value={contractForm.vendorName} onChange={(e) => setContractForm({...contractForm, vendorName: e.target.value})} list="ops-vendors-list" className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /><datalist id="ops-vendors-list">{vendors.map((v) => <option key={v.id} value={v.name} />)}</datalist></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Department</span><input value={contractForm.departmentCode} onChange={(e) => setContractForm({...contractForm, departmentCode: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Value Amount</span><input value={contractForm.valueAmount} onChange={(e) => setContractForm({...contractForm, valueAmount: e.target.value})} placeholder="125,000" className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Currency</span><input value={contractForm.currency} onChange={(e) => setContractForm({...contractForm, currency: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Start Date</span><input type="date" value={contractForm.startDate} onChange={(e) => setContractForm({...contractForm, startDate: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">End / Renewal Date *</span><input required type="date" value={contractForm.endDate} onChange={(e) => setContractForm({...contractForm, endDate: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="space-y-1"><span className="font-medium text-slate-700">Notice Days</span><input type="number" min={7} max={365} value={contractForm.renewalNoticeDays} onChange={(e) => setContractForm({...contractForm, renewalNoticeDays: Number(e.target.value)})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
+              <label className="flex items-center gap-2 pt-2 sm:pt-5"><input type="checkbox" checked={contractForm.autoRenew} onChange={(e) => setContractForm({...contractForm, autoRenew: e.target.checked})} /><span>Auto-renew clause</span></label>
+              <label className="sm:col-span-2 space-y-1"><span className="font-medium text-slate-700">Notes</span><textarea rows={2} value={contractForm.notes} onChange={(e) => setContractForm({...contractForm, notes: e.target.value})} className="w-full rounded-md border border-slate-300 px-2.5 py-1.5" /></label>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setContractModalOpen(false)} className="px-3 py-1.5 rounded-sm border border-slate-300 text-xs cursor-pointer">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer">{saving ? 'Saving…' : 'Save Contract'}</button>
+              <button type="button" onClick={() => setContractModalOpen(false)} className="px-3 py-1.5 rounded-md border border-slate-300 text-xs cursor-pointer">Cancel</button>
+              <button type="submit" disabled={saving} className="px-4 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer">{saving ? 'Saving…' : 'Save Contract'}</button>
             </div>
           </form>
         </div>

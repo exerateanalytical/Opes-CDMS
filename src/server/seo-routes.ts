@@ -3,6 +3,9 @@ import {and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL} from 'driz
 import {z} from 'zod';
 import {db} from '../db/index.ts';
 import {blogPosts, departments, documentTemplates, outboundMessages} from '../db/schema.ts';
+import {ensurePlatformDefaultsSeeded} from './admin-platform-service.ts';
+import {getLlmsTxtContent, getRobotsTxtContent} from './cpanel-ops-service.ts';
+import {HOW_TO_GUIDES} from '../shared/how-to-guides.ts';
 import {PUBLIC_FAQS} from '../shared/public-seo-data.ts';
 import {
   FORM_LANGUAGES,
@@ -40,73 +43,490 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
   const router = express.Router();
 
   // ── 1. robots.txt — explicit allow for Search + AI/GEO Answer Engines ──────
-  router.get('/robots.txt', (req, res) => {
+  router.get('/robots.txt', withSeed, async (req, res) => {
     const origin = resolveOrigin(req);
-    const lines = [
-      '# OPES CDMS — Public Clinical Form Directory & Documentation Platform',
-      'User-agent: *',
-      'Allow: /',
-      'Allow: /directory',
-      'Allow: /directory/',
-      'Allow: /departments',
-      'Allow: /blog',
-      'Allow: /blog/',
-      'Allow: /pricing',
-      'Allow: /get-started',
-      'Allow: /about',
-      'Allow: /faq',
-      'Allow: /contact',
-      'Allow: /security',
-      'Allow: /privacy',
-      'Allow: /terms',
-      'Allow: /verify',
-      'Allow: /roi-portal',
-      'Allow: /hospital-book',
-      'Allow: /llms.txt',
-      'Allow: /llms-full.txt',
-      'Disallow: /api/v1/admin',
-      'Disallow: /api/v1/documents',
-      'Disallow: /api/v1/patients',
-      'Disallow: /api/v1/dms',
-      'Disallow: /api/v1/enterprise',
-      'Disallow: /api/v1/intake',
-      'Disallow: /api/scim/',
-      'Disallow: /sign/',
-      'Disallow: /intake/',
-      '',
-      '# Explicit GEO / AEO crawler permissions',
-      'User-agent: GPTBot',
-      'Allow: /',
-      '',
-      'User-agent: OAI-SearchBot',
-      'Allow: /',
-      '',
-      'User-agent: ChatGPT-User',
-      'Allow: /',
-      '',
-      'User-agent: ClaudeBot',
-      'Allow: /',
-      '',
-      'User-agent: PerplexityBot',
-      'Allow: /',
-      '',
-      'User-agent: Google-Extended',
-      'Allow: /',
-      '',
-      'User-agent: Applebot-Extended',
-      'Allow: /',
-      '',
-      'User-agent: DuckAssistBot',
-      'Allow: /',
-      '',
-      `Sitemap: ${origin}/sitemap.xml`,
-      `Sitemap: ${origin}/sitemap-forms.xml`,
-      `# AI/LLM Discovery: ${origin}/llms.txt`,
-      `# Full Form Index for AI: ${origin}/llms-full.txt`,
-      '',
-    ];
-    res.type('text/plain; charset=utf-8').send(lines.join('\n'));
+    try {
+      const {content} = await getRobotsTxtContent(origin);
+      res.type('text/plain; charset=utf-8').send(content);
+    } catch {
+      res.status(500).type('text/plain').send('Unable to generate robots.txt');
+    }
   });
+
+  // ── 1b. Human-Readable XSLT Stylesheet for XML Sitemaps ────────────────────
+  router.get('/sitemap.xsl', (_req, res) => {
+    const xsl = `<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="2.0"
+  xmlns:html="http://www.w3.org/TR/REC-html40"
+  xmlns:sitemap="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+  xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+  <xsl:output method="html" version="1.0" encoding="UTF-8" indent="yes"/>
+  <xsl:template match="/">
+    <html lang="en">
+      <head>
+        <title>XML Sitemap — OPES CDMS</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <style type="text/css">
+          :root { --navy: #0B2545; --teal: #0D7A6E; --border: #E2E8F0; --text: #0F172A; --muted: #64748B; --surface: #F8FAFC; }
+          * { box-sizing: border-box; }
+          body {
+            margin: 0;
+            padding: 32px 16px 64px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+            background: #FFFFFF;
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+          }
+          .wrap { max-width: 1120px; margin: 0 auto; }
+          .header {
+            border-bottom: 2px solid var(--navy);
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+          }
+          .eyebrow {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--teal);
+            margin-bottom: 6px;
+          }
+          h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--navy);
+          }
+          .lead {
+            margin: 8px 0 0;
+            font-size: 14px;
+            line-height: 1.55;
+            color: var(--muted);
+            max-width: 680px;
+          }
+          .nav-links { display: flex; flex-wrap: wrap; gap: 10px; }
+          .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #FFFFFF;
+            color: var(--navy);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+          }
+          .nav-links a:hover { border-color: var(--navy); background: var(--surface); }
+          .nav-links a.primary { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+          .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+          }
+          .stat {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 18px;
+            background: #FFFFFF;
+          }
+          .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+          .stat-val { margin-top: 4px; font-size: 24px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+          .table-card {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow-x: auto;
+            background: #FFFFFF;
+          }
+          table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+          thead th {
+            position: sticky;
+            top: 0;
+            background: var(--surface);
+            color: var(--navy);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+          }
+          tbody td {
+            padding: 11px 16px;
+            border-bottom: 1px solid #F1F5F9;
+            vertical-align: middle;
+          }
+          tbody tr:hover { background: #F8FAFC; }
+          tbody tr:last-child td { border-bottom: none; }
+          .idx { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #94A3B8; width: 48px; }
+          .url a { color: var(--navy); text-decoration: none; font-weight: 600; word-break: break-all; }
+          .url a:hover { color: var(--teal); text-decoration: underline; }
+          .alt-count { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--muted); font-weight: 500; }
+          .prio-wrap { display: flex; align-items: center; gap: 8px; font-family: ui-monospace, monospace; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--navy); font-weight: 600; }
+          .prio-bar { width: 52px; height: 6px; border-radius: 999px; background: #E2E8F0; overflow: hidden; flex-shrink: 0; }
+          .prio-fill { height: 100%; background: var(--teal); border-radius: 999px; }
+          .freq { font-size: 12px; color: #475569; text-transform: capitalize; white-space: nowrap; }
+          .date { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #475569; white-space: nowrap; font-variant-numeric: tabular-nums; }
+          .footer {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          @media (max-width: 640px) {
+            body { padding: 20px 12px 48px; }
+            h1 { font-size: 22px; }
+            thead th, tbody td { padding: 9px 10px; font-size: 12px; }
+            .prio-bar { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="wrap">
+          <div class="header">
+            <div>
+              <div class="eyebrow">OPES CDMS · Search Engine Index</div>
+              <h1>XML Sitemap</h1>
+              <p class="lead">
+                Machine-readable Sitemap Protocol 0.9 document automatically generated for Google, Bing, and AI discovery crawlers. All URLs are valid, canonical, and live-verified.
+              </p>
+            </div>
+            <div class="nav-links">
+              <a href="/" class="primary">← Back to Site</a>
+              <a href="/certificates">Certificates</a>
+              <a href="/directory">Clinical Forms</a>
+              <a href="/sitemap-forms.xml">Forms Sitemap XML</a>
+              <a href="/llms.txt">llms.txt</a>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-label">Total Indexed URLs</div>
+              <div class="stat-val"><xsl:value-of select="count(sitemap:urlset/sitemap:url)"/></div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">High-Priority (≥ 0.9)</div>
+              <div class="stat-val"><xsl:value-of select="count(sitemap:urlset/sitemap:url[sitemap:priority &gt;= 0.9])"/></div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Alternate Languages</div>
+              <div class="stat-val"><xsl:value-of select="count(sitemap:urlset/sitemap:url[1]/xhtml:link[@rel='alternate' and @hreflang!='x-default'])"/></div>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>URL</th>
+                  <th>Priority</th>
+                  <th>Change Freq.</th>
+                  <th>Last Modified</th>
+                </tr>
+              </thead>
+              <tbody>
+                <xsl:for-each select="sitemap:urlset/sitemap:url">
+                  <tr>
+                    <td class="idx"><xsl:value-of select="position()"/></td>
+                    <td class="url">
+                      <a href="{sitemap:loc}"><xsl:value-of select="sitemap:loc"/></a>
+                      <xsl:if test="count(xhtml:link) &gt; 0">
+                        <span class="alt-count">+<xsl:value-of select="count(xhtml:link)"/> hreflang</span>
+                      </xsl:if>
+                    </td>
+                    <td>
+                      <div class="prio-wrap">
+                        <span><xsl:value-of select="sitemap:priority"/></span>
+                        <div class="prio-bar">
+                          <div class="prio-fill" style="width: {number(sitemap:priority) * 100}%"/>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="freq"><xsl:value-of select="sitemap:changefreq"/></td>
+                    <td class="date"><xsl:value-of select="sitemap:lastmod"/></td>
+                  </tr>
+                </xsl:for-each>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="footer">
+            <span>Generated dynamically in Sitemap Protocol 0.9 format · Valid XML for search engines</span>
+            <span>Powered by OPES CDMS</span>
+          </div>
+        </div>
+      </body>
+    </html>
+  </xsl:template>
+</xsl:stylesheet>`;
+    res.type('text/xsl; charset=utf-8').send(xsl);
+  });
+
+  const wantsHtmlSitemap = (req: express.Request): boolean => {
+    if (String(req.query.format || '').toLowerCase() === 'xml') return false;
+    const ua = String(req.headers['user-agent'] || '');
+    if (/Googlebot|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|GPTBot|ClaudeBot|PerplexityBot|OAI-SearchBot|curl|Wget/i.test(ua)) {
+      return false;
+    }
+    return String(req.headers.accept || '').includes('text/html');
+  };
+
+  interface StyledSitemapEntry {
+    loc: string;
+    pathLabel: string;
+    category: string;
+    priority: string;
+    changefreq: string;
+    lastmod: string;
+    altCount?: number;
+  }
+
+  const htmlEsc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const renderStyledSitemapHtml = (opts: {
+    title: string;
+    eyebrow: string;
+    subtitle: string;
+    entries: StyledSitemapEntry[];
+    rawXmlUrl: string;
+    alternateSitemapHref: string;
+    alternateSitemapLabel: string;
+  }) => {
+    const highPriorityCount = opts.entries.filter((e) => Number(e.priority) >= 0.9).length;
+    const categories = Array.from(new Set(opts.entries.map((e) => e.category)));
+    const rowsHtml = opts.entries
+      .map((e, i) => {
+        const pct = Math.max(0, Math.min(100, Math.round(Number(e.priority) * 100)));
+        return `<tr data-cat="${htmlEsc(e.category)}" data-search="${htmlEsc((e.pathLabel + ' ' + e.loc + ' ' + e.category).toLowerCase())}">
+          <td class="idx">${i + 1}</td>
+          <td class="url">
+            <a href="${htmlEsc(e.loc)}">${htmlEsc(e.pathLabel)}</a>
+            ${e.altCount ? `<span class="meta-note">+${e.altCount} langs</span>` : ''}
+          </td>
+          <td class="cat">${htmlEsc(e.category)}</td>
+          <td class="prio">
+            <div class="prio-wrap">
+              <span class="prio-num">${htmlEsc(e.priority)}</span>
+              <span class="prio-bar"><span class="prio-fill" style="width:${pct}%"></span></span>
+            </div>
+          </td>
+          <td class="freq">${htmlEsc(e.changefreq)}</td>
+          <td class="date">${htmlEsc(e.lastmod)}</td>
+        </tr>`;
+      })
+      .join('\n');
+
+    const tabsHtml = ['All', ...categories]
+      .map(
+        (c, i) =>
+          `<button type="button" class="tab${i === 0 ? ' active' : ''}" data-filter="${htmlEsc(c)}">${htmlEsc(c)}</button>`,
+      )
+      .join('');
+
+    return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${htmlEsc(opts.title)} — OPES CDMS</title>
+  <style>
+    :root {
+      --navy: #0B2545;
+      --navy-hover: #133863;
+      --teal: #0D7A6E;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --muted: #64748B;
+      --surface: #F8FAFC;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #FFFFFF; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    .topbar { border-bottom: 1px solid var(--border); background: #FFFFFF; position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy); font-weight: 800; font-size: 15px; letter-spacing: -0.01em; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--teal); display: inline-block; }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border: 1px solid var(--border-strong); border-radius: 6px; background: #FFFFFF; color: var(--navy); text-decoration: none; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .btn:hover { background: var(--surface); border-color: var(--navy); }
+    .btn-primary { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+    .btn-primary:hover { background: var(--navy-hover); }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 32px 20px 64px; }
+    .hero { padding-bottom: 24px; border-bottom: 2px solid var(--navy); margin-bottom: 24px; }
+    .eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--teal); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 34px); font-weight: 800; letter-spacing: -0.025em; color: var(--navy); }
+    .lead { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 760px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat { border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; background: #FFFFFF; }
+    .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .stat-val { margin-top: 4px; font-size: 26px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab { padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; background: #FFFFFF; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .tab:hover { border-color: var(--navy); color: var(--navy); }
+    .tab.active { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+    .search { width: 100%; max-width: 320px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 13px; color: var(--text); outline: none; }
+    .search:focus { border-color: var(--navy); }
+    .count-line { font-size: 12px; color: var(--muted); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+    .table-card { border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; background: #FFFFFF; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    thead th { background: var(--surface); color: var(--navy); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 12px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tbody td { padding: 11px 16px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+    tbody tr:hover { background: var(--surface); }
+    tbody tr:last-child td { border-bottom: none; }
+    .idx { width: 52px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #94A3B8; font-variant-numeric: tabular-nums; }
+    .url a { color: var(--navy); font-weight: 600; text-decoration: none; word-break: break-all; }
+    .url a:hover { color: var(--teal); text-decoration: underline; }
+    .meta-note { display: inline-block; margin-left: 8px; font-size: 11px; color: var(--teal); font-weight: 600; }
+    .cat { font-size: 12px; color: #475569; white-space: nowrap; }
+    .prio-wrap { display: flex; align-items: center; gap: 8px; }
+    .prio-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; min-width: 28px; }
+    .prio-bar { width: 56px; height: 6px; border-radius: 999px; background: #E2E8F0; overflow: hidden; display: inline-block; }
+    .prio-fill { height: 100%; background: var(--teal); display: block; border-radius: 999px; }
+    .freq { font-size: 12px; color: #475569; text-transform: capitalize; white-space: nowrap; }
+    .date { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #475569; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .footer { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+    .footer a { color: var(--navy); font-weight: 600; text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+    .empty { padding: 36px 20px; text-align: center; color: var(--muted); font-size: 13px; display: none; }
+    @media (max-width: 720px) {
+      .wrap { padding: 20px 14px 48px; }
+      thead th, tbody td { padding: 9px 10px; font-size: 12px; }
+      .prio-bar, .cat { display: none; }
+      .search { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand"><span class="brand-dot"></span>OPES CDMS</a>
+      <nav class="nav">
+        <a href="/" class="btn">Home</a>
+        <a href="/certificates" class="btn">Certificates</a>
+        <a href="/directory" class="btn">Clinical Forms</a>
+        <a href="${htmlEsc(opts.alternateSitemapHref)}" class="btn">${htmlEsc(opts.alternateSitemapLabel)}</a>
+        <a href="${htmlEsc(opts.rawXmlUrl)}" class="btn btn-primary">Raw XML</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">${htmlEsc(opts.eyebrow)}</div>
+      <h1>${htmlEsc(opts.title)}</h1>
+      <p class="lead">${htmlEsc(opts.subtitle)}</p>
+    </section>
+
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-label">Total Indexed URLs</div>
+        <div class="stat-val">${opts.entries.length.toLocaleString()}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">High-Priority (≥ 0.9)</div>
+        <div class="stat-val">${highPriorityCount.toLocaleString()}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Sections</div>
+        <div class="stat-val">${categories.length}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Protocol</div>
+        <div class="stat-val" style="font-size:20px;padding-top:4px;">Sitemap 0.9</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="tabs" id="tabs">${tabsHtml}</div>
+      <input type="search" id="search" class="search" placeholder="Filter URLs…" autocomplete="off" />
+    </div>
+    <div class="count-line" id="countLine">Showing ${opts.entries.length.toLocaleString()} of ${opts.entries.length.toLocaleString()} URLs</div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>URL Path</th>
+            <th class="cat">Section</th>
+            <th>Priority</th>
+            <th>Frequency</th>
+            <th>Last Modified</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          ${rowsHtml}
+        </tbody>
+      </table>
+      <div class="empty" id="emptyState">No URLs match your current filter.</div>
+    </div>
+
+    <footer class="footer">
+      <span>Search engines automatically receive valid XML at this URL (<a href="${htmlEsc(opts.rawXmlUrl)}">view raw XML</a>).</span>
+      <span><a href="/llms.txt">llms.txt</a> · <a href="/robots.txt">robots.txt</a> · Powered by OPES CDMS</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var activeCat = 'All';
+      var q = '';
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#rows tr'));
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('#tabs .tab'));
+      var search = document.getElementById('search');
+      var countLine = document.getElementById('countLine');
+      var empty = document.getElementById('emptyState');
+      function apply() {
+        var shown = 0;
+        for (var i = 0; i < rows.length; i++) {
+          var r = rows[i];
+          var catOk = activeCat === 'All' || r.getAttribute('data-cat') === activeCat;
+          var qOk = !q || (r.getAttribute('data-search') || '').indexOf(q) !== -1;
+          var ok = catOk && qOk;
+          r.style.display = ok ? '' : 'none';
+          if (ok) shown++;
+        }
+        countLine.textContent = 'Showing ' + shown.toLocaleString() + ' of ' + rows.length.toLocaleString() + ' URLs';
+        empty.style.display = shown === 0 ? 'block' : 'none';
+      }
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+          tabs.forEach(function (x) { x.classList.remove('active'); });
+          t.classList.add('active');
+          activeCat = t.getAttribute('data-filter') || 'All';
+          apply();
+        });
+      });
+      if (search) {
+        search.addEventListener('input', function () {
+          q = (search.value || '').trim().toLowerCase();
+          apply();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>`;
+  };
 
   // ── 2. Core XML Sitemap (Static Pages + Published Blog Posts) ──────────────
   router.get('/sitemap.xml', withSeed, async (req, res) => {
@@ -115,12 +535,32 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
     const staticPages = [
       {loc: '/', priority: '1.0', changefreq: 'daily'},
       {loc: '/directory', priority: '0.95', changefreq: 'daily'},
+      {loc: '/certificates', priority: '0.92', changefreq: 'weekly'},
       {loc: '/departments', priority: '0.9', changefreq: 'weekly'},
-      {loc: '/blog', priority: '0.85', changefreq: 'weekly'},
+      {loc: '/docs', priority: '0.92', changefreq: 'weekly'},
+      {loc: '/docs/getting-started', priority: '0.88', changefreq: 'monthly'},
+      {loc: '/docs/clinical-forms', priority: '0.88', changefreq: 'monthly'},
+      {loc: '/docs/certificate-security', priority: '0.9', changefreq: 'monthly'},
+      {loc: '/docs/qr-verification', priority: '0.88', changefreq: 'monthly'},
+      {loc: '/docs/interoperability', priority: '0.9', changefreq: 'monthly'},
+      {loc: '/docs/enterprise-dms', priority: '0.86', changefreq: 'monthly'},
+      {loc: '/docs/governance-security', priority: '0.88', changefreq: 'monthly'},
+      {loc: '/docs/offline-bedside', priority: '0.86', changefreq: 'monthly'},
+      {loc: '/docs/api-webhooks', priority: '0.88', changefreq: 'monthly'},
+      {loc: '/docs/form-studio-schema', priority: '0.86', changefreq: 'monthly'},
+      {loc: '/docs/print-paper-registers', priority: '0.86', changefreq: 'monthly'},
+      {loc: '/docs/deployment-troubleshooting', priority: '0.86', changefreq: 'monthly'},
+      {loc: '/how-to', priority: '0.92', changefreq: 'weekly'},
+      ...HOW_TO_GUIDES.map((g) => ({
+        loc: `/how-to/${g.slug}`,
+        priority: '0.88',
+        changefreq: 'monthly',
+      })),
+      {loc: '/blog', priority: '0.9', changefreq: 'daily'},
       {loc: '/pricing', priority: '0.85', changefreq: 'weekly'},
       {loc: '/get-started', priority: '0.85', changefreq: 'weekly'},
       {loc: '/about', priority: '0.7', changefreq: 'monthly'},
-      {loc: '/faq', priority: '0.85', changefreq: 'weekly'},
+      {loc: '/faq', priority: '0.88', changefreq: 'weekly'},
       {loc: '/contact', priority: '0.7', changefreq: 'monthly'},
       {loc: '/security', priority: '0.7', changefreq: 'monthly'},
       {loc: '/privacy', priority: '0.5', changefreq: 'yearly'},
@@ -139,26 +579,75 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
       return `  <url>\n    <loc>${xmlEscape(baseUrl)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(baseUrl)}" />\n  </url>`;
     });
 
-    let blogXml: string[] = [];
+    const categorizeStatic = (loc: string) => {
+      if (loc === '/certificates') return 'Certificates';
+      if (loc.startsWith('/docs')) return 'Documentation';
+      if (loc.startsWith('/how-to')) return 'How-To Guides';
+      if (loc.startsWith('/blog')) return 'Blog Articles';
+      return 'Core Pages';
+    };
+
+    let blogRows: Array<{slug: string; updatedAt: Date | null}> = [];
     try {
-      const posts = await db
+      await ensurePlatformDefaultsSeeded();
+      blogRows = await db
         .select({slug: blogPosts.slug, updatedAt: blogPosts.updatedAt})
         .from(blogPosts)
         .where(eq(blogPosts.status, 'PUBLISHED'))
         .orderBy(desc(blogPosts.publishedAt));
-      blogXml = posts.map((post) => {
-        const lastmod = (post.updatedAt ? new Date(post.updatedAt) : new Date()).toISOString().slice(0, 10);
-        const postUrl = `${origin}/blog/${encodeURIComponent(post.slug)}`;
-        return `  <url>\n    <loc>${xmlEscape(postUrl)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`;
-      });
     } catch {
-      blogXml = [];
+      blogRows = [];
     }
+
+    if (wantsHtmlSitemap(req)) {
+      const entries: StyledSitemapEntry[] = [
+        ...staticPages.map((p) => ({
+          loc: `${origin}${p.loc}`,
+          pathLabel: p.loc,
+          category: categorizeStatic(p.loc),
+          priority: p.priority,
+          changefreq: p.changefreq,
+          lastmod: today,
+          altCount: ALL_HREFLANG_LINKS.length,
+        })),
+        ...blogRows.map((post) => {
+          const lastmod = (post.updatedAt ? new Date(post.updatedAt) : new Date()).toISOString().slice(0, 10);
+          const pathLabel = `/blog/${post.slug}`;
+          return {
+            loc: `${origin}/blog/${encodeURIComponent(post.slug)}`,
+            pathLabel,
+            category: 'Blog Articles',
+            priority: '0.82',
+            changefreq: 'weekly',
+            lastmod,
+          };
+        }),
+      ];
+      res.type('text/html; charset=utf-8').send(
+        renderStyledSitemapHtml({
+          title: 'XML Sitemap',
+          eyebrow: 'OPES CDMS · Search Engine Index',
+          subtitle:
+            'Formatted view of every indexed core page, certificate template directory, technical documentation chapter, how-to playbook, and published clinical article. Search engine crawlers automatically receive valid Sitemap Protocol 0.9 XML at this same URL.',
+          entries,
+          rawXmlUrl: '/sitemap.xml?format=xml',
+          alternateSitemapHref: '/sitemap-forms.xml',
+          alternateSitemapLabel: 'Forms Sitemap',
+        }),
+      );
+      return;
+    }
+
+    const blogXml = blogRows.map((post) => {
+      const lastmod = (post.updatedAt ? new Date(post.updatedAt) : new Date()).toISOString().slice(0, 10);
+      const postUrl = `${origin}/blog/${encodeURIComponent(post.slug)}`;
+      return `  <url>\n    <loc>${xmlEscape(postUrl)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.82</priority>\n  </url>`;
+    });
 
     res
       .type('application/xml; charset=utf-8')
       .send(
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...staticXml, ...blogXml].join('\n')}\n</urlset>\n`,
+        `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...staticXml, ...blogXml].join('\n')}\n</urlset>\n`,
       );
   });
 
@@ -169,11 +658,36 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
       const rows = await db
         .select({
           code: documentTemplates.code,
+          documentType: documentTemplates.documentType,
           updatedAt: documentTemplates.updatedAt,
         })
         .from(documentTemplates)
         .where(eq(documentTemplates.status, 'ACTIVE'))
         .orderBy(asc(documentTemplates.code));
+
+      if (wantsHtmlSitemap(req)) {
+        const entries: StyledSitemapEntry[] = rows.map((r) => ({
+          loc: `${origin}/directory/${encodeURIComponent(r.code)}`,
+          pathLabel: `/directory/${r.code}`,
+          category: r.documentType === 'CERTIFICATE' ? 'Certificates' : r.documentType || 'FORM',
+          priority: r.documentType === 'CERTIFICATE' ? '0.88' : '0.80',
+          changefreq: 'weekly',
+          lastmod: (r.updatedAt ? new Date(r.updatedAt) : new Date()).toISOString().slice(0, 10),
+        }));
+        res.type('text/html; charset=utf-8').send(
+          renderStyledSitemapHtml({
+            title: 'Clinical Forms & Certificates Sitemap',
+            eyebrow: 'OPES CDMS · Template Catalog Index',
+            subtitle:
+              'Formatted directory of every active clinical form, consent, note, order, register, and certificate template indexed for search engines. Crawlers automatically receive pure XML at this URL.',
+            entries,
+            rawXmlUrl: '/sitemap-forms.xml?format=xml',
+            alternateSitemapHref: '/sitemap.xml',
+            alternateSitemapLabel: 'Core Sitemap',
+          }),
+        );
+        return;
+      }
 
       const urls = rows
         .map((r) => {
@@ -185,7 +699,7 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
       res
         .type('application/xml; charset=utf-8')
         .send(
-          `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+          `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
         );
     } catch {
       res.status(500).type('text/plain').send('Unable to generate forms sitemap.');
@@ -196,53 +710,8 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
   router.get('/llms.txt', withSeed, async (req, res) => {
     const origin = resolveOrigin(req);
     try {
-      const [depts, [{totalTemplates}]] = await Promise.all([
-        db.select().from(departments).orderBy(asc(departments.sortOrder), asc(departments.name)),
-        db.select({totalTemplates: count()}).from(documentTemplates).where(eq(documentTemplates.status, 'ACTIVE')),
-      ]);
-
-      const deptLines = depts
-        .map((d) => `- [${d.name} (${d.code})](${origin}/directory?dept=${encodeURIComponent(d.code)}): ${d.description}`)
-        .join('\n');
-
-      const faqLines = PUBLIC_FAQS.slice(0, 6)
-        .map((f) => `### ${f.question}\n${f.answer}`)
-        .join('\n\n');
-
-      const md = [
-        '# OPES CDMS',
-        '',
-        `> OPES CDMS is a global Healthcare Document Management System providing ${totalTemplates} structured, print-ready clinical and hospital administrative forms across ${depts.length} departments, complete with completed-record rendering, QR authenticity verification, e-signatures, HIPAA/ISO 15489 retention governance, HL7 FHIR R4 export, and offline-ready clinic printing.`,
-        '',
-        '## Key Public Pages',
-        `- [Home](${origin}/): Overview of OPES CDMS and structured clinical form workflows.`,
-        `- [Clinical Forms Directory](${origin}/directory): Searchable public catalog of all ${totalTemplates} hospital and clinical forms across ${depts.length} departments.`,
-        `- [Hospital Departments](${origin}/departments): Directory of all ${depts.length} hospital departments and their standardized form collections.`,
-        `- [About](${origin}/about): Mission, leadership, document governance standards, and healthcare records architecture.`,
-        `- [FAQ](${origin}/faq): Direct answers about clinical forms, consent forms, QR verification, HL7/FHIR export, and compliance.`,
-        `- [Contact](${origin}/contact): Reach OPES CDMS for hospital deployment, partnerships, or support.`,
-        `- [Security & Compliance](${origin}/security): Zero-PHI public catalog, RBAC/MFA, SHA-256 audit chain, and retention controls.`,
-        `- [Privacy Policy](${origin}/privacy): Data stewardship and public catalog privacy policy.`,
-        `- [Terms of Service](${origin}/terms): Terms governing use of OPES CDMS.`,
-        `- [Verify Printed Document](${origin}/verify): Public QR and Certificate of Destruction verification.`,
-        `- [Patient Records Request Portal](${origin}/roi-portal): Self-service Release of Information (ROI) request submission and status lookup.`,
-        `- [Hospital Book Designer (A5)](${origin}/hospital-book): Blank printable A5 patient record booklet generator.`,
-        `- [Full Form Index for AI Engines](${origin}/llms-full.txt): Complete list of every clinical form code, title, department, and direct link.`,
-        '',
-        '## Supported Languages (20 Languages & Bilingual Mode)',
-        FORM_LANGUAGES.map(
-          (l) => `- [${l.name} (${l.nativeName})](${origin}/?lang=${l.code}) — \`${SEO_BY_LANG[l.code].hreflang}\`: ${SEO_BY_LANG[l.code].title}`,
-        ).join('\n'),
-        '',
-        '## Hospital Departments Covered',
-        deptLines,
-        '',
-        '## Direct Answers (AEO)',
-        faqLines,
-        '',
-      ].join('\n');
-
-      res.type('text/plain; charset=utf-8').send(md);
+      const {content} = await getLlmsTxtContent(origin);
+      res.type('text/plain; charset=utf-8').send(content);
     } catch {
       res.status(500).type('text/plain').send('Unable to generate llms.txt');
     }
@@ -537,7 +1006,7 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
 
   let title = seoEntry.title;
   let description = seoEntry.description;
-  const keywords = seoEntry.keywords;
+  let keywords = seoEntry.keywords;
   let extraJsonLd = '';
 
   try {
@@ -579,7 +1048,7 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
             ],
           },
         };
-        extraJsonLd = `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
+        extraJsonLd = `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`;
       }
     } else if (!requestedLang && cleanPath === '/directory') {
       title = 'Clinical Forms Directory — 1,323+ Hospital Templates | OPES CDMS';
@@ -591,8 +1060,19 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
       title = 'About OPES CDMS — Healthcare Document Management';
       description = 'Learn how OPES CDMS helps hospitals standardize clinical forms in 20 languages, protect records integrity, and streamline medical records workflows worldwide.';
     } else if (!requestedLang && cleanPath === '/faq') {
-      title = 'Clinical Forms & DMS FAQ | OPES CDMS';
-      description = 'Direct answers to common questions about structured clinical forms, QR document verification, HIPAA/ISO 15489 retention, HL7 FHIR export, and printing.';
+      title = `Clinical Forms, Certificates & CDMS FAQ (${PUBLIC_FAQS.length} Answers) | OPES CDMS`;
+      description =
+        '48 direct answers across 8 domains covering structured clinical forms, Hospital Seal Studio, responsive certificates, QR verification, HIPAA/ISO 15489 retention, HL7 FHIR export, Enterprise DMS, and offline charting.';
+      const faqJsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: PUBLIC_FAQS.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: {'@type': 'Answer', text: f.answer},
+        })),
+      };
+      extraJsonLd = `<script type="application/ld+json">${JSON.stringify(faqJsonLd).replace(/</g, '\\u003c')}</script>`;
     } else if (!requestedLang && cleanPath === '/contact') {
       title = 'Contact OPES CDMS — Deployments & Support';
       description = 'Contact the OPES CDMS team for hospital deployments, clinical form catalog inquiries, compliance documentation, or technical support.';
@@ -605,7 +1085,79 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
     } else if (!requestedLang && cleanPath === '/terms') {
       title = 'Terms of Service — OPES CDMS';
       description = 'Terms governing use of the OPES CDMS public clinical forms directory, verification service, and institutional workspace.';
+    } else if (cleanPath === '/how-to' || cleanPath.startsWith('/how-to/')) {
+      const slug = cleanPath.startsWith('/how-to/')
+        ? decodeURIComponent(cleanPath.slice('/how-to/'.length)).toLowerCase()
+        : '';
+      const guide = slug ? HOW_TO_GUIDES.find((g) => g.slug === slug) : null;
+      if (guide) {
+        title = `${guide.title} | OPES CDMS How-To Playbooks`;
+        description = guide.summary.slice(0, 160);
+        const howToJsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'HowTo',
+          name: guide.title,
+          description: guide.summary,
+          totalTime: `PT${guide.estimatedMinutes}M`,
+          url: `${origin}/how-to/${guide.slug}`,
+          step: guide.steps.map((s, idx) => ({
+            '@type': 'HowToStep',
+            position: idx + 1,
+            name: s.title,
+            text: s.instruction,
+          })),
+        };
+        extraJsonLd = `<script type="application/ld+json">${JSON.stringify(howToJsonLd).replace(/</g, '\\u003c')}</script>`;
+      } else {
+        title = `Hospital How-To Playbooks & Step-by-Step SOPs (${HOW_TO_GUIDES.length} Guides) | OPES CDMS`;
+        description =
+          '16 actionable hospital Standard Operating Procedures (SOPs) with interactive checklists and QR codes for form filling, Hospital Seal Studio, QR verification, HL7/FHIR export, and offline charting.';
+        const collectionJsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: title,
+          description,
+          url: `${origin}/how-to`,
+          hasPart: HOW_TO_GUIDES.map((g) => ({
+            '@type': 'HowTo',
+            name: g.title,
+            url: `${origin}/how-to/${g.slug}`,
+          })),
+        };
+        extraJsonLd = `<script type="application/ld+json">${JSON.stringify(collectionJsonLd).replace(/</g, '\\u003c')}</script>`;
+      }
+    } else if (cleanPath === '/docs' || cleanPath.startsWith('/docs/')) {
+      const section = cleanPath.startsWith('/docs/') ? decodeURIComponent(cleanPath.slice('/docs/'.length)) : 'getting-started';
+      const docsTitleMap: Record<string, string> = {
+        'getting-started': 'Getting Started & Multi-Campus Setup | OPES CDMS Docs',
+        'clinical-forms': 'Clinical Form Filling, Cloning, Drafts & Suggestions | OPES CDMS Docs',
+        'certificate-security': '24 Precision-Measured Certificate Borders & ISO 216 Specs | OPES CDMS Docs',
+        'qr-verification': 'QR Authenticity Verification, SHA-256 Sealing & Signatures | OPES CDMS Docs',
+        interoperability: 'HL7 FHIR R4, HL7 v2.5.1 & ERP Interoperability Reference | OPES CDMS Docs',
+        'enterprise-dms': 'Enterprise DMS Vault, Zonal OCR, Legal Holds & 4-Eyes Disposal | OPES CDMS Docs',
+        'governance-security': 'Multi-Tenant Security, RBAC Matrix & Hash-Chained Audits | OPES CDMS Docs',
+        'offline-bedside': 'Offline-First Bedside Resilience, Voice & 20 Languages | OPES CDMS Docs',
+        'api-webhooks': 'REST API Endpoints & HMAC-SHA256 Webhook Reference | OPES CDMS Docs',
+        'form-studio-schema': 'Form Studio & JSON Schema Authoring Specification | OPES CDMS Docs',
+        'print-paper-registers': 'ISO 216 Paper Sizes, Vector PDF Engine & Wide Registers | OPES CDMS Docs',
+        'deployment-troubleshooting': 'Deployment, Health Probes & Troubleshooting Matrix | OPES CDMS Docs',
+      };
+      title =
+        docsTitleMap[section] ||
+        'OPES CDMS Documentation (12 Chapters) — Clinical Forms, Certificates & Interoperability';
+      description =
+        'Official 12-chapter technical and clinical manual for OPES CDMS: form filling, 24 ISO 216 measured certificate security frames, REST/Webhook APIs, Form Studio JSON schemas, QR verification, HL7 FHIR R4, OCR vaulting, and SRE troubleshooting.';
+      const docsJsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'TechArticle',
+        headline: title,
+        description,
+        url: `${origin}${cleanPath}`,
+        publisher: {'@type': 'Organization', name: 'OPES CDMS'},
+      };
+      extraJsonLd = `<script type="application/ld+json">${JSON.stringify(docsJsonLd).replace(/</g, '\\u003c')}</script>`;
     } else if (cleanPath.startsWith('/blog/')) {
+      await ensurePlatformDefaultsSeeded();
       const slug = decodeURIComponent(cleanPath.slice('/blog/'.length)).toLowerCase();
       const [post] = await db
         .select()
@@ -613,24 +1165,38 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
         .where(and(eq(blogPosts.slug, slug), eq(blogPosts.status, 'PUBLISHED')))
         .limit(1);
       if (post) {
-        title = `${post.title} — OPES CDMS Blog`;
+        title = `${post.title} | OPES CDMS Knowledge Hub`;
         description = (post.seoDescription || post.summary || title).slice(0, 160);
-        const blogJsonLd = {
+        if (post.seoKeywords) keywords = post.seoKeywords;
+        const ratingAvg = post.ratingCount > 0 ? Number((post.ratingSum / post.ratingCount).toFixed(2)) : 0;
+        const blogJsonLd: Record<string, unknown> = {
           '@context': 'https://schema.org',
-          '@type': 'BlogPosting',
+          '@type': 'Article',
           headline: post.title,
           description,
-          author: {'@type': 'Person', name: post.authorName},
+          keywords: post.seoKeywords || post.category,
+          articleSection: post.category,
+          version: `v${post.versionNumber ?? 1}`,
+          author: {'@type': 'Organization', name: post.authorName},
           datePublished: (post.publishedAt ?? post.createdAt).toISOString(),
           dateModified: post.updatedAt.toISOString(),
           url: `${origin}/blog/${encodeURIComponent(post.slug)}`,
           publisher: {'@type': 'Organization', name: 'OPES CDMS'},
         };
-        extraJsonLd = `<script type="application/ld+json">${JSON.stringify(blogJsonLd)}</script>`;
+        if (post.ratingCount > 0 && ratingAvg > 0) {
+          blogJsonLd['aggregateRating'] = {
+            '@type': 'AggregateRating',
+            ratingValue: ratingAvg,
+            ratingCount: post.ratingCount,
+            bestRating: 5,
+            worstRating: 1,
+          };
+        }
+        extraJsonLd = `<script type="application/ld+json">${JSON.stringify(blogJsonLd).replace(/</g, '\\u003c')}</script>`;
       }
     } else if (!requestedLang && cleanPath === '/blog') {
-      title = 'Clinical Governance & Hospital DMS Blog | OPES CDMS';
-      description = 'Guides, clinical documentation standards, patient pre-check-in workflows, and compliance briefings from the OPES CDMS editorial team.';
+      title = 'Clinical Forms, CDMS & Interoperability Guides (100+ Articles) | OPES CDMS';
+      description = 'Explore 100+ peer-reviewed hospital guides covering clinical forms standardization, hospital seals & certificates, HL7 FHIR interoperability, HIPAA/JCI compliance, and OCR digitization.';
     } else if (!requestedLang && cleanPath === '/login') {
       title = 'Sign In — OPES CDMS';
       description = 'Authorized clinician and medical records staff login for OPES CDMS.';

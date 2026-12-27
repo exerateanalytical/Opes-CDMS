@@ -30,10 +30,23 @@ import {
   CertificateSecurityOverlay,
   CertificateSecurityStrip,
 } from './CertificateSecurityLayer.tsx';
+import {
+  CERTIFICATE_BORDER_MAP,
+  resolveCertificateBorderId,
+} from '../shared/certificate-borders.ts';
 import {SignaturePadModal} from './SignaturePadModal.tsx';
 import {AdmissionRegisterLedger} from './AdmissionRegisterLedger.tsx';
 import {ConsultationBookLedger} from './ConsultationBookLedger.tsx';
 import {ConsultationCoverSheet} from './ConsultationCoverSheet.tsx';
+import {
+  COLOR_LEGEND_ITEMS,
+  detectResultFlagTone,
+  getResultOverrideClasses,
+  getSemanticFieldTone,
+  getSemanticSectionTone,
+  getVitalAlertTone,
+  TONE_STYLES,
+} from './clinical-form-colors.ts';
 import {
   formatFormLabel,
   isRtlLanguage,
@@ -108,22 +121,22 @@ const DEFAULT_LAB_ROWS: LabResultRow[] = Array.from({length: 6}, () => ({
 
 function getColSpanClass(span?: number, isA5 = false): string {
   if (isA5) {
-    if (span && span >= 2) return 'md:col-span-2';
-    return 'md:col-span-1';
+    if (span && span >= 2) return '@sm:col-span-2 print:col-span-2';
+    return '@sm:col-span-1 print:col-span-1';
   }
-  if (span === 4) return 'md:col-span-4';
-  if (span === 3) return 'md:col-span-3';
-  if (span === 2) return 'md:col-span-2';
-  return 'md:col-span-1';
+  if (span === 4) return '@sm:col-span-2 @lg:col-span-4 print:col-span-4';
+  if (span === 3) return '@sm:col-span-2 @lg:col-span-3 print:col-span-3';
+  if (span === 2) return '@sm:col-span-2 print:col-span-2';
+  return 'col-span-1';
 }
 
 function getGridColsClass(cols: number, isA5 = false): string {
   if (isA5) {
-    return cols >= 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1';
+    return cols >= 2 ? 'grid-cols-1 @sm:grid-cols-2 print:grid-cols-2' : 'grid-cols-1';
   }
-  if (cols === 4) return 'grid-cols-1 md:grid-cols-4';
-  if (cols === 3) return 'grid-cols-1 md:grid-cols-3';
-  if (cols === 2) return 'grid-cols-1 md:grid-cols-2';
+  if (cols === 4) return 'grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-4 print:grid-cols-4';
+  if (cols === 3) return 'grid-cols-1 @sm:grid-cols-2 @md:grid-cols-3 print:grid-cols-3';
+  if (cols === 2) return 'grid-cols-1 @sm:grid-cols-2 print:grid-cols-2';
   return 'grid-cols-1';
 }
 
@@ -221,7 +234,10 @@ export function ClinicalFormRenderer({
   const isCertificate = template.documentType === 'CERTIFICATE';
   const primaryColor = branding.primaryColor || '#0F2942';
   const accentColor = branding.accentColor || '#0D8A72';
-  const logoSrc = branding.logoDataUrl || DEFAULT_BRANDING.logoDataUrl;
+  const logoSrc =
+    (isCertificate && branding.certificateLogoDataUrl ? branding.certificateLogoDataUrl : '') ||
+    branding.logoDataUrl ||
+    DEFAULT_BRANDING.logoDataUrl;
   const watermarkSrc = branding.watermarkDataUrl || logoSrc || OPES_BRAND_ASSETS.sealStampUrl;
   const watermarkOpacity = Math.min(Math.max((branding.watermarkOpacity ?? 7) / 100, 0.01), 0.25);
 
@@ -374,7 +390,7 @@ export function ClinicalFormRenderer({
       {showAsDocument && (
         <>
           <span aria-hidden="true" className="text-slate-300">·</span>
-          <span className="font-semibold text-[#0F2942]">
+          <span className="font-semibold text-navy">
             {doc?.status === 'FINALIZED' ? tui('form.finalizedRecord') : tui('form.completedView')}
           </span>
         </>
@@ -389,16 +405,22 @@ export function ClinicalFormRenderer({
     }
   }
 
-  const renderField = (field: TemplateField) => {
+  const renderField = (field: TemplateField, sectionTitle = '') => {
     const rawValue = formData[field.key];
     const focusMember = remoteFocusByField.get(field.key);
     const isFieldLocked = Boolean(focusMember) && !readOnly;
     const effectiveReadOnly = readOnly || isFieldLocked;
     const isFieldFilled = hasFilledValue(rawValue);
-    const inputClass = `w-full rounded-sm border px-2.5 py-1.5 text-[13px] placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none transition-colors ${
-      isFieldFilled
-        ? 'border-[#0F2942]/40 bg-[#F4F7FB]/70 font-medium text-[#0F2942]'
-        : 'border-slate-300 bg-white font-normal text-slate-900'
+    const fieldTone = getSemanticFieldTone(sectionTitle, field);
+    const toneStyle = TONE_STYLES[fieldTone];
+    const resultFlag = detectResultFlagTone(rawValue, `${field.key} ${field.label}`);
+    const resultOverride = getResultOverrideClasses(resultFlag);
+    const inputClass = `w-full rounded-md border px-2.5 py-1.5 text-[13px] focus:outline-none transition-colors ${
+      resultOverride
+        ? resultOverride
+        : isFieldFilled
+          ? toneStyle.inputFilledClass
+          : toneStyle.inputEmptyClass
     }`;
 
     const wrapperStyle = focusMember
@@ -422,25 +444,45 @@ export function ClinicalFormRenderer({
         <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
           {items.map((item) => {
             const val = String(vitals[item.key] ?? '').trim();
+            const vitalAlert = isBlank ? 'neutral' : getVitalAlertTone(item.key, val);
+            const tileClass =
+              vitalAlert === 'abnormal'
+                ? 'border-red-400 bg-red-50/90'
+                : vitalAlert === 'normal'
+                  ? 'border-emerald-300 bg-emerald-50/60'
+                  : val
+                    ? 'border-sky-400 bg-sky-50/75'
+                    : 'border-sky-200 bg-sky-50/35';
+            const valueColor =
+              vitalAlert === 'abnormal'
+                ? 'font-bold text-red-900'
+                : vitalAlert === 'normal'
+                  ? 'font-bold text-emerald-900'
+                  : val
+                    ? 'font-semibold text-sky-950'
+                    : 'text-slate-900';
             return (
               <div
                 key={item.key}
-                className={`border rounded-sm px-2.5 py-1.5 ${
-                  showAsDocument && val
-                    ? 'border-[#0F2942]/30 bg-[#F4F7FB]/65'
-                    : 'border-slate-300 bg-white/90'
-                }`}
+                className={`border rounded-md px-2.5 py-1.5 transition-colors ${tileClass}`}
               >
-                <div className="flex items-baseline justify-between gap-1 text-[10.5px] font-medium text-slate-500">
-                  <span>{item.label}</span>
-                  <span className="font-mono text-[9.5px] text-slate-400">{item.unit}</span>
+                <div className="flex items-baseline justify-between gap-1 text-[10.5px] font-semibold text-sky-900">
+                  <span className="truncate">{item.label}</span>
+                  <span className="flex items-center gap-1 shrink-0">
+                    {vitalAlert === 'abnormal' && (
+                      <span className="text-[9px] font-bold uppercase tracking-wide text-red-700">
+                        Alert
+                      </span>
+                    )}
+                    <span className="font-mono text-[9.5px] text-sky-700/80">{item.unit}</span>
+                  </span>
                 </div>
                 {isBlank ? (
-                  <div className="mt-3 border-b border-dashed border-slate-400 h-4" />
+                  <div className="mt-3 border-b border-dashed border-sky-400/70 h-4" />
                 ) : showAsDocument ? (
                   <div
                     className={`mt-1 font-mono tabular-nums text-[14px] ${
-                      val ? 'font-bold text-[#0F2942]' : 'font-normal text-slate-300'
+                      val ? valueColor : 'font-normal text-slate-300'
                     }`}
                   >
                     {val || '—'}
@@ -454,9 +496,7 @@ export function ClinicalFormRenderer({
                     onBlur={() => onFieldFocus?.(null)}
                     onChange={(e) => onFieldChange(field.key, {...vitals, [item.key]: e.target.value})}
                     placeholder="—"
-                    className={`mt-1 w-full bg-transparent text-[13px] font-mono tabular-nums focus:outline-none ${
-                      val ? 'font-semibold text-[#0F2942]' : 'text-slate-900'
-                    }`}
+                    className={`mt-1 w-full bg-transparent text-[13px] font-mono tabular-nums focus:outline-none ${valueColor}`}
                   />
                 )}
               </div>
@@ -476,10 +516,10 @@ export function ClinicalFormRenderer({
       };
 
       return (
-        <div className="border border-slate-300 rounded-sm overflow-x-auto bg-white/85">
-          <table className={`w-full text-left border-collapse ${isA5 ? 'min-w-[420px]' : 'min-w-[600px]'}`}>
+        <div className="border border-emerald-200 rounded-md overflow-x-auto bg-white">
+          <table className={`w-full text-left border-collapse ${isA5 ? 'min-w-[420px]' : 'min-w-[600px]'} print:min-w-0`}>
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-semibold text-slate-600">
+              <tr className="bg-emerald-50 border-b border-emerald-200 text-[11px] font-semibold text-emerald-950">
                 <th className="py-2 px-2.5 w-[28%]">{tui('form.colMedication')}</th>
                 <th className="py-2 px-2.5 w-[14%]">{tui('form.colDose')}</th>
                 <th className="py-2 px-2.5 w-[12%]">{tui('form.colRoute')}</th>
@@ -500,7 +540,7 @@ export function ClinicalFormRenderer({
                       {isBlank ? (
                         <div className="h-6 border-b border-dotted border-slate-300" />
                       ) : showAsDocument ? (
-                        <div className={`px-1.5 py-1 text-[12.5px] ${col === 'medication' ? 'font-semibold text-[#0F2942]' : 'text-slate-900'}`}>
+                        <div className={`px-1.5 py-1 text-[12.5px] ${col === 'medication' ? 'font-semibold text-navy' : 'text-slate-900'}`}>
                           {row[col]?.trim() || '—'}
                         </div>
                       ) : (
@@ -511,8 +551,8 @@ export function ClinicalFormRenderer({
                           onFocus={() => onFieldFocus?.(field.key)}
                           onBlur={() => onFieldFocus?.(null)}
                           onChange={(e) => updateRow(index, {[col]: e.target.value})}
-                          className={`w-full px-1.5 py-1 text-[12px] bg-transparent focus:bg-slate-50 focus:outline-none rounded-sm ${
-                            row[col]?.trim() ? 'font-medium text-[#0F2942]' : 'text-slate-900'
+                          className={`w-full px-1.5 py-1 text-[12px] bg-transparent focus:bg-slate-50 focus:outline-none rounded-md ${
+                            row[col]?.trim() ? 'font-medium text-navy' : 'text-slate-900'
                           }`}
                           placeholder={col === 'medication' ? tui('form.genericName') : ''}
                         />
@@ -525,11 +565,11 @@ export function ClinicalFormRenderer({
                         <button
                           type="button"
                           onClick={() => onFieldChange(field.key, rows.filter((_, i) => i !== index))}
-                          className="text-[#0F2942] hover:opacity-70 cursor-pointer"
+                          className="text-navy hover:opacity-70 cursor-pointer"
                           aria-label={tui('form.removeMedicationRow')}
                           title={tui('form.removeMedicationRow')}
                         >
-                          <Trash2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                          <Trash2 className="w-3.5 h-3.5 text-navy" />
                         </button>
                       )}
                     </td>
@@ -556,7 +596,7 @@ export function ClinicalFormRenderer({
                     {medication: '', dose: '', route: '', frequency: '', instructions: ''},
                   ])
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-white" />
                 {tui('form.addMedicationRow')}
@@ -577,10 +617,10 @@ export function ClinicalFormRenderer({
       };
 
       return (
-        <div className="border border-slate-300 rounded-sm overflow-x-auto bg-white/85">
+        <div className="border border-cyan-200 rounded-md overflow-x-auto bg-white">
           <table className={`w-full text-left border-collapse ${isA5 ? 'min-w-[400px]' : 'min-w-[560px]'}`}>
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-semibold text-slate-600">
+              <tr className="bg-cyan-50 border-b border-cyan-200 text-[11px] font-semibold text-cyan-950">
                 <th className="py-2 px-2.5 w-[32%]">{tui('form.colAnalyte')}</th>
                 <th className="py-2 px-2.5 w-[18%]">{tui('form.colResult')}</th>
                 <th className="py-2 px-2.5 w-[14%]">{tui('form.colUnit')}</th>
@@ -589,25 +629,47 @@ export function ClinicalFormRenderer({
                 {!isBlank && !readOnly && <th className="py-2 px-2 w-8 no-print" />}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-cyan-100">
               {rows.map((row, index) => {
                 if (showAsDocument && !row.testName && !row.result && !row.unit && !row.referenceRange && !row.flag) {
                   return null;
                 }
+                const rowFlagTone = isBlank
+                  ? null
+                  : detectResultFlagTone(row.flag, 'flag', true) ||
+                    detectResultFlagTone(row.result, 'result', true);
+                const rowBg =
+                  rowFlagTone === 'abnormal'
+                    ? 'bg-red-50/75'
+                    : rowFlagTone === 'normal'
+                      ? 'bg-emerald-50/45'
+                      : rowFlagTone === 'pending'
+                        ? 'bg-amber-50/60'
+                        : '';
+                const flagTextColor =
+                  rowFlagTone === 'abnormal'
+                    ? 'font-bold text-red-700'
+                    : rowFlagTone === 'normal'
+                      ? 'font-semibold text-emerald-700'
+                      : rowFlagTone === 'pending'
+                        ? 'font-semibold text-amber-800'
+                        : 'text-slate-700';
                 return (
-                <tr key={index}>
+                <tr key={index} className={rowBg}>
                   {(['testName', 'result', 'unit', 'referenceRange', 'flag'] as const).map((col) => (
                     <td key={col} className="p-1.5">
                       {isBlank ? (
-                        <div className="h-6 border-b border-dotted border-slate-300" />
+                        <div className="h-6 border-b border-dotted border-cyan-300" />
                       ) : showAsDocument ? (
                         <div
                           className={`px-1.5 py-1 text-[12.5px] ${
                             col === 'result'
-                              ? 'font-mono tabular-nums font-bold text-[#0F2942]'
-                              : col === 'testName'
-                                ? 'font-medium text-slate-900'
-                                : 'text-slate-700'
+                              ? `font-mono tabular-nums font-bold ${rowFlagTone === 'abnormal' ? 'text-red-800' : rowFlagTone === 'normal' ? 'text-emerald-800' : 'text-cyan-950'}`
+                              : col === 'flag'
+                                ? `font-mono text-[11.5px] ${flagTextColor}`
+                                : col === 'testName'
+                                  ? 'font-medium text-slate-900'
+                                  : 'text-slate-700 font-mono text-[11.5px]'
                           }`}
                         >
                           {row[col]?.trim() || '—'}
@@ -618,8 +680,13 @@ export function ClinicalFormRenderer({
                           value={row[col] ?? ''}
                           disabled={readOnly}
                           onChange={(e) => updateRow(index, {[col]: e.target.value})}
-                          className={`w-full px-1.5 py-1 text-[12px] bg-transparent focus:bg-slate-50 focus:outline-none ${
-                            col === 'result' ? 'font-mono tabular-nums font-medium text-[#0F2942]' : ''
+                          placeholder={col === 'flag' ? 'N / H / L / CRIT' : ''}
+                          className={`w-full px-1.5 py-1 text-[12px] bg-transparent rounded-md focus:bg-white/90 focus:outline-none ${
+                            col === 'result'
+                              ? `font-mono tabular-nums font-semibold ${rowFlagTone === 'abnormal' ? 'text-red-800' : rowFlagTone === 'normal' ? 'text-emerald-800' : 'text-cyan-950'}`
+                              : col === 'flag'
+                                ? `font-mono uppercase ${flagTextColor}`
+                                : 'text-slate-900'
                           }`}
                         />
                       )}
@@ -631,11 +698,11 @@ export function ClinicalFormRenderer({
                         <button
                           type="button"
                           onClick={() => onFieldChange(field.key, rows.filter((_, i) => i !== index))}
-                          className="text-[#0F2942] hover:opacity-70 cursor-pointer"
+                          className="text-cyan-800 hover:opacity-70 cursor-pointer"
                           aria-label={tui('form.removeAnalyteRow')}
                           title={tui('form.removeAnalyteRow')}
                         >
-                          <Trash2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </td>
@@ -662,7 +729,7 @@ export function ClinicalFormRenderer({
                     {testName: '', result: '', unit: '', referenceRange: '', flag: ''},
                   ])
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-white" />
                 {tui('form.addAnalyteRow')}
@@ -729,8 +796,8 @@ export function ClinicalFormRenderer({
       const grandTotal = subtotal + taxAmount;
 
       return (
-        <div className="border border-slate-300 rounded-sm overflow-x-auto bg-white/85" style={wrapperStyle}>
-          <table className={`w-full text-left border-collapse ${isA5 ? 'min-w-[420px]' : 'min-w-[600px]'}`}>
+        <div className="border border-slate-300 rounded-md overflow-x-auto bg-white/85" style={wrapperStyle}>
+          <table className={`w-full text-left border-collapse ${isA5 ? 'min-w-[420px]' : 'min-w-[600px]'} print:min-w-0`}>
             <thead>
               <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-semibold text-slate-600">
                 <th className="py-2 px-2.5 w-[16%]">{renderBilingual(headers[0])}</th>
@@ -754,14 +821,14 @@ export function ClinicalFormRenderer({
                         {isBlank ? (
                           <div className="h-6 border-b border-dotted border-slate-300" />
                         ) : isCalcTable && ck === 'col4' ? (
-                          <div className="px-1.5 py-1 text-[12px] font-mono tabular-nums text-right text-[#0F2942] font-semibold">
+                          <div className="px-1.5 py-1 text-[12px] font-mono tabular-nums text-right text-navy font-semibold">
                             {rowLineTotal > 0 ? fmtMoney(rowLineTotal) : row['col4'] || '0.00'}
                           </div>
                         ) : showAsDocument ? (
                           <div
                             className={`px-1.5 py-1 text-[12.5px] ${
                               isCalcTable && (ck === 'col2' || ck === 'col3')
-                                ? 'font-mono tabular-nums text-right font-semibold text-[#0F2942]'
+                                ? 'font-mono tabular-nums text-right font-semibold text-navy'
                                 : ck === 'col1'
                                   ? 'font-medium text-slate-900'
                                   : 'text-slate-700'
@@ -777,8 +844,8 @@ export function ClinicalFormRenderer({
                             onFocus={() => onFieldFocus?.(field.key)}
                             onBlur={() => onFieldFocus?.(null)}
                             onChange={(e) => updateRow(index, ck, e.target.value)}
-                            className={`w-full px-1.5 py-1 text-[12px] bg-transparent focus:bg-slate-50 focus:outline-none rounded-sm ${
-                              (row[ck] ?? '').trim() ? 'font-medium text-[#0F2942]' : 'text-slate-900'
+                            className={`w-full px-1.5 py-1 text-[12px] bg-transparent focus:bg-slate-50 focus:outline-none rounded-md ${
+                              (row[ck] ?? '').trim() ? 'font-medium text-navy' : 'text-slate-900'
                             } ${
                               isCalcTable && (ck === 'col2' || ck === 'col3')
                                 ? 'font-mono tabular-nums text-right'
@@ -794,11 +861,11 @@ export function ClinicalFormRenderer({
                           <button
                             type="button"
                             onClick={() => onFieldChange(field.key, rows.filter((_, i) => i !== index))}
-                            className="text-[#0F2942] hover:opacity-70 cursor-pointer"
+                            className="text-navy hover:opacity-70 cursor-pointer"
                             aria-label={tui('form.removeRow')}
                             title={tui('form.removeRow')}
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                            <Trash2 className="w-3.5 h-3.5 text-navy" />
                           </button>
                         )}
                       </td>
@@ -818,7 +885,7 @@ export function ClinicalFormRenderer({
                   {tui('form.tax', {rate: taxRate})}: <span className="font-semibold text-slate-900">{currency} {fmtMoney(taxAmount)}</span>
                 </div>
               )}
-              <div className="text-[#0F2942] font-bold text-[13px]">
+              <div className="text-navy font-bold text-[13px]">
                 {tui('form.grandTotal')}: {currency} {fmtMoney(grandTotal)}
               </div>
             </div>
@@ -833,7 +900,7 @@ export function ClinicalFormRenderer({
                     {col0: '', col1: '', col2: '', col3: '', col4: ''},
                   ])
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-white" />
                 {tui('form.addLineItem')}
@@ -896,23 +963,23 @@ export function ClinicalFormRenderer({
             <span
               className={`mt-0.5 inline-flex items-center justify-center w-4 h-4 rounded-[2px] border shrink-0 ${
                 checked
-                  ? 'border-[#0F2942] bg-[#0F2942] text-white'
+                  ? 'border-navy bg-navy text-white'
                   : 'border-slate-400 bg-white text-transparent'
               }`}
             >
               <Check className="w-3 h-3 stroke-[3]" />
             </span>
-            <span className={`text-[13px] leading-snug flex-1 ${checked ? 'font-medium text-[#0F2942]' : 'text-slate-600'}`}>
+            <span className={`text-[13px] leading-snug flex-1 ${checked ? 'font-medium text-navy' : 'text-slate-600'}`}>
               {renderBilingual(field.label)}
             </span>
-            <span className={`text-[10.5px] font-mono whitespace-nowrap shrink-0 ${checked ? 'font-semibold text-[#0F2942]' : 'text-slate-400'}`}>
+            <span className={`text-[10.5px] font-mono whitespace-nowrap shrink-0 ${checked ? 'font-semibold text-navy' : 'text-slate-400'}`}>
               {checked ? tui('form.verified') : tui('form.unchecked')}
             </span>
           </div>
         );
       }
       return (
-        <label className="flex items-start gap-3 py-1.5 px-2.5 border border-slate-200 rounded-sm bg-white/80 cursor-pointer hover:bg-slate-50/70">
+        <label className={`flex items-start gap-3 py-1.5 px-2.5 border rounded-md cursor-pointer transition-colors ${toneStyle.checkboxCardClass}`}>
           {isBlank ? (
             <span className="mt-0.5 inline-block w-4 h-4 border border-slate-500 rounded-[2px] shrink-0" />
           ) : (
@@ -921,11 +988,13 @@ export function ClinicalFormRenderer({
               checked={checked}
               disabled={readOnly}
               onChange={(e) => onFieldChange(field.key, e.target.checked)}
-              className="mt-0.5 w-4 h-4 accent-[#0F2942] shrink-0"
+              className="mt-0.5 w-4 h-4 accent-navy shrink-0"
             />
           )}
-          <span className="text-[13px] text-slate-800 leading-snug flex-1">{renderBilingual(field.label)}</span>
-          <span className={`text-[10px] font-mono whitespace-nowrap shrink-0 ${checked ? 'font-semibold text-[#0F2942]' : 'text-slate-400'}`}>
+          <span className={`text-[13px] leading-snug flex-1 ${fieldTone === 'critical' ? 'font-medium text-red-950' : fieldTone === 'warning' ? 'text-amber-950' : 'text-slate-800'}`}>
+            {renderBilingual(field.label)}
+          </span>
+          <span className={`text-[10px] font-mono whitespace-nowrap shrink-0 ${checked ? 'font-semibold text-navy' : 'text-slate-400'}`}>
             {isBlank ? `[  ] ${tui('form.naLabel')}  ${tui('form.initLabel')}: ____` : checked ? tui('form.verified') : tui('form.pending')}
           </span>
         </label>
@@ -940,13 +1009,13 @@ export function ClinicalFormRenderer({
             <span
               className={`mt-0.5 inline-flex items-center justify-center w-4 h-4 rounded-[2px] border shrink-0 ${
                 checked
-                  ? 'border-[#0F2942] bg-[#0F2942] text-white'
+                  ? 'border-navy bg-navy text-white'
                   : 'border-slate-400 bg-white text-transparent'
               }`}
             >
               <Check className="w-3 h-3 stroke-[3]" />
             </span>
-            <span className={`text-[13px] leading-snug ${checked ? 'font-semibold text-[#0F2942]' : 'text-slate-500'}`}>
+            <span className={`text-[13px] leading-snug ${checked ? 'font-semibold text-navy' : 'text-slate-500'}`}>
               {renderBilingual(field.label)}
             </span>
           </div>
@@ -962,7 +1031,7 @@ export function ClinicalFormRenderer({
               checked={checked}
               disabled={readOnly}
               onChange={(e) => onFieldChange(field.key, e.target.checked)}
-              className="mt-0.5 w-4 h-4 accent-[#0F2942] shrink-0"
+              className="mt-0.5 w-4 h-4 accent-navy shrink-0"
             />
           )}
           <span className="text-[13px] text-slate-800 leading-snug">{renderBilingual(field.label)}</span>
@@ -980,12 +1049,12 @@ export function ClinicalFormRenderer({
                 <span
                   key={opt}
                   className={`inline-flex items-center gap-1.5 text-[13px] ${
-                    selected ? 'font-semibold text-[#0F2942]' : 'text-slate-400'
+                    selected ? 'font-semibold text-navy' : 'text-slate-400'
                   }`}
                 >
                   <span
                     className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border ${
-                      selected ? 'border-[#0F2942] bg-[#0F2942]' : 'border-slate-300 bg-white'
+                      selected ? 'border-navy bg-navy' : 'border-slate-300 bg-white'
                     }`}
                   >
                     {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -1012,10 +1081,10 @@ export function ClinicalFormRenderer({
                     checked={selected}
                     disabled={readOnly}
                     onChange={() => onFieldChange(field.key, opt)}
-                    className="w-3.5 h-3.5 accent-[#0F2942]"
+                    className="w-3.5 h-3.5 accent-navy"
                   />
                 )}
-                <span className={selected ? 'font-semibold text-[#0F2942]' : ''}>{formatOpt(opt)}</span>
+                <span className={selected ? 'font-semibold text-navy' : ''}>{formatOpt(opt)}</span>
               </label>
             );
           })}
@@ -1026,7 +1095,7 @@ export function ClinicalFormRenderer({
     if (field.type === 'signature') {
       const isImageSig = typeof rawValue === 'string' && rawValue.startsWith('data:image/');
       return (
-        <div className="border border-slate-300 rounded-sm p-2.5 bg-slate-50/40">
+        <div className="border border-violet-200 rounded-md p-2.5 bg-violet-50/35">
           {isBlank ? (
             <div className="h-10 border-b border-slate-500" />
           ) : isImageSig ? (
@@ -1041,7 +1110,7 @@ export function ClinicalFormRenderer({
                   <button
                     type="button"
                     onClick={() => setSignatureFieldKey(field.key)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-[#0F2942] text-[10px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-navy text-[10px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     <PenTool className="w-3 h-3 text-white" />
                     {tui('form.redraw')}
@@ -1049,7 +1118,7 @@ export function ClinicalFormRenderer({
                   <button
                     type="button"
                     onClick={() => onFieldChange(field.key, '')}
-                    className="p-1 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="p-1 rounded-md bg-navy text-white hover:bg-navy-hover cursor-pointer"
                     aria-label={tui('form.clearSignature')}
                     title={tui('form.clearSignature')}
                   >
@@ -1061,7 +1130,7 @@ export function ClinicalFormRenderer({
           ) : showAsDocument ? (
             <div className="border-b border-slate-400 pb-1.5 min-h-[40px] flex items-end justify-between gap-2">
               {String(rawValue ?? '').trim() ? (
-                <span className="font-serif italic text-[17px] font-semibold text-[#0F2942] tracking-wide">
+                <span className="font-serif italic text-[17px] font-semibold text-navy tracking-wide">
                   {String(rawValue)}
                 </span>
               ) : (
@@ -1083,14 +1152,14 @@ export function ClinicalFormRenderer({
                 onBlur={() => onFieldFocus?.(null)}
                 onChange={(e) => onFieldChange(field.key, e.target.value)}
                 placeholder={tui('form.signaturePlaceholder')}
-                className="w-full border-b border-slate-400 bg-transparent pb-1.5 text-[14px] italic font-medium text-[#0F2942] focus:border-[#0F2942] focus:outline-none"
+                className="w-full border-b border-slate-400 bg-transparent pb-1.5 text-[14px] italic font-medium text-navy focus:border-navy focus:outline-none"
               />
               {!readOnly && !showAsDocument && (
                 <div className="no-print flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setSignatureFieldKey(field.key)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-[10px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-[10px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     <PenTool className="w-3 h-3 text-white" />
                     {tui('form.drawSignature')}
@@ -1099,7 +1168,7 @@ export function ClinicalFormRenderer({
                     <button
                       type="button"
                       onClick={() => onFieldChange(field.key, profileSignatureUrl)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-[10px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-[10px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
                     >
                       <UserCheck className="w-3 h-3 text-white" />
                       {tui('form.useMySignature')}
@@ -1133,7 +1202,7 @@ export function ClinicalFormRenderer({
                 <button
                   type="button"
                   onClick={() => adjustExtraLines(field.key, 1)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[#0F2942] text-[10px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-navy text-[10px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
                 >
                   <Plus className="w-3 h-3 text-white" />
                   {tui('form.addLine')}
@@ -1142,7 +1211,7 @@ export function ClinicalFormRenderer({
                   <button
                     type="button"
                     onClick={() => adjustExtraLines(field.key, -1)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[#0F2942] text-[10px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-navy text-[10px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     <Minus className="w-3 h-3 text-white" />
                     {tui('form.removeLine')}
@@ -1172,7 +1241,7 @@ export function ClinicalFormRenderer({
       if (showAsDocument) {
         const textVal = String(rawValue ?? '').trim();
         return (
-          <div className="border-b border-slate-300 bg-[#F8FAFC]/80 px-3 py-2.5 text-[13.5px] leading-relaxed text-[#0F172A] whitespace-pre-wrap break-words min-h-[2.75rem]">
+          <div className={`border rounded-md px-3 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words min-h-[2.75rem] ${resultOverride ?? toneStyle.docBoxClass}`}>
             {textVal || <span className="text-slate-400 italic">{tui('form.notRecorded')}</span>}
           </div>
         );
@@ -1181,7 +1250,7 @@ export function ClinicalFormRenderer({
       const rowCount = Math.max((field.rows ?? 3) + extra, 1);
       return (
         <div>
-          <div className="rounded-sm" style={wrapperStyle}>
+          <div className="rounded-md" style={wrapperStyle}>
             <textarea
               rows={rowCount}
               value={String(rawValue ?? '')}
@@ -1198,7 +1267,7 @@ export function ClinicalFormRenderer({
               <button
                 type="button"
                 onClick={() => adjustExtraLines(field.key, 1)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[#0F2942] text-[10px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-navy text-[10px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 <Plus className="w-3 h-3 text-white" />
                 {tui('form.addLine')}
@@ -1207,7 +1276,7 @@ export function ClinicalFormRenderer({
                 <button
                   type="button"
                   onClick={() => adjustExtraLines(field.key, -1)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[#0F2942] text-[10px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-navy text-[10px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
                 >
                   <Minus className="w-3 h-3 text-white" />
                   {tui('form.removeLine')}
@@ -1223,9 +1292,9 @@ export function ClinicalFormRenderer({
       if (showAsDocument) {
         const val = String(rawValue ?? '').trim();
         return (
-          <div className="border-b border-slate-300 px-1 py-1.5 text-[13.5px] min-h-[2rem]">
+          <div className={`border rounded-md px-2 py-1.5 text-[13.5px] min-h-[2rem] ${val && resultOverride ? resultOverride : toneStyle.docBoxClass}`}>
             {val ? (
-              <span className="font-semibold text-[#0F2942]">{val}</span>
+              <span className="font-semibold">{val}</span>
             ) : (
               <span className="text-slate-400">—</span>
             )}
@@ -1233,7 +1302,7 @@ export function ClinicalFormRenderer({
         );
       }
       return (
-        <div className="rounded-sm" style={wrapperStyle}>
+        <div className="rounded-md" style={wrapperStyle}>
           <select
             value={String(rawValue ?? '')}
             disabled={effectiveReadOnly}
@@ -1259,24 +1328,24 @@ export function ClinicalFormRenderer({
       const isMono = field.type === 'number' || field.type === 'date' || field.type === 'time';
       return (
         <div
-          className={`border-b border-slate-300 px-1 py-1.5 text-[13.5px] min-h-[2rem] flex items-baseline justify-between gap-2 ${
+          className={`border rounded-md px-2 py-1.5 text-[13.5px] min-h-[2rem] flex items-baseline justify-between gap-2 ${
             isMono ? 'font-mono tabular-nums' : ''
-          }`}
+          } ${displayVal && resultOverride ? resultOverride : toneStyle.docBoxClass}`}
         >
           {displayVal ? (
-            <span className="font-semibold text-[#0F2942] break-words">{displayVal}</span>
+            <span className="font-semibold break-words">{displayVal}</span>
           ) : (
             <span className="text-slate-400">—</span>
           )}
           {field.unit && displayVal && (
-            <span className="text-[11px] font-mono text-slate-500 shrink-0">{field.unit}</span>
+            <span className="text-[11px] font-mono opacity-75 shrink-0">{field.unit}</span>
           )}
         </div>
       );
     }
 
     return (
-      <div className="relative rounded-sm" style={wrapperStyle}>
+      <div className="relative rounded-md" style={wrapperStyle}>
         <input
           type={field.type === 'number' ? 'text' : field.type}
           value={String(rawValue ?? '')}
@@ -1321,6 +1390,14 @@ export function ClinicalFormRenderer({
           : 'max-w-[1060px]'
         : 'max-w-[820px]';
 
+  const resolvedCertBorderId = resolveCertificateBorderId(
+    template.code,
+    template.title,
+    typeof formData['__certBorderId'] === 'string' ? formData['__certBorderId'] : undefined,
+    branding.defaultCertificateBorderId,
+  );
+  const resolvedCertBorderSpec = CERTIFICATE_BORDER_MAP.get(resolvedCertBorderId);
+
   return (
     <article
       dir={isRtlPrimary ? 'rtl' : 'ltr'}
@@ -1330,21 +1407,23 @@ export function ClinicalFormRenderer({
       className={`print-sheet ${isCertificate ? 'print-sheet-cert' : ''} @container relative overflow-hidden print:overflow-visible mx-auto w-full bg-white border border-slate-200 text-slate-900 ${sheetMaxWidth} ${
         isCertificate
           ? isA5
-            ? 'p-7 sm:p-9 text-[12px]'
-            : 'p-8 sm:p-12 lg:p-14'
+            ? 'p-5 sm:p-7 text-[12px]'
+            : 'p-5 sm:p-8 lg:p-10'
           : isA5
             ? 'p-4 sm:p-6 text-[12px]'
             : 'p-4 sm:p-7 lg:p-8'
       }`}
     >
-      {/* Multi-layered Certificate Security Waves, Guilloché Border, Rosettes & Microprint */}
+      {/* Multi-layered Certificate Security Waves, 24 Bespoke ISO 216 Borders, Rosettes & Microprint */}
       {isCertificate && (
         <CertificateSecurityOverlay
+          borderId={resolvedCertBorderId}
           primaryColor={primaryColor}
           accentColor={accentColor}
           hospitalName={branding.hospitalName}
           verificationCode={verificationCode}
           isA5={isA5}
+          orientation={effectiveOrientation}
         />
       )}
 
@@ -1373,7 +1452,7 @@ export function ClinicalFormRenderer({
             className={`-rotate-[32deg] border-[5px] px-8 py-2.5 text-center ${
               doc?.status === 'VOID'
                 ? 'border-red-700/25 text-red-700/20'
-                : 'border-[#0F2942]/20 text-[#0F2942]/15'
+                : 'border-navy/20 text-navy/15'
             }`}
           >
             <div className={`font-black tracking-[0.2em] ${isA5 ? 'text-5xl' : 'text-7xl'}`}>
@@ -1394,7 +1473,7 @@ export function ClinicalFormRenderer({
           className={`pointer-events-none select-none absolute top-2.5 right-3 z-20 rounded border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest ${
             copyLabel.toUpperCase().includes('CONFIDENTIAL')
               ? 'border-red-700 bg-red-50 text-red-800'
-              : 'border-[#0F2942] bg-slate-100 text-[#0F2942]'
+              : 'border-navy bg-slate-100 text-navy'
           }`}
         >
           {copyLabel.trim().toUpperCase()}
@@ -1475,7 +1554,7 @@ export function ClinicalFormRenderer({
                 <div className="flex items-start gap-2.5">
                   <DocumentTypeIcon
                     type={template.documentType}
-                    className={isA5 ? 'w-4 h-4 text-[#0F2942] shrink-0 mt-1' : 'w-5 h-5 text-[#0F2942] shrink-0 mt-1'}
+                    className={isA5 ? 'w-4 h-4 text-navy shrink-0 mt-1' : 'w-5 h-5 text-navy shrink-0 mt-1'}
                   />
                   <div className="min-w-0 flex-1">
                     <h1
@@ -1565,7 +1644,7 @@ export function ClinicalFormRenderer({
               <div className="flex items-start gap-2.5">
                 <DocumentTypeIcon
                   type={template.documentType}
-                  className={isA5 ? 'w-4 h-4 text-[#0F2942] shrink-0 mt-1' : 'w-5 h-5 text-[#0F2942] shrink-0 mt-1'}
+                  className={isA5 ? 'w-4 h-4 text-navy shrink-0 mt-1' : 'w-5 h-5 text-navy shrink-0 mt-1'}
                 />
                 <h1
                   className={`font-bold leading-snug break-words flex-1 min-w-0 ${
@@ -1636,7 +1715,7 @@ export function ClinicalFormRenderer({
               <div className="flex items-start gap-2.5">
                 <DocumentTypeIcon
                   type={template.documentType}
-                  className={isA5 ? 'w-4 h-4 text-[#0F2942] shrink-0 mt-1' : 'w-5 h-5 text-[#0F2942] shrink-0 mt-1'}
+                  className={isA5 ? 'w-4 h-4 text-navy shrink-0 mt-1' : 'w-5 h-5 text-navy shrink-0 mt-1'}
                 />
                 <div className="min-w-0 flex-1">
                   <h1
@@ -1659,8 +1738,20 @@ export function ClinicalFormRenderer({
           </header>
         )}
 
+        {/* Semantic Clinical Color Legend (hidden in print & certificates) */}
+        {!isCertificate && !hasWideRegister && !isBlank && (
+          <div className="no-print mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 px-3 py-2 rounded-md border border-slate-200 bg-slate-50/75 text-[10.5px] font-medium text-slate-600">
+            {COLOR_LEGEND_ITEMS.map((item) => (
+              <span key={item.tone} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className={`w-2.5 h-2.5 rounded-[2px] ${item.swatchClass} shrink-0`} aria-hidden="true" />
+                <span>{translateClinicalText(item.fallback, activePrimaryLang)}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
         {/* Form Sections */}
-        <div className={isA5 ? 'mt-4 space-y-4' : 'mt-6 space-y-6'}>
+        <div className={isA5 ? 'mt-4 space-y-4' : 'mt-5 space-y-6'}>
           {template.schemaJson.sections.map((section, sIdx) => {
             const sectionCustomFields = customFields.filter((f) => f.sectionId === section.id);
             const combinedFields: Array<TemplateField & {isCustom?: boolean}> = [
@@ -1675,21 +1766,31 @@ export function ClinicalFormRenderer({
               hasWideRegister &&
               (section.id === 'unified_24col_register' || section.id === 'unified_consultation_book');
 
+            const sectionTone = getSemanticSectionTone(section.title);
+            const sectionStyle = TONE_STYLES[sectionTone];
+
             return (
               <section
                 key={section.id}
                 className={isRegisterLedgerSection ? 'print-page-break' : 'print-section'}
               >
                 {!isMinsanteCover && !isConsultCover && (
-                  <div className="flex flex-col @sm:flex-row print:flex-row @sm:items-baseline print:items-baseline justify-between gap-1 @sm:gap-4 border-b border-slate-300 pb-1.5 mb-2.5">
-                    <h2
-                      className={`font-bold leading-snug ${isA5 ? 'text-[11.5px]' : 'text-[13px]'}`}
-                      style={{color: primaryColor}}
-                    >
-                      {sIdx + 1}. {renderBilingual(section.title, true)}
-                    </h2>
+                  <div className={`flex flex-col @sm:flex-row print:flex-row @sm:items-center print:items-center justify-between gap-1 @sm:gap-4 mb-2.5 ${sectionStyle.sectionBarClass}`}>
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <h2
+                        className={`font-bold leading-snug ${isA5 ? 'text-[11.5px]' : 'text-[13px]'} ${sectionStyle.sectionTitleClass}`}
+                        style={sectionTone === 'neutral' ? {color: primaryColor} : undefined}
+                      >
+                        {sIdx + 1}. {renderBilingual(section.title, true)}
+                      </h2>
+                      {sectionTone !== 'neutral' && sectionStyle.label && (
+                        <span className={`px-1.5 py-0.5 rounded-[3px] text-[9.5px] font-bold uppercase tracking-wide whitespace-nowrap ${sectionStyle.tagClass}`}>
+                          {sectionStyle.label}
+                        </span>
+                      )}
+                    </div>
                     {section.description && (
-                      <span className={`text-slate-500 ${isA5 ? 'text-[9.5px]' : 'text-[11px]'}`}>
+                      <span className={`text-slate-600 ${isA5 ? 'text-[9.5px]' : 'text-[11px]'}`}>
                         {renderBilingual(section.description)}
                       </span>
                     )}
@@ -1722,16 +1823,38 @@ export function ClinicalFormRenderer({
                     const focusMember = remoteFocusByField.get(field.key);
                     const hideStandaloneLabel =
                       field.type === 'checkbox' || field.type === 'checklist_row';
+                    const fTone = getSemanticFieldTone(section.title, field);
+                    const fStyle = TONE_STYLES[fTone];
+                    const fResultFlag = !isBlank
+                      ? detectResultFlagTone(formData[field.key], `${field.key} ${field.label}`)
+                      : null;
 
                     return (
                       <div key={field.key} className={`${getColSpanClass(field.span, isA5)} min-w-0`}>
                         {!hideStandaloneLabel && (
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <label className={`font-semibold text-slate-700 leading-tight ${isA5 ? 'text-[10px]' : 'text-[11px]'}`}>
-                              {renderBilingual(field.label)}
-                              {field.required && <span className="text-red-700 ml-0.5">*</span>}
+                            <label className={`font-semibold leading-tight flex flex-wrap items-center gap-1.5 ${isA5 ? 'text-[10px]' : 'text-[11px]'} ${fResultFlag === 'abnormal' ? 'text-red-800' : fTone === 'critical' ? 'text-red-900' : fStyle.fieldLabelClass}`}>
+                              <span>
+                                {renderBilingual(field.label)}
+                                {field.required && <span className="text-red-700 ml-0.5">*</span>}
+                              </span>
+                              {fResultFlag === 'abnormal' && (
+                                <span className="text-[9px] font-bold uppercase tracking-wide text-red-700 bg-red-100 border border-red-200 px-1 rounded-[2px]">
+                                  Abnormal
+                                </span>
+                              )}
+                              {fResultFlag === 'normal' && (
+                                <span className="text-[9px] font-bold uppercase tracking-wide text-emerald-700 bg-emerald-100 border border-emerald-200 px-1 rounded-[2px]">
+                                  Normal
+                                </span>
+                              )}
+                              {fResultFlag === 'pending' && (
+                                <span className="text-[9px] font-bold uppercase tracking-wide text-amber-800 bg-amber-100 border border-amber-200 px-1 rounded-[2px]">
+                                  Pending
+                                </span>
+                              )}
                               {field.isCustom && (
-                                <span className="no-print ms-1.5 text-[9px] font-mono uppercase text-[#0F2942]/70">
+                                <span className="no-print text-[9px] font-mono uppercase text-navy/70">
                                   {tui('form.customBadge')}
                                 </span>
                               )}
@@ -1739,7 +1862,7 @@ export function ClinicalFormRenderer({
                             <div className="flex items-center gap-1.5 shrink-0">
                               {focusMember && (
                                 <span
-                                  className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-sm text-white whitespace-nowrap shrink-0 no-print"
+                                  className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md text-white whitespace-nowrap shrink-0 no-print"
                                   style={{backgroundColor: focusMember.color}}
                                   title={tui('form.lockedWhileEditing', {name: focusMember.name})}
                                 >
@@ -1753,25 +1876,25 @@ export function ClinicalFormRenderer({
                                   onClick={() => removeCustomField(field.key)}
                                   title={tui('form.removeCustomField')}
                                   aria-label={tui('form.removeItem', {label: field.label})}
-                                  className="no-print p-0.5 text-[#0F2942] hover:opacity-70 cursor-pointer"
+                                  className="no-print p-0.5 text-navy hover:opacity-70 cursor-pointer"
                                 >
-                                  <Trash2 className="w-3 h-3 text-[#0F2942]" />
+                                  <Trash2 className="w-3 h-3 text-navy" />
                                 </button>
                               )}
                             </div>
                           </div>
                         )}
                         <div className="flex items-start gap-2">
-                          <div className="flex-1 min-w-0">{renderField(field)}</div>
+                          <div className="flex-1 min-w-0">{renderField(field, section.title)}</div>
                           {hideStandaloneLabel && field.isCustom && !readOnly && (
                             <button
                               type="button"
                               onClick={() => removeCustomField(field.key)}
                               title={tui('form.removeCustomCheckbox')}
                               aria-label={tui('form.removeItem', {label: field.label})}
-                              className="no-print p-1 text-[#0F2942] hover:opacity-70 cursor-pointer shrink-0"
+                              className="no-print p-1 text-navy hover:opacity-70 cursor-pointer shrink-0"
                             >
-                              <Trash2 className="w-3 h-3 text-[#0F2942]" />
+                              <Trash2 className="w-3 h-3 text-navy" />
                             </button>
                           )}
                         </div>
@@ -1790,8 +1913,8 @@ export function ClinicalFormRenderer({
                 {!readOnly && !showAsDocument && (
                   <div className="no-print mt-3 pt-2 border-t border-dashed border-slate-200">
                     {isBuilderOpen ? (
-                      <div className="p-3 rounded-sm bg-slate-50 border border-slate-200 space-y-2.5">
-                        <div className="text-[11px] font-bold text-[#0F2942]">
+                      <div className="p-3 rounded-md bg-slate-50 border border-slate-200 space-y-2.5">
+                        <div className="text-[11px] font-bold text-navy">
                           {tui('form.addCustomFieldTitle', {n: sIdx + 1})}
                         </div>
                         <div className="grid grid-cols-1 @sm:grid-cols-2 @md:grid-cols-4 gap-2">
@@ -1804,7 +1927,7 @@ export function ClinicalFormRenderer({
                               value={newFieldLabel}
                               onChange={(e) => setNewFieldLabel(e.target.value)}
                               placeholder={tui('form.fieldLabelPlaceholder')}
-                              className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy focus:outline-none"
                             />
                           </div>
                           <div>
@@ -1814,7 +1937,7 @@ export function ClinicalFormRenderer({
                             <select
                               value={newFieldType}
                               onChange={(e) => setNewFieldType(e.target.value as FieldType)}
-                              className="w-full rounded-sm border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                              className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-navy focus:outline-none"
                             >
                               <option value="text">{tui('form.typeText')}</option>
                               <option value="textarea">{tui('form.typeTextarea')}</option>
@@ -1837,7 +1960,7 @@ export function ClinicalFormRenderer({
                                 max={16}
                                 value={newFieldRows}
                                 onChange={(e) => setNewFieldRows(Number(e.target.value) || 2)}
-                                className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono focus:border-[#0F2942] focus:outline-none"
+                                className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono focus:border-navy focus:outline-none"
                               />
                             </div>
                           ) : newFieldType !== 'signature' ? (
@@ -1848,7 +1971,7 @@ export function ClinicalFormRenderer({
                               <select
                                 value={String(newFieldSpan)}
                                 onChange={(e) => setNewFieldSpan(Number(e.target.value) === 2 ? 2 : 4)}
-                                className="w-full rounded-sm border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                                className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-navy focus:outline-none"
                               >
                                 <option value="4">{tui('form.fullWidth')}</option>
                                 <option value="2">{tui('form.halfWidth')}</option>
@@ -1867,7 +1990,7 @@ export function ClinicalFormRenderer({
                               value={newFieldUnit}
                               onChange={(e) => setNewFieldUnit(e.target.value)}
                               placeholder={tui('form.unitPlaceholder')}
-                              className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy focus:outline-none"
                             />
                           </div>
                         )}
@@ -1882,7 +2005,7 @@ export function ClinicalFormRenderer({
                               value={newFieldOptions}
                               onChange={(e) => setNewFieldOptions(e.target.value)}
                               placeholder={tui('form.optionsPlaceholder')}
-                              className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy focus:outline-none"
                             />
                           </div>
                         )}
@@ -1892,7 +2015,7 @@ export function ClinicalFormRenderer({
                             type="button"
                             disabled={!newFieldLabel.trim()}
                             onClick={() => submitCustomField(section.id)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5 text-white" />
                             {tui('form.addToForm')}
@@ -1900,7 +2023,7 @@ export function ClinicalFormRenderer({
                           <button
                             type="button"
                             onClick={resetBuilder}
-                            className="px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                            className="px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                           >
                             {tui('form.cancel')}
                           </button>
@@ -1911,7 +2034,7 @@ export function ClinicalFormRenderer({
                         <button
                           type="button"
                           onClick={() => addQuickLineField(section.id, 2, tui('form.additionalNotesLines'))}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-[11px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-[11px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
                         >
                           <Plus className="w-3 h-3 text-white" />
                           {tui('form.addBlankLines')}
@@ -1922,7 +2045,7 @@ export function ClinicalFormRenderer({
                             setAddingInSectionId(section.id);
                             setNewFieldLabel('');
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-[11px] font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-[11px] font-semibold text-white hover:bg-navy-hover cursor-pointer"
                         >
                           <Plus className="w-3 h-3 text-white" />
                           {tui('form.addField')}
@@ -1960,10 +2083,10 @@ export function ClinicalFormRenderer({
                         <button
                           type="button"
                           onClick={() => removeCustomField(field.key)}
-                          className="no-print p-0.5 text-[#0F2942] hover:opacity-70 cursor-pointer"
+                          className="no-print p-0.5 text-navy hover:opacity-70 cursor-pointer"
                           aria-label={tui('form.removeItem', {label: field.label})}
                         >
-                          <Trash2 className="w-3 h-3 text-[#0F2942]" />
+                          <Trash2 className="w-3 h-3 text-navy" />
                         </button>
                       )}
                     </div>
@@ -2031,6 +2154,7 @@ export function ClinicalFormRenderer({
             templateCode={template.code}
             contentHash={doc?.contentHash}
             isA5={isA5}
+            borderSpec={resolvedCertBorderSpec}
           />
         )}
 
@@ -2073,7 +2197,7 @@ export function ClinicalFormRenderer({
 
           {/* Permanent Platform Attribution */}
           <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[9px] text-slate-500">
-            <span className="font-semibold tracking-wide text-[#0F2942]">
+            <span className="font-semibold tracking-wide text-navy">
               {tui('form.poweredBy')}
             </span>
             <span className="font-mono text-[8.5px] text-slate-400">

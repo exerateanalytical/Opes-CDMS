@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {
   Archive,
@@ -48,6 +49,7 @@ const DEFAULT_WORKFLOW_EDGES = [
 ];
 
 export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewProps) {
+  const {t} = useLanguage();
   const userRole = currentUser?.role || 'CLINICIAN';
   const admin = isAdminRole(userRole);
   const canGovern = canApproveDisposition(userRole);
@@ -275,8 +277,8 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#0F2942] font-['Manrope',sans-serif]">
-            Enterprise ECM Suite
+          <h1 className="text-xl font-bold text-navy font-['Manrope',sans-serif]">
+            {t('wsx.esuiteTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             MFA, SSO/SCIM 2.0, Break-the-Glass, Physical Records, Visual Workflows, eDiscovery Matters, EMPI, HL7 v2, E-Sign Envelopes &amp; Patient ROI Portal.
@@ -285,7 +287,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
         <button
           type="button"
           onClick={() => void loadTabData(tab)}
-          className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -302,8 +304,8 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-sm text-xs font-semibold transition-colors cursor-pointer ${
-                active ? 'bg-[#0F2942] text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                active ? 'bg-navy text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -316,13 +318,13 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
       {/* ═══ TAB 1: IDENTITY, MFA, SSO/SCIM, BREAK-THE-GLASS, TSA/WORM ═══ */}
       {tab === 'identity' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#0D8A72]" />
+          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-teal-clinical shrink-0" />
                 TOTP Multi-Factor Auth (RFC 6238)
               </h2>
-              <span className={`text-xs font-bold ${mfaStatus?.enabled ? 'text-[#0D8A72]' : 'text-slate-500'}`}>
+              <span className={`text-xs font-bold ${mfaStatus?.enabled ? 'text-teal-clinical' : 'text-slate-500'}`}>
                 {mfaStatus?.enabled ? 'ENABLED' : 'NOT ENABLED'}
               </span>
             </div>
@@ -336,7 +338,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     onToast('TOTP MFA disabled.');
                     void loadTabData('identity');
                   }}
-                  className="px-3 py-1.5 rounded-sm border border-red-300 text-red-700 font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-md border border-red-300 text-red-700 font-semibold cursor-pointer"
                 >
                   Disable MFA
                 </button>
@@ -350,16 +352,16 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                       const res = await authFetch('/api/v1/enterprise/mfa/enroll', {method: 'POST'});
                       if (res.ok) setMfaEnrollData(await res.json());
                     }}
-                    className="px-3 py-2 rounded-sm bg-[#0F2942] text-white font-semibold cursor-pointer"
+                    className="px-3 py-2 rounded-md bg-navy text-white font-semibold cursor-pointer"
                   >
                     Enroll Authenticator App
                   </button>
                 ) : (
-                  <div className="space-y-2 bg-slate-50 border border-slate-200 rounded-sm p-3">
-                    <div>Secret Key: <span className="font-mono font-bold text-[#0F2942]">{mfaEnrollData.secret}</span></div>
-                    <div className="text-xs text-slate-500">Recovery Codes: <span className="font-mono">{mfaEnrollData.recoveryCodes.join(' · ')}</span></div>
-                    <div className="flex gap-2">
-                      <input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} placeholder="6-digit code" className="flex-1 border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
+                  <div className="space-y-2 bg-slate-50 border border-slate-200 rounded-md p-3">
+                    <div>Secret Key: <span className="font-mono font-bold text-navy break-all">{mfaEnrollData.secret}</span></div>
+                    <div className="text-xs text-slate-500 break-words">Recovery Codes: <span className="font-mono">{mfaEnrollData.recoveryCodes.join(' · ')}</span></div>
+                    <div className="flex flex-wrap gap-2">
+                      <input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} placeholder="6-digit code" className="flex-1 min-w-[140px] border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
                       <button
                         type="button"
                         onClick={async () => {
@@ -378,7 +380,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                           onToast('TOTP MFA enabled and audit-logged.');
                           void loadTabData('identity');
                         }}
-                        className="px-3 py-1.5 rounded-sm bg-[#0D8A72] text-white font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-md bg-teal-clinical text-white font-semibold cursor-pointer"
                       >
                         Activate
                       </button>
@@ -395,19 +397,19 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
           </div>
 
           {/* Break-the-Glass Emergency Access */}
-          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
+          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
+            <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
               <ShieldAlert className="w-4 h-4 text-amber-700" />
               Break-the-Glass Emergency Access
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-              <select value={btgTargetType} onChange={(e) => setBtgTargetType(e.target.value as typeof btgTargetType)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+              <select value={btgTargetType} onChange={(e) => setBtgTargetType(e.target.value as typeof btgTargetType)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                 <option value="PATIENT_MRN">Patient MRN</option>
                 <option value="DOCUMENT">Document UID</option>
                 <option value="VAULT_FILE">Vault File UID</option>
               </select>
-              <input value={btgTargetRef} onChange={(e) => setBtgTargetRef(e.target.value)} placeholder="MRN / UID" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
-              <input value={btgReason} onChange={(e) => setBtgReason(e.target.value)} placeholder="Clinical emergency reason…" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
+              <input value={btgTargetRef} onChange={(e) => setBtgTargetRef(e.target.value)} placeholder="MRN / UID" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
+              <input value={btgReason} onChange={(e) => setBtgReason(e.target.value)} placeholder="Clinical emergency reason…" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
             </div>
             <button
               type="button"
@@ -427,7 +429,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 onToast('Break-the-Glass override logged (60 min expiry).');
                 void loadTabData('identity');
               }}
-              className="px-3 py-1.5 rounded-sm bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+              className="px-3 py-1.5 rounded-md bg-amber-700 text-white text-xs font-semibold cursor-pointer"
             >
               Invoke Logged Emergency Override
             </button>
@@ -435,7 +437,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
               {btgGrants.map((g) => (
                 <div key={g.id} className="py-1.5 flex items-center justify-between gap-2">
                   <div>
-                    <span className="font-mono font-bold text-[#0F2942]">{g.grantCode}</span> · {g.targetRef} · {g.status}
+                    <span className="font-mono font-bold text-navy">{g.grantCode}</span> · {g.targetRef} · {g.status}
                     <div className="text-slate-500">{g.justification}</div>
                   </div>
                   {g.status === 'ACTIVE' && canGovern && (
@@ -458,17 +460,17 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
 
           {/* SSO / OIDC / SAML 2.0 / SCIM 2.0 */}
           {admin && (
-            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-md p-4 space-y-3">
-              <h2 className="text-sm font-bold text-[#0F2942]">SSO Identity Providers &amp; SCIM 2.0 Provisioning</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-                <input value={ssoName} onChange={(e) => setSsoName(e.target.value)} placeholder="Provider (e.g. Entra ID)" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <select value={ssoProtocol} onChange={(e) => setSsoProtocol(e.target.value as typeof ssoProtocol)} className="border border-slate-300 rounded-sm px-2.5 py-1.5 bg-white">
+            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
+              <h2 className="text-sm font-bold text-navy">{t('wsx.esuiteSso')}</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+                <input value={ssoName} onChange={(e) => setSsoName(e.target.value)} placeholder="Provider (e.g. Entra ID)" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <select value={ssoProtocol} onChange={(e) => setSsoProtocol(e.target.value as typeof ssoProtocol)} className="border border-slate-300 rounded-md px-2.5 py-1.5 bg-white">
                   <option value="OIDC">OIDC</option>
                   <option value="SAML2">SAML 2.0</option>
                   <option value="LDAP">LDAP / AD</option>
                   <option value="SCIM2">SCIM 2.0 Only</option>
                 </select>
-                <input value={ssoIssuer} onChange={(e) => setSsoIssuer(e.target.value)} placeholder="Issuer URL" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
+                <input value={ssoIssuer} onChange={(e) => setSsoIssuer(e.target.value)} placeholder="Issuer URL" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
                 <button
                   type="button"
                   onClick={async () => {
@@ -488,7 +490,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     onToast('Identity provider registered.');
                     void loadTabData('identity');
                   }}
-                  className="bg-[#0F2942] text-white font-semibold rounded-sm px-3 py-1.5 cursor-pointer"
+                  className="bg-navy text-white font-semibold rounded-md px-3 py-1.5 cursor-pointer"
                 >
                   Add Provider
                 </button>
@@ -498,14 +500,14 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 Generate SCIM 2.0 Bearer Token for <span className="font-mono">/api/scim/v2/Users</span>
               </label>
               {newScimToken && (
-                <div className="bg-amber-50 border border-amber-200 rounded-sm p-2.5 text-xs">
+                <div className="bg-amber-50 border border-amber-200 rounded-md p-2.5 text-xs">
                   Copy your SCIM 2.0 bearer token (shown once): <span className="font-mono font-bold break-all">{newScimToken}</span>
                 </div>
               )}
               <div className="divide-y divide-slate-100 text-xs">
                 {ssoProviders.map((p) => (
                   <div key={p.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-                    <div><span className="font-mono font-bold text-[#0F2942]">{p.code}</span> · {p.name} · {p.protocol}</div>
+                    <div><span className="font-mono font-bold text-navy">{p.code}</span> · {p.name} · {p.protocol}</div>
                     <div className="text-xs text-slate-500">{p.scimEnabled ? 'SCIM 2.0 Active' : 'SSO Config'} · {p.issuerUrl || '—'}</div>
                   </div>
                 ))}
@@ -518,20 +520,20 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
       {/* ═══ TAB 2: PHYSICAL RECORDS MANAGEMENT ═══ */}
       {tab === 'physical' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
+            <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
               <Archive className="w-4 h-4" />
               Storage Locations &amp; Warehouses
             </h2>
             {canGovern && (
               <div className="space-y-2 text-xs">
-                <div className="grid grid-cols-2 gap-2">
-                  <input value={locCode} onChange={(e) => setLocCode(e.target.value)} placeholder="Code (e.g. WH-A1)" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
-                  <input value={locRoom} onChange={(e) => setLocRoom(e.target.value)} placeholder="Room / Shelf" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input value={locCode} onChange={(e) => setLocCode(e.target.value)} placeholder="Code (e.g. WH-A1)" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
+                  <input value={locRoom} onChange={(e) => setLocRoom(e.target.value)} placeholder="Room / Shelf" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input value={locFacility} onChange={(e) => setLocFacility(e.target.value)} placeholder="Facility" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                  <select value={locType} onChange={(e) => setLocType(e.target.value as typeof locType)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input value={locFacility} onChange={(e) => setLocFacility(e.target.value)} placeholder="Facility" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                  <select value={locType} onChange={(e) => setLocType(e.target.value as typeof locType)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                     <option value="ONSITE_ARCHIVE">Onsite Archive</option>
                     <option value="OFFSITE_WAREHOUSE">Offsite Warehouse</option>
                     <option value="CLINIC_FILING">Clinic Filing</option>
@@ -552,7 +554,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     onToast('Physical storage location added.');
                     void loadTabData('physical');
                   }}
-                  className="px-3 py-1.5 rounded-sm bg-[#0F2942] text-white font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-md bg-navy text-white font-semibold cursor-pointer"
                 >
                   Add Location
                 </button>
@@ -561,27 +563,27 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
             <div className="divide-y divide-slate-100 text-xs">
               {locations.map((l) => (
                 <div key={l.id} className="py-2 flex justify-between">
-                  <div><span className="font-mono font-bold text-[#0F2942]">{l.code}</span> · {l.facility} / {l.room}</div>
+                  <div><span className="font-mono font-bold text-navy">{l.code}</span> · {l.facility} / {l.room}</div>
                   <div className="font-mono text-slate-500 tabular-nums">{l.usedCount}/{l.capacity}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-md p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#0F2942]">Barcoded Paper Charts &amp; Archival Boxes</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-              <input value={physTitle} onChange={(e) => setPhysTitle(e.target.value)} placeholder="Chart / Box Title" className="sm:col-span-2 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-              <select value={physType} onChange={(e) => setPhysType(e.target.value as typeof physType)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
+            <h2 className="text-sm font-bold text-navy">{t('wsx.esuitePhysical')}</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+              <input value={physTitle} onChange={(e) => setPhysTitle(e.target.value)} placeholder="Chart / Box Title" className="sm:col-span-2 border border-slate-300 rounded-md px-2.5 py-1.5" />
+              <select value={physType} onChange={(e) => setPhysType(e.target.value as typeof physType)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                 <option value="BOX">Archival Box</option>
                 <option value="CHART">Paper Chart</option>
                 <option value="MICROFILM">Microfilm</option>
                 <option value="MEDIA">Diagnostic Media</option>
                 <option value="LEDGER">Register Ledger</option>
               </select>
-              <input value={physMrn} onChange={(e) => setPhysMrn(e.target.value)} placeholder="MRN (optional)" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
-              <input value={physDept} onChange={(e) => setPhysDept(e.target.value)} placeholder="Dept" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-              <select value={physLocId} onChange={(e) => setPhysLocId(e.target.value)} className="sm:col-span-2 border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+              <input value={physMrn} onChange={(e) => setPhysMrn(e.target.value)} placeholder="MRN (optional)" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
+              <input value={physDept} onChange={(e) => setPhysDept(e.target.value)} placeholder="Dept" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+              <select value={physLocId} onChange={(e) => setPhysLocId(e.target.value)} className="sm:col-span-2 border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                 <option value="">Assign Location…</option>
                 {locations.map((l) => <option key={l.id} value={l.id}>{l.code} — {l.facility} / {l.room}</option>)}
               </select>
@@ -599,7 +601,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                   onToast('Barcoded physical record registered.');
                   void loadTabData('physical');
                 }}
-                className="bg-[#0F2942] text-white font-semibold rounded-sm px-3 py-1.5 cursor-pointer"
+                className="bg-navy text-white font-semibold rounded-md px-3 py-1.5 cursor-pointer"
               >
                 Register Barcode
               </button>
@@ -608,7 +610,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
               {physRecords.map((r) => (
                 <div key={r.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-mono font-bold text-[#0F2942]">{r.barcode}</span> · {r.recordType} · {r.status}
+                    <span className="font-mono font-bold text-navy">{r.barcode}</span> · {r.recordType} · {r.status}
                     {r.legalHold && <span className="ml-1.5 font-bold text-amber-800">LEGAL HOLD</span>}
                     <div className="font-semibold text-slate-800">{r.title}</div>
                     <div className="text-xs text-slate-500">{r.locationLabel}{r.checkedOutToName ? ` · Custodian: ${r.checkedOutToName}` : ''}</div>
@@ -626,7 +628,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                         onToast(`${r.barcode} ${action === 'CHECK_OUT' ? 'checked out' : 'returned'}.`);
                         void loadTabData('physical');
                       }}
-                      className="px-2.5 py-1 rounded-sm border border-slate-300 text-xs font-semibold text-[#0F2942] cursor-pointer"
+                      className="px-2.5 py-1 rounded-md border border-slate-300 text-xs font-semibold text-navy cursor-pointer"
                     >
                       {r.status === 'CHECKED_OUT' ? 'Check In' : 'Check Out'}
                     </button>
@@ -640,7 +642,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                         });
                         void loadTabData('physical');
                       }}
-                      className="px-2 py-1 rounded-sm border border-amber-300 text-xs font-semibold text-amber-800 cursor-pointer"
+                      className="px-2 py-1 rounded-md border border-amber-300 text-xs font-semibold text-amber-800 cursor-pointer"
                     >
                       <Lock className="w-3 h-3" />
                     </button>
@@ -657,9 +659,9 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
         <div className="space-y-4">
           <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#0F2942]">Visual Workflow Designer</h2>
-              <div className="flex gap-2 text-xs">
-                <input value={wfName} onChange={(e) => setWfName(e.target.value)} placeholder="Workflow Name" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
+              <h2 className="text-sm font-bold text-navy">{t('wsx.esuiteWorkflow')}</h2>
+              <div className="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
+                <input value={wfName} onChange={(e) => setWfName(e.target.value)} placeholder="Workflow Name" className="w-full sm:w-auto min-w-0 flex-1 border border-slate-300 rounded-md px-2.5 py-1.5" />
                 <button
                   type="button"
                   onClick={() => {
@@ -668,7 +670,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     setWfNodes([...wfNodes, {id, type: 'APPROVAL', label: `Review Step ${wfNodes.length}`, assigneeRole: 'DEPT_HEAD', slaHours: 12, x: prev.x + 170, y: 50}]);
                     setWfEdges([...wfEdges, {from: prev.id, to: id}]);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-slate-300 text-[#0F2942] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-300 text-navy font-semibold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Node
@@ -687,14 +689,14 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     onToast('Visual workflow saved.');
                     void loadTabData('workflows');
                   }}
-                  className="px-3 py-1.5 rounded-sm bg-[#0F2942] text-white font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-md bg-navy text-white font-semibold cursor-pointer"
                 >
                   Save Workflow
                 </button>
               </div>
             </div>
             {/* SVG Node Canvas */}
-            <div className="overflow-x-auto bg-slate-50 border border-slate-200 rounded-sm p-3">
+            <div className="overflow-x-auto bg-slate-50 border border-slate-200 rounded-md p-3">
               <svg width={Math.max(920, wfNodes.length * 185)} height={140} className="block">
                 {wfEdges.map((edge, i) => {
                   const from = wfNodes.find((n) => n.id === edge.from);
@@ -720,10 +722,10 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div className="divide-y divide-slate-100">
-                <div className="font-bold text-[#0F2942] pb-1">Saved Workflows ({wfDefs.length})</div>
+                <div className="font-bold text-navy pb-1">Saved Workflows ({wfDefs.length})</div>
                 {wfDefs.map((w) => (
                   <div key={w.id} className="py-2 flex items-center justify-between gap-2">
-                    <div><span className="font-mono font-bold text-[#0F2942]">{w.code}</span> · {w.name} ({w.runCount} runs)</div>
+                    <div><span className="font-mono font-bold text-navy">{w.code}</span> · {w.name} ({w.runCount} runs)</div>
                     <button
                       type="button"
                       onClick={async () => {
@@ -731,7 +733,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                         onToast(`Started workflow ${w.code}.`);
                         void loadTabData('workflows');
                       }}
-                      className="px-2.5 py-1 rounded-sm bg-[#0D8A72] text-white font-semibold cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-teal-clinical text-white font-semibold cursor-pointer"
                     >
                       Run
                     </button>
@@ -739,10 +741,10 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 ))}
               </div>
               <div className="divide-y divide-slate-100">
-                <div className="font-bold text-[#0F2942] pb-1">Active Runs ({wfInsts.length})</div>
+                <div className="font-bold text-navy pb-1">Active Runs ({wfInsts.length})</div>
                 {wfInsts.map((i) => (
                   <div key={i.id} className="py-2 flex items-center justify-between gap-2">
-                    <div><span className="font-mono font-bold text-[#0F2942]">{i.instanceCode}</span> · {i.status} · Node: {i.currentNodeId}</div>
+                    <div><span className="font-mono font-bold text-navy">{i.instanceCode}</span> · {i.status} · Node: {i.currentNodeId}</div>
                     {i.status === 'RUNNING' && (
                       <button
                         type="button"
@@ -750,7 +752,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                           await authFetch(`/api/v1/enterprise/workflows/instances/${i.id}/advance`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({note: 'Approved'})});
                           void loadTabData('workflows');
                         }}
-                        className="px-2.5 py-1 rounded-sm border border-[#0F2942] text-[#0F2942] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-md border border-navy text-navy font-semibold cursor-pointer"
                       >
                         Advance
                       </button>
@@ -762,34 +764,34 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
-              <h3 className="text-sm font-bold text-[#0F2942]">Omnichannel Capture &amp; Zonal OCR</h3>
+            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
+              <h3 className="text-sm font-bold text-navy">Omnichannel Capture &amp; Zonal OCR</h3>
               <div className="flex flex-wrap gap-2">
-                <input value={chanName} onChange={(e) => setChanName(e.target.value)} placeholder="Channel name" className="flex-1 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <select value={chanType} onChange={(e) => setChanType(e.target.value as typeof chanType)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <input value={chanName} onChange={(e) => setChanName(e.target.value)} placeholder="Channel name" className="flex-1 min-w-[140px] border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <select value={chanType} onChange={(e) => setChanType(e.target.value as typeof chanType)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="EMAIL_IMAP">Email IMAP</option>
                   <option value="EFAX">eFax Gateway</option>
                   <option value="GRAPH_API">MS Graph Inbox</option>
                   <option value="TWAIN_BRIDGE">TWAIN Bridge</option>
                   <option value="MOBILE_SCAN">Mobile Scanner</option>
                 </select>
-                <input value={chanEndpoint} onChange={(e) => setChanEndpoint(e.target.value)} placeholder="Mailbox / URL" className="flex-1 border border-slate-300 rounded-sm px-2.5 py-1.5" />
+                <input value={chanEndpoint} onChange={(e) => setChanEndpoint(e.target.value)} placeholder="Mailbox / URL" className="flex-1 min-w-[140px] border border-slate-300 rounded-md px-2.5 py-1.5" />
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/enterprise/capture/channels', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: chanName, channelType: chanType, endpoint: chanEndpoint})});
                   if (res.ok) { setChanName(''); setChanEndpoint(''); onToast('Capture channel saved.'); void loadTabData('workflows'); }
-                }} className="px-3 py-1.5 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">Add</button>
+                }} className="px-3 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">Add</button>
               </div>
               <div className="divide-y divide-slate-100">
                 {channels.map((c) => (
-                  <div key={c.id} className="py-1.5 flex justify-between items-center">
-                    <span><strong className="font-mono">{c.code}</strong> · {c.name} ({c.channelType})</span>
-                    <button type="button" onClick={async () => { await authFetch(`/api/v1/enterprise/capture/channels/${c.id}/test`, {method: 'POST'}); onToast('Channel verified.'); void loadTabData('workflows'); }} className="text-[#0D8A72] font-semibold cursor-pointer">Test</button>
+                  <div key={c.id} className="py-1.5 flex justify-between items-center gap-2">
+                    <span className="min-w-0 truncate"><strong className="font-mono">{c.code}</strong> · {c.name} ({c.channelType})</span>
+                    <button type="button" onClick={async () => { await authFetch(`/api/v1/enterprise/capture/channels/${c.id}/test`, {method: 'POST'}); onToast('Channel verified.'); void loadTabData('workflows'); }} className="text-teal-clinical font-semibold cursor-pointer shrink-0">Test</button>
                   </div>
                 ))}
               </div>
-              <div className="pt-2 border-t border-slate-200 flex gap-2">
-                <input value={zocrName} onChange={(e) => setZocrName(e.target.value)} placeholder="Zonal OCR Template name" className="flex-1 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <input type="number" value={zocrMinConf} onChange={(e) => setZocrMinConf(Number(e.target.value))} className="w-20 border border-slate-300 rounded-sm px-2 py-1.5 tabular-nums" />
+              <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-2">
+                <input value={zocrName} onChange={(e) => setZocrName(e.target.value)} placeholder="Zonal OCR Template name" className="flex-1 min-w-[140px] border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <input type="number" value={zocrMinConf} onChange={(e) => setZocrMinConf(Number(e.target.value))} className="w-20 border border-slate-300 rounded-md px-2 py-1.5 tabular-nums" />
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/enterprise/capture/zonal-templates', {
                     method: 'POST',
@@ -797,29 +799,29 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     body: JSON.stringify({name: zocrName, minConfidence: zocrMinConf, zones: [{fieldKey: 'mrn', label: 'Patient MRN', pageIndex: 0, xPct: 60, yPct: 5, widthPct: 30, heightPct: 8}]}),
                   });
                   if (res.ok) { setZocrName(''); onToast('Zonal OCR template added.'); void loadTabData('workflows'); }
-                }} className="px-3 py-1.5 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">Add Zonal</button>
+                }} className="px-3 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">Add Zonal</button>
               </div>
               <div className="text-xs text-slate-500">Active Zonal Templates: {zonalTpls.map((z) => `${z.name} (>=${z.minConfidence}%)`).join(' · ') || 'None yet'}</div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
-              <h3 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
+            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
+              <h3 className="text-sm font-bold text-navy flex items-center gap-1.5">
                 <Camera className="w-4 h-4" />
                 Mobile Camera Document Enhancer
               </h3>
               <div className="flex flex-wrap items-center gap-2">
-                <select value={scanFilter} onChange={(e) => setScanFilter(e.target.value as typeof scanFilter)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <select value={scanFilter} onChange={(e) => setScanFilter(e.target.value as typeof scanFilter)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="BW">High-Contrast B&amp;W (OCR)</option>
                   <option value="GRAY">Grayscale Enhance</option>
                   <option value="NONE">Original Color</option>
                 </select>
-                <label className="px-3 py-1.5 rounded-sm bg-[#0F2942] text-white font-semibold cursor-pointer">
+                <label className="px-3 py-1.5 rounded-md bg-navy text-white font-semibold cursor-pointer">
                   Capture / Upload Photo
                   <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => handleMobileScanFile(e.target.files?.[0])} />
                 </label>
               </div>
-              <canvas ref={scanCanvasRef} className={`w-full max-h-56 object-contain border border-slate-200 rounded-sm bg-slate-50 ${scanPreviewReady ? 'block' : 'hidden'}`} />
-              {!scanPreviewReady && <div className="py-8 text-center text-slate-400 border border-dashed border-slate-200 rounded-sm">Snap a paper chart or consent page to enhance contrast before OCR indexing.</div>}
+              <canvas ref={scanCanvasRef} className={`w-full max-h-56 object-contain border border-slate-200 rounded-md bg-slate-50 ${scanPreviewReady ? 'block' : 'hidden'}`} />
+              {!scanPreviewReady && <div className="py-8 text-center text-slate-400 border border-dashed border-slate-200 rounded-md">Snap a paper chart or consent page to enhance contrast before OCR indexing.</div>}
             </div>
           </div>
         </div>
@@ -828,25 +830,25 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
       {/* ═══ TAB 4: LEGAL MATTERS / eDISCOVERY & EVENT-BASED RETENTION ═══ */}
       {tab === 'legal' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
-            <h2 className="text-sm font-bold text-[#0F2942]">Legal Matters &amp; eDiscovery Bundles</h2>
+          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
+            <h2 className="text-sm font-bold text-navy">Legal Matters &amp; eDiscovery Bundles</h2>
             {canGovern && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input value={matterTitle} onChange={(e) => setMatterTitle(e.target.value)} placeholder="Matter Title" className="sm:col-span-2 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <input value={matterDocket} onChange={(e) => setMatterDocket(e.target.value)} placeholder="Docket #" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
-                <input value={matterCounsel} onChange={(e) => setMatterCounsel(e.target.value)} placeholder="Lead Counsel" className="sm:col-span-2 border border-slate-300 rounded-sm px-2.5 py-1.5" />
+                <input value={matterTitle} onChange={(e) => setMatterTitle(e.target.value)} placeholder="Matter Title" className="sm:col-span-2 border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <input value={matterDocket} onChange={(e) => setMatterDocket(e.target.value)} placeholder="Docket #" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
+                <input value={matterCounsel} onChange={(e) => setMatterCounsel(e.target.value)} placeholder="Lead Counsel" className="sm:col-span-2 border border-slate-300 rounded-md px-2.5 py-1.5" />
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/enterprise/legal-matters', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title: matterTitle, docketNumber: matterDocket, leadCounsel: matterCounsel})});
                   if (!res.ok) return onToast('Could not open matter.');
                   setMatterTitle(''); setMatterDocket(''); setMatterCounsel(''); onToast('Legal matter hold opened.'); void loadTabData('legal');
-                }} className="bg-[#0F2942] text-white font-semibold rounded-sm px-3 py-1.5 cursor-pointer">Open Matter</button>
+                }} className="bg-navy text-white font-semibold rounded-md px-3 py-1.5 cursor-pointer">Open Matter</button>
               </div>
             )}
             <div className="divide-y divide-slate-100">
               {matters.map((m) => (
                 <div key={m.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-mono font-bold text-[#0F2942]">{m.matterCode}</span> · {m.status} · {m.items.length} held item(s)
+                    <span className="font-mono font-bold text-navy">{m.matterCode}</span> · {m.status} · {m.items.length} held item(s)
                     <div className="font-semibold text-slate-900">{m.title}</div>
                   </div>
                   {canGovern && (
@@ -862,7 +864,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                         a.click();
                         setTimeout(() => URL.revokeObjectURL(url), 1000);
                         onToast(`Exported ${m.matterCode} Load-File ZIP.`);
-                      }} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0D8A72] text-white font-semibold cursor-pointer">
+                      }} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-clinical text-white font-semibold cursor-pointer">
                         <Download className="w-3 h-3" />
                         Load-File ZIP
                       </button>
@@ -873,37 +875,37 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
-            <h2 className="text-sm font-bold text-[#0F2942]">Event-Based Retention Schedules</h2>
+          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
+            <h2 className="text-sm font-bold text-navy">Event-Based Retention Schedules</h2>
             {canGovern && (
               <div className="flex flex-wrap gap-2">
-                <input value={retName} onChange={(e) => setRetName(e.target.value)} placeholder="Rule name" className="flex-1 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <select value={retTrigger} onChange={(e) => setRetTrigger(e.target.value as typeof retTrigger)} className="border border-slate-300 rounded-sm px-2 py-1.5 bg-white">
+                <input value={retName} onChange={(e) => setRetName(e.target.value)} placeholder="Rule name" className="flex-1 min-w-[140px] border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <select value={retTrigger} onChange={(e) => setRetTrigger(e.target.value as typeof retTrigger)} className="border border-slate-300 rounded-md px-2 py-1.5 bg-white">
                   <option value="DISCHARGE_DATE">Discharge Date</option>
                   <option value="AGE_21">Patient Age 21</option>
                   <option value="EMPLOYMENT_END">Employment End</option>
                   <option value="CONTRACT_EXPIRY">Contract Expiry</option>
                   <option value="CASE_CLOSED">Case Closed</option>
                 </select>
-                <input type="number" value={retYears} onChange={(e) => setRetYears(Number(e.target.value))} className="w-16 border border-slate-300 rounded-sm px-2 py-1.5 tabular-nums" />
+                <input type="number" value={retYears} onChange={(e) => setRetYears(Number(e.target.value))} className="w-16 border border-slate-300 rounded-md px-2 py-1.5 tabular-nums" />
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/enterprise/retention-events', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: retName, triggerEvent: retTrigger, yearsAfterEvent: retYears})});
                   if (res.ok) { setRetName(''); onToast('Event-based retention rule saved.'); void loadTabData('legal'); }
-                }} className="bg-[#0F2942] text-white font-semibold rounded-sm px-3 py-1.5 cursor-pointer">Add Rule</button>
+                }} className="bg-navy text-white font-semibold rounded-md px-3 py-1.5 cursor-pointer">Add Rule</button>
               </div>
             )}
-            <div className="bg-slate-50 border border-slate-200 rounded-sm p-2.5 flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-[#0F2942]">Calculator:</span>
-              <input type="date" value={calcDate} onChange={(e) => setCalcDate(e.target.value)} className="border border-slate-300 rounded-sm px-2 py-1 bg-white" />
+            <div className="bg-slate-50 border border-slate-200 rounded-md p-2.5 flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-navy">Calculator:</span>
+              <input type="date" value={calcDate} onChange={(e) => setCalcDate(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1 bg-white" />
               <button type="button" onClick={async () => {
                 const res = await authFetch('/api/v1/enterprise/retention-events/calculate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({eventDate: calcDate, yearsAfterEvent: retYears})});
                 if (res.ok) setCalcResult(((await res.json()) as {calculation: typeof calcResult}).calculation);
-              }} className="px-2.5 py-1 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">Compute +{retYears}y</button>
-              {calcResult && <span className="font-mono font-bold text-[#0D8A72]">Eligible: {calcResult.eligibleForDispositionAt}</span>}
+              }} className="px-2.5 py-1 bg-navy text-white font-semibold rounded-md cursor-pointer">Compute +{retYears}y</button>
+              {calcResult && <span className="font-mono font-bold text-teal-clinical">Eligible: {calcResult.eligibleForDispositionAt}</span>}
             </div>
             <div className="divide-y divide-slate-100">
               {retRules.map((r) => (
-                <div key={r.id} className="py-2"><span className="font-mono font-bold text-[#0F2942]">{r.code}</span> · {r.name} · {r.triggerEvent} +{r.yearsAfterEvent} yrs</div>
+                <div key={r.id} className="py-2"><span className="font-mono font-bold text-navy">{r.code}</span> · {r.name} · {r.triggerEvent} +{r.yearsAfterEvent} yrs</div>
               ))}
             </div>
           </div>
@@ -913,9 +915,9 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
       {/* ═══ TAB 5: EMPI DUPLICATES & HL7 v2 INBOUND INTEROP ═══ */}
       {tab === 'empi' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
-            <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-              <Users className="w-4 h-4" />
+          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
+            <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+              <Users className="w-4 h-4 shrink-0" />
               EMPI Fuzzy Duplicate Matching ({empiCandidates.length})
             </h2>
             <div className="divide-y divide-slate-100">
@@ -924,13 +926,13 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
               ) : (
                 empiCandidates.map((c, idx) => (
                   <div key={idx} className="py-2.5 space-y-1">
-                    <div className="flex justify-between font-bold text-[#0F2942]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-navy">
                       <span>{c.score}% match · {c.reasons.join(' · ')}</span>
                       {canGovern && (
                         <button type="button" onClick={async () => {
                           const res = await authFetch('/api/v1/enterprise/empi/merge', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({survivingMrn: c.primary.mrn, retiredMrn: c.duplicate.mrn})});
                           if (res.ok) { onToast(`Merged ${c.duplicate.mrn} into ${c.primary.mrn}.`); void loadTabData('empi'); }
-                        }} className="text-[#0D8A72] font-semibold cursor-pointer">Merge into {c.primary.mrn}</button>
+                        }} className="text-teal-clinical font-semibold cursor-pointer">Merge into {c.primary.mrn}</button>
                       )}
                     </div>
                     <div className="text-slate-600">{c.primary.mrn} ({c.primary.fullName}) ↔ {c.duplicate.mrn} ({c.duplicate.fullName})</div>
@@ -940,16 +942,16 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
             </div>
             {empiMerges.length > 0 && (
               <div className="pt-2 border-t border-slate-200 space-y-1.5">
-                <div className="font-bold text-[#0F2942]">Merge Provenance History</div>
+                <div className="font-bold text-navy">Merge Provenance History</div>
                 {empiMerges.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between text-xs">
-                    <span className="font-mono">{m.mergeCode}: {m.retiredMrn} → {m.survivingMrn} ({m.status})</span>
+                  <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-mono break-all">{m.mergeCode}: {m.retiredMrn} → {m.survivingMrn} ({m.status})</span>
                     {m.status === 'MERGED' && canGovern && (
                       <button type="button" onClick={async () => {
                         await authFetch(`/api/v1/enterprise/empi/merges/${m.id}/unmerge`, {method: 'POST'});
                         onToast(`Unmerged ${m.mergeCode}.`);
                         void loadTabData('empi');
-                      }} className="inline-flex items-center gap-1 text-amber-800 font-semibold cursor-pointer"><Undo2 className="w-3 h-3" />Unmerge</button>
+                      }} className="inline-flex items-center gap-1 text-amber-800 font-semibold cursor-pointer shrink-0"><Undo2 className="w-3 h-3" />Unmerge</button>
                     )}
                   </div>
                 ))}
@@ -957,21 +959,21 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
-            <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
-              <Network className="w-4 h-4" />
+          <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
+            <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+              <Network className="w-4 h-4 shrink-0" />
               Live HL7 v2 Inbound Parser (ADT / MDM)
             </h2>
-            <textarea value={hl7Input} onChange={(e) => setHl7Input(e.target.value)} rows={4} className="w-full font-mono text-xs border border-slate-300 rounded-sm p-2.5" />
+            <textarea value={hl7Input} onChange={(e) => setHl7Input(e.target.value)} rows={4} className="w-full font-mono text-xs border border-slate-300 rounded-md p-2.5" />
             <button type="button" onClick={async () => {
               const res = await authFetch('/api/v1/enterprise/interop/hl7/ingest', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({rawHl7: hl7Input})});
               if (res.ok) { onToast('HL7 v2 message parsed and acknowledged (MSA|AA).'); void loadTabData('empi'); }
-            }} className="px-3 py-1.5 rounded-sm bg-[#0F2942] text-white font-semibold cursor-pointer">Ingest HL7 Message</button>
+            }} className="px-3 py-1.5 rounded-md bg-navy text-white font-semibold cursor-pointer">Ingest HL7 Message</button>
             <div className="divide-y divide-slate-100 max-h-48 overflow-y-auto">
               {interopMsgs.map((m) => (
-                <div key={m.id} className="py-1.5 flex justify-between font-mono text-xs">
-                  <span>{m.messageCode} · {m.messageType} · {m.patientMrn || '—'}</span>
-                  <span className="text-[#0D8A72] font-bold">{m.status}</span>
+                <div key={m.id} className="py-1.5 flex flex-wrap justify-between gap-2 font-mono text-xs">
+                  <span className="truncate">{m.messageCode} · {m.messageType} · {m.patientMrn || '—'}</span>
+                  <span className="text-teal-clinical font-bold shrink-0">{m.status}</span>
                 </div>
               ))}
             </div>
@@ -983,13 +985,13 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
       {tab === 'portals' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
-              <h2 className="text-sm font-bold text-[#0F2942]">External E-Signature Envelopes</h2>
+            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
+              <h2 className="text-sm font-bold text-navy">External E-Signature Envelopes</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input value={envTitle} onChange={(e) => setEnvTitle(e.target.value)} placeholder="Envelope Title" className="sm:col-span-2 border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <input value={envSignerName} onChange={(e) => setEnvSignerName(e.target.value)} placeholder="Signer Name" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <input value={envSignerEmail} onChange={(e) => setEnvSignerEmail(e.target.value)} placeholder="Signer Email" className="border border-slate-300 rounded-sm px-2.5 py-1.5" />
-                <input value={envTargetId} onChange={(e) => setEnvTargetId(e.target.value)} placeholder="Vault File ID" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
+                <input value={envTitle} onChange={(e) => setEnvTitle(e.target.value)} placeholder="Envelope Title" className="sm:col-span-2 border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <input value={envSignerName} onChange={(e) => setEnvSignerName(e.target.value)} placeholder="Signer Name" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <input value={envSignerEmail} onChange={(e) => setEnvSignerEmail(e.target.value)} placeholder="Signer Email" className="border border-slate-300 rounded-md px-2.5 py-1.5" />
+                <input value={envTargetId} onChange={(e) => setEnvTargetId(e.target.value)} placeholder="Vault File ID" className="border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
                 <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={envRequireOtp} onChange={(e) => setEnvRequireOtp(e.target.checked)} />Require 6-Digit OTP</label>
               </div>
               <button type="button" onClick={async () => {
@@ -1005,16 +1007,16 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 setEnvTitle(''); setEnvSignerName(''); setEnvSignerEmail('');
                 onToast('External signing envelope created.');
                 void loadTabData('portals');
-              }} className="px-3 py-1.5 bg-[#0F2942] text-white font-semibold rounded-sm cursor-pointer">Send Signing Envelope</button>
-              {lastOtpInfo && <div className="bg-teal-50 border border-teal-200 p-2 rounded-sm font-mono text-xs break-all">{lastOtpInfo}</div>}
+              }} className="px-3 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">Send Signing Envelope</button>
+              {lastOtpInfo && <div className="bg-teal-50 border border-teal-200 p-2 rounded-md font-mono text-xs break-all">{lastOtpInfo}</div>}
               <div className="divide-y divide-slate-100">
                 {envelopes.map((e) => (
                   <div key={e.id} className="py-2">
-                    <div className="font-bold text-[#0F2942]">{e.envelopeCode} · {e.title} · {e.status}</div>
+                    <div className="font-bold text-navy">{e.envelopeCode} · {e.title} · {e.status}</div>
                     {e.signers.map((s) => (
                       <div key={s.id} className="text-xs text-slate-600 flex justify-between gap-2">
                         <span>{s.signerName} ({s.status})</span>
-                        <a href={`/sign/${s.accessToken}`} target="_blank" rel="noreferrer" className="text-[#0D8A72] underline">Open /sign</a>
+                        <a href={`/sign/${s.accessToken}`} target="_blank" rel="noreferrer" className="text-teal-clinical underline">Open /sign</a>
                       </div>
                     ))}
                   </div>
@@ -1022,16 +1024,16 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
+            <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#0F2942]">Patient ROI Portal Queue</h2>
-                <a href="/roi-portal" target="_blank" rel="noreferrer" className="text-xs font-semibold text-[#0D8A72] underline">Open Public Portal</a>
+                <h2 className="text-sm font-bold text-navy">Patient ROI Portal Queue</h2>
+                <a href="/roi-portal" target="_blank" rel="noreferrer" className="text-xs font-semibold text-teal-clinical underline">Open Public Portal</a>
               </div>
               <div className="divide-y divide-slate-100">
                 {roiReqs.length === 0 ? <div className="py-6 text-center text-slate-400">No external ROI requests submitted yet.</div> : roiReqs.map((r) => (
                   <div key={r.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-mono font-bold text-[#0F2942]">{r.requestCode}</span> · {r.patientMrn} · {r.status}
+                      <span className="font-mono font-bold text-navy">{r.requestCode}</span> · {r.patientMrn} · {r.status}
                       <div className="text-slate-500">{r.requesterName} ({r.requesterEmail})</div>
                     </div>
                     {r.status !== 'APPROVED_READY' && (
@@ -1039,14 +1041,14 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                         await authFetch(`/api/v1/enterprise/roi-requests/${r.id}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status: 'APPROVED_READY', fulfilledReleaseCode: `ROI-${Date.now().toString().slice(-5)}`})});
                         onToast(`Approved ${r.requestCode}.`);
                         void loadTabData('portals');
-                      }} className="px-2.5 py-1 rounded-sm bg-[#0D8A72] text-white font-semibold cursor-pointer">Mark Ready</button>
+                      }} className="px-2.5 py-1 rounded-md bg-teal-clinical text-white font-semibold cursor-pointer">Mark Ready</button>
                     )}
                   </div>
                 ))}
               </div>
               {outbound.length > 0 && (
                 <div className="pt-2 border-t border-slate-200">
-                  <div className="font-bold text-[#0F2942] mb-1">Outbound Dispatch Log ({outbound.length})</div>
+                  <div className="font-bold text-navy mb-1">Outbound Dispatch Log ({outbound.length})</div>
                   <div className="max-h-28 overflow-y-auto text-xs text-slate-500 space-y-1">
                     {outbound.slice(0, 6).map((m) => <div key={m.id}>{m.messageCode} → {m.recipient} ({m.provider})</div>)}
                   </div>
@@ -1057,12 +1059,12 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
 
           <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#0F2942] flex items-center gap-1.5">
+              <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
                 <Building2 className="w-4 h-4" />
                 Multi-Hospital Tenants &amp; Compliance Readiness
               </h2>
               {canGovern && (
-                <button type="button" onClick={() => void handleDownloadSnapshot()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0F2942] text-white font-semibold cursor-pointer">
+                <button type="button" onClick={() => void handleDownloadSnapshot()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy text-white font-semibold cursor-pointer">
                   <Download className="w-3.5 h-3.5" />
                   Export Compliance Snapshot
                 </button>
@@ -1070,22 +1072,22 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
             </div>
             {admin && (
               <div className="flex flex-wrap gap-2">
-                <input value={tenantSlug} onChange={(e) => setTenantSlug(e.target.value)} placeholder="slug (e.g. north-clinic)" className="border border-slate-300 rounded-sm px-2.5 py-1.5 font-mono" />
-                <input value={tenantName} onChange={(e) => setTenantName(e.target.value)} placeholder="Hospital / Campus Name" className="flex-1 border border-slate-300 rounded-sm px-2.5 py-1.5" />
+                <input value={tenantSlug} onChange={(e) => setTenantSlug(e.target.value)} placeholder="slug (e.g. north-clinic)" className="w-full sm:w-auto border border-slate-300 rounded-md px-2.5 py-1.5 font-mono" />
+                <input value={tenantName} onChange={(e) => setTenantName(e.target.value)} placeholder="Hospital / Campus Name" className="flex-1 min-w-[160px] border border-slate-300 rounded-md px-2.5 py-1.5" />
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/enterprise/tenants', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({slug: tenantSlug, name: tenantName})});
                   if (res.ok) { setTenantSlug(''); setTenantName(''); onToast('Tenant provisioned.'); void loadTabData('portals'); }
-                }} className="px-3 py-1.5 bg-[#0D8A72] text-white font-semibold rounded-sm cursor-pointer">Provision Tenant</button>
+                }} className="px-3 py-1.5 bg-teal-clinical text-white font-semibold rounded-md cursor-pointer">Provision Tenant</button>
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {tenantsList.map((t) => (
-                <div key={t.id} className="border border-slate-200 rounded-sm p-3 bg-slate-50 space-y-1">
-                  <div className="flex justify-between font-bold text-[#0F2942]">
-                    <span>{t.name}</span>
-                    {t.isPrimary && <CheckCircle2 className="w-4 h-4 text-[#0D8A72]" />}
+                <div key={t.id} className="border border-slate-200 rounded-md p-3 bg-slate-50 space-y-1 min-w-0">
+                  <div className="flex justify-between gap-2 font-bold text-navy">
+                    <span className="truncate">{t.name}</span>
+                    {t.isPrimary && <CheckCircle2 className="w-4 h-4 text-teal-clinical shrink-0" />}
                   </div>
-                  <div className="font-mono text-xs text-slate-500">Slug: {t.slug} · KMS: {t.kmsKeyFingerprint}</div>
+                  <div className="font-mono text-xs text-slate-500 break-all">Slug: {t.slug} · KMS: {t.kmsKeyFingerprint}</div>
                   <div className="text-xs text-slate-500">Profile: {t.complianceProfile}</div>
                 </div>
               ))}

@@ -665,7 +665,7 @@ export function AdmissionRegisterLedger({
       <div className="border border-slate-700 bg-white overflow-x-auto print:overflow-visible">
         <div
           className={`${
-            blankLayout ? 'bg-slate-800' : 'bg-[#0F2942]'
+            blankLayout ? 'bg-slate-800' : 'bg-navy'
           } text-white px-3 py-1.5 flex items-center justify-between gap-2 text-[10.5px] font-semibold tracking-wide`}
         >
           <span>
@@ -764,7 +764,7 @@ export function AdmissionRegisterLedger({
                     !blankLayout && !compactFit ? 'sticky left-0 z-10' : ''
                   } bg-slate-200/85 border-r border-slate-500 px-0.5 py-1 text-center font-mono ${
                     compactFit ? 'text-[7.5px]' : 'text-[10px]'
-                  } print:static print:text-[6.5px] font-bold text-[#0F2942] align-middle`}
+                  } print:static print:text-[6.5px] font-bold text-navy align-middle`}
                 >
                   {blankLayout ? (
                     rIdx + 1
@@ -824,11 +824,11 @@ export function AdmissionRegisterLedger({
                       <button
                         type="button"
                         onClick={() => removeRow(rIdx)}
-                        className="text-[#0F2942] hover:opacity-70 cursor-pointer"
+                        className="text-navy hover:opacity-70 cursor-pointer"
                         aria-label={`Remove row ${rIdx + 1}`}
                         title={`Remove row ${rIdx + 1}`}
                       >
-                        <Trash2 className="w-3 h-3 text-[#0F2942]" />
+                        <Trash2 className="w-3 h-3 text-navy" />
                       </button>
                     )}
                   </td>
@@ -865,7 +865,7 @@ export function AdmissionRegisterLedger({
     showPatientRefOnRight = false,
   ) => (
     <div className="border border-slate-700 bg-white overflow-x-auto print:overflow-visible">
-      <div className="bg-[#0F2942] text-white px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide min-w-[1040px] print:min-w-0">
+      <div className="bg-navy text-white px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide min-w-[1040px] print:min-w-0">
         <span>{partLabel}</span>
         <span className="font-mono text-[10px] text-slate-200 uppercase">
           HOSPITALIZATION REGISTER · A4 LANDSCAPE SPREAD
@@ -878,7 +878,7 @@ export function AdmissionRegisterLedger({
               #
             </th>
             {showPatientRefOnRight && !blankLayout && (
-              <th className="border-r border-slate-500 px-1.5 py-1.5 text-[9.5px] font-bold text-[#0F2942] bg-slate-100 w-[115px]">
+              <th className="border-r border-slate-500 px-1.5 py-1.5 text-[9.5px] font-bold text-navy bg-slate-100 w-[115px]">
                 <div>Patient (Ref Col 4)</div>
                 <div className="font-normal text-slate-500 text-[8.5px]">Linked Row</div>
               </th>
@@ -906,7 +906,7 @@ export function AdmissionRegisterLedger({
               Row
             </th>
             {showPatientRefOnRight && !blankLayout && (
-              <th className="border-r border-slate-500 py-0.5 text-center text-[9px] text-[#0F2942] bg-slate-200">
+              <th className="border-r border-slate-500 py-0.5 text-center text-[9px] text-navy bg-slate-200">
                 ← 4
               </th>
             )}
@@ -937,7 +937,7 @@ export function AdmissionRegisterLedger({
                 {rIdx + 1}
               </td>
               {showPatientRefOnRight && !blankLayout && (
-                <td className="border-r border-slate-500 px-1.5 py-1 text-[10.5px] font-medium text-[#0F2942] bg-slate-50/80 truncate align-middle">
+                <td className="border-r border-slate-500 px-1.5 py-1 text-[10.5px] font-medium text-navy bg-slate-50/80 truncate align-middle">
                   {row.col4Name || <span className="text-slate-400 italic">Row #{rIdx + 1}</span>}
                 </td>
               )}
@@ -971,11 +971,11 @@ export function AdmissionRegisterLedger({
                     <button
                       type="button"
                       onClick={() => removeRow(rIdx)}
-                      className="text-[#0F2942] hover:opacity-70 cursor-pointer"
+                      className="text-navy hover:opacity-70 cursor-pointer"
                       aria-label={`Remove row ${rIdx + 1}`}
                       title={`Remove row ${rIdx + 1}`}
                     >
-                      <Trash2 className="w-3 h-3 text-[#0F2942]" />
+                      <Trash2 className="w-3 h-3 text-navy" />
                     </button>
                   )}
                 </td>
@@ -1002,37 +1002,37 @@ export function AdmissionRegisterLedger({
   return (
     <div className="space-y-4">
       {/* Unified Controls Toolbar (Available in BOTH Digital Fill & Blank Print — hidden when printing) */}
-      <div className="no-print rounded-sm border border-slate-200 bg-slate-50 px-3 py-2 space-y-2">
+      <div className="no-print rounded-md border border-slate-200 bg-slate-50 px-3 py-2 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#0F2942] mr-1">
+            <span className="text-[11px] font-semibold text-navy mr-1">
               Table Layout:
             </span>
             <button
               type="button"
               onClick={() => setViewMode('continuous')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                 viewMode === 'continuous'
-                  ? 'bg-[#0F2942] text-white'
+                  ? 'bg-navy text-white'
                   : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
               }`}
             >
               <FileSpreadsheet
-                className={`w-3.5 h-3.5 ${viewMode === 'continuous' ? 'text-white' : 'text-[#0F2942]'}`}
+                className={`w-3.5 h-3.5 ${viewMode === 'continuous' ? 'text-white' : 'text-navy'}`}
               />
               One Unified Table (Cols 1–24)
             </button>
             <button
               type="button"
               onClick={() => setViewMode('facing')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                 viewMode === 'facing'
-                  ? 'bg-[#0F2942] text-white'
+                  ? 'bg-navy text-white'
                   : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
               }`}
             >
               <Columns
-                className={`w-3.5 h-3.5 ${viewMode === 'facing' ? 'text-white' : 'text-[#0F2942]'}`}
+                className={`w-3.5 h-3.5 ${viewMode === 'facing' ? 'text-white' : 'text-navy'}`}
               />
               Split A4 Spread (1–13 / 14–24)
             </button>
@@ -1040,20 +1040,20 @@ export function AdmissionRegisterLedger({
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                   viewMode === 'card'
-                    ? 'bg-[#0F2942] text-white'
+                    ? 'bg-navy text-white'
                     : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 <LayoutList
-                  className={`w-3.5 h-3.5 ${viewMode === 'card' ? 'text-white' : 'text-[#0F2942]'}`}
+                  className={`w-3.5 h-3.5 ${viewMode === 'card' ? 'text-white' : 'text-navy'}`}
                 />
                 Guided Row Entry
               </button>
             )}
             {/* Filled + Unfilled Table Display Mode (Default: BOTH always shown!) */}
-            <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-200/80 rounded-sm ml-1">
+            <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-200/80 rounded-md ml-1">
               {(
                 [
                   {id: 'both', label: 'Both (Filled + Unfilled)'},
@@ -1065,10 +1065,10 @@ export function AdmissionRegisterLedger({
                   key={opt.id}
                   type="button"
                   onClick={() => setTableDisplay(opt.id)}
-                  className={`px-2 py-0.5 rounded-sm text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
                     tableDisplay === opt.id
-                      ? 'bg-[#0F2942] text-white'
-                      : 'text-[#0F2942] hover:bg-slate-100'
+                      ? 'bg-navy text-white'
+                      : 'text-navy hover:bg-slate-100'
                   }`}
                 >
                   {opt.label}
@@ -1079,17 +1079,17 @@ export function AdmissionRegisterLedger({
               <button
                 type="button"
                 onClick={() => setFitAllOnScreen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                   fitAllOnScreen
-                    ? 'bg-[#173A5C] text-white'
-                    : 'bg-white border border-slate-300 text-[#0F2942] hover:bg-slate-100'
+                    ? 'bg-navy-hover text-white'
+                    : 'bg-white border border-slate-300 text-navy hover:bg-slate-100'
                 }`}
                 title={`Switch between panoramic ${paperSpec.shortLabel} scroll (${wideScrollPx}px) and fit-all-24-columns on screen`}
               >
                 {fitAllOnScreen ? (
                   <Maximize2 className="w-3.5 h-3.5 text-white" />
                 ) : (
-                  <Minimize2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <Minimize2 className="w-3.5 h-3.5 text-navy" />
                 )}
                 {fitAllOnScreen ? `Panoramic ${paperSpec.shortLabel} (${wideScrollPx}px)` : 'Fit All 24 Cols on Screen'}
               </button>
@@ -1098,15 +1098,15 @@ export function AdmissionRegisterLedger({
               <button
                 type="button"
                 onClick={() => setHardCopyHeaders((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                   hardCopyHeaders
-                    ? 'bg-[#173A5C] text-white'
-                    : 'bg-white border border-slate-300 text-[#0F2942] hover:bg-slate-100'
+                    ? 'bg-navy-hover text-white'
+                    : 'bg-white border border-slate-300 text-navy hover:bg-slate-100'
                 }`}
                 title="Toggle exact MINSANTE hard-copy vertical/horizontal column header orientation vs flat horizontal headers"
               >
                 <RotateCw
-                  className={`w-3.5 h-3.5 ${hardCopyHeaders ? 'text-white' : 'text-[#0F2942]'}`}
+                  className={`w-3.5 h-3.5 ${hardCopyHeaders ? 'text-white' : 'text-navy'}`}
                 />
                 {hardCopyHeaders ? 'Hard-Copy Headers: ON' : 'Hard-Copy Headers: OFF'}
               </button>
@@ -1117,30 +1117,30 @@ export function AdmissionRegisterLedger({
             <button
               type="button"
               onClick={() => setShowInstructions((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                 showInstructions
-                  ? 'bg-[#0F2942] text-white'
-                  : 'border border-slate-300 bg-white text-[#0F2942] hover:bg-slate-100'
+                  ? 'bg-navy text-white'
+                  : 'border border-slate-300 bg-white text-navy hover:bg-slate-100'
               }`}
             >
-              <BookOpen className={`w-3.5 h-3.5 ${showInstructions ? 'text-white' : 'text-[#0F2942]'}`} />
+              <BookOpen className={`w-3.5 h-3.5 ${showInstructions ? 'text-white' : 'text-navy'}`} />
               Official Instructions (2 Pages EN/FR)
               {showInstructions ? (
                 <ChevronUp className="w-3.5 h-3.5 text-white" />
               ) : (
-                <ChevronDown className="w-3.5 h-3.5 text-[#0F2942]" />
+                <ChevronDown className="w-3.5 h-3.5 text-navy" />
               )}
             </button>
 
             {showInstructions && (
-              <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-200 rounded-sm">
+              <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-200 rounded-md">
                 {(['BOTH', 'EN', 'FR'] as const).map((lang) => (
                   <button
                     key={lang}
                     type="button"
                     onClick={() => setInstLang(lang)}
-                    className={`px-2 py-0.5 rounded-sm text-[10px] font-semibold cursor-pointer ${
-                      instLang === lang ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-100'
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold cursor-pointer ${
+                      instLang === lang ? 'bg-navy text-white' : 'text-navy hover:bg-slate-100'
                     }`}
                   >
                     {lang === 'BOTH' ? 'EN + FR' : lang}
@@ -1154,35 +1154,35 @@ export function AdmissionRegisterLedger({
                 <button
                   type="button"
                   onClick={() => setReportModalMode('daily')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                   title="Generate printable Daily 3-Copy Collection Sheet (Director, Nursing Superintendent, Ward)"
                 >
-                  <ClipboardCheck className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <ClipboardCheck className="w-3.5 h-3.5 text-navy" />
                   Daily 3-Copy Slip
                 </button>
                 <button
                   type="button"
                   onClick={() => setReportModalMode('monthly')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                   title="Generate aggregated Monthly Activity Report (MAR / RMA) across all saved volumes"
                 >
-                  <CalendarDays className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <CalendarDays className="w-3.5 h-3.5 text-navy" />
                   Monthly MAR/RMA
                 </button>
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                   title="Export all 24 columns for Monthly Activity Report (MAR / RMA)"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <Download className="w-3.5 h-3.5 text-navy" />
                   MAR CSV
                 </button>
                 {!readOnly && (
                   <button
                     type="button"
                     onClick={addRow}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5 text-white" />
                     Add Patient Row
@@ -1197,8 +1197,8 @@ export function AdmissionRegisterLedger({
         {!isBlank && !readOnly && (
           <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0F2942] whitespace-nowrap">
-                <UserCheck className="w-3.5 h-3.5 text-[#1D6B6F]" />
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-navy whitespace-nowrap">
+                <UserCheck className="w-3.5 h-3.5 text-teal-clinical" />
                 Auto-Fill Patient:
               </span>
               <select
@@ -1209,7 +1209,7 @@ export function AdmissionRegisterLedger({
                   if (found) applyPatientToRow(found);
                   e.target.value = '';
                 }}
-                className="rounded-sm border border-[#0F2942]/30 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-[#0F2942] focus:outline-none max-w-[300px]"
+                className="rounded-md border border-navy/30 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-navy focus:outline-none max-w-[300px]"
               >
                 <option value="">
                   {patients.length > 0
@@ -1233,7 +1233,7 @@ export function AdmissionRegisterLedger({
                 onChange={(e) =>
                   setTargetRowChoice(e.target.value === 'auto' ? 'auto' : Number(e.target.value))
                 }
-                className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-[#0F2942] focus:outline-none"
+                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-navy focus:outline-none"
                 title="Choose which register row gets populated when a patient is selected"
               >
                 <option value="auto">Into: Next Empty / New Row</option>
@@ -1252,12 +1252,12 @@ export function AdmissionRegisterLedger({
         )}
 
         {autoFillNotice && !isBlank && (
-          <div className="rounded-sm border border-teal-300 bg-teal-50 px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-[#0F2942]">
+          <div className="rounded-md border border-teal-300 bg-teal-50 px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-navy">
             <span className="font-medium">{autoFillNotice.message}</span>
             <button
               type="button"
               onClick={() => setAutoFillNotice(null)}
-              className="p-0.5 text-[#0F2942] hover:opacity-70 cursor-pointer shrink-0"
+              className="p-0.5 text-navy hover:opacity-70 cursor-pointer shrink-0"
               aria-label="Dismiss auto-fill notice"
             >
               <X className="w-3.5 h-3.5" />
@@ -1277,14 +1277,14 @@ export function AdmissionRegisterLedger({
                   onChange={(e) => setRowSearch(e.target.value)}
                   placeholder="Filter rows by name, code, Dx..."
                   aria-label="Filter register rows"
-                  className="w-full pl-7 pr-2 py-1 rounded-sm border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                  className="w-full pl-7 pr-2 py-1 rounded-md border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
                 />
               </div>
               <select
                 aria-label="Filter by outcome"
                 value={outcomeFilter}
                 onChange={(e) => setOutcomeFilter(e.target.value)}
-                className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-[#0F2942] focus:outline-none"
+                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-navy focus:outline-none"
               >
                 <option value="ALL">All Outcomes (Devenir)</option>
                 {ADMISSION_OUTCOME_OPTIONS.map((o) => (
@@ -1300,7 +1300,7 @@ export function AdmissionRegisterLedger({
                     setRowSearch('');
                     setOutcomeFilter('ALL');
                   }}
-                  className="text-[11px] font-semibold text-[#0F2942] underline cursor-pointer"
+                  className="text-[11px] font-semibold text-navy underline cursor-pointer"
                 >
                   Reset ({filteredIndexedRows.length}/{rows.length})
                 </button>
@@ -1308,7 +1308,7 @@ export function AdmissionRegisterLedger({
             </div>
 
             {validationIssuesCount > 0 && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-red-50 border border-red-200 text-[11px] font-semibold text-red-800">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-50 border border-red-200 text-[11px] font-semibold text-red-800">
                 <AlertTriangle className="w-3.5 h-3.5 text-red-700 shrink-0" />
                 {validationIssuesCount} data check alert{validationIssuesCount > 1 ? 's' : ''} (check discharge date or sex/pregnancy)
               </div>
@@ -1324,14 +1324,14 @@ export function AdmissionRegisterLedger({
       {showFilledSection && (
         <div className={`space-y-3 ${viewMode === 'card' ? 'print:hidden' : ''}`}>
           {tableDisplay === 'both' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-sm bg-slate-50 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-md bg-slate-50 px-3 py-2">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#0F2942]">
+                <div className="text-xs font-bold uppercase tracking-wider text-navy">
                   1. Filled &amp; Fillable Register Table ({rows.length} Active Rows)
                 </div>
                 <div className="text-[11px] text-slate-600">
                   Select a saved patient above to auto-fill or click any cell to type manually · Formatted for{' '}
-                  <span className="font-mono font-semibold text-[#0F2942]">{paperSpec.label}</span>
+                  <span className="font-mono font-semibold text-navy">{paperSpec.label}</span>
                 </div>
               </div>
             </div>
@@ -1370,13 +1370,13 @@ export function AdmissionRegisterLedger({
 
       <div className={viewMode === 'card' ? 'print:hidden' : ''}>
         {showFilledSection && viewMode === 'card' && !isBlank && (
-          <div className="border border-slate-300 rounded-sm bg-white p-4 space-y-4">
+          <div className="border border-slate-300 rounded-md bg-white p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-[#0F2942] text-white">
+                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-navy text-white">
                   ROW #{activeCardIdx + 1} of {rows.length}
                 </span>
-                <span className="text-sm font-bold text-[#0F2942]">
+                <span className="text-sm font-bold text-navy">
                   {activeCardRow.col4Name || 'New Admission Entry'}
                 </span>
                 {activeCardRow.col1Date && (
@@ -1395,7 +1395,7 @@ export function AdmissionRegisterLedger({
                       if (found) applyPatientToRow(found, activeCardIdx);
                       e.target.value = '';
                     }}
-                    className="rounded-sm border border-[#0F2942]/30 bg-white px-2 py-1 text-xs text-slate-900 focus:border-[#0F2942] focus:outline-none max-w-[220px]"
+                    className="rounded-md border border-navy/30 bg-white px-2 py-1 text-xs text-slate-900 focus:border-navy focus:outline-none max-w-[220px]"
                   >
                     <option value="">Auto-fill Row #{activeCardIdx + 1}…</option>
                     {patients.map((p) => (
@@ -1409,25 +1409,25 @@ export function AdmissionRegisterLedger({
                   type="button"
                   disabled={activeCardIdx <= 0}
                   onClick={() => setSelectedRowIdx((i) => Math.max(0, i - 1))}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy disabled:opacity-40 cursor-pointer"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <ChevronLeft className="w-3.5 h-3.5 text-navy" />
                   Prev
                 </button>
                 <button
                   type="button"
                   disabled={activeCardIdx >= rows.length - 1}
                   onClick={() => setSelectedRowIdx((i) => Math.min(rows.length - 1, i + 1))}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy disabled:opacity-40 cursor-pointer"
                 >
                   Next
-                  <ChevronRight className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <ChevronRight className="w-3.5 h-3.5 text-navy" />
                 </button>
                 {!readOnly && rows.length > 1 && (
                   <button
                     type="button"
                     onClick={() => removeRow(activeCardIdx)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-red-200 bg-red-50 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-red-200 bg-red-50 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5 text-red-700" />
                     Delete Row
@@ -1439,7 +1439,7 @@ export function AdmissionRegisterLedger({
             {/* Row Validation Alerts */}
             {(activeCardValidation.dateOrderInvalid ||
               activeCardValidation.malePregnantConflict) && (
-              <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 space-y-1">
+              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 space-y-1">
                 {activeCardValidation.dateOrderInvalid && (
                   <div className="flex items-center gap-1.5 font-semibold">
                     <AlertTriangle className="w-3.5 h-3.5 text-red-700 shrink-0" />
@@ -1458,23 +1458,23 @@ export function AdmissionRegisterLedger({
             {/* Columns 1–13 */}
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0F2942]">
+                <span className="text-xs font-bold uppercase tracking-wider text-navy">
                   Columns 1 – 13 · Admission &amp; Patient Identification
                 </span>
                 {!readOnly && (
                   <button
                     type="button"
                     onClick={() => setShowCodeHelper((prev) => !prev)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D6B6F] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-clinical hover:underline cursor-pointer"
                   >
-                    <Wand2 className="w-3 h-3 text-[#1D6B6F]" />
+                    <Wand2 className="w-3 h-3 text-teal-clinical" />
                     {showCodeHelper ? 'Hide Col 9 Code Builder' : 'Auto-Build Col 9 Patient Code'}
                   </button>
                 )}
               </div>
 
               {showCodeHelper && !readOnly && (
-                <div className="rounded-sm border border-teal-200 bg-teal-50/60 p-3 flex flex-wrap items-end gap-2.5 text-xs">
+                <div className="rounded-md border border-teal-200 bg-teal-50/60 p-3 flex flex-wrap items-end gap-2.5 text-xs">
                   <div>
                     <label className="block text-[10px] font-semibold text-slate-700">
                       Patient DOB (dd/mm/yyyy or yyyy-mm-dd)
@@ -1483,7 +1483,7 @@ export function AdmissionRegisterLedger({
                       type="date"
                       value={helperDob}
                       onChange={(e) => setHelperDob(e.target.value)}
-                      className="mt-0.5 rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs font-mono"
+                      className="mt-0.5 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-mono"
                     />
                   </div>
                   <div>
@@ -1496,7 +1496,7 @@ export function AdmissionRegisterLedger({
                       value={helperMotherInitial}
                       onChange={(e) => setHelperMotherInitial(e.target.value)}
                       placeholder="e.g., M"
-                      className="mt-0.5 w-24 rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs font-mono uppercase"
+                      className="mt-0.5 w-24 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-mono uppercase"
                     />
                   </div>
                   <button
@@ -1509,7 +1509,7 @@ export function AdmissionRegisterLedger({
                       );
                       updateCell(activeCardIdx, 'col9PatientCode', code);
                     }}
-                    className="px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     Generate Col 9 Code
                   </button>
@@ -1542,14 +1542,14 @@ export function AdmissionRegisterLedger({
 
             {/* Columns 14–24 Continuation */}
             <div className="space-y-2.5 pt-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#1D6B6F] border-b border-teal-200 pb-1">
+              <div className="text-xs font-bold uppercase tracking-wider text-teal-clinical border-b border-teal-200 pb-1">
                 Columns 14 – 24 · Clinical Course, Discharge &amp; Outcome (Continuation of Same Row)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {ADMISSION_RIGHT_COLUMNS.map((col) => (
                   <div key={col.colNum} className="space-y-1">
                     <label className="block text-[11px] font-semibold text-slate-700">
-                      <span className="inline-block font-mono mr-1 px-1 rounded-[2px] text-[10px] bg-teal-100 text-[#0F2942]">
+                      <span className="inline-block font-mono mr-1 px-1 rounded-[2px] text-[10px] bg-teal-100 text-navy">
                         {col.colNum}
                       </span>
                       {col.frLabel} / <span className="italic font-normal">{col.enLabel}</span>
@@ -1575,22 +1575,22 @@ export function AdmissionRegisterLedger({
 
       {/* Live Daily Exploitation Summary Bar for Filled Table */}
       {showFilledSection && (
-        <div className="border border-slate-300 rounded-sm bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
-          <div className="font-bold text-[#0F2942] uppercase tracking-wide text-[10.5px]">
+        <div className="border border-slate-300 rounded-md bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+          <div className="font-bold text-navy uppercase tracking-wide text-[10.5px]">
             Filled Table · Daily Exploitation Totals (Synthèse Journalière)
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-[11px]">
             <span className="text-slate-700">
-              Admissions: <strong className="text-[#0F2942]">{summary.totalRows}</strong>
+              Admissions: <strong className="text-navy">{summary.totalRows}</strong>
             </span>
             <span className="text-slate-700">
-              New (1): <strong className="text-[#0F2942]">{summary.newCases}</strong>
+              New (1): <strong className="text-navy">{summary.newCases}</strong>
             </span>
             <span className="text-slate-700">
-              Old (2): <strong className="text-[#0F2942]">{summary.oldCases}</strong>
+              Old (2): <strong className="text-navy">{summary.oldCases}</strong>
             </span>
             <span className="text-slate-700">
-              Pregnant: <strong className="text-[#0F2942]">{summary.pregnantCount}</strong>
+              Pregnant: <strong className="text-navy">{summary.pregnantCount}</strong>
             </span>
             <span className="text-emerald-700">
               Cured: <strong>{summary.curedCount}</strong>
@@ -1612,7 +1612,7 @@ export function AdmissionRegisterLedger({
             </span>
             {summary.avgStayDays !== null && (
               <span className="text-slate-700">
-                Avg Stay: <strong className="text-[#0F2942]">{summary.avgStayDays}d</strong>
+                Avg Stay: <strong className="text-navy">{summary.avgStayDays}d</strong>
               </span>
             )}
           </div>
@@ -1622,7 +1622,7 @@ export function AdmissionRegisterLedger({
       {/* SECTION B — UNFILLED / BLANK HARD-COPY PRINTABLE REGISTER TABLE (Always Shown in 'both' or 'blank' mode!) */}
       {showBlankSection && (
         <div className="space-y-3 pt-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-sm bg-slate-100/80 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-md bg-slate-100/80 px-3 py-2">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
                 {tableDisplay === 'both' ? '2. ' : ''}Unfilled / Blank Printable Register Table ({REGISTER_ROWS_PER_PAGE} Empty Ruled Rows)
@@ -1662,7 +1662,7 @@ export function AdmissionRegisterLedger({
           )}
 
           {/* Blank Daily Exploitation Totals Strip */}
-          <div className="border border-slate-300 rounded-sm bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+          <div className="border border-slate-300 rounded-md bg-slate-50/90 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px]">
             <div className="font-bold text-slate-800 uppercase tracking-wide text-[10.5px]">
               Unfilled Sheet · Daily Exploitation Totals (Synthèse Journalière)
             </div>

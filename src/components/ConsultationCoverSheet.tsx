@@ -82,7 +82,7 @@ export function ConsultationCoverSheet({
   const conTitlePair = tp('cov.conTitle');
 
   return (
-    <div className="border-[3px] border-[#0F2942] p-1 bg-white">
+    <div className="border-[3px] border-navy p-1 bg-white">
       <div className="border border-slate-500 p-4 sm:p-6 bg-slate-50/40 space-y-4">
         {/* Institutional Header */}
         <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-3 pb-2 border-b border-slate-300">
@@ -94,7 +94,7 @@ export function ConsultationCoverSheet({
           </div>
 
           <div className="text-center py-1">
-            <div className="text-lg sm:text-[22px] font-extrabold tracking-wide text-[#0F2942] leading-tight uppercase">
+            <div className="text-lg sm:text-[22px] font-extrabold tracking-wide text-navy leading-tight uppercase">
               {conTitlePair.primary}
             </div>
             {conTitlePair.secondary && (
@@ -152,7 +152,7 @@ export function ConsultationCoverSheet({
         {/* Consultation Desk Metadata Matrix */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
           <div className="border border-slate-700 bg-white p-2.5">
-            <label className="block text-[10px] font-bold uppercase tracking-wide text-[#0F2942]">
+            <label className="block text-[10px] font-bold uppercase tracking-wide text-navy">
               {labelText('cov.clinic')}
             </label>
             {isBlank ? (
@@ -169,7 +169,7 @@ export function ConsultationCoverSheet({
             )}
           </div>
           <div className="border border-slate-700 bg-white p-2.5">
-            <label className="block text-[10px] font-bold uppercase tracking-wide text-[#0F2942]">
+            <label className="block text-[10px] font-bold uppercase tracking-wide text-navy">
               {labelText('cov.room')}
             </label>
             {isBlank ? (
@@ -187,7 +187,7 @@ export function ConsultationCoverSheet({
             )}
           </div>
           <div className="border border-slate-700 bg-white p-2.5">
-            <label className="block text-[10px] font-bold uppercase tracking-wide text-[#0F2942]">
+            <label className="block text-[10px] font-bold uppercase tracking-wide text-navy">
               {labelText('cov.leadMd')}
             </label>
             {isBlank ? (
@@ -204,7 +204,7 @@ export function ConsultationCoverSheet({
             )}
           </div>
           <div className="border border-slate-700 bg-white p-2.5">
-            <label className="block text-[10px] font-bold uppercase tracking-wide text-[#0F2942]">
+            <label className="block text-[10px] font-bold uppercase tracking-wide text-navy">
               {labelText('cov.bookVol')}
             </label>
             {isBlank ? (

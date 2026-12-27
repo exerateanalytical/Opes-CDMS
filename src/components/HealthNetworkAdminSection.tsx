@@ -196,8 +196,8 @@ export function HealthNetworkAdminSection() {
     <section className="bg-white border border-slate-200 rounded-md p-5 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-[#0F2942] flex items-center gap-2">
-            <Link2 className="w-5 h-5 text-[#0D7A6E]" />
+          <h3 className="text-lg font-bold text-navy flex items-center gap-2">
+            <Link2 className="w-5 h-5 text-teal-clinical" />
             <span>{t('hn.title')}</span>
           </h3>
           <p className="text-[14px] text-slate-600 mt-0.5">{t('hn.subtitle')}</p>
@@ -208,7 +208,7 @@ export function HealthNetworkAdminSection() {
       </div>
 
       {notice && (
-        <div className="rounded-md border border-teal-200 bg-teal-50 px-4 py-2.5 text-[14px] text-[#0D7A6E] flex items-center gap-2">
+        <div className="rounded-md border border-teal-200 bg-teal-50 px-4 py-2.5 text-[14px] text-teal-clinical flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{notice}</span>
         </div>
@@ -229,7 +229,7 @@ export function HealthNetworkAdminSection() {
             value={config.baseUrl}
             onChange={(e) => setConfig((prev) => ({...prev, baseUrl: e.target.value}))}
             placeholder="https://opeshealthnetwork.com"
-            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-[14px] font-mono focus:border-[#0F2942] focus:outline-none"
+            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-[14px] font-mono focus:border-navy focus:outline-none"
           />
         </label>
         <label className="block space-y-1">
@@ -240,14 +240,14 @@ export function HealthNetworkAdminSection() {
             value={config.pushPath}
             onChange={(e) => setConfig((prev) => ({...prev, pushPath: e.target.value}))}
             placeholder="/api/v1/fhir/bundle"
-            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-[14px] font-mono focus:border-[#0F2942] focus:outline-none"
+            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-[14px] font-mono focus:border-navy focus:outline-none"
           />
         </label>
         <label className="block space-y-1">
           <span className="text-[13.5px] font-semibold text-slate-700">
             {t('hn.apiKey')}{' '}
             {config.hasApiKey && (
-              <span dir="ltr" className="font-mono text-[#0D7A6E] font-normal">
+              <span dir="ltr" className="font-mono text-teal-clinical font-normal">
                 (••••{config.apiKeyLast4})
               </span>
             )}
@@ -258,7 +258,7 @@ export function HealthNetworkAdminSection() {
             value={apiKeyInput}
             onChange={(e) => setApiKeyInput(e.target.value)}
             placeholder={config.hasApiKey ? t('hn.apiKeyKeepPlaceholder') : t('hn.apiKeyPastePlaceholder')}
-            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-[14px] font-mono focus:border-[#0F2942] focus:outline-none"
+            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-[14px] font-mono focus:border-navy focus:outline-none"
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
@@ -270,7 +270,7 @@ export function HealthNetworkAdminSection() {
               value={config.facilityNetworkId}
               onChange={(e) => setConfig((prev) => ({...prev, facilityNetworkId: e.target.value}))}
               placeholder="HOSP-001"
-              className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-[14px] font-mono focus:border-[#0F2942] focus:outline-none"
+              className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-[14px] font-mono focus:border-navy focus:outline-none"
             />
           </label>
           <label className="block space-y-1">
@@ -298,7 +298,7 @@ export function HealthNetworkAdminSection() {
             type="checkbox"
             checked={config.enabled}
             onChange={(e) => setConfig((prev) => ({...prev, enabled: e.target.checked}))}
-            className="w-4 h-4 accent-[#0D7A6E]"
+            className="w-4 h-4 accent-teal-clinical"
           />
           <span>{t('hn.enableToggle')}</span>
         </label>
@@ -307,7 +307,7 @@ export function HealthNetworkAdminSection() {
             type="checkbox"
             checked={config.autoPushOnFinalize}
             onChange={(e) => setConfig((prev) => ({...prev, autoPushOnFinalize: e.target.checked}))}
-            className="w-4 h-4 accent-[#0D7A6E]"
+            className="w-4 h-4 accent-teal-clinical"
           />
           <span>{t('hn.autoPushToggle')}</span>
         </label>
@@ -318,7 +318,7 @@ export function HealthNetworkAdminSection() {
           type="button"
           disabled={saving}
           onClick={() => void handleSave()}
-          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md bg-[#0F2942] text-white text-[14px] font-semibold hover:bg-[#173B5C] disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md bg-navy text-white text-[14px] font-semibold hover:bg-[#173B5C] disabled:opacity-60 cursor-pointer"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {t('hn.saveBtn')}
@@ -327,16 +327,16 @@ export function HealthNetworkAdminSection() {
           type="button"
           disabled={testing}
           onClick={() => void handleTest()}
-          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md border border-slate-300 bg-white text-[14px] font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md border border-slate-300 bg-white text-[14px] font-semibold text-navy hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
         >
-          {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-[#0D7A6E]" />}
+          {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-teal-clinical" />}
           {t('hn.testBtn')}
         </button>
         <button
           type="button"
           disabled={retryingAll}
           onClick={() => void handleRetryAll()}
-          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md border border-teal-300 bg-teal-50 text-[14px] font-semibold text-[#0D7A6E] hover:bg-teal-100 disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md border border-teal-300 bg-teal-50 text-[14px] font-semibold text-teal-clinical hover:bg-teal-100 disabled:opacity-60 cursor-pointer"
         >
           {retryingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           {t('hn.flushBtn')}
@@ -353,7 +353,7 @@ export function HealthNetworkAdminSection() {
 
       {/* Outbound FHIR Sync Queue */}
       <div className="border border-slate-200 rounded-md overflow-hidden">
-        <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-[13.5px] font-semibold text-[#0F2942]">
+        <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-[13.5px] font-semibold text-navy">
           <span>{t('hn.queueTitle')}</span>
           <span className="tabular-nums text-slate-600">{queue.length}</span>
         </div>
@@ -374,13 +374,13 @@ export function HealthNetworkAdminSection() {
               <tbody className="divide-y divide-slate-100">
                 {queue.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50">
-                    <td className="py-2.5 px-3 font-mono text-[13px] text-[#0F2942]" dir="ltr">
+                    <td className="py-2.5 px-3 font-mono text-[13px] text-navy" dir="ltr">
                       {item.syncUid}
                       <div className="text-[12.5px] text-slate-500">{item.documentUid}</div>
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="font-medium text-slate-800">{item.patientName}</div>
-                      <div className="font-mono text-[12.5px] text-[#0D7A6E]" dir="ltr">
+                      <div className="font-mono text-[12.5px] text-teal-clinical" dir="ltr">
                         {item.opesHealthId}
                       </div>
                     </td>
@@ -388,7 +388,7 @@ export function HealthNetworkAdminSection() {
                       <span
                         className={`font-semibold ${
                           item.status === 'SENT'
-                            ? 'text-[#0D7A6E]'
+                            ? 'text-teal-clinical'
                             : item.status === 'FAILED'
                               ? 'text-red-700'
                               : 'text-amber-700'
@@ -416,7 +416,7 @@ export function HealthNetworkAdminSection() {
                             type="button"
                             disabled={retryingId === item.id}
                             onClick={() => void handleRetryItem(item.id)}
-                            className="h-8 px-2.5 rounded-md border border-teal-300 bg-teal-50 text-[13px] font-medium text-[#0D7A6E] hover:bg-teal-100 cursor-pointer disabled:opacity-60"
+                            className="h-8 px-2.5 rounded-md border border-teal-300 bg-teal-50 text-[13px] font-medium text-teal-clinical hover:bg-teal-100 cursor-pointer disabled:opacity-60"
                           >
                             {retryingId === item.id ? '...' : t('hn.retryBtn')}
                           </button>
@@ -436,7 +436,7 @@ export function HealthNetworkAdminSection() {
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-md w-full max-w-3xl max-h-[85vh] flex flex-col">
             <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-              <span dir="ltr" className="font-mono font-bold text-[#0F2942] text-[14.5px]">
+              <span dir="ltr" className="font-mono font-bold text-navy text-[14.5px]">
                 FHIR R4 Bundle · {previewPayload.uid}
               </span>
               <button

@@ -136,11 +136,11 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
   }, [initialCode]);
 
   return (
-    <div dir={dir} className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-10">
+    <div dir={dir} className="w-full max-w-4xl mx-auto px-3 sm:px-5 lg:px-6 py-5 sm:py-8">
       <div className="flex items-start gap-3 sm:gap-4 mb-5">
         <HospitalSeal size={40} />
         <div className="min-w-0">
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0F2942] tracking-tight leading-tight">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-navy tracking-tight leading-tight">
             {t('ver.title')}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
@@ -155,7 +155,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
           type="button"
           onClick={() => setMode('qr')}
           className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-10 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-            mode === 'qr' ? 'bg-[#0F2942] text-white' : 'bg-white text-slate-700 hover:text-[#0F2942]'
+            mode === 'qr' ? 'bg-navy text-white' : 'bg-white text-slate-700 hover:text-navy'
           }`}
         >
           <Search className={`w-3.5 h-3.5 shrink-0 ${mode === 'qr' ? 'text-white' : 'text-blue-600'}`} />
@@ -165,7 +165,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
           type="button"
           onClick={() => setMode('pki')}
           className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-10 border-s border-slate-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-            mode === 'pki' ? 'bg-[#0F2942] text-white' : 'bg-white text-slate-700 hover:text-[#0F2942]'
+            mode === 'pki' ? 'bg-navy text-white' : 'bg-white text-slate-700 hover:text-navy'
           }`}
         >
           <FileKey2 className={`w-3.5 h-3.5 shrink-0 ${mode === 'pki' ? 'text-white' : 'text-indigo-600'}`} />
@@ -190,13 +190,13 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder={t('ver.placeholder')}
-                className="w-full h-11 rounded-md border border-slate-300 bg-white ps-9 pe-3 text-sm font-mono uppercase text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none text-start"
+                className="w-full h-11 rounded-md border border-slate-300 bg-white ps-9 pe-3 text-sm font-mono uppercase text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none text-start"
               />
             </div>
             <button
               type="submit"
               disabled={loading || !code.trim()}
-              className="h-11 px-5 rounded-md bg-[#0F2942] text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-11 px-5 rounded-md bg-navy text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {loading ? t('ver.verifying') : t('ver.verifyCode')}
             </button>
@@ -213,7 +213,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
                   setCode(sampleCode);
                   void runVerify(sampleCode);
                 }}
-                className="font-mono text-[#0F6B66] hover:underline cursor-pointer"
+                className="font-mono text-teal-clinical hover:underline cursor-pointer"
               >
                 {sampleCode}
               </button>
@@ -243,7 +243,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
                   <AlertCircle className="w-6 h-6 text-red-600 shrink-0" />
                 )}
                 <div>
-                  <h2 className={`text-sm font-bold ${result.status === 'VOID' ? 'text-red-900' : 'text-[#0F2942]'}`}>
+                  <h2 className={`text-sm font-bold ${result.status === 'VOID' ? 'text-red-900' : 'text-navy'}`}>
                     {result.status === 'VOID'
                       ? t('ver.voidTitle')
                       : result.valid
@@ -272,8 +272,8 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
               )}
 
               {result.parentUid && (
-                <div className="mx-6 mt-5 rounded-sm border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-800 space-y-1">
-                  <div className="font-semibold text-[#0F2942]">
+                <div className="mx-4 sm:mx-6 mt-5 rounded-sm border border-slate-200 bg-white px-4 py-3 text-xs text-slate-800 space-y-1">
+                  <div className="font-semibold text-navy">
                     {t('ver.linkedAddendum')} <span className="font-mono" dir="ltr">{result.parentUid}</span>
                   </div>
                   {result.amendmentReason && (
@@ -350,7 +350,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
                   <ShieldAlert className="w-6 h-6 text-red-600 shrink-0" />
                 )}
                 <div>
-                  <h2 className="text-sm font-bold text-[#0F2942]">
+                  <h2 className="text-sm font-bold text-navy">
                     {codResult.valid ? t('ver.codValid') : t('ver.codWarn')}
                   </h2>
                   <p className="text-xs text-slate-600 mt-0.5">
@@ -362,7 +362,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 p-6 text-sm">
                 <div>
                   <dt className="text-xs text-slate-500">{t('ver.certCode')}</dt>
-                  <dd className="font-mono font-bold text-[#0F2942] mt-0.5" dir="ltr">
+                  <dd className="font-mono font-bold text-navy mt-0.5" dir="ltr">
                     {codResult.certificateCode}
                   </dd>
                 </div>
@@ -444,7 +444,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
             />
             <FileKey2 className="w-8 h-8 text-indigo-600 mx-auto" />
             <div>
-              <h2 className="text-sm font-bold text-[#0F2942]">
+              <h2 className="text-sm font-bold text-navy">
                 {t('ver.pkiHeading')}
               </h2>
               <p className="text-xs text-slate-600 mt-1 max-w-lg mx-auto">
@@ -455,7 +455,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
               type="button"
               disabled={pkiBusy}
               onClick={() => pdfInputRef.current?.click()}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 h-11 rounded-md bg-[#0F2942] text-xs sm:text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 h-11 rounded-md bg-navy text-xs sm:text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
             >
               <Upload className="w-4 h-4 text-white" />
               {pkiBusy ? t('ver.pkiBusy') : t('ver.selectPdf')}
@@ -490,7 +490,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
                   <ShieldAlert className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
                 )}
                 <div>
-                  <h2 className={`text-sm font-bold ${pkiResult.valid ? 'text-[#0F2942]' : 'text-red-900'}`}>
+                  <h2 className={`text-sm font-bold ${pkiResult.valid ? 'text-navy' : 'text-red-900'}`}>
                     {pkiResult.valid
                       ? t('ver.pkiValid')
                       : !pkiResult.contentIntegrityValid && pkiResult.signatureValid
@@ -506,25 +506,25 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-200 border-b border-slate-200 text-xs">
                 <div className="bg-white p-3">
                   <div className="text-xs uppercase text-slate-500">{t('ver.rsaSig')}</div>
-                  <div className={`font-mono font-bold mt-0.5 ${pkiResult.signatureValid ? 'text-[#0D8A72]' : 'text-red-700'}`}>
+                  <div className={`font-mono font-bold mt-0.5 ${pkiResult.signatureValid ? 'text-teal-clinical' : 'text-red-700'}`}>
                     {pkiResult.signatureValid ? t('ver.validWord') : t('ver.failedWord')}
                   </div>
                 </div>
                 <div className="bg-white p-3">
                   <div className="text-xs uppercase text-slate-500">{t('ver.pageContent')}</div>
-                  <div className={`font-mono font-bold mt-0.5 ${pkiResult.contentIntegrityValid ? 'text-[#0D8A72]' : 'text-red-700'}`}>
+                  <div className={`font-mono font-bold mt-0.5 ${pkiResult.contentIntegrityValid ? 'text-teal-clinical' : 'text-red-700'}`}>
                     {pkiResult.contentIntegrityValid ? t('ver.intactWord') : t('ver.tamperedWord')}
                   </div>
                 </div>
                 <div className="bg-white p-3">
                   <div className="text-xs uppercase text-slate-500">{t('ver.caTrust')}</div>
-                  <div className={`font-mono font-bold mt-0.5 ${pkiResult.trustedByHospitalCa ? 'text-[#0D8A72]' : 'text-red-700'}`}>
+                  <div className={`font-mono font-bold mt-0.5 ${pkiResult.trustedByHospitalCa ? 'text-teal-clinical' : 'text-red-700'}`}>
                     {pkiResult.trustedByHospitalCa ? t('ver.trustedWord') : t('ver.untrustedWord')}
                   </div>
                 </div>
                 <div className="bg-white p-3">
                   <div className="text-xs uppercase text-slate-500">{t('ver.certDates')}</div>
-                  <div className={`font-mono font-bold mt-0.5 ${pkiResult.certificateValid ? 'text-[#0D8A72]' : 'text-red-700'}`}>
+                  <div className={`font-mono font-bold mt-0.5 ${pkiResult.certificateValid ? 'text-teal-clinical' : 'text-red-700'}`}>
                     {pkiResult.certificateValid ? t('ver.activeWord') : t('ver.expiredWord')}
                   </div>
                 </div>
@@ -534,7 +534,7 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 p-6 text-xs">
                   <div>
                     <dt className="text-slate-500">{t('ver.registryRef')}</dt>
-                    <dd className="font-mono font-semibold text-[#0F2942] mt-0.5" dir="ltr">
+                    <dd className="font-mono font-semibold text-navy mt-0.5" dir="ltr">
                       {pkiResult.details.documentUid || '—'}
                     </dd>
                   </div>

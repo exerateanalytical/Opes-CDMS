@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   AlertTriangle,
@@ -93,6 +94,7 @@ export function NotificationBell({
   onOpenVendors,
   onOpenDmsPolicies,
 }: NotificationBellProps) {
+  const {t} = useLanguage();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'all' | 'action'>('all');
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -170,27 +172,27 @@ export function NotificationBell({
     switch (kind) {
       case 'REVIEW_REQUEST':
       case 'COSIGN_NEEDED':
-        return <CheckSquare className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5" />;
+        return <CheckSquare className="w-4 h-4 text-navy shrink-0 mt-0.5" />;
       case 'APPROVAL_NEEDED':
-        return <ClipboardCheck className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5" />;
+        return <ClipboardCheck className="w-4 h-4 text-navy shrink-0 mt-0.5" />;
       case 'MENTION':
-        return <AtSign className="w-4 h-4 text-[#0D8A72] shrink-0 mt-0.5" />;
+        return <AtSign className="w-4 h-4 text-teal-clinical shrink-0 mt-0.5" />;
       case 'CONTRACT_EXPIRY':
         return <FileSignature className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />;
       case 'LICENSE_EXPIRY':
         return <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />;
       case 'EXTERNAL_ESIGNED':
-        return <PenTool className="w-4 h-4 text-[#0D8A72] shrink-0 mt-0.5" />;
+        return <PenTool className="w-4 h-4 text-teal-clinical shrink-0 mt-0.5" />;
       case 'POLICY_ACK_NEEDED':
       case 'POLICY_REVIEW_DUE':
-        return <BookOpenCheck className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5" />;
+        return <BookOpenCheck className="w-4 h-4 text-navy shrink-0 mt-0.5" />;
       case 'ADDENDUM_ISSUED':
-        return <FilePlus2 className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5" />;
+        return <FilePlus2 className="w-4 h-4 text-navy shrink-0 mt-0.5" />;
       case 'RECORD_VOIDED':
-        return <AlertTriangle className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5" />;
+        return <AlertTriangle className="w-4 h-4 text-navy shrink-0 mt-0.5" />;
       case 'COMMENT':
       default:
-        return <MessageSquare className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5" />;
+        return <MessageSquare className="w-4 h-4 text-navy shrink-0 mt-0.5" />;
     }
   };
 
@@ -205,11 +207,11 @@ export function NotificationBell({
         }}
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         title="Review, Co-Sign & Activity Notifications"
-        className="relative inline-flex items-center justify-center p-2 rounded-md text-[#0F2942] hover:bg-slate-100 transition-colors cursor-pointer"
+        className="relative inline-flex items-center justify-center p-2 rounded-md text-navy hover:bg-slate-100 transition-colors cursor-pointer"
       >
-        <Bell className="w-4 h-4 text-[#0F2942]" />
+        <Bell className="w-4 h-4 text-navy" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#0F2942] text-white text-xs font-mono font-bold flex items-center justify-center tabular-nums">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-navy text-white text-xs font-mono font-bold flex items-center justify-center tabular-nums">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -219,7 +221,7 @@ export function NotificationBell({
         <div className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-full sm:mt-2 z-50 w-[calc(100vw-24px)] sm:w-[390px] bg-white border border-slate-200 rounded-md overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
             <div>
-              <h3 className="text-xs font-bold text-[#0F2942]">Clinical Notifications</h3>
+              <h3 className="text-xs font-bold text-navy">{t('wsx.notifTitle')}</h3>
               <p className="text-xs text-slate-500">
                 {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'} · Reviews &amp; co-signs
               </p>
@@ -230,7 +232,7 @@ export function NotificationBell({
                 onClick={() => void fetchNotifications()}
                 title="Refresh notifications"
                 aria-label="Refresh notifications"
-                className="p-1.5 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] cursor-pointer"
+                className="p-1.5 rounded-sm bg-navy text-white hover:bg-navy-hover cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-white ${loading ? 'animate-spin' : ''}`} />
               </button>
@@ -238,7 +240,7 @@ export function NotificationBell({
                 type="button"
                 disabled={unreadCount === 0}
                 onClick={markAllRead}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
               >
                 <CheckCheck className="w-3 h-3 text-white" />
                 Mark Read
@@ -252,8 +254,8 @@ export function NotificationBell({
               onClick={() => setTab('all')}
               className={`px-2.5 py-1 text-xs font-semibold rounded-sm cursor-pointer ${
                 tab === 'all'
-                  ? 'bg-[#0F2942] text-white'
-                  : 'bg-white border border-slate-200 text-[#0F2942] hover:bg-slate-50'
+                  ? 'bg-navy text-white'
+                  : 'bg-white border border-slate-200 text-navy hover:bg-slate-50'
               }`}
             >
               All ({items.length})
@@ -263,8 +265,8 @@ export function NotificationBell({
               onClick={() => setTab('action')}
               className={`px-2.5 py-1 text-xs font-semibold rounded-sm cursor-pointer ${
                 tab === 'action'
-                  ? 'bg-[#0F2942] text-white'
-                  : 'bg-white border border-slate-200 text-[#0F2942] hover:bg-slate-50'
+                  ? 'bg-navy text-white'
+                  : 'bg-white border border-slate-200 text-navy hover:bg-slate-50'
               }`}
             >
               Action Needed ({items.filter((i) => i.actionRequired).length})
@@ -315,14 +317,14 @@ export function NotificationBell({
                         <div className="flex items-start justify-between gap-2">
                           <span
                             className={`text-xs leading-snug ${
-                              isUnread ? 'font-bold text-[#0F2942]' : 'font-medium text-slate-800'
+                              isUnread ? 'font-bold text-navy' : 'font-medium text-slate-800'
                             }`}
                           >
                             {item.title}
                           </span>
                           {isUnread && (
                             <span
-                              className="w-2 h-2 rounded-full bg-[#0F2942] shrink-0 mt-1"
+                              className="w-2 h-2 rounded-full bg-navy shrink-0 mt-1"
                               aria-label="Unread"
                             />
                           )}
@@ -350,7 +352,7 @@ export function NotificationBell({
                 setOpen(false);
                 onOpenQueue();
               }}
-              className="px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+              className="px-3 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
             >
               Open Review Queue
             </button>

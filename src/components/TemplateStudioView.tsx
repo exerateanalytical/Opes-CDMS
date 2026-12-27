@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {
   Archive,
@@ -154,6 +155,7 @@ export function TemplateStudioView({
   onToast,
   onTemplatesChanged,
 }: TemplateStudioViewProps) {
+  const {t} = useLanguage();
   const role = currentUser?.role ?? 'CLINICIAN';
   const email = (currentUser?.email ?? '').toLowerCase();
   const isAdmin = canPublishTemplate(role);
@@ -496,8 +498,8 @@ export function TemplateStudioView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[#0F2942]">
-            <LayoutTemplate className="h-6 w-6 text-[#0F2942]" />
+          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-navy">
+            <LayoutTemplate className="h-6 w-6 text-navy" />
             Template Studio
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -509,7 +511,7 @@ export function TemplateStudioView({
         <button
           type="button"
           onClick={startBlank}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#17395A]"
+          className="inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:bg-navy-hover"
         >
           <FilePlus2 className="h-4 w-4 text-white" />
           New Blank Template
@@ -524,7 +526,7 @@ export function TemplateStudioView({
               type="button"
               onClick={() => setListTab('custom')}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                listTab === 'custom' ? 'bg-[#0F2942] text-white' : 'text-slate-600 hover:text-slate-900'
+                listTab === 'custom' ? 'bg-navy text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Custom & Drafts
@@ -533,7 +535,7 @@ export function TemplateStudioView({
               type="button"
               onClick={() => setListTab('master')}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                listTab === 'master' ? 'bg-[#0F2942] text-white' : 'text-slate-600 hover:text-slate-900'
+                listTab === 'master' ? 'bg-navy text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Master Catalog
@@ -542,7 +544,7 @@ export function TemplateStudioView({
 
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#0F2942]" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-navy" />
               <input
                 type="search"
                 value={searchQuery}
@@ -554,16 +556,16 @@ export function TemplateStudioView({
                 }}
                 placeholder="Search title, code, or language…"
                 autoComplete="off"
-                className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-8 pr-12 text-xs text-slate-900 outline-none focus:border-[#0F2942]"
+                className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-8 pr-12 text-xs text-slate-900 outline-none focus:border-navy"
               />
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {loadingList && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0F2942]" />}
+                {loadingList && <Loader2 className="h-3.5 w-3.5 animate-spin text-navy" />}
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear template studio search"
-                    className="p-0.5 rounded-sm text-slate-400 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
+                    className="p-0.5 rounded-sm text-slate-400 hover:bg-slate-100 hover:text-navy cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -573,7 +575,7 @@ export function TemplateStudioView({
             <select
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-[#0F2942]"
+              className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-navy"
             >
               <option value="ALL">All</option>
               {departments.map((d) => (
@@ -587,7 +589,7 @@ export function TemplateStudioView({
           <div className="max-h-[600px] space-y-2 overflow-y-auto pr-1">
             {loadingList ? (
               <div className="flex items-center justify-center py-10 text-xs text-slate-500">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0F2942]" />
+                <Loader2 className="mr-2 h-4 w-4 animate-spin text-navy" />
                 Loading templates...
               </div>
             ) : templates.length === 0 ? (
@@ -614,14 +616,14 @@ export function TemplateStudioView({
                     key={tpl.code}
                     className={`rounded-lg border p-3 transition ${
                       draft?.id === tpl.id
-                        ? 'border-[#0F2942] bg-slate-50'
+                        ? 'border-navy bg-slate-50'
                         : 'border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-xs font-bold text-[#0F2942]">
+                          <span className="font-mono text-xs font-bold text-navy">
                             {tpl.code}
                           </span>
                           <span
@@ -630,7 +632,7 @@ export function TemplateStudioView({
                             {tpl.status}
                           </span>
                           {tpl.isCustom && (
-                            <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-semibold text-[#0F2942]">
+                            <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy">
                               CUSTOM
                             </span>
                           )}
@@ -647,7 +649,7 @@ export function TemplateStudioView({
                       <button
                         type="button"
                         onClick={() => openTemplate(tpl, !editableDirectly)}
-                        className="inline-flex items-center gap-1 rounded bg-[#0F2942] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#17395A]"
+                        className="inline-flex items-center gap-1 rounded bg-navy px-2.5 py-1 text-xs font-semibold text-white hover:bg-navy-hover"
                       >
                         {editableDirectly ? (
                           <>
@@ -665,9 +667,9 @@ export function TemplateStudioView({
                         <button
                           type="button"
                           onClick={() => openTemplate(tpl, true)}
-                          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-[#0F2942] hover:bg-slate-50"
+                          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-navy hover:bg-slate-50"
                         >
-                          <Copy className="h-3 w-3 text-[#0F2942]" />
+                          <Copy className="h-3 w-3 text-navy" />
                           Clone
                         </button>
                       )}
@@ -683,9 +685,9 @@ export function TemplateStudioView({
         <div className="lg:col-span-8">
           {!draft ? (
             <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <LayoutTemplate className="h-10 w-10 text-[#0F2942]" />
-              <h2 className="mt-3 text-base font-bold text-[#0F2942]">
-                Select a template to customize
+              <LayoutTemplate className="h-10 w-10 text-navy" />
+              <h2 className="mt-3 text-base font-bold text-navy">
+                {t('wsx.studioSelect')}
               </h2>
               <p className="mt-1 max-w-md text-xs text-slate-600">
                 Clone any hospital template from the catalog to tailor sections, fields, and
@@ -694,7 +696,7 @@ export function TemplateStudioView({
               <button
                 type="button"
                 onClick={startBlank}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#17395A]"
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2 text-xs font-semibold text-white hover:bg-navy-hover"
               >
                 <Plus className="h-4 w-4 text-white" />
                 Start Blank Template
@@ -706,10 +708,10 @@ export function TemplateStudioView({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#0F2942]">
+                    <span className="font-mono text-xs font-bold text-navy">
                       {draft.code || 'NEW CUSTOM TEMPLATE'}
                     </span>
-                    <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-xs font-bold uppercase text-[#0F2942]">
+                    <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-xs font-bold uppercase text-navy">
                       {draft.status}
                     </span>
                     {draft.clonedFromCode && (
@@ -720,7 +722,7 @@ export function TemplateStudioView({
                   </div>
                   {!canEditCurrent && (
                     <div className="mt-1 inline-flex items-center gap-1 text-xs text-amber-700">
-                      <Lock className="h-3 w-3 text-[#0F2942]" />
+                      <Lock className="h-3 w-3 text-navy" />
                       Read-only. Clone this template to edit a draft copy.
                     </div>
                   )}
@@ -730,9 +732,9 @@ export function TemplateStudioView({
                   <button
                     type="button"
                     onClick={() => setShowPreview((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50"
                   >
-                    <Eye className="h-3.5 w-3.5 text-[#0F2942]" />
+                    <Eye className="h-3.5 w-3.5 text-navy" />
                     {showPreview ? 'Back to Builder' : 'Live Preview'}
                   </button>
                   {canEditCurrent && (
@@ -740,7 +742,7 @@ export function TemplateStudioView({
                       type="button"
                       disabled={saving}
                       onClick={() => void handleSave('DRAFT')}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#17395A] disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60"
                     >
                       {saving ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
@@ -755,7 +757,7 @@ export function TemplateStudioView({
                       type="button"
                       disabled={saving}
                       onClick={() => void handleSave('ACTIVE')}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D8A72] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0A705C] disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-teal-clinical px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0A705C] disabled:opacity-60"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-white" />
                       Publish
@@ -768,7 +770,7 @@ export function TemplateStudioView({
                       onClick={() => void handleSave('RETIRED')}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
-                      <Archive className="h-3.5 w-3.5 text-[#0F2942]" />
+                      <Archive className="h-3.5 w-3.5 text-navy" />
                       Retire
                     </button>
                   )}
@@ -777,7 +779,7 @@ export function TemplateStudioView({
                       type="button"
                       disabled={saving}
                       onClick={() => void handleSave('ACTIVE')}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#17395A]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover"
                     >
                       <RotateCcw className="h-3.5 w-3.5 text-white" />
                       Restore
@@ -793,7 +795,7 @@ export function TemplateStudioView({
               )}
 
               {showPreview && previewTemplate ? (
-                <div className="overflow-auto rounded-lg border border-slate-200 bg-slate-100 p-4">
+                <div className="overflow-auto rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
                   <ClinicalFormRenderer
                     template={previewTemplate}
                     branding={branding}
@@ -817,7 +819,7 @@ export function TemplateStudioView({
                         disabled={!canEditCurrent}
                         value={draft.title}
                         onChange={(e) => setDraft({...draft, title: e.target.value})}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-[#0F2942] disabled:bg-slate-50"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-navy disabled:bg-slate-50"
                       />
                     </label>
                     <label className="block">
@@ -826,7 +828,7 @@ export function TemplateStudioView({
                         disabled={!canEditCurrent}
                         value={draft.departmentCode}
                         onChange={(e) => setDraft({...draft, departmentCode: e.target.value})}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-[#0F2942] disabled:bg-slate-50"
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-navy disabled:bg-slate-50"
                       >
                         {departments.map((d) => (
                           <option key={d.code} value={d.code}>
@@ -845,7 +847,7 @@ export function TemplateStudioView({
                         onChange={(e) =>
                           setDraft({...draft, documentType: e.target.value as DocumentTypeCode})
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-[#0F2942] disabled:bg-slate-50"
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-navy disabled:bg-slate-50"
                       >
                         {DOC_TYPES.map((t) => (
                           <option key={t} value={t}>
@@ -862,7 +864,7 @@ export function TemplateStudioView({
                         onChange={(e) =>
                           setDraft({...draft, pageSize: e.target.value as EditorDraft['pageSize']})
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-[#0F2942] disabled:bg-slate-50"
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-navy disabled:bg-slate-50"
                       >
                         <option value="A4">A4 Standard (210 × 297 mm)</option>
                         <option value="A5">A5 Compact (148 × 210 mm)</option>
@@ -887,7 +889,7 @@ export function TemplateStudioView({
                             retentionYears: Math.max(1, Math.min(50, Number(e.target.value) || 7)),
                           })
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-[#0F2942] disabled:bg-slate-50"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-navy disabled:bg-slate-50"
                       />
                     </label>
                     <label className="block sm:col-span-2">
@@ -897,7 +899,7 @@ export function TemplateStudioView({
                         disabled={!canEditCurrent}
                         value={draft.description}
                         onChange={(e) => setDraft({...draft, description: e.target.value})}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-[#0F2942] disabled:bg-slate-50"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-navy disabled:bg-slate-50"
                       />
                     </label>
                     <label className="flex items-center gap-2 self-end pb-1.5 text-xs font-medium text-slate-700">
@@ -906,7 +908,7 @@ export function TemplateStudioView({
                         disabled={!canEditCurrent}
                         checked={draft.requiresCosign}
                         onChange={(e) => setDraft({...draft, requiresCosign: e.target.checked})}
-                        className="h-4 w-4 accent-[#0F2942]"
+                        className="h-4 w-4 accent-navy"
                       />
                       Requires attending co-sign
                     </label>
@@ -915,14 +917,14 @@ export function TemplateStudioView({
                   {/* Sections Builder */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-bold text-[#0F2942]">
+                      <h3 className="text-sm font-bold text-navy">
                         Sections & Custom Fields ({draft.schemaJson.sections.length})
                       </h3>
                       {canEditCurrent && (
                         <button
                           type="button"
                           onClick={addSection}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#17395A]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover"
                         >
                           <Plus className="h-3.5 w-3.5 text-white" />
                           Add Section
@@ -944,7 +946,7 @@ export function TemplateStudioView({
                               updateSection(secIdx, (s) => ({...s, title: e.target.value}))
                             }
                             placeholder="Section title"
-                            className="min-w-[180px] flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-[#0F2942] outline-none focus:border-[#0F2942] disabled:bg-slate-100"
+                            className="min-w-[180px] flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-navy outline-none focus:border-navy disabled:bg-slate-100"
                           />
                           <select
                             disabled={!canEditCurrent}
@@ -971,7 +973,7 @@ export function TemplateStudioView({
                                 className="rounded border border-slate-300 bg-white p-1 disabled:opacity-40"
                                 title="Move section up"
                               >
-                                <ArrowUp className="h-3.5 w-3.5 text-[#0F2942]" />
+                                <ArrowUp className="h-3.5 w-3.5 text-navy" />
                               </button>
                               <button
                                 type="button"
@@ -980,7 +982,7 @@ export function TemplateStudioView({
                                 className="rounded border border-slate-300 bg-white p-1 disabled:opacity-40"
                                 title="Move section down"
                               >
-                                <ArrowDown className="h-3.5 w-3.5 text-[#0F2942]" />
+                                <ArrowDown className="h-3.5 w-3.5 text-navy" />
                               </button>
                               <button
                                 type="button"
@@ -989,7 +991,7 @@ export function TemplateStudioView({
                                 className="rounded border border-slate-300 bg-white p-1 disabled:opacity-40"
                                 title="Delete section"
                               >
-                                <Trash2 className="h-3.5 w-3.5 text-[#0F2942]" />
+                                <Trash2 className="h-3.5 w-3.5 text-navy" />
                               </button>
                             </div>
                           )}
@@ -1012,7 +1014,7 @@ export function TemplateStudioView({
                                   });
                                 }}
                                 placeholder="Field label"
-                                className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900 outline-none focus:border-[#0F2942] sm:col-span-4"
+                                className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900 outline-none focus:border-navy sm:col-span-4"
                               />
                               <select
                                 disabled={!canEditCurrent}
@@ -1052,7 +1054,7 @@ export function TemplateStudioView({
                                     onChange={(e) =>
                                       updateField(secIdx, fIdx, {required: e.target.checked})
                                     }
-                                    className="accent-[#0F2942]"
+                                    className="accent-navy"
                                   />
                                   Req
                                 </label>
@@ -1064,7 +1066,7 @@ export function TemplateStudioView({
                                       disabled={fIdx === 0}
                                       className="rounded border border-slate-200 p-1 disabled:opacity-40"
                                     >
-                                      <ArrowUp className="h-3 w-3 text-[#0F2942]" />
+                                      <ArrowUp className="h-3 w-3 text-navy" />
                                     </button>
                                     <button
                                       type="button"
@@ -1072,14 +1074,14 @@ export function TemplateStudioView({
                                       disabled={fIdx === section.fields.length - 1}
                                       className="rounded border border-slate-200 p-1 disabled:opacity-40"
                                     >
-                                      <ArrowDown className="h-3 w-3 text-[#0F2942]" />
+                                      <ArrowDown className="h-3 w-3 text-navy" />
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => removeField(secIdx, fIdx)}
                                       className="rounded border border-slate-200 p-1"
                                     >
-                                      <Trash2 className="h-3 w-3 text-[#0F2942]" />
+                                      <Trash2 className="h-3 w-3 text-navy" />
                                     </button>
                                   </>
                                 )}
@@ -1107,9 +1109,9 @@ export function TemplateStudioView({
                             <button
                               type="button"
                               onClick={() => addField(secIdx)}
-                              className="inline-flex items-center gap-1 rounded border border-dashed border-[#0F2942]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F2942] hover:bg-slate-50"
+                              className="inline-flex items-center gap-1 rounded border border-dashed border-navy/40 bg-white px-2.5 py-1 text-xs font-semibold text-navy hover:bg-slate-50"
                             >
-                              <Plus className="h-3 w-3 text-[#0F2942]" />
+                              <Plus className="h-3 w-3 text-navy" />
                               Add Field
                             </button>
                           )}

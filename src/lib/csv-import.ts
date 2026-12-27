@@ -1,3 +1,5 @@
+import {ROLE_OPTIONS, type StaffRole} from '../shared/permissions.ts';
+
 export interface ParsedPatientRow {
   mrn: string;
   fullName: string;
@@ -140,6 +142,84 @@ export function downloadPatientsCsvTemplate() {
       'mrn,fullName,dateOfBirth,sex,bloodGroup,phone,emergencyContact,allergies,address,wardUnit,bedLabel,maritalStatus,occupation,motherInitial,indigenceStatus,notes',
       'MRN-901001,Clara Bennett,1978-04-12,Female,A+,+237-677-0142,John Bennett +237-699-0111,Penicillin,Melen,Inpatient Medical Ward,Bed 2A,MM,Teacher,E,Standard,Hypertension history',
       'MRN-901002,David Okafor,1962-11-03,Male,O+,+237-655-0198,Grace Okafor +237-691-0222,NKDA,Biyem-Assi,Surgical Ward,Bed 4B,CE/S,Trader,M,Indigent,Post-op day 1 monitoring',
+    ].join('\n'),
+  );
+}
+
+export interface ParsedStaffRow {
+  email: string;
+  staffId: string;
+  displayName: string;
+  role: StaffRole;
+  departmentCode: string;
+  jobTitle: string;
+  pin: string;
+  isActive: boolean;
+  valid: boolean;
+  error?: string;
+}
+
+const VALID_ROLE_SET = new Set<string>(ROLE_OPTIONS);
+
+export function parseStaffCsv(rawText: string): ParsedStaffRow[] {
+  const rows = parseCsvLines(rawText);
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(normalizeHeader);
+  const idx = (candidates: string[]) => headers.findIndex((h) => candidates.includes(h));
+
+  const emailIdx = idx(['email', 'workemail', 'mail']);
+  const staffIdIdx = idx(['staffid', 'employeeid', 'badge', 'id']);
+  const nameIdx = idx(['displayname', 'fullname', 'name', 'staffname']);
+  const roleIdx = idx(['role', 'staffrole']);
+  const deptIdx = idx(['departmentcode', 'department', 'dept', 'deptcode']);
+  const titleIdx = idx(['jobtitle', 'title', 'position']);
+  const pinIdx = idx(['pin', 'quickpin']);
+  const activeIdx = idx(['isactive', 'active', 'status']);
+
+  return rows.slice(1).map((cols) => {
+    const get = (i: number) => (i >= 0 ? (cols[i] ?? '').trim() : '');
+    const email = get(emailIdx).toLowerCase();
+    const staffId = get(staffIdIdx).toUpperCase();
+    const displayName = get(nameIdx);
+    const rawRole = get(roleIdx).toUpperCase();
+    const pin = get(pinIdx).replace(/\D/g, '');
+    const rawActive = get(activeIdx).toLowerCase();
+    const isActive = rawActive === '' ? true : !['false', '0', 'no', 'inactive', 'disabled'].includes(rawActive);
+
+    const roleValid = VALID_ROLE_SET.has(rawRole);
+    const role: StaffRole = roleValid ? (rawRole as StaffRole) : 'CLINICIAN';
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const pinValid = pin === '' || /^\d{4,6}$/.test(pin);
+
+    let error: string | undefined;
+    if (!emailValid) error = 'Valid email required.';
+    else if (staffId.length < 2) error = 'Staff ID (min 2 chars) required.';
+    else if (displayName.length < 2) error = 'Full name required.';
+    else if (rawRole && !roleValid) error = `Unknown role "${rawRole}".`;
+    else if (!pinValid) error = 'PIN must be 4–6 digits.';
+
+    return {
+      email,
+      staffId,
+      displayName,
+      role,
+      departmentCode: get(deptIdx).toUpperCase(),
+      jobTitle: get(titleIdx),
+      pin,
+      isActive,
+      valid: !error,
+      error,
+    };
+  });
+}
+
+export function downloadStaffCsvTemplate() {
+  triggerDownload(
+    'opes-staff-import-template.csv',
+    [
+      'email,staffId,displayName,role,departmentCode,jobTitle,pin,isActive',
+      'dr.amina.diallo@hospital.org,STF-401,Dr. Amina Diallo,PHYSICIAN,MED,Senior Attending Physician,4821,true',
+      'nurse.samuel.k@hospital.org,STF-402,Samuel Kamga RN,NURSE,ED,Charge Nurse,5912,true',
     ].join('\n'),
   );
 }

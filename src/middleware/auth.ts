@@ -1,12 +1,24 @@
+/**
+ * @module middleware/auth
+ *
+ * Authentication middleware supporting dual identity providers for OPES CDMS:
+ * 1. HMAC-signed hospital staff sessions (`opes1.<payload>.<sig>`) issued by
+ *    password, MFA, or Ward PIN login (`src/server/staff-auth.ts`).
+ * 2. Firebase Authentication ID tokens verified via Firebase Admin SDK.
+ */
 import type {Request, Response, NextFunction} from 'express';
 import type {DecodedIdToken} from 'firebase-admin/auth';
 import {adminAuth} from '../lib/firebase-admin.ts';
+import {isStaffSessionRevoked} from '../server/cpanel-ops-service.ts';
+import {logger} from '../server/logger.ts';
 import {verifyStaffSessionToken} from '../server/staff-auth.ts';
 
+/** Express Request augmented with the verified caller identity (`req.user`). */
 export interface AuthRequest extends Request {
   user?: DecodedIdToken;
 }
 
+/** Converts a verified HMAC staff session payload into a Firebase-compatible token shape. */
 function tokenFromStaffPayload(token: string): DecodedIdToken | null {
   const staff = verifyStaffSessionToken(token);
   if (!staff) return null;
@@ -48,6 +60,14 @@ export interface TokenVerificationResult {
   reason?: 'STAFF_SESSION_EXPIRED' | 'INVALID_FORMAT' | 'INVALID_TOKEN';
 }
 
+/**
+ * Verifies a raw Bearer token against either the HMAC staff session signer or Firebase Admin.
+ *
+ * Security invariant: `opes1.*` staff session tokens never fall through to Firebase Admin.
+ *
+ * @param token - Raw token string without the `Bearer ` prefix.
+ * @returns Verified user payload or structured failure reason.
+ */
 export async function verifyBearerToken(token: string): Promise<TokenVerificationResult> {
   const trimmed = token.trim();
   if (!trimmed) {
@@ -57,6 +77,13 @@ export async function verifyBearerToken(token: string): Promise<TokenVerificatio
   // Staff / Demo / Ward-PIN session tokens use the opes1.<payload>.<hmac> format
   // and must NEVER fall through to Firebase Admin verifyIdToken.
   if (trimmed.startsWith('opes1.')) {
+    const staff = verifyStaffSessionToken(trimmed);
+    if (!staff) {
+      return {user: null, reason: 'STAFF_SESSION_EXPIRED'};
+    }
+    if (staff.jti && (await isStaffSessionRevoked(staff.jti))) {
+      return {user: null, reason: 'STAFF_SESSION_EXPIRED'};
+    }
     const staffTokenUser = tokenFromStaffPayload(trimmed);
     if (staffTokenUser) {
       return {user: staffTokenUser};
@@ -79,12 +106,16 @@ export async function verifyBearerToken(token: string): Promise<TokenVerificatio
       code !== 'auth/argument-error' &&
       code !== 'auth/id-token-revoked'
     ) {
-      console.warn('Firebase ID token verification failed:', code || 'unknown');
+      logger.warn('firebase_id_token_verification_failed', {code: code || 'unknown'});
     }
     return {user: null, reason: 'INVALID_TOKEN'};
   }
 }
 
+/**
+ * Express guard requiring a valid `Authorization: Bearer <token>` header.
+ * Populates `req.user` on success or terminates the request with HTTP `401`.
+ */
 export const requireAuth = async (
   req: AuthRequest,
   res: Response,

@@ -1,3 +1,5 @@
+import type {CertificateSealConfig} from './hospital-seals.ts';
+
 export type DocumentTypeCode =
   | 'NOTE'
   | 'FORM'
@@ -195,6 +197,9 @@ export interface HospitalBranding {
   signatureName: string;
   signatureTitle: string;
   stampDataUrl: string;
+  certificateLogoDataUrl?: string;
+  defaultCertificateBorderId?: string;
+  certificateSealConfig?: CertificateSealConfig | null;
   headerLayout: 'CLASSIC' | 'CENTERED' | 'MINIMAL';
   defaultPaperSize: PaperSize;
   footerDisclaimer: string;
@@ -227,6 +232,9 @@ export const DEFAULT_BRANDING: HospitalBranding = {
   signatureName: '',
   signatureTitle: 'Medical Director / Authorized Signatory',
   stampDataUrl: '',
+  certificateLogoDataUrl: '',
+  defaultCertificateBorderId: '',
+  certificateSealConfig: null,
   headerLayout: 'CLASSIC',
   defaultPaperSize: 'A4',
   footerDisclaimer:
@@ -1278,6 +1286,3 @@ export interface PatientChartDossier {
   timeline: PatientDossierTimelineItem[];
   deficiencies: ChartDeficiencyRecord[];
 }
-
-
-

@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useState} from 'react';
 import {
   AlertTriangle,
@@ -52,6 +53,8 @@ interface OperationsHubViewProps {
   onOpenDocument: (docId: number) => void;
   onOpenAdminDept: (deptCode: string) => void;
   onOpenVendors: () => void;
+  onOpenQueue?: () => void;
+  onOpenRecords?: (status?: string) => void;
   onToast: (msg: string) => void;
 }
 
@@ -90,8 +93,11 @@ export function OperationsHubView({
   onOpenDocument,
   onOpenAdminDept,
   onOpenVendors,
+  onOpenQueue,
+  onOpenRecords,
   onToast,
 }: OperationsHubViewProps) {
+  const {t} = useLanguage();
   const [summary, setSummary] = useState<OpsSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [openingCode, setOpeningCode] = useState<string | null>(null);
@@ -158,7 +164,6 @@ export function OperationsHubView({
     try {
       const res = await authFetch(`/api/v1/templates/${encodeURIComponent(code)}`);
       if (!res.ok) {
-        // Fallback to handler which checks local search
         onOpenTemplateByCode(code);
         return;
       }
@@ -168,6 +173,8 @@ export function OperationsHubView({
       } else {
         onToast(`Template ${code} not found yet.`);
       }
+    } catch {
+      onToast(`Unable to open template ${code}. Check connection and try again.`);
     } finally {
       setOpeningCode(null);
     }
@@ -177,8 +184,8 @@ export function OperationsHubView({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <h1 className="text-xl font-bold text-[#0F2942] tracking-tight">
-            Hospital Operations &amp; Administration Hub
+          <h1 className="text-xl font-bold text-navy tracking-tight">
+            {t('wsx.opsTitle')}
           </h1>
           <p className="text-xs text-slate-600 mt-1">
             Standalone procurement, contracts, bulk drug orders, HR, finance, and multi-step approval workflows — running cleanly alongside any EMR.
@@ -188,15 +195,15 @@ export function OperationsHubView({
           <button
             type="button"
             onClick={onOpenVendors}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
           >
-            <Building2 className="w-3.5 h-3.5 text-[#0F2942]" />
+            <Building2 className="w-3.5 h-3.5 text-navy" />
             Vendors &amp; Contracts
           </button>
           <button
             type="button"
             onClick={() => onOpenAdminDept('ALL')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
           >
             Browse All Admin Forms
             <ArrowRight className="w-3.5 h-3.5 text-white" />
@@ -205,25 +212,39 @@ export function OperationsHubView({
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         {[
           {label: 'Admin & Ops Forms', value: summary?.kpis.adminTemplatesTotal ?? '—', action: () => onOpenAdminDept('ALL')},
           {label: 'Active Vendors', value: summary?.kpis.activeVendors ?? '—', action: onOpenVendors},
           {label: 'Active Contracts', value: summary?.kpis.activeContracts ?? '—', action: onOpenVendors},
           {label: 'Expiring ≤60d', value: summary?.kpis.expiringContracts ?? '—', alert: (summary?.kpis.expiringContracts ?? 0) > 0, action: onOpenVendors},
-          {label: 'Pending Approvals', value: summary?.kpis.pendingApprovals ?? '—', action: () => {}},
-          {label: 'Executed & Locked', value: summary?.kpis.executedDocs ?? '—', action: () => {}},
+          {
+            label: 'Pending Approvals',
+            value: summary?.kpis.pendingApprovals ?? '—',
+            action: () => {
+              if (onOpenQueue) onOpenQueue();
+              else document.getElementById('ops-pending-approvals')?.scrollIntoView({behavior: 'smooth'});
+            },
+          },
+          {
+            label: 'Executed & Locked',
+            value: summary?.kpis.executedDocs ?? '—',
+            action: () => {
+              if (onOpenRecords) onOpenRecords('FINALIZED');
+              else onOpenAdminDept('ALL');
+            },
+          },
         ].map((kpi) => (
           <button
             key={kpi.label}
             type="button"
             onClick={kpi.action}
-            className={`text-left rounded-md border p-3.5 bg-white transition-colors cursor-pointer ${
-              kpi.alert ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 hover:border-[#0F2942]'
+            className={`min-w-0 text-start rounded-md border p-3.5 bg-white transition-colors cursor-pointer ${
+              kpi.alert ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 hover:border-navy'
             }`}
           >
-            <div className="text-xs font-medium text-slate-500">{kpi.label}</div>
-            <div className={`mt-1 text-2xl font-bold font-mono tabular-nums ${kpi.alert ? 'text-amber-800' : 'text-[#0F2942]'}`}>
+            <div className="text-xs font-medium text-slate-500 truncate">{kpi.label}</div>
+            <div className={`mt-1 text-2xl font-bold font-mono tabular-nums ${kpi.alert ? 'text-amber-800' : 'text-navy'}`}>
               {kpi.value}
             </div>
           </button>
@@ -233,20 +254,20 @@ export function OperationsHubView({
       {/* Approval Spend Limit & Access Governance Bar */}
       <div className="rounded-md border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-          <div className="flex items-center gap-1.5 font-bold text-[#0F2942]">
-            <ShieldCheck className="w-4 h-4 text-[#0D8A72]" />
+          <div className="flex items-center gap-1.5 font-bold text-navy">
+            <ShieldCheck className="w-4 h-4 text-teal-clinical" />
             Procurement &amp; Access Policy
           </div>
           <span className="text-slate-600">
             CEO auto-skip below{' '}
-            <strong className="font-mono text-[#0F2942]">
+            <strong className="font-mono text-navy">
               {summary?.settings?.defaultCurrency ?? 'USD'}{' '}
               {(summary?.settings?.ceoThresholdAmount ?? 5000).toLocaleString()}
             </strong>
           </span>
           <span className="text-slate-600">
             HR &amp; Finance records:{' '}
-            <strong className="text-[#0F2942]">
+            <strong className="text-navy">
               {summary?.settings?.restrictHrFinance !== false
                 ? 'Restricted to Authorized Roles'
                 : 'Visible to All Staff'}
@@ -257,9 +278,9 @@ export function OperationsHubView({
           <button
             type="button"
             onClick={() => setPolicyModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-slate-50 text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-slate-50 text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer shrink-0"
           >
-            <Settings2 className="w-3.5 h-3.5 text-[#0F2942]" />
+            <Settings2 className="w-3.5 h-3.5 text-navy" />
             Configure Policy
           </button>
         )}
@@ -267,11 +288,11 @@ export function OperationsHubView({
 
       {/* Quick Launch Flagship Admin Forms */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#0F2942]">Start Key Administrative Documents</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-navy">{t('wsx.opsStartDoc')}</h2>
           <span className="text-xs text-slate-500">Purpose-built with auto-totals &amp; approval routing</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
           {FLAGSHIP_ACTIONS.map((item) => {
             const Icon = item.icon;
             return (
@@ -280,18 +301,18 @@ export function OperationsHubView({
                 type="button"
                 onClick={() => void handleLaunch(item.code)}
                 disabled={openingCode === item.code}
-                className="text-left rounded-md border border-slate-200 bg-white p-3.5 hover:border-[#0F2942] hover:bg-slate-50/60 transition-colors flex flex-col gap-2 cursor-pointer"
+                className="min-w-0 text-start rounded-md border border-slate-200 bg-white p-3.5 hover:border-navy hover:bg-slate-50/60 transition-colors flex flex-col gap-2 cursor-pointer"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   {openingCode === item.code ? (
-                    <Loader2 className="w-4 h-4 text-[#0F2942] animate-spin" />
+                    <Loader2 className="w-4 h-4 text-navy animate-spin shrink-0" />
                   ) : (
-                    <Icon className="w-4 h-4 text-[#0F2942]" />
+                    <Icon className="w-4 h-4 text-navy shrink-0" />
                   )}
-                  <span className="font-mono text-xs font-bold text-slate-500">{item.tag}</span>
+                  <span className="font-mono text-xs font-bold text-slate-500 truncate">{item.tag}</span>
                 </div>
-                <div>
-                  <div className="text-xs font-semibold text-[#0F2942] leading-snug">{item.label}</div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-navy leading-snug">{item.label}</div>
                   <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{item.subtitle}</div>
                 </div>
               </button>
@@ -302,10 +323,10 @@ export function OperationsHubView({
 
       {/* Pending Approvals + Expiring Contracts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <section className="rounded-md border border-slate-200 bg-white overflow-hidden">
+        <section id="ops-pending-approvals" className="min-w-0 rounded-md border border-slate-200 bg-white overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-            <h2 className="text-xs font-bold text-[#0F2942] flex items-center gap-1.5">
-              <ClipboardCheck className="w-4 h-4 text-[#0F2942]" />
+            <h2 className="text-xs font-bold text-navy flex items-center gap-1.5">
+              <ClipboardCheck className="w-4 h-4 text-navy" />
               Multi-Step Approvals In Flight
             </h2>
             <span className="font-mono text-xs text-slate-500">
@@ -316,7 +337,7 @@ export function OperationsHubView({
             <div className="p-6 text-center text-xs text-slate-500">Loading approval routing…</div>
           ) : !summary || summary.pendingApprovals.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500 space-y-1">
-              <CheckCircle2 className="w-5 h-5 text-[#0D8A72] mx-auto" />
+              <CheckCircle2 className="w-5 h-5 text-teal-clinical mx-auto" />
               <div>No pending Manager / Finance / CEO approvals.</div>
               <div className="text-xs text-slate-400">Open any saved form and click Start Approval Chain inside the Collaboration Drawer.</div>
             </div>
@@ -330,7 +351,7 @@ export function OperationsHubView({
                     className="w-full px-4 py-3 text-left hover:bg-slate-50 flex items-center justify-between gap-3 cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#0F2942] truncate">{doc.title}</div>
+                      <div className="text-xs font-semibold text-navy truncate">{doc.title}</div>
                       <div className="text-xs text-slate-500 font-mono mt-0.5">
                         {doc.uid} · {doc.departmentCode} · {doc.authorName || 'Staff'}
                       </div>
@@ -345,16 +366,16 @@ export function OperationsHubView({
           )}
         </section>
 
-        <section className="rounded-md border border-slate-200 bg-white overflow-hidden">
+        <section className="min-w-0 rounded-md border border-slate-200 bg-white overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-            <h2 className="text-xs font-bold text-[#0F2942] flex items-center gap-1.5">
+            <h2 className="text-xs font-bold text-navy flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4 text-amber-700" />
               Contract Renewal Watchlist
             </h2>
             <button
               type="button"
               onClick={onOpenVendors}
-              className="text-xs font-semibold text-[#0F2942] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-navy hover:underline cursor-pointer"
             >
               Manage all
             </button>
@@ -372,7 +393,7 @@ export function OperationsHubView({
                 return (
                   <li key={c.id} className="px-4 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#0F2942] truncate">{c.title}</div>
+                      <div className="text-xs font-semibold text-navy truncate">{c.title}</div>
                       <div className="text-xs text-slate-500 mt-0.5 truncate">
                         {c.vendorName} · {c.currency} {c.valueAmount || '—'} · Ends {c.endDate}
                       </div>
@@ -396,22 +417,22 @@ export function OperationsHubView({
 
       {/* Department Directories */}
       <section className="space-y-3">
-        <h2 className="text-sm font-bold text-[#0F2942]">Browse Administrative Departments</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <h2 className="text-sm font-bold text-navy">{t('wsx.opsBrowseDepts')}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {DEPT_CARDS.map((d) => (
             <button
               key={d.code}
               type="button"
               onClick={() => onOpenAdminDept(d.code)}
-              className="text-left rounded-md border border-slate-200 bg-white p-4 hover:border-[#0F2942] transition-colors cursor-pointer"
+              className="min-w-0 text-start rounded-md border border-slate-200 bg-white p-4 hover:border-navy transition-colors cursor-pointer"
             >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-[#0F2942]">{d.code}</span>
-                <span className="font-mono text-xs text-slate-500 tabular-nums">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs font-bold text-navy">{d.code}</span>
+                <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
                   {summary?.templateCountsByDept[d.code] ?? '—'} forms
                 </span>
               </div>
-              <div className="text-sm font-semibold text-[#0F2942] mt-1.5">{d.name}</div>
+              <div className="text-sm font-semibold text-navy mt-1.5">{d.name}</div>
               <div className="text-xs text-slate-500 mt-1">{d.desc}</div>
             </button>
           ))}
@@ -420,9 +441,9 @@ export function OperationsHubView({
 
       {policyModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <form onSubmit={handleSavePolicy} className="w-full max-w-md rounded-md border border-slate-200 bg-white p-5 space-y-4">
+          <form onSubmit={handleSavePolicy} className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-md border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-              <h2 className="text-sm font-bold text-[#0F2942]">Spend Limits &amp; Access Control</h2>
+              <h2 className="text-sm font-bold text-navy">{t('wsx.opsSpend')}</h2>
               <button type="button" onClick={() => setPolicyModalOpen(false)} className="cursor-pointer">
                 <X className="w-4 h-4 text-slate-500" />
               </button>
@@ -462,7 +483,7 @@ export function OperationsHubView({
                   className="mt-0.5"
                 />
                 <span>
-                  <strong className="text-[#0F2942] block">Restrict HR &amp; Finance documents by role</strong>
+                  <strong className="text-navy block">Restrict HR &amp; Finance documents by role</strong>
                   <span className="text-xs text-slate-500">
                     Limits HR records to HR Managers/Executives/Admins and Finance vouchers to Finance/Procurement Managers/Executives/Admins (plus document authors).
                   </span>
@@ -480,7 +501,7 @@ export function OperationsHubView({
               <button
                 type="submit"
                 disabled={policySaving}
-                className="px-4 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="px-4 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 {policySaving ? 'Saving…' : 'Save Policy'}
               </button>

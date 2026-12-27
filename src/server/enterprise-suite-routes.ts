@@ -1,8 +1,11 @@
 import express from 'express';
 import {z} from 'zod';
 import {requireAuth, type AuthRequest} from '../middleware/auth.ts';
-import {canApproveDisposition, isAdminRole} from '../shared/permissions.ts';
-import {upsertUser} from './repository.ts';
+import {canAccessSensitiveDept, canApproveDisposition, isAdminRole} from '../shared/permissions.ts';
+import {getVaultFileWithBinary} from './dms-repository.ts';
+import {checkResourceAclAccess} from './enterprise-dms-repository.ts';
+import {getOpsSettings} from './ops-repository.ts';
+import {getDocumentById, upsertUser} from './repository.ts';
 import {
   createBreakTheGlassGrant,
   createSsoProvider,
@@ -75,13 +78,82 @@ async function resolveActor(req: AuthRequest) {
   };
 }
 
+function createPortalLimiter(maxRequests: number, windowMs: number) {
+  const hits = new Map<string, {count: number; resetAt: number}>();
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const now = Date.now();
+    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    if (hits.size > 4000) {
+      for (const [k, v] of hits.entries()) {
+        if (v.resetAt <= now) hits.delete(k);
+      }
+    }
+    const entry = hits.get(key);
+    if (!entry || entry.resetAt <= now) {
+      hits.set(key, {count: 1, resetAt: now + windowMs});
+      next();
+      return;
+    }
+    if (entry.count >= maxRequests) {
+      res.setHeader('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
+      res.status(429).json({error: 'Too many requests. Please wait a moment and retry.'});
+      return;
+    }
+    entry.count += 1;
+    next();
+  };
+}
+
+async function authorizeEnterpriseTarget(
+  actor: {email: string; role: string},
+  targetType: string,
+  targetId: number,
+): Promise<{allowed: boolean; status?: number; error?: string}> {
+  if (!Number.isInteger(targetId) || targetId <= 0) return {allowed: true};
+  const norm = targetType.trim().toUpperCase();
+  const settings = await getOpsSettings();
+  if (norm === 'DOCUMENT') {
+    const doc = await getDocumentById(targetId);
+    if (!doc) return {allowed: false, status: 404, error: 'Target document not found.'};
+    const isAuthor = Boolean(doc.authorEmail && doc.authorEmail.toLowerCase() === actor.email.toLowerCase());
+    if (settings.restrictHrFinance && !canAccessSensitiveDept(actor.role, doc.departmentCode, isAuthor)) {
+      return {allowed: false, status: 403, error: 'Restricted HR/Finance record.'};
+    }
+    const acl = await checkResourceAclAccess({
+      resourceType: 'DOCUMENT',
+      resourceId: doc.id,
+      viewer: {email: actor.email, role: actor.role},
+      requiredPermission: 'VIEW',
+    });
+    if (!acl.allowed) return {allowed: false, status: 403, error: acl.reason || 'Access denied by document ACL.'};
+  } else if (norm === 'VAULT_FILE') {
+    const file = await getVaultFileWithBinary(targetId);
+    if (!file) return {allowed: false, status: 404, error: 'Target vault file not found.'};
+    const isOwner = Boolean(
+      file.uploadedByEmail && file.uploadedByEmail.toLowerCase() === actor.email.toLowerCase(),
+    );
+    if (settings.restrictHrFinance && !canAccessSensitiveDept(actor.role, file.departmentCode, isOwner)) {
+      return {allowed: false, status: 403, error: 'Restricted HR/Finance file.'};
+    }
+    const acl = await checkResourceAclAccess({
+      resourceType: 'VAULT_FILE',
+      resourceId: file.id,
+      viewer: {email: actor.email, role: actor.role},
+      requiredPermission: 'VIEW',
+    });
+    if (!acl.allowed) return {allowed: false, status: 403, error: acl.reason || 'Access denied by Vault ACL.'};
+  }
+  return {allowed: true};
+}
+
 export function createEnterpriseSuiteRouter(withSeed: express.RequestHandler): express.Router {
   const router = express.Router();
+  const publicPortalLimiter = createPortalLimiter(40, 60_000);
 
   // ═════════════════════════════════════════════════════════════════════════
   // 1. PUBLIC EXTERNAL PORTALS (Token-Gated Signing & Patient ROI Self-Service)
   // ═════════════════════════════════════════════════════════════════════════
-  router.get('/api/v1/public/sign/:token', async (req, res) => {
+  router.get('/api/v1/public/sign/:token', publicPortalLimiter, async (req, res) => {
     try {
       const token = String(req.params['token'] ?? '').trim();
       if (!token || token.length < 10) {
@@ -95,19 +167,27 @@ export function createEnterpriseSuiteRouter(withSeed: express.RequestHandler): e
       }
       res.json({envelope});
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to load signing link.'});
+      console.error('Load signing link error:', err);
+      res.status(500).json({error: 'Unable to load signing link.'});
     }
   });
 
-  router.post('/api/v1/public/sign/:token', async (req, res) => {
+  router.post('/api/v1/public/sign/:token', publicPortalLimiter, async (req, res) => {
     const parsed = z
       .object({
-        signatureDataUrl: z.string().min(20).max(200_000),
+        signatureDataUrl: z
+          .string()
+          .min(20)
+          .max(200_000)
+          .refine(
+            (val) => /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(val),
+            'Signature must be a PNG, JPEG, WEBP, or GIF image.',
+          ),
         otpCode: z.string().max(12).optional(),
       })
       .safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({error: 'Please draw or type a valid signature.'});
+      res.status(400).json({error: 'Please draw or upload a valid PNG/JPEG signature image.'});
       return;
     }
     try {
@@ -123,7 +203,7 @@ export function createEnterpriseSuiteRouter(withSeed: express.RequestHandler): e
     }
   });
 
-  router.post('/api/v1/public/roi-requests', async (req, res) => {
+  router.post('/api/v1/public/roi-requests', publicPortalLimiter, async (req, res) => {
     const parsed = z
       .object({
         requesterName: z.string().min(2).max(120),
@@ -146,11 +226,12 @@ export function createEnterpriseSuiteRouter(withSeed: express.RequestHandler): e
       const request = await submitPublicRoiRequest(parsed.data);
       res.status(201).json({request});
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Could not submit ROI request.'});
+      console.error('Submit public ROI request error:', err);
+      res.status(500).json({error: 'Could not submit ROI request.'});
     }
   });
 
-  router.get('/api/v1/public/roi-requests/status', async (req, res) => {
+  router.get('/api/v1/public/roi-requests/status', publicPortalLimiter, async (req, res) => {
     const code = String(req.query['code'] ?? '').trim();
     const email = String(req.query['email'] ?? '').trim();
     if (!code || !email) {
@@ -165,7 +246,8 @@ export function createEnterpriseSuiteRouter(withSeed: express.RequestHandler): e
       }
       res.json({request});
     } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Lookup failed.'});
+      console.error('Lookup ROI status error:', err);
+      res.status(500).json({error: 'Lookup failed.'});
     }
   });
 
@@ -669,10 +751,17 @@ export function createEnterpriseSuiteRouter(withSeed: express.RequestHandler): e
   router.post('/api/v1/enterprise/workflows/:id/run', withSeed, requireAuth, async (req: AuthRequest, res) => {
     const actor = await resolveActor(req);
     try {
+      const targetType = typeof req.body?.targetType === 'string' ? req.body.targetType : 'VAULT_FILE';
+      const targetId = Number(req.body?.targetId) || 0;
+      const access = await authorizeEnterpriseTarget(actor, targetType, targetId);
+      if (!access.allowed) {
+        res.status(access.status ?? 403).json({error: access.error ?? 'Access denied.'});
+        return;
+      }
       const instance = await startWorkflowInstance({
         workflowId: Number(req.params['id']),
-        targetType: typeof req.body?.targetType === 'string' ? req.body.targetType : 'VAULT_FILE',
-        targetId: Number(req.body?.targetId) || 0,
+        targetType,
+        targetId,
         targetLabel: typeof req.body?.targetLabel === 'string' ? req.body.targetLabel : undefined,
         actorName: actor.name,
         actorEmail: actor.email,
@@ -768,6 +857,11 @@ export function createEnterpriseSuiteRouter(withSeed: express.RequestHandler): e
       return;
     }
     const actor = await resolveActor(req);
+    const access = await authorizeEnterpriseTarget(actor, parsed.data.targetType, parsed.data.targetId);
+    if (!access.allowed) {
+      res.status(access.status ?? 403).json({error: access.error ?? 'Access denied.'});
+      return;
+    }
     res.status(201).json(await createSignatureEnvelope({...parsed.data, actorName: actor.name, actorEmail: actor.email}));
   });
 

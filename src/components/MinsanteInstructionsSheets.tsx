@@ -123,7 +123,7 @@ export function MinsanteInstructionsSheets({language = 'BOTH'}: MinsanteInstruct
           {showEn && (
             <div className="space-y-2 border-b lg:border-b-0 lg:border-r print:border-b-0 print:border-r border-slate-300 pb-3 lg:pb-0 lg:pr-4 print:pb-0 print:pr-3">
               <div className="text-center border-b border-slate-700 pb-1.5">
-                <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-[#0F2942]">
+                <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-navy">
                   {MINSANTE_GENERAL_PRESENTATION.enTitle}
                 </h3>
               </div>
@@ -161,7 +161,7 @@ export function MinsanteInstructionsSheets({language = 'BOTH'}: MinsanteInstruct
           {showFr && (
             <div className="space-y-2">
               <div className="text-center border-b border-slate-700 pb-1.5">
-                <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-[#0F2942]">
+                <h3 className="text-[11px] font-extrabold uppercase tracking-wide text-navy">
                   {MINSANTE_GENERAL_PRESENTATION.frTitle}
                 </h3>
               </div>

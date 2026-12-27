@@ -10,15 +10,45 @@ interface HeaderLanguageButtonProps {
   className?: string;
 }
 
+const TEXT_SCALE_KEY = 'opes_cdms_text_scale_v1';
+type TextScaleOption = 'standard' | 'large' | 'xlarge';
+
+function readInitialTextScale(): TextScaleOption {
+  try {
+    const saved = window.localStorage.getItem(TEXT_SCALE_KEY);
+    if (saved === 'standard' || saved === 'large' || saved === 'xlarge') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'large';
+}
+
+function applyTextScale(scale: TextScaleOption): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.textScale = scale;
+  }
+  try {
+    window.localStorage.setItem(TEXT_SCALE_KEY, scale);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 /**
- * Minimal, flat header language selector button showing only a bare Globe icon
+ * Minimal, flat header language & reading-size selector button showing a Globe icon
  * and short language initials (e.g. "EN", "FR", "AR").
- * Opens a clean 20-language dropdown with one-click EN+FR bilingual mode.
+ * Opens a clean 20-language dropdown with one-click EN+FR bilingual mode and
+ * 16px / 19px / 20px reading comfort controls.
  */
 export function HeaderLanguageButton({className = ''}: HeaderLanguageButtonProps) {
   const [open, setOpen] = useState(false);
+  const [textScale, setTextScale] = useState<TextScaleOption>(readInitialTextScale);
   const {primaryLang, secondaryLang, setLanguagePair, t, isRtl} = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    applyTextScale(textScale);
+  }, [textScale]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +86,7 @@ export function HeaderLanguageButton({className = ''}: HeaderLanguageButtonProps
         aria-haspopup="listbox"
         aria-expanded={open}
         title={t('lang.selectLanguageAria')}
-        className="inline-flex items-center justify-center gap-1 h-9 px-2 rounded-md border border-slate-200 bg-white text-[#0F2942] hover:border-[#0F2942] transition-colors whitespace-nowrap cursor-pointer"
+        className="inline-flex items-center justify-center gap-1 h-9 px-2 rounded-md border border-slate-200 bg-white text-navy hover:border-navy transition-colors whitespace-nowrap cursor-pointer"
       >
         <Globe className="w-4 h-4 text-teal-600 shrink-0" aria-hidden="true" />
         <span dir="ltr" className="text-xs font-bold tracking-tight leading-none">{badgeText}</span>
@@ -66,8 +96,33 @@ export function HeaderLanguageButton({className = ''}: HeaderLanguageButtonProps
         <div
           role="listbox"
           aria-label={t('lang.selectLanguageAria')}
-          className={`absolute ${isRtl ? 'left-0' : 'right-0'} mt-1.5 w-60 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-md z-50 py-1`}
+          className={`absolute ${isRtl ? 'left-0' : 'right-0'} mt-1.5 w-64 max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-md shadow-lg z-50 py-1`}
         >
+          <div className="px-2.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-500">Aa</span>
+            <div className="inline-flex items-center rounded-md border border-slate-200 p-0.5 bg-slate-50">
+              {(
+                [
+                  {id: 'standard', label: '16px'},
+                  {id: 'large', label: '19px'},
+                  {id: 'xlarge', label: '20px'},
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTextScale(opt.id)}
+                  className={`px-2 py-0.5 rounded text-xs font-semibold transition-colors cursor-pointer ${
+                    textScale === opt.id
+                      ? 'bg-navy text-white'
+                      : 'text-slate-600 hover:text-navy'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="px-2.5 py-1.5 border-b border-slate-100 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               {t('lang.heading')}
@@ -82,8 +137,8 @@ export function HeaderLanguageButton({className = ''}: HeaderLanguageButtonProps
               title={t('lang.toggleEnFr')}
               className={`px-1.5 py-0.5 rounded-sm border text-xs font-bold cursor-pointer ${
                 primaryLang === 'en' && secondaryLang === 'fr'
-                  ? 'border-[#0B2545] bg-[#0B2545] text-white'
-                  : 'border-slate-300 bg-white text-[#0B2545] hover:bg-slate-50'
+                  ? 'border-navy-hover bg-navy-hover text-white'
+                  : 'border-slate-300 bg-white text-navy-hover hover:bg-slate-50'
               }`}
             >
               EN+FR
@@ -100,7 +155,7 @@ export function HeaderLanguageButton({className = ''}: HeaderLanguageButtonProps
                 aria-selected={active}
                 onClick={() => selectLanguage(lang.code, null)}
                 className={`w-full px-2.5 py-1.5 text-start flex items-center justify-between gap-2 text-xs hover:bg-slate-50 cursor-pointer ${
-                  isPrimary ? 'bg-slate-50 font-semibold text-[#0F2942]' : 'text-slate-700'
+                  isPrimary ? 'bg-slate-50 font-semibold text-navy' : 'text-slate-700'
                 }`}
               >
                 <span className="min-w-0 truncate">

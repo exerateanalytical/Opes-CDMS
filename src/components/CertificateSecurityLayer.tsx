@@ -1,35 +1,90 @@
-import {useId, useMemo} from 'react';
+import {useMemo, useState} from 'react';
 import {ShieldCheck} from 'lucide-react';
+import {
+  buildCertificateBorderGeometry,
+  CERTIFICATE_BORDER_MAP,
+  type CertificateBorderId,
+  type CertificateBorderSpec,
+  type CertTone,
+  type CertVectorPrimitive,
+} from '../shared/certificate-borders.ts';
+import {getEngravedPlateAsset} from '../lib/certificate-engraved-plates.ts';
 
 interface CertificateSecurityOverlayProps {
+  borderId: CertificateBorderId;
   primaryColor: string;
   accentColor: string;
   hospitalName: string;
   verificationCode: string;
   isA5: boolean;
+  orientation?: 'PORTRAIT' | 'LANDSCAPE';
 }
 
-/** Generate a smooth SVG polyline path for a sinusoidal guilloché wave. */
-function buildWavePath(
-  width: number,
+/** Mix a hex color toward pure white by `ratio` (0 = original, 1 = white). */
+function mixHexWithWhite(hex: string, ratio: number): string {
+  const clean = hex.replace('#', '').trim();
+  const full = clean.length === 3
+    ? clean
+        .split('')
+        .map((c) => c + c)
+        .join('')
+    : clean.padEnd(6, '0').slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16) || 15;
+  const g = parseInt(full.slice(2, 4), 16) || 41;
+  const b = parseInt(full.slice(4, 6), 16) || 66;
+  const mr = Math.round(r + (255 - r) * ratio);
+  const mg = Math.round(g + (255 - g) * ratio);
+  const mb = Math.round(b + (255 - b) * ratio);
+  return `rgb(${mr}, ${mg}, ${mb})`;
+}
+
+/** Resolve semantic security tone into an SVG color string. */
+function resolveToneColor(
+  tone: CertTone | undefined,
+  primaryColor: string,
+  accentColor: string,
+  primarySoft: string,
+  accentSoft: string,
+): string {
+  switch (tone) {
+    case 'primary':
+      return primaryColor;
+    case 'accent':
+      return accentColor;
+    case 'primarySoft':
+      return primarySoft;
+    case 'accentSoft':
+      return accentSoft;
+    case 'white':
+      return '#FFFFFF';
+    default:
+      return 'none';
+  }
+}
+
+/** Generate a smooth SVG polyline path for a subtle millimeter guilloché wave. */
+function buildMmWavePath(
+  xStart: number,
+  xEnd: number,
   yCenter: number,
   amplitude: number,
   cycles: number,
   phase: number,
-  samples = 140,
+  samples = 110,
 ): string {
   const pts: string[] = [];
+  const span = xEnd - xStart;
   for (let i = 0; i <= samples; i += 1) {
     const t = i / samples;
-    const x = t * width;
+    const x = xStart + t * span;
     const y = yCenter + Math.sin(t * cycles * Math.PI * 2 + phase) * amplitude;
-    pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
+    pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`);
   }
   return pts.join(' ');
 }
 
-/** Generate a spirograph / guilloché rosette centered at (cx, cy). */
-function buildRosettePath(
+/** Generate a spirograph / lathe rosette in exact millimeters. */
+function buildMmRosettePath(
   cx: number,
   cy: number,
   outerR: number,
@@ -44,274 +99,259 @@ function buildRosettePath(
     const r = outerR + Math.sin(theta * petals + phase) * innerAmp;
     const x = cx + Math.cos(theta) * r;
     const y = cy + Math.sin(theta) * r;
-    pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
+    pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`);
   }
   return `${pts.join(' ')} Z`;
 }
 
+/** Render a single shared vector primitive into SVG elements. */
+function renderPrimitiveSvg(
+  p: CertVectorPrimitive,
+  idx: number,
+  primaryColor: string,
+  accentColor: string,
+  primarySoft: string,
+  accentSoft: string,
+) {
+  if (p.kind === 'line') {
+    return (
+      <line
+        key={idx}
+        x1={p.x1.toFixed(2)}
+        y1={p.y1.toFixed(2)}
+        x2={p.x2.toFixed(2)}
+        y2={p.y2.toFixed(2)}
+        stroke={resolveToneColor(p.tone, primaryColor, accentColor, primarySoft, accentSoft)}
+        strokeWidth={p.strokeWidth.toFixed(3)}
+        strokeOpacity={p.opacity ?? 1}
+        strokeDasharray={p.dash ? `${p.dash[0]} ${p.dash[1]}` : undefined}
+        strokeLinecap="round"
+      />
+    );
+  }
+  if (p.kind === 'rect') {
+    return (
+      <rect
+        key={idx}
+        x={p.x.toFixed(2)}
+        y={p.y.toFixed(2)}
+        width={Math.max(0, p.w).toFixed(2)}
+        height={Math.max(0, p.h).toFixed(2)}
+        fill={p.fillTone ? resolveToneColor(p.fillTone, primaryColor, accentColor, primarySoft, accentSoft) : 'none'}
+        fillOpacity={p.fillTone ? (p.fillOpacity ?? 1) : undefined}
+        stroke={p.strokeTone ? resolveToneColor(p.strokeTone, primaryColor, accentColor, primarySoft, accentSoft) : 'none'}
+        strokeWidth={p.strokeWidth ? p.strokeWidth.toFixed(3) : undefined}
+        strokeOpacity={p.strokeTone ? (p.opacity ?? 1) : undefined}
+      />
+    );
+  }
+  if (p.kind === 'circle') {
+    return (
+      <circle
+        key={idx}
+        cx={p.cx.toFixed(2)}
+        cy={p.cy.toFixed(2)}
+        r={Math.max(0.05, p.r).toFixed(2)}
+        fill={p.fillTone ? resolveToneColor(p.fillTone, primaryColor, accentColor, primarySoft, accentSoft) : 'none'}
+        fillOpacity={p.fillTone ? (p.fillOpacity ?? 1) : undefined}
+        stroke={p.strokeTone ? resolveToneColor(p.strokeTone, primaryColor, accentColor, primarySoft, accentSoft) : 'none'}
+        strokeWidth={p.strokeWidth ? p.strokeWidth.toFixed(3) : undefined}
+        strokeOpacity={p.strokeTone ? (p.opacity ?? 1) : undefined}
+        strokeDasharray={p.dash ? `${p.dash[0]} ${p.dash[1]}` : undefined}
+      />
+    );
+  }
+  const d = p.points
+    .map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`)
+    .join(' ');
+  return (
+    <path
+      key={idx}
+      d={p.closed ? `${d} Z` : d}
+      fill={p.fillTone ? resolveToneColor(p.fillTone, primaryColor, accentColor, primarySoft, accentSoft) : 'none'}
+      fillOpacity={p.fillTone ? (p.fillOpacity ?? 1) : undefined}
+      stroke={p.strokeWidth > 0 ? resolveToneColor(p.tone, primaryColor, accentColor, primarySoft, accentSoft) : 'none'}
+      strokeWidth={p.strokeWidth > 0 ? p.strokeWidth.toFixed(3) : undefined}
+      strokeOpacity={p.opacity ?? 1}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  );
+}
+
+/**
+ * ISO 216 precision-measured certificate security frame overlay.
+ * Consumes the exact same millimeter primitive geometry used by jsPDF export.
+ */
 export function CertificateSecurityOverlay({
+  borderId,
   primaryColor,
   accentColor,
   hospitalName,
   verificationCode,
   isA5,
+  orientation = 'PORTRAIT',
 }: CertificateSecurityOverlayProps) {
-  const uid = useId().replace(/:/g, '');
-  const hatchId = `cert-micro-hatch-${uid}`;
-  const dotId = `cert-dot-matrix-${uid}`;
-  const vw = 800;
-  const vh = isA5 ? 1130 : 1130;
+  const isLandscape = orientation === 'LANDSCAPE';
+  const pageW = isA5 ? (isLandscape ? 210 : 148) : isLandscape ? 297 : 210;
+  const pageH = isA5 ? (isLandscape ? 148 : 210) : isLandscape ? 210 : 297;
 
-  const {
-    bgWavePaths,
-    topBorderWaves,
-    bottomBorderWaves,
-    leftBorderWaves,
-    rightBorderWaves,
-    centerRosettes,
-    cornerRosettes,
-    microprintText,
-  } = useMemo(() => {
-    // Full-sheet banknote-style subtle wave interference field
+  const primarySoft = useMemo(() => mixHexWithWhite(primaryColor, 0.9), [primaryColor]);
+  const accentSoft = useMemo(() => mixHexWithWhite(accentColor, 0.88), [accentColor]);
+
+  const {grid, primitives, bgWavePaths, centerRosettes, microprintText} = useMemo(() => {
+    const built = buildCertificateBorderGeometry(borderId, pageW, pageH, isA5);
+    const s = built.grid.scale;
+
+    // Subtle interior guilloché wave field strictly clipped inside innerRuleMm
     const bg: Array<{d: string; color: string; opacity: number}> = [];
-    const bandYs = [170, 290, 410, 565, 720, 850, 965];
-    bandYs.forEach((yc, bi) => {
-      for (let i = 0; i < 4; i += 1) {
+    const bandFractions = [0.18, 0.30, 0.43, 0.56, 0.69, 0.82];
+    const xStart = built.grid.innerRuleMm + 1;
+    const xEnd = pageW - built.grid.innerRuleMm - 1;
+    bandFractions.forEach((frac, bi) => {
+      const yc = pageH * frac;
+      for (let i = 0; i < 3; i += 1) {
         bg.push({
-          d: buildWavePath(vw, yc + (i - 1.5) * 9, 20 + (i % 2) * 8, 3.5 + (bi % 2) * 0.5, i * 0.9 + bi * 0.4, 120),
+          d: buildMmWavePath(
+            xStart,
+            xEnd,
+            yc + (i - 1) * 2.2 * s,
+            (4.2 + (i % 2) * 1.6) * s,
+            3.5 + (bi % 2) * 0.5,
+            i * 1.05 + bi * 0.45,
+            96,
+          ),
           color: i % 2 === 0 ? primaryColor : accentColor,
-          opacity: 0.055,
+          opacity: 0.05,
         });
       }
     });
 
-    // Horizontal guilloché border weave (top & bottom)
-    const buildHBorder = (yc: number) =>
-      [0, 1, 2].map((i) =>
-        buildWavePath(vw - 28, yc, 5.2, 26, i * ((Math.PI * 2) / 3), 240),
-      );
-
-    // Vertical guilloché border weave (left & right)
-    const buildVBorder = (xc: number) =>
-      [0, 1, 2].map((i) => {
-        const pts: string[] = [];
-        const samples = 260;
-        const phase = i * ((Math.PI * 2) / 3);
-        for (let s = 0; s <= samples; s += 1) {
-          const t = s / samples;
-          const y = 14 + t * (vh - 28);
-          const x = xc + Math.sin(t * 36 * Math.PI * 2 + phase) * 5.2;
-          pts.push(`${s === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
-        }
-        return pts.join(' ');
-      });
-
-    // Center lathe-work security rosette behind watermark
+    // Centered lathe-work security rosette behind hospital watermark
+    const cx = pageW / 2;
+    const cy = pageH / 2;
     const cRosettes = [
-      buildRosettePath(vw / 2, vh / 2, 215, 22, 18, 0, 180),
-      buildRosettePath(vw / 2, vh / 2, 215, 22, 18, Math.PI / 18, 180),
-      buildRosettePath(vw / 2, vh / 2, 180, 14, 24, 0, 180),
-      buildRosettePath(vw / 2, vh / 2, 150, 9, 12, Math.PI / 12, 140),
+      buildMmRosettePath(cx, cy, 44 * s, 4.4 * s, 18, 0, 120),
+      buildMmRosettePath(cx, cy, 44 * s, 4.4 * s, 18, Math.PI / 18, 120),
+      buildMmRosettePath(cx, cy, 36 * s, 2.8 * s, 24, 0, 120),
+      buildMmRosettePath(cx, cy, 29 * s, 1.8 * s, 12, Math.PI / 12, 96),
     ];
 
-    // Engraved rosettes at all 4 corners
-    const corners: Array<{cx: number; cy: number; paths: string[]}> = [
-      {cx: 24, cy: 24, paths: []},
-      {cx: vw - 24, cy: 24, paths: []},
-      {cx: 24, cy: vh - 24, paths: []},
-      {cx: vw - 24, cy: vh - 24, paths: []},
-    ];
-    for (const c of corners) {
-      c.paths = [
-        buildRosettePath(c.cx, c.cy, 15, 4.5, 10, 0, 90),
-        buildRosettePath(c.cx, c.cy, 15, 4.5, 10, Math.PI / 10, 90),
-        buildRosettePath(c.cx, c.cy, 8, 2, 6, 0, 60),
-      ];
-    }
-
-    const mp = `OFFICIAL CERTIFIED RECORD • ${hospitalName.toUpperCase()} • ${verificationCode} • VERIFY VIA QR • OPES HEALTH SYSTEMS • `.repeat(4);
-
+    const unit = `OFFICIAL CERTIFIED RECORD · ${hospitalName.toUpperCase()} · ${verificationCode} · ${built.spec.name.toUpperCase()} · VERIFY VIA QR · `;
     return {
+      grid: built.grid,
+      primitives: built.primitives,
       bgWavePaths: bg,
-      topBorderWaves: buildHBorder(24),
-      bottomBorderWaves: buildHBorder(vh - 24),
-      leftBorderWaves: buildVBorder(24),
-      rightBorderWaves: buildVBorder(vw - 24),
       centerRosettes: cRosettes,
-      cornerRosettes: corners,
-      microprintText: mp,
+      microprintText: unit.repeat(4),
     };
-  }, [primaryColor, accentColor, hospitalName, verificationCode, vh]);
+  }, [borderId, pageW, pageH, isA5, primaryColor, accentColor, hospitalName, verificationCode]);
+
+  const [plateError, setPlateError] = useState(false);
+  const engravedPlate = useMemo(() => getEngravedPlateAsset(borderId), [borderId]);
+  const microFontSize = isA5 ? 0.92 : 1.12;
+  const microSpanMm = pageW - grid.innerRuleMm * 2 - 4;
+
+  // Decorative certificate border edges removed per user preference for spotless,
+  // distraction-free, 100% responsive white institutional certificate sheets.
+  void borderId;
+  void engravedPlate;
+  void grid;
+  void primitives;
+  void bgWavePaths;
+  void centerRosettes;
+  void microprintText;
+  void primarySoft;
+  void accentSoft;
+  void plateError;
+  void setPlateError;
+  void microFontSize;
+  void microSpanMm;
+  void isLandscape;
+  void pageW;
+  void pageH;
+  void isA5;
+  void primaryColor;
+  void accentColor;
+  void verificationCode;
+
+  return null;
+}
+
+interface CertificateBorderThumbnailProps {
+  borderId: CertificateBorderId;
+  primaryColor?: string;
+  accentColor?: string;
+  className?: string;
+  /** Optional zoomed corner preview mode for high-detail inspection. */
+  zoomCorner?: boolean;
+}
+
+/**
+ * Crisp miniature SVG preview of any of the 24 ISO 216 certificate borders.
+ * Used in the live 24-Border Picker modal and the Documentation showcase.
+ */
+export function CertificateBorderThumbnail({
+  borderId,
+  primaryColor = '#0F2942',
+  accentColor = '#0D8A72',
+  className = 'w-full h-full',
+  zoomCorner = false,
+}: CertificateBorderThumbnailProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const engravedPlate = useMemo(() => getEngravedPlateAsset(borderId), [borderId]);
+  const pageW = 210;
+  const pageH = 148;
+  const primarySoft = useMemo(() => mixHexWithWhite(primaryColor, 0.9), [primaryColor]);
+  const accentSoft = useMemo(() => mixHexWithWhite(accentColor, 0.88), [accentColor]);
+
+  const primitives = useMemo(
+    () => (engravedPlate ? [] : buildCertificateBorderGeometry(borderId, pageW, pageH, false).primitives),
+    [borderId, engravedPlate],
+  );
+
+  if (engravedPlate && !imgFailed) {
+    return (
+      <div className={`relative overflow-hidden bg-white ${className}`}>
+        <img
+          src={engravedPlate.imageUrl}
+          alt={CERTIFICATE_BORDER_MAP.get(borderId)?.name ?? borderId}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className={`w-full h-full object-contain transition-transform duration-200 ${
+            zoomCorner ? 'scale-[2.55] origin-top-left' : 'scale-100'
+          }`}
+        />
+      </div>
+    );
+  }
+
+  const viewBox = zoomCorner ? '0 0 78 55' : `0 0 ${pageW} ${pageH}`;
 
   return (
-    <div
-      aria-hidden="true"
-      className="cert-security-layer pointer-events-none select-none absolute inset-0 z-0 overflow-hidden"
+    <svg
+      viewBox={viewBox}
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label={CERTIFICATE_BORDER_MAP.get(borderId)?.name ?? borderId}
     >
-      {/* Subtle crosshatch anti-copy tint pattern */}
-      <svg
-        viewBox={`0 0 ${vw} ${vh}`}
-        preserveAspectRatio="none"
-        className="w-full h-full"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <defs>
-          <pattern
-            id={hatchId}
-            width="10"
-            height="10"
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(45)"
-          >
-            <line x1="0" y1="0" x2="0" y2="10" stroke={primaryColor} strokeWidth="0.45" strokeOpacity="0.055" />
-          </pattern>
-          <pattern
-            id={dotId}
-            width="14"
-            height="14"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="2" cy="2" r="0.6" fill={accentColor} fillOpacity="0.08" />
-          </pattern>
-        </defs>
-
-        {/* Layer 1: Subtle ivory-cool security background matrix */}
-        <rect x="0" y="0" width={vw} height={vh} fill={`url(#${dotId})`} />
-        <rect x="12" y="12" width={vw - 24} height={24} fill={`url(#${hatchId})`} />
-        <rect x="12" y={vh - 36} width={vw - 24} height="24" fill={`url(#${hatchId})`} />
-
-        {/* Layer 2: Multi-band fine-line guilloché waves across certificate body */}
-        <g fill="none" strokeWidth="0.85">
-          {bgWavePaths.map((w, i) => (
-            <path key={`bw-${i}`} d={w.d} stroke={w.color} strokeOpacity={w.opacity} />
-          ))}
+      <rect x="0" y="0" width={pageW} height={pageH} fill="#FFFFFF" />
+      {primitives.map((p, idx) =>
+        renderPrimitiveSvg(p, idx, primaryColor, accentColor, primarySoft, accentSoft),
+      )}
+      {!zoomCorner && (
+        <g opacity="0.22">
+          <rect x="56" y="42" width="98" height="4.5" rx="1" fill={primaryColor} />
+          <rect x="74" y="52" width="62" height="2.6" rx="1" fill={accentColor} />
+          <rect x="44" y="68" width="122" height="2.2" rx="1" fill="#64748B" />
+          <rect x="44" y="76" width="110" height="2.2" rx="1" fill="#64748B" />
+          <rect x="44" y="84" width="94" height="2.2" rx="1" fill="#64748B" />
+          <circle cx="152" cy="106" r="10" fill="none" stroke={accentColor} strokeWidth="1.2" />
+          <rect x="44" y="104" width="46" height="2.2" rx="1" fill={primaryColor} />
         </g>
-
-        {/* Layer 3: Centered concentric lathe-work security rosette behind watermark */}
-        <g fill="none" strokeWidth="0.9">
-          {centerRosettes.map((d, i) => (
-            <path
-              key={`cr-${i}`}
-              d={d}
-              stroke={i % 2 === 0 ? primaryColor : accentColor}
-              strokeOpacity="0.09"
-            />
-          ))}
-          <circle cx={vw / 2} cy={vh / 2} r="236" stroke={primaryColor} strokeOpacity="0.08" strokeDasharray="3 3" />
-          <circle cx={vw / 2} cy={vh / 2} r="134" stroke={accentColor} strokeOpacity="0.08" />
-        </g>
-
-        {/* Layer 4: Outer & inner interlocking triple security border frame */}
-        <rect
-          x="8"
-          y="8"
-          width={vw - 16}
-          height={vh - 16}
-          fill="none"
-          stroke={primaryColor}
-          strokeWidth="2.2"
-          strokeOpacity="0.85"
-        />
-        <rect
-          x="14"
-          y="14"
-          width={vw - 28}
-          height={vh - 28}
-          fill="none"
-          stroke={primaryColor}
-          strokeWidth="0.8"
-          strokeOpacity="0.5"
-        />
-        <rect
-          x="34"
-          y="34"
-          width={vw - 68}
-          height={vh - 68}
-          fill="none"
-          stroke={accentColor}
-          strokeWidth="1.0"
-          strokeOpacity="0.6"
-        />
-        <rect
-          x="38"
-          y="38"
-          width={vw - 76}
-          height={vh - 76}
-          fill="none"
-          stroke={primaryColor}
-          strokeWidth="0.65"
-          strokeOpacity="0.38"
-        />
-
-        {/* Woven sinusoidal guilloché border rails */}
-        <g fill="none" strokeWidth="0.7" transform="translate(14, 0)">
-          {topBorderWaves.map((d, i) => (
-            <path key={`tb-${i}`} d={d} stroke={i === 1 ? accentColor : primaryColor} strokeOpacity="0.42" />
-          ))}
-          {bottomBorderWaves.map((d, i) => (
-            <path key={`bb-${i}`} d={d} stroke={i === 1 ? accentColor : primaryColor} strokeOpacity="0.42" />
-          ))}
-        </g>
-        <g fill="none" strokeWidth="0.7">
-          {leftBorderWaves.map((d, i) => (
-            <path key={`lb-${i}`} d={d} stroke={i === 1 ? accentColor : primaryColor} strokeOpacity="0.42" />
-          ))}
-          {rightBorderWaves.map((d, i) => (
-            <path key={`rb-${i}`} d={d} stroke={i === 1 ? accentColor : primaryColor} strokeOpacity="0.42" />
-          ))}
-        </g>
-
-        {/* Layer 5: Engraved spirograph rosettes at all 4 corners */}
-        {cornerRosettes.map((corner, ci) => (
-          <g key={`corner-${ci}`}>
-            <circle
-              cx={corner.cx}
-              cy={corner.cy}
-              r="18"
-              fill="#FFFFFF"
-              stroke={primaryColor}
-              strokeWidth="1.2"
-              strokeOpacity="0.82"
-            />
-            {corner.paths.map((d, pi) => (
-              <path
-                key={`cp-${pi}`}
-                d={d}
-                fill="none"
-                stroke={pi === 1 ? accentColor : primaryColor}
-                strokeWidth="0.75"
-                strokeOpacity="0.72"
-              />
-            ))}
-            <circle cx={corner.cx} cy={corner.cy} r="2.2" fill={primaryColor} fillOpacity="0.8" />
-          </g>
-        ))}
-
-        {/* Layer 6: Repeating microprint border text lines (top & bottom rails) */}
-        <text
-          x="52"
-          y="46.5"
-          fontSize="5.2"
-          fontFamily="IBM Plex Mono, ui-monospace, monospace"
-          fill={primaryColor}
-          fillOpacity="0.58"
-          letterSpacing="0.8"
-        >
-          {microprintText.slice(0, 148)}
-        </text>
-        <text
-          x="52"
-          y={vh - 41.5}
-          fontSize="5.2"
-          fontFamily="IBM Plex Mono, ui-monospace, monospace"
-          fill={primaryColor}
-          fillOpacity="0.58"
-          letterSpacing="0.8"
-        >
-          {microprintText.slice(0, 148)}
-        </text>
-      </svg>
-    </div>
+      )}
+    </svg>
   );
 }
 
@@ -322,9 +362,9 @@ interface CertificateSecurityStripProps {
   templateCode: string;
   contentHash?: string | null;
   isA5: boolean;
+  borderSpec?: CertificateBorderSpec;
 }
 
-/** Crisp engraved starburst seal + security features verification strip for certificates. */
 export function CertificateSecurityStrip({
   primaryColor,
   accentColor,
@@ -332,7 +372,9 @@ export function CertificateSecurityStrip({
   templateCode,
   contentHash,
   isA5,
+  borderSpec,
 }: CertificateSecurityStripProps) {
+  // Engraved 24-point notched official seal path
   const starPath = useMemo(() => {
     const cx = 40;
     const cy = 40;
@@ -352,7 +394,7 @@ export function CertificateSecurityStrip({
 
   return (
     <section
-      className={`print-section relative z-10 ${isA5 ? 'mt-4 p-2.5' : 'mt-6 p-3.5'} border rounded-sm bg-white/85 flex flex-col @sm:flex-row print:flex-row items-start @sm:items-center print:items-center justify-between gap-3`}
+      className={`print-section relative z-10 ${isA5 ? 'mt-4 p-2.5' : 'mt-6 p-3.5'} border rounded-sm bg-white/90 flex flex-col @sm:flex-row print:flex-row items-start @sm:items-center print:items-center justify-between gap-3`}
       style={{
         borderColor: primaryColor,
         backgroundImage:
@@ -360,7 +402,7 @@ export function CertificateSecurityStrip({
       }}
     >
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <ShieldCheck className={`${isA5 ? 'w-4 h-4' : 'w-5 h-5'} text-[#0F2942] shrink-0 mt-0.5`} />
+        <ShieldCheck className={`${isA5 ? 'w-4 h-4' : 'w-5 h-5'} text-navy shrink-0 mt-0.5`} />
         <div className="min-w-0 space-y-1">
           <div
             className={`font-bold uppercase tracking-wider ${isA5 ? 'text-[9px]' : 'text-[10px]'}`}
@@ -369,7 +411,8 @@ export function CertificateSecurityStrip({
             Certificate Security &amp; Anti-Counterfeit Layers Verified
           </div>
           <div className={`text-slate-600 leading-snug ${isA5 ? 'text-[8.5px]' : 'text-[9.5px]'}`}>
-            Protected by fine-line guilloché wave field, interlocking corner rosettes, microprint rails, embossed watermark seal, and live QR registry verification.
+            Protected by ISO 216 precision vector security frame
+            {borderSpec ? ` (${borderSpec.name} · ${borderSpec.heritage})` : ''}, microprint security rails, embossed watermark seal, and live QR verification.
           </div>
           <div className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono tabular-nums ${isA5 ? 'text-[8px]' : 'text-[9px]'}`}>
             <span style={{color: primaryColor}}>
@@ -378,6 +421,11 @@ export function CertificateSecurityStrip({
             <span className="text-slate-500">
               <strong>Fingerprint:</strong> {shortHash}
             </span>
+            {borderSpec && (
+              <span className="text-slate-500">
+                <strong>Frame:</strong> #{String(borderSpec.index).padStart(2, '0')} · {isA5 ? '3.7 mm / 5.9 mm' : '5.0 mm / 8.0 mm'}
+              </span>
+            )}
           </div>
         </div>
       </div>

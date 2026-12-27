@@ -1,15 +1,14 @@
 import crypto from 'node:crypto';
 import os from 'node:os';
-import {and, asc, desc, eq, isNull, lt, or, sql, type SQL} from 'drizzle-orm';
+import {and, asc, desc, eq, inArray, lt, sql} from 'drizzle-orm';
 import {db, pool} from '../db/index.ts';
 import {
   auditEvents,
   blogPosts,
-  clinicalOrders,
+  chartDeficiencies,
   departmentOverrides,
   departments,
   documentInstances,
-  documentTemplates,
   hospitalBranding,
   hospitalOnboardingRequests,
   intakeSessions,
@@ -17,10 +16,8 @@ import {
   patients,
   paymentTransactions,
   platformSettings,
-  shiftHandoffs,
   tenants,
   users,
-  wardBeds,
 } from '../db/schema.ts';
 import {getPlatformSettings, getDeepReadinessStatus} from './admin-platform-service.ts';
 import {appendChainedAuditEvent} from './audit-chain.ts';
@@ -31,7 +28,7 @@ import {createStaffSessionToken, hashSecret} from './staff-auth.ts';
 // 1. MULTI-CAMPUS TENANT ISOLATION RESOLVER
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export type IsolationScope = 'patients' | 'documents' | 'vault' | 'ward' | 'orders';
+export type IsolationScope = 'patients' | 'documents' | 'vault';
 
 export async function resolveCampusFilter(
   requestedTenantId: number | null | undefined,
@@ -79,13 +76,21 @@ function slugifyHospitalCode(input: string): string {
 async function provisionIsolatedHospitalTenant(input: {
   hospitalName: string;
   hospitalCode: string;
+  facilityType?: string;
   city: string;
   country: string;
   adminName: string;
   adminEmail: string;
+  adminPhone?: string;
   password: string;
   actorEmail: string;
 }) {
+  const normalizedEmail = input.adminEmail.trim().toLowerCase();
+  const [existingUser] = await db.select({id: users.id}).from(users).where(eq(users.email, normalizedEmail)).limit(1);
+  if (existingUser) {
+    throw new Error('An account with that email already exists. Sign in or register with a unique administrator email.');
+  }
+
   const baseSlug = slugifyHospitalCode(input.hospitalCode || input.hospitalName);
   const existing = await db.select({id: tenants.id}).from(tenants).where(eq(tenants.slug, baseSlug)).limit(1);
   const finalSlug = existing.length > 0 ? `${baseSlug}-${crypto.randomBytes(2).toString('hex')}` : baseSlug;
@@ -106,56 +111,51 @@ async function provisionIsolatedHospitalTenant(input: {
     })
     .returning();
 
-  const normalizedEmail = input.adminEmail.trim().toLowerCase();
-  const [existingUser] = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
-
-  const staffId = existingUser?.staffId || `CLN-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-  const passwordHash = hashSecret(input.password);
-  const pinHash = hashSecret('1234');
-
-  let userRow = existingUser;
-  if (!existingUser) {
-    const [inserted] = await db
-      .insert(users)
-      .values({
-        uid: `staff:${staffId.toLowerCase()}`,
-        email: normalizedEmail,
-        staffId,
-        displayName: input.adminName.trim(),
-        role: 'ADMIN',
-        jobTitle: 'Hospital Administrator',
-        departmentCode: 'ALL',
-        defaultTenantId: createdTenant.id,
-        passwordHash,
-        pinHash,
-        isActive: true,
-      })
-      .returning();
-    userRow = inserted;
-  } else {
-    const [updated] = await db
-      .update(users)
-      .set({
-        defaultTenantId: createdTenant.id,
-        role: 'ADMIN',
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, existingUser.id))
-      .returning();
-    userRow = updated;
-  }
-
-  // Seed starter ward beds for this new campus so the Ward Board is immediately useful
-  const prefix = finalSlug.slice(0, 4).toUpperCase();
+  // Seed tenant-scoped hospital branding so newly onboarded hospitals immediately get their own letterhead
   await db
-    .insert(wardBeds)
-    .values([
-      {bedCode: `${prefix}-ER-01`, wardName: 'Emergency', departmentCode: 'ER', tenantId: createdTenant.id, status: 'AVAILABLE'},
-      {bedCode: `${prefix}-ER-02`, wardName: 'Emergency', departmentCode: 'ER', tenantId: createdTenant.id, status: 'AVAILABLE'},
-      {bedCode: `${prefix}-MED-01`, wardName: 'Medical Ward', departmentCode: 'IM', tenantId: createdTenant.id, status: 'AVAILABLE'},
-      {bedCode: `${prefix}-MAT-01`, wardName: 'Maternity', departmentCode: 'OB', tenantId: createdTenant.id, status: 'AVAILABLE'},
-    ])
-    .onConflictDoNothing();
+    .insert(hospitalBranding)
+    .values({
+      slug: `tenant-${createdTenant.id}`,
+      hospitalName: input.hospitalName.trim(),
+      tagline: input.facilityType?.trim() || 'Clinical & Diagnostic Facility',
+      address: regionLabel,
+      phone: input.adminPhone?.trim() || '',
+      emergencyPhone: input.adminPhone?.trim() || '',
+      email: normalizedEmail,
+      website: '',
+      licenseNumber: '',
+      authorizationNumber: '',
+      facilityCategory: input.facilityType?.trim() || 'General Hospital',
+      primaryColor: '#0F2B46',
+      accentColor: '#B88B2E',
+      headerLayout: 'CLASSIC',
+      defaultPaperSize: 'A4',
+      footerDisclaimer: `Official clinical record issued by ${input.hospitalName.trim()}. Verify authenticity via QR code.`,
+    })
+    .onConflictDoNothing({target: hospitalBranding.slug});
+
+  const staffId = `CLN-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+  const initialPin = String(crypto.randomInt(1000, 10000));
+  const passwordHash = hashSecret(input.password);
+  const pinHash = hashSecret(initialPin);
+
+  const [userRow] = await db
+    .insert(users)
+    .values({
+      uid: `staff:${staffId.toLowerCase()}`,
+      email: normalizedEmail,
+      staffId,
+      displayName: input.adminName.trim(),
+      role: 'ADMIN',
+      jobTitle: 'Hospital Administrator',
+      departmentCode: 'ALL',
+      phone: input.adminPhone?.trim() || '',
+      defaultTenantId: createdTenant.id,
+      passwordHash,
+      pinHash,
+      isActive: true,
+    })
+    .returning();
 
   await appendChainedAuditEvent({
     action: 'HOSPITAL_TENANT_PROVISIONED',
@@ -178,6 +178,7 @@ async function provisionIsolatedHospitalTenant(input: {
     user: userRow,
     token,
     staffId: userRow.staffId,
+    initialPin,
   };
 }
 
@@ -199,6 +200,16 @@ export async function submitHospitalOnboarding(input: {
     throw new Error('Public hospital self-registration is currently disabled. Contact the platform administrator.');
   }
 
+  const normalizedAdminEmail = input.adminEmail.trim().toLowerCase();
+  const [existingAccount] = await db
+    .select({id: users.id})
+    .from(users)
+    .where(eq(users.email, normalizedAdminEmail))
+    .limit(1);
+  if (existingAccount) {
+    throw new Error('An account with that email already exists. Sign in or use a unique administrator email.');
+  }
+
   const effectiveMode =
     settings.onboardingMode === 'APPROVAL_REQUIRED' || input.requestedMode === 'APPROVAL_REQUIRED'
       ? 'APPROVAL_REQUIRED'
@@ -211,10 +222,12 @@ export async function submitHospitalOnboarding(input: {
     const provisioned = await provisionIsolatedHospitalTenant({
       hospitalName: input.hospitalName,
       hospitalCode: cleanCode,
+      facilityType: input.facilityType,
       city: input.city,
       country: input.country,
       adminName: input.adminName,
       adminEmail: input.adminEmail,
+      adminPhone: input.adminPhone,
       password: input.password,
       actorEmail: input.adminEmail,
     });
@@ -254,6 +267,7 @@ export async function submitHospitalOnboarding(input: {
       request: reqRow,
       tenant: provisioned.tenant,
       token: provisioned.token,
+      initialPin: provisioned.initialPin,
       profile: {
         id: provisioned.user.id,
         uid: provisioned.user.uid,
@@ -325,10 +339,12 @@ export async function approveOnboardingRequest(
   const provisioned = await provisionIsolatedHospitalTenant({
     hospitalName: reqRow.hospitalName,
     hospitalCode: reqRow.hospitalCode,
+    facilityType: reqRow.facilityType,
     city: reqRow.city,
     country: reqRow.country,
     adminName: reqRow.adminName,
     adminEmail: reqRow.adminEmail,
+    adminPhone: reqRow.adminPhone,
     password: tempPassword,
     actorEmail: actor.email,
   });
@@ -462,406 +478,7 @@ export async function deliverDocumentSummary(input: {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// 4. WARD BED CENSUS & SBAR SHIFT HANDOFF BOARD
-// ═══════════════════════════════════════════════════════════════════════════════
-
-let wardSeeded = false;
-
-export async function ensureStarterWardBedsSeeded() {
-  if (wardSeeded) return;
-  const existing = await db.select({id: wardBeds.id}).from(wardBeds).limit(1);
-  if (existing.length > 0) {
-    wardSeeded = true;
-    return;
-  }
-  const [primaryTenant] = await db.select({id: tenants.id}).from(tenants).where(eq(tenants.isPrimary, true)).limit(1);
-  const tid = primaryTenant?.id ?? null;
-
-  await db
-    .insert(wardBeds)
-    .values([
-      {bedCode: 'ER-BAY-01', wardName: 'Emergency', departmentCode: 'ER', tenantId: tid, status: 'OCCUPIED', patientMrn: 'MRN-2026-001', patientName: 'Jean-Paul Mbarga', attendingName: 'Dr. Amara Mensah', acuity: 'URGENT', admissionNotes: 'Acute chest pain — serial troponins & ECG pending', admittedAt: new Date()},
-      {bedCode: 'ER-BAY-02', wardName: 'Emergency', departmentCode: 'ER', tenantId: tid, status: 'AVAILABLE', acuity: 'ROUTINE'},
-      {bedCode: 'ER-BAY-03', wardName: 'Emergency', departmentCode: 'ER', tenantId: tid, status: 'CLEANING', acuity: 'ROUTINE'},
-      {bedCode: 'ICU-01', wardName: 'ICU', departmentCode: 'ICU', tenantId: tid, status: 'OCCUPIED', patientMrn: 'MRN-2026-002', patientName: 'Amina Bello', attendingName: 'Dr. Samuel Okafor', acuity: 'CRITICAL', admissionNotes: 'Post-op ventilation monitoring — SpO2 96% on FiO2 40%', admittedAt: new Date()},
-      {bedCode: 'ICU-02', wardName: 'ICU', departmentCode: 'ICU', tenantId: tid, status: 'AVAILABLE', acuity: 'ROUTINE'},
-      {bedCode: 'MAT-01', wardName: 'Maternity', departmentCode: 'OB', tenantId: tid, status: 'OCCUPIED', patientMrn: 'MRN-2026-003', patientName: 'Claire Nguema', attendingName: 'Adaeze Nwosu, RN', acuity: 'WATCH', admissionNotes: 'Active labor — partograph charted q30min', admittedAt: new Date()},
-      {bedCode: 'MAT-02', wardName: 'Maternity', departmentCode: 'OB', tenantId: tid, status: 'AVAILABLE', acuity: 'ROUTINE'},
-      {bedCode: 'MED-101', wardName: 'Medical Ward', departmentCode: 'IM', tenantId: tid, status: 'AVAILABLE', acuity: 'ROUTINE'},
-      {bedCode: 'MED-102', wardName: 'Medical Ward', departmentCode: 'IM', tenantId: tid, status: 'ISOLATION', patientMrn: 'MRN-2026-004', patientName: 'Moussa Diallo', attendingName: 'Dr. Amara Mensah', acuity: 'WATCH', admissionNotes: 'Airborne precautions — TB workup', admittedAt: new Date()},
-      {bedCode: 'SURG-201', wardName: 'Surgical Ward', departmentCode: 'SURG', tenantId: tid, status: 'AVAILABLE', acuity: 'ROUTINE'},
-      {bedCode: 'PED-301', wardName: 'Pediatrics', departmentCode: 'PED', tenantId: tid, status: 'AVAILABLE', acuity: 'ROUTINE'},
-      {bedCode: 'PED-302', wardName: 'Pediatrics', departmentCode: 'PED', tenantId: tid, status: 'AVAILABLE', acuity: 'ROUTINE'},
-    ])
-    .onConflictDoNothing();
-
-  await db
-    .insert(shiftHandoffs)
-    .values([
-      {
-        handoffCode: 'SBAR-2026-001',
-        tenantId: tid,
-        wardName: 'ICU',
-        shiftType: 'DAY',
-        bedCode: 'ICU-01',
-        patientMrn: 'MRN-2026-002',
-        patientName: 'Amina Bello',
-        acuity: 'CRITICAL',
-        situation: 'Day 1 post-op abdominal surgery on low-dose norepinephrine; MAP stable at 74 mmHg.',
-        background: 'Penicillin allergy noted in chart. Hemoglobin 10.2 g/dL this morning.',
-        assessment: 'Hemodynamically improving; urine output 55 mL/hr over last 4 hours.',
-        recommendation: 'Wean vasopressor by 0.02 mcg/kg/min q2h if MAP > 70; repeat BMP at 18:00.',
-        authorName: 'Adaeze Nwosu, RN',
-        authorEmail: 'nurse.ada@opeshealth.demo',
-        status: 'ACTIVE',
-      },
-    ])
-    .onConflictDoNothing();
-
-  wardSeeded = true;
-}
-
-export async function listWardBeds(options?: {tenantId?: number | null; includeNullTenant?: boolean; ward?: string}) {
-  await ensureStarterWardBedsSeeded();
-  const conditions: SQL[] = [];
-  if (options?.tenantId) {
-    const c = options.includeNullTenant
-      ? or(eq(wardBeds.tenantId, options.tenantId), isNull(wardBeds.tenantId))
-      : eq(wardBeds.tenantId, options.tenantId);
-    if (c) conditions.push(c);
-  }
-  if (options?.ward && options.ward !== 'ALL') {
-    conditions.push(eq(wardBeds.wardName, options.ward));
-  }
-  return db
-    .select()
-    .from(wardBeds)
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(asc(wardBeds.wardName), asc(wardBeds.bedCode));
-}
-
-export async function createWardBed(input: {
-  bedCode: string;
-  wardName: string;
-  departmentCode: string;
-  tenantId?: number | null;
-  actorEmail: string;
-}) {
-  const [created] = await db
-    .insert(wardBeds)
-    .values({
-      bedCode: input.bedCode.trim().toUpperCase(),
-      wardName: input.wardName.trim(),
-      departmentCode: input.departmentCode.trim().toUpperCase() || 'ER',
-      tenantId: input.tenantId ?? null,
-      status: 'AVAILABLE',
-      updatedByEmail: input.actorEmail,
-    })
-    .returning();
-  return created;
-}
-
-export async function updateWardBed(
-  id: number,
-  input: {
-    status?: string;
-    patientMrn?: string;
-    patientName?: string;
-    attendingName?: string;
-    acuity?: string;
-    admissionNotes?: string;
-    actorEmail: string;
-  },
-) {
-  const isClearing = input.status === 'AVAILABLE' || input.status === 'CLEANING' || input.status === 'MAINTENANCE';
-  const [updated] = await db
-    .update(wardBeds)
-    .set({
-      ...(input.status !== undefined ? {status: input.status} : {}),
-      ...(isClearing
-        ? {patientMrn: '', patientName: '', attendingName: '', acuity: 'ROUTINE', admissionNotes: '', admittedAt: null}
-        : {
-            ...(input.patientMrn !== undefined ? {patientMrn: input.patientMrn.trim().toUpperCase()} : {}),
-            ...(input.patientName !== undefined ? {patientName: input.patientName.trim()} : {}),
-            ...(input.attendingName !== undefined ? {attendingName: input.attendingName.trim()} : {}),
-            ...(input.acuity !== undefined ? {acuity: input.acuity} : {}),
-            ...(input.admissionNotes !== undefined ? {admissionNotes: input.admissionNotes.trim()} : {}),
-            ...(input.status === 'OCCUPIED' || input.status === 'ISOLATION' ? {admittedAt: new Date()} : {}),
-          }),
-      updatedByEmail: input.actorEmail,
-      updatedAt: new Date(),
-    })
-    .where(eq(wardBeds.id, id))
-    .returning();
-  if (!updated) throw new Error('Ward bed not found.');
-  return updated;
-}
-
-export async function listShiftHandoffs(options?: {
-  tenantId?: number | null;
-  includeNullTenant?: boolean;
-  shiftType?: string;
-  status?: string;
-}) {
-  await ensureStarterWardBedsSeeded();
-  const conditions: SQL[] = [];
-  if (options?.tenantId) {
-    const c = options.includeNullTenant
-      ? or(eq(shiftHandoffs.tenantId, options.tenantId), isNull(shiftHandoffs.tenantId))
-      : eq(shiftHandoffs.tenantId, options.tenantId);
-    if (c) conditions.push(c);
-  }
-  if (options?.shiftType && options.shiftType !== 'ALL') {
-    conditions.push(eq(shiftHandoffs.shiftType, options.shiftType));
-  }
-  if (options?.status && options.status !== 'ALL') {
-    conditions.push(eq(shiftHandoffs.status, options.status));
-  }
-  return db
-    .select()
-    .from(shiftHandoffs)
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(desc(shiftHandoffs.createdAt))
-    .limit(100);
-}
-
-export async function createShiftHandoff(input: {
-  tenantId?: number | null;
-  wardName: string;
-  shiftType: string;
-  bedCode?: string;
-  patientMrn?: string;
-  patientName: string;
-  acuity: string;
-  situation: string;
-  background: string;
-  assessment: string;
-  recommendation: string;
-  actor: {name: string; email: string};
-}) {
-  const handoffCode = `SBAR-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-  const [created] = await db
-    .insert(shiftHandoffs)
-    .values({
-      handoffCode,
-      tenantId: input.tenantId ?? null,
-      wardName: input.wardName.trim(),
-      shiftType: input.shiftType,
-      bedCode: input.bedCode?.trim().toUpperCase() || '',
-      patientMrn: input.patientMrn?.trim().toUpperCase() || '',
-      patientName: input.patientName.trim(),
-      acuity: input.acuity || 'ROUTINE',
-      situation: input.situation.trim(),
-      background: input.background.trim(),
-      assessment: input.assessment.trim(),
-      recommendation: input.recommendation.trim(),
-      authorName: input.actor.name,
-      authorEmail: input.actor.email,
-      status: 'ACTIVE',
-    })
-    .returning();
-  return created;
-}
-
-export async function acknowledgeShiftHandoff(id: number, actor: {name: string; email: string}) {
-  const [updated] = await db
-    .update(shiftHandoffs)
-    .set({
-      status: 'ACKNOWLEDGED',
-      acknowledgedByName: actor.name,
-      acknowledgedByEmail: actor.email,
-      acknowledgedAt: new Date(),
-    })
-    .where(eq(shiftHandoffs.id, id))
-    .returning();
-  if (!updated) throw new Error('Shift handoff not found.');
-  return updated;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 5. LAB, PHARMACY & IMAGING ORDER-TO-RESULT TRACKER
-// ═══════════════════════════════════════════════════════════════════════════════
-
-let ordersSeeded = false;
-
-export async function ensureStarterOrdersSeeded() {
-  if (ordersSeeded) return;
-  const existing = await db.select({id: clinicalOrders.id}).from(clinicalOrders).limit(1);
-  if (existing.length > 0) {
-    ordersSeeded = true;
-    return;
-  }
-  const [primaryTenant] = await db.select({id: tenants.id}).from(tenants).where(eq(tenants.isPrimary, true)).limit(1);
-  const tid = primaryTenant?.id ?? null;
-
-  await db
-    .insert(clinicalOrders)
-    .values([
-      {
-        orderCode: 'ORD-LAB-1001',
-        tenantId: tid,
-        orderType: 'LAB',
-        patientMrn: 'MRN-2026-001',
-        patientName: 'Jean-Paul Mbarga',
-        departmentCode: 'LAB',
-        itemName: 'High-Sensitivity Troponin I + CBC + BMP',
-        dosageOrSpecimen: 'EDTA + Heparin Plasma Tube (STAT)',
-        clinicalIndication: 'Acute substernal chest pain triage',
-        priority: 'STAT',
-        status: 'ORDERED',
-        orderedByName: 'Dr. Amara Mensah',
-        orderedByEmail: 'doctor.mensah@opeshealth.demo',
-      },
-      {
-        orderCode: 'ORD-RX-1002',
-        tenantId: tid,
-        orderType: 'PHARMACY',
-        patientMrn: 'MRN-2026-002',
-        patientName: 'Amina Bello',
-        departmentCode: 'PHARM',
-        itemName: 'Ceftriaxone 1g IV + Paracetamol 1g IV',
-        dosageOrSpecimen: '1g IV q12h × 5 days (Verified: Penicillin Allergy)',
-        clinicalIndication: 'Post-operative infection prophylaxis',
-        priority: 'URGENT',
-        status: 'IN_PROGRESS',
-        orderedByName: 'Dr. Samuel Okafor',
-        orderedByEmail: 'admin@opeshealth.demo',
-      },
-      {
-        orderCode: 'ORD-RAD-1003',
-        tenantId: tid,
-        orderType: 'IMAGING',
-        patientMrn: 'MRN-2026-004',
-        patientName: 'Moussa Diallo',
-        departmentCode: 'RAD',
-        itemName: 'Portable Chest X-Ray (AP View)',
-        dosageOrSpecimen: 'Bedside Isolation Unit MED-102',
-        clinicalIndication: 'Rule out apical infiltrate / active TB',
-        priority: 'URGENT',
-        status: 'ORDERED',
-        orderedByName: 'Dr. Amara Mensah',
-        orderedByEmail: 'doctor.mensah@opeshealth.demo',
-      },
-    ])
-    .onConflictDoNothing();
-  ordersSeeded = true;
-}
-
-export async function listClinicalOrders(options?: {
-  tenantId?: number | null;
-  includeNullTenant?: boolean;
-  orderType?: string;
-  status?: string;
-  patientMrn?: string;
-}) {
-  await ensureStarterOrdersSeeded();
-  const conditions: SQL[] = [];
-  if (options?.tenantId) {
-    const c = options.includeNullTenant
-      ? or(eq(clinicalOrders.tenantId, options.tenantId), isNull(clinicalOrders.tenantId))
-      : eq(clinicalOrders.tenantId, options.tenantId);
-    if (c) conditions.push(c);
-  }
-  if (options?.orderType && options.orderType !== 'ALL') {
-    conditions.push(eq(clinicalOrders.orderType, options.orderType));
-  }
-  if (options?.status && options.status !== 'ALL') {
-    conditions.push(eq(clinicalOrders.status, options.status));
-  }
-  if (options?.patientMrn?.trim()) {
-    conditions.push(eq(clinicalOrders.patientMrn, options.patientMrn.trim().toUpperCase()));
-  }
-  return db
-    .select()
-    .from(clinicalOrders)
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(desc(clinicalOrders.createdAt))
-    .limit(150);
-}
-
-export async function createClinicalOrder(input: {
-  tenantId?: number | null;
-  orderType: 'LAB' | 'PHARMACY' | 'IMAGING';
-  patientMrn?: string;
-  patientName: string;
-  documentId?: number | null;
-  itemName: string;
-  dosageOrSpecimen?: string;
-  clinicalIndication?: string;
-  priority: 'ROUTINE' | 'URGENT' | 'STAT';
-  actor: {name: string; email: string};
-}) {
-  const prefix = input.orderType === 'PHARMACY' ? 'RX' : input.orderType === 'IMAGING' ? 'RAD' : 'LAB';
-  const orderCode = `ORD-${prefix}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-  const deptCode = input.orderType === 'PHARMACY' ? 'PHARM' : input.orderType === 'IMAGING' ? 'RAD' : 'LAB';
-
-  const [created] = await db
-    .insert(clinicalOrders)
-    .values({
-      orderCode,
-      tenantId: input.tenantId ?? null,
-      orderType: input.orderType,
-      patientMrn: input.patientMrn?.trim().toUpperCase() || '',
-      patientName: input.patientName.trim(),
-      documentId: input.documentId ?? null,
-      departmentCode: deptCode,
-      itemName: input.itemName.trim(),
-      dosageOrSpecimen: input.dosageOrSpecimen?.trim() || '',
-      clinicalIndication: input.clinicalIndication?.trim() || '',
-      priority: input.priority,
-      status: 'ORDERED',
-      orderedByName: input.actor.name,
-      orderedByEmail: input.actor.email,
-    })
-    .returning();
-
-  await appendChainedAuditEvent({
-    action: 'CLINICAL_ORDER_CREATED',
-    documentId: input.documentId ?? undefined,
-    actorName: input.actor.name,
-    actorEmail: input.actor.email,
-    details: {orderCode, orderType: input.orderType, priority: input.priority, patientName: input.patientName},
-  });
-
-  return created;
-}
-
-export async function updateClinicalOrderStatus(
-  id: number,
-  input: {
-    status: 'ORDERED' | 'IN_PROGRESS' | 'DISPENSED' | 'RESULTED' | 'CANCELLED';
-    resultSummary?: string;
-    actor: {name: string; email: string};
-  },
-) {
-  const isFulfilled = input.status === 'DISPENSED' || input.status === 'RESULTED';
-  const [updated] = await db
-    .update(clinicalOrders)
-    .set({
-      status: input.status,
-      ...(input.resultSummary !== undefined ? {resultSummary: input.resultSummary.trim()} : {}),
-      ...(isFulfilled
-        ? {fulfilledByName: input.actor.name, fulfilledByEmail: input.actor.email, fulfilledAt: new Date()}
-        : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(clinicalOrders.id, id))
-    .returning();
-  if (!updated) throw new Error('Clinical order not found.');
-
-  await appendChainedAuditEvent({
-    action: 'CLINICAL_ORDER_UPDATED',
-    documentId: updated.documentId ?? undefined,
-    actorName: input.actor.name,
-    actorEmail: input.actor.email,
-    details: {orderCode: updated.orderCode, status: input.status},
-  });
-
-  return updated;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 6. PER-DEPARTMENT BRANDING OVERRIDES & AUTOMATED SLA REMINDERS
+// 4. PER-DEPARTMENT BRANDING OVERRIDES & AUTOMATED SLA REMINDERS
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export async function listDepartmentOverrides() {
@@ -983,11 +600,11 @@ export async function runDepartmentSlaReminders(actor: {name: string; email: str
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// 7. ADMIN PRODUCTION MONITORING, HEALTH ALERTS & ONE-CLICK BACKUPS (JSON + SQL)
+// 5. ADMIN PRODUCTION MONITORING, HEALTH ALERTS & ONE-CLICK BACKUPS (JSON + SQL)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export async function getProductionMonitoringMetrics() {
-  const [readiness, smtp, dbSizeRes, tableCountsRes, pendingOrdersRes, openHandoffsRes, pendingOnboardingRes] =
+  const [readiness, smtp, dbSizeRes, tableCountsRes, pendingReviewsRes, openDeficienciesRes, pendingOnboardingRes] =
     await Promise.all([
       getDeepReadinessStatus(),
       Promise.resolve(getSmtpConfigSummary()),
@@ -997,8 +614,11 @@ export async function getProductionMonitoringMetrics() {
       pool.query<{table_name: string; row_estimate: string}>(
         `SELECT relname AS table_name, n_live_tup::text AS row_estimate FROM pg_stat_user_tables ORDER BY n_live_tup DESC LIMIT 12`,
       ),
-      db.select({count: sql<number>`count(*)::int`}).from(clinicalOrders).where(eq(clinicalOrders.status, 'ORDERED')),
-      db.select({count: sql<number>`count(*)::int`}).from(shiftHandoffs).where(eq(shiftHandoffs.status, 'ACTIVE')),
+      db.select({count: sql<number>`count(*)::int`}).from(documentInstances).where(eq(documentInstances.status, 'IN_REVIEW')),
+      db
+        .select({count: sql<number>`count(*)::int`})
+        .from(chartDeficiencies)
+        .where(inArray(chartDeficiencies.status, ['OPEN', 'IN_PROGRESS'])),
       db
         .select({count: sql<number>`count(*)::int`})
         .from(hospitalOnboardingRequests)
@@ -1027,8 +647,8 @@ export async function getProductionMonitoringMetrics() {
       platform: `${os.platform()} ${os.arch()}`,
     },
     queues: {
-      pendingOrders: pendingOrdersRes[0]?.count ?? 0,
-      activeHandoffs: openHandoffsRes[0]?.count ?? 0,
+      pendingReviews: pendingReviewsRes[0]?.count ?? 0,
+      openDeficiencies: openDeficienciesRes[0]?.count ?? 0,
       pendingOnboarding: pendingOnboardingRes[0]?.count ?? 0,
     },
   };
@@ -1043,9 +663,6 @@ export async function buildSanitizedJsonBackup(actor: {name: string; email: stri
     userRows,
     patientRows,
     docRows,
-    bedRows,
-    handoffRows,
-    orderRows,
     blogRows,
     intakeSessionRows,
     intakeSubRows,
@@ -1075,9 +692,6 @@ export async function buildSanitizedJsonBackup(actor: {name: string; email: stri
       .from(users),
     db.select().from(patients),
     db.select().from(documentInstances),
-    db.select().from(wardBeds),
-    db.select().from(shiftHandoffs),
-    db.select().from(clinicalOrders),
     db.select().from(blogPosts),
     db.select().from(intakeSessions),
     db.select().from(intakeSubmissions),
@@ -1090,7 +704,7 @@ export async function buildSanitizedJsonBackup(actor: {name: string; email: stri
     action: 'ADMIN_BACKUP_JSON_EXPORTED',
     actorName: actor.name,
     actorEmail: actor.email,
-    details: {patients: patientRows.length, documents: docRows.length, orders: orderRows.length},
+    details: {patients: patientRows.length, documents: docRows.length},
   });
 
   return {
@@ -1107,9 +721,6 @@ export async function buildSanitizedJsonBackup(actor: {name: string; email: stri
       users: userRows,
       patients: patientRows,
       documents: docRows,
-      wardBeds: bedRows,
-      shiftHandoffs: handoffRows,
-      clinicalOrders: orderRows,
       blogPosts: blogRows,
       intakeSessions: intakeSessionRows,
       intakeSubmissions: intakeSubRows,
@@ -1140,9 +751,6 @@ export async function buildSanitizedSqlBackup(actor: {name: string; email: strin
     'department_overrides',
     'patients',
     'document_instances',
-    'ward_beds',
-    'shift_handoffs',
-    'clinical_orders',
     'blog_posts',
     'intake_sessions',
     'intake_submissions',

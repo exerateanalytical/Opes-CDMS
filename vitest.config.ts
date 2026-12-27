@@ -1,0 +1,15 @@
+/**
+ * @module vitest.config
+ *
+ * Enterprise unit test runner configuration for OPES CDMS.
+ */
+import {defineConfig} from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.ts'],
+    globals: false,
+    testTimeout: 10_000,
+  },
+});

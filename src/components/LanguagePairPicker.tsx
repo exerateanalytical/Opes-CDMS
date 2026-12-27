@@ -34,7 +34,7 @@ export function LanguagePairPicker({
           const nextSecondary = secondaryLang === nextPrimary ? null : secondaryLang;
           onChange(nextPrimary, nextSecondary);
         }}
-        className="h-7 px-2 rounded-sm border border-slate-300 bg-white text-slate-800 font-medium focus:border-[#0B2545] focus:outline-none cursor-pointer max-w-[140px]"
+        className="h-7 px-2 rounded-sm border border-slate-300 bg-white text-slate-800 font-medium focus:border-navy-hover focus:outline-none cursor-pointer max-w-[140px]"
       >
         {FORM_LANGUAGES.map((lang) => (
           <option key={lang.code} value={lang.code}>
@@ -50,7 +50,7 @@ export function LanguagePairPicker({
           const raw = e.target.value;
           onChange(primaryLang, raw ? (raw as FormLanguageCode) : null);
         }}
-        className="h-7 px-2 rounded-sm border border-slate-300 bg-white text-slate-700 font-medium focus:border-[#0B2545] focus:outline-none cursor-pointer max-w-[140px]"
+        className="h-7 px-2 rounded-sm border border-slate-300 bg-white text-slate-700 font-medium focus:border-navy-hover focus:outline-none cursor-pointer max-w-[140px]"
       >
         <option value="">{translateUi('lang.singleLanguage', primaryLang)}</option>
         {FORM_LANGUAGES.filter((l) => l.code !== primaryLang).map((lang) => (
@@ -64,8 +64,8 @@ export function LanguagePairPicker({
         onClick={() => (isEnFr ? onChange('en', null) : onChange('en', 'fr'))}
         className={`h-7 px-2 rounded-sm border font-semibold whitespace-nowrap cursor-pointer ${
           isEnFr
-            ? 'border-[#0B2545] bg-[#0B2545] text-white'
-            : 'border-slate-300 bg-white text-[#0B2545] hover:bg-slate-50'
+            ? 'border-navy-hover bg-navy-hover text-white'
+            : 'border-slate-300 bg-white text-navy-hover hover:bg-slate-50'
         }`}
         title={translateUi('lang.toggleEnFr', primaryLang)}
       >

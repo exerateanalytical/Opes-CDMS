@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useState} from 'react';
 import {
   BarChart3,
@@ -45,10 +46,12 @@ function csvCell(value: unknown): string {
 }
 
 export function AnalyticsView({onToast}: AnalyticsViewProps) {
+  const {t} = useLanguage();
   const [windowDays, setWindowDays] = useState(30);
   const [data, setData] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedTrendDate, setSelectedTrendDate] = useState<string | null>(null);
 
   const loadAnalytics = useCallback(async (days: number) => {
     setLoading(true);
@@ -137,8 +140,8 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[#0F2942]">
-            <BarChart3 className="h-6 w-6 text-[#0F2942]" />
+          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-navy">
+            <BarChart3 className="h-6 w-6 text-navy" />
             Clinical Analytics & Turnaround
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -155,7 +158,7 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
                 onClick={() => setWindowDays(w.days)}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   windowDays === w.days
-                    ? 'bg-[#0F2942] text-white'
+                    ? 'bg-navy text-white'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -166,16 +169,16 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
           <button
             type="button"
             onClick={() => void loadAnalytics(windowDays)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-[#0F2942]" />
+            <RefreshCw className="h-3.5 w-3.5 text-navy" />
             Refresh
           </button>
           <button
             type="button"
             disabled={!data}
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#17395A] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60"
           >
             <Download className="h-3.5 w-3.5 text-white" />
             Export CSV
@@ -183,9 +186,9 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 print:hidden"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 print:hidden"
           >
-            <Printer className="h-3.5 w-3.5 text-[#0F2942]" />
+            <Printer className="h-3.5 w-3.5 text-navy" />
             Print
           </button>
         </div>
@@ -193,7 +196,7 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
 
       {loading ? (
         <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-16 text-sm text-slate-500">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0F2942]" />
+          <Loader2 className="mr-2 h-5 w-5 animate-spin text-navy" />
           Calculating metrics...
         </div>
       ) : error || !data ? (
@@ -203,53 +206,53 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
       ) : (
         <>
           {/* KPI strip */}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                <span>Records Created</span>
-                <FileCheck2 className="h-4 w-4 text-[#0F2942]" />
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500">
+                <span className="truncate">Records Created</span>
+                <FileCheck2 className="h-4 w-4 text-navy shrink-0" />
               </div>
-              <div className="mt-2 text-2xl font-bold text-[#0F2942]">{data.totals.documents}</div>
-              <div className="mt-1 text-xs text-slate-500">
+              <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-navy">{data.totals.documents}</div>
+              <div className="mt-1 text-xs text-slate-500 truncate tabular-nums">
                 {data.totals.finalized + data.totals.printed} finalized · {data.totals.printTotal} prints
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                <span>Avg Sign-Off Turnaround</span>
-                <Clock className="h-4 w-4 text-[#0F2942]" />
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500">
+                <span className="truncate">Avg Sign-Off Turnaround</span>
+                <Clock className="h-4 w-4 text-navy shrink-0" />
               </div>
-              <div className="mt-2 text-2xl font-bold text-[#0F2942]">
+              <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-navy">
                 {formatHours(data.totals.avgFinalizeHours)}
               </div>
-              <div className="mt-1 text-xs text-slate-500">
+              <div className="mt-1 text-xs text-slate-500 truncate tabular-nums">
                 Avg co-sign: {formatHours(data.totals.avgCosignHours)} · {data.totals.awaitingCosign} waiting
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                <span>Void Rate & Addendums</span>
-                <FileWarning className="h-4 w-4 text-[#0F2942]" />
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500">
+                <span className="truncate">Void Rate &amp; Addendums</span>
+                <FileWarning className="h-4 w-4 text-navy shrink-0" />
               </div>
-              <div className="mt-2 text-2xl font-bold text-[#0F2942]">
+              <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-navy">
                 {data.totals.voidRatePercent}%
               </div>
-              <div className="mt-1 text-xs text-slate-500">
+              <div className="mt-1 text-xs text-slate-500 truncate tabular-nums">
                 {data.totals.voided} voided · {data.totals.addendums} addendums issued
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                <span>Template Library</span>
-                <BarChart3 className="h-4 w-4 text-[#0F2942]" />
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500">
+                <span className="truncate">Template Library</span>
+                <BarChart3 className="h-4 w-4 text-navy shrink-0" />
               </div>
-              <div className="mt-2 text-2xl font-bold text-[#0F2942]">
+              <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-navy">
                 {data.totals.templatesTotal}
               </div>
-              <div className="mt-1 text-xs text-slate-500">
+              <div className="mt-1 text-xs text-slate-500 truncate tabular-nums">
                 {data.totals.customTemplates} custom · {data.totals.draftTemplates} draft templates
               </div>
             </div>
@@ -257,26 +260,35 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
 
           {/* Trend + Donut row */}
           <div className="grid gap-5 lg:grid-cols-12">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-8">
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold text-[#0F2942]">Daily Activity Trend</h2>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-navy">{t('wsx.analyticsDaily')}</h2>
                   <p className="text-xs text-slate-500">
                     Records created vs finalized over the last {data.dailyTrend.length} days
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-xs font-medium text-slate-600">
+                <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+                  {selectedTrendDate && (() => {
+                    const pt = data.dailyTrend.find((d) => d.date === selectedTrendDate);
+                    if (!pt) return null;
+                    return (
+                      <span className="font-mono tabular-nums text-navy bg-slate-100 px-2 py-0.5 rounded-sm">
+                        {pt.date}: {pt.created} created · {pt.finalized} finalized
+                      </span>
+                    );
+                  })()}
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#0F2942]" /> Created
+                    <span className="h-2.5 w-2.5 rounded-sm bg-navy" /> Created
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#0D8A72]" /> Finalized
+                    <span className="h-2.5 w-2.5 rounded-sm bg-teal-clinical" /> Finalized
                   </span>
                 </div>
               </div>
 
-              <div className="mt-4 overflow-x-auto">
-                <svg viewBox="0 0 640 190" className="h-48 w-full min-w-[460px]">
+              <div className="mt-4 w-full">
+                <svg viewBox="0 0 640 190" className="w-full h-auto max-h-52 block" preserveAspectRatio="xMidYMid meet">
                   {[0, 0.25, 0.5, 0.75, 1].map((t) => {
                     const y = 160 - t * 130;
                     return (
@@ -294,8 +306,21 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
                     const barW = Math.min(14, step * 0.34);
                     const cH = (pt.created / trendMax) * 130;
                     const fH = (pt.finalized / trendMax) * 130;
+                    const isSelected = selectedTrendDate === pt.date;
                     return (
-                      <g key={pt.date}>
+                      <g
+                        key={pt.date}
+                        className="cursor-pointer"
+                        onMouseEnter={() => setSelectedTrendDate(pt.date)}
+                        onClick={() => setSelectedTrendDate((cur) => (cur === pt.date ? null : pt.date))}
+                      >
+                        <rect
+                          x={baseX - 2}
+                          y={24}
+                          width={Math.max(step - 2, barW * 2 + 6)}
+                          height={140}
+                          fill={isSelected ? 'rgba(15, 41, 66, 0.05)' : 'transparent'}
+                        />
                         <rect
                           x={baseX}
                           y={160 - cH}
@@ -316,7 +341,7 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
                         >
                           <title>{`${pt.date}: ${pt.finalized} finalized`}</title>
                         </rect>
-                        {idx % 2 === 0 && (
+                        {idx % Math.max(2, Math.ceil(data.dailyTrend.length / 8)) === 0 && (
                           <text
                             x={baseX + barW}
                             y="176"
@@ -334,8 +359,8 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-4">
-              <h2 className="text-sm font-bold text-[#0F2942]">Status Breakdown</h2>
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-4">
+              <h2 className="text-sm font-bold text-navy">{t('wsx.analyticsStatus')}</h2>
               <p className="text-xs text-slate-500">Current distribution in selected window</p>
               <div className="mt-4 flex flex-col items-center gap-4">
                 <svg viewBox="0 0 120 120" className="h-36 w-36">
@@ -373,7 +398,7 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
                         />
                         {s.label}
                       </span>
-                      <span className="font-bold text-[#0F2942]">{s.count}</span>
+                      <span className="font-bold text-navy">{s.count}</span>
                     </div>
                   ))}
                 </div>
@@ -383,8 +408,8 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
 
           {/* Department volume + doc types */}
           <div className="grid gap-5 lg:grid-cols-12">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-7">
-              <h2 className="text-sm font-bold text-[#0F2942]">Department Volume & Turnaround</h2>
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-7">
+              <h2 className="text-sm font-bold text-navy">{t('wsx.analyticsDept')}</h2>
               <p className="text-xs text-slate-500">
                 Stacked by record status with average time from creation to finalization
               </p>
@@ -402,13 +427,13 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
                     const vdW = (d.voided / Math.max(1, d.total)) * widthPct;
                     return (
                       <div key={d.departmentCode} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-[#0F2942]">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-navy min-w-0 truncate">
                             {d.departmentCode}{' '}
                             <span className="font-normal text-slate-500">· {d.departmentName}</span>
                           </span>
-                          <span className="text-xs text-slate-600">
-                            <strong className="text-[#0F2942]">{d.total}</strong> · avg{' '}
+                          <span className="text-xs text-slate-600 shrink-0 tabular-nums">
+                            <strong className="text-navy">{d.total}</strong> · avg{' '}
                             {formatHours(d.avgFinalizeHours)}
                           </span>
                         </div>
@@ -425,8 +450,8 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-5">
-              <h2 className="text-sm font-bold text-[#0F2942]">Top Document Types</h2>
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-5">
+              <h2 className="text-sm font-bold text-navy">{t('wsx.analyticsTypes')}</h2>
               <p className="text-xs text-slate-500">Most actively generated form classes</p>
               <div className="mt-4 space-y-2.5">
                 {data.byDocumentType.length === 0 ? (
@@ -436,13 +461,13 @@ export function AnalyticsView({onToast}: AnalyticsViewProps) {
                 ) : (
                   data.byDocumentType.map((t) => (
                     <div key={t.documentType} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-800">{t.label}</span>
-                        <span className="font-bold text-[#0F2942]">{t.count}</span>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-slate-800 min-w-0 truncate">{t.label}</span>
+                        <span className="font-bold text-navy shrink-0 tabular-nums">{t.count}</span>
                       </div>
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-[#0D8A72]"
+                          className="h-full rounded-full bg-teal-clinical"
                           style={{width: `${(t.count / typeMax) * 100}%`}}
                         />
                       </div>

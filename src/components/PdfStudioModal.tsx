@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {
   ArrowDown,
@@ -83,6 +84,7 @@ export function PdfStudioModal({
   onChanged,
   onToast,
 }: PdfStudioModalProps) {
+  const {t} = useLanguage();
   const [tab, setTab] = useState<StudioTab>('pages');
   const [pages, setPages] = useState<PdfPageMeta[]>([]);
   const [loadingPages, setLoadingPages] = useState(true);
@@ -563,13 +565,13 @@ export function PdfStudioModal({
   const activeBoxesOnPage = redactBoxes.filter((b) => b.pageIndex === activeRedactPage);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-lg w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4">
+      <div className="glass-modal-surface bg-white border border-slate-200 rounded-xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden">
         {/* Top bar */}
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50">
+        <div className="glass-chrome px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-[#0F2942] truncate">
-              PDF Studio & Visual Redaction — {file.title}
+            <h2 className="text-base font-bold text-navy truncate">
+              {t('wsx.pdfStudioTitle')} — {file.title}
             </h2>
             <p className="text-xs text-slate-500 font-mono tabular-nums">
               {file.uid} · v{file.currentVersion ?? 1} · {pages.length} page(s) · Storage:{' '}
@@ -579,7 +581,7 @@ export function PdfStudioModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-200/60 cursor-pointer"
+            className="p-2 text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-200/60 cursor-pointer shrink-0"
             aria-label="Close PDF Studio"
           >
             <X className="w-4 h-4" />
@@ -587,7 +589,7 @@ export function PdfStudioModal({
         </div>
 
         {/* Mode Switcher */}
-        <div className="px-5 py-2.5 border-b border-slate-200 flex items-center gap-2 overflow-x-auto bg-white">
+        <div className="tab-strip px-4 sm:px-5 py-2.5 border-b border-slate-200 flex items-center gap-2 overflow-x-auto bg-white">
           {(
             [
               {id: 'pages', label: 'Organize, Rotate & Split', icon: Scissors},
@@ -605,7 +607,7 @@ export function PdfStudioModal({
                 onClick={() => setTab(item.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#0F2942] text-white'
+                    ? 'bg-navy text-white'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -636,7 +638,7 @@ export function PdfStudioModal({
                     onClick={() =>
                       void saveStudioEdits('Reordered / rotated / pruned pages in PDF Studio')
                     }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#0F2942] text-white rounded-md hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-navy text-white rounded-md hover:bg-navy-hover disabled:opacity-45 cursor-pointer"
                   >
                     {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                     Save as New Version (v{(file.currentVersion ?? 1) + 1})
@@ -709,9 +711,9 @@ export function PdfStudioModal({
               </div>
 
               {/* Split Range Box */}
-              <div className="space-y-4 border border-slate-200 rounded-md p-4 bg-slate-50/70 h-fit">
+              <div className="space-y-4 border border-slate-200 rounded-md p-4 bg-white h-fit">
                 <h3 className="text-sm font-semibold text-slate-900">
-                  Split Pages into New Vault File
+                  {t('wsx.pdfSplit')}
                 </h3>
                 <p className="text-xs text-slate-600">
                   Extract specific pages (e.g. <span className="font-mono">1-2</span> or{' '}
@@ -742,7 +744,7 @@ export function PdfStudioModal({
                   type="button"
                   disabled={saving}
                   onClick={() => void handleSplitRange()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#0F2942] text-white rounded-md hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-navy text-white rounded-md hover:bg-navy-hover disabled:opacity-45 cursor-pointer"
                 >
                   <Scissors className="w-3.5 h-3.5" />
                   Extract Split PDF to Vault
@@ -773,7 +775,7 @@ export function PdfStudioModal({
                   </span>
                 </div>
 
-                <div className="w-full flex justify-center bg-slate-100 border border-slate-300 rounded-md p-3 overflow-auto max-h-[540px]">
+                <div className="w-full flex justify-center bg-white border border-slate-200 rounded-md p-3 overflow-auto max-h-[540px]">
                   <div
                     ref={annotFrameRef}
                     onClick={(e) => {
@@ -811,7 +813,7 @@ export function PdfStudioModal({
                         />
                         {renderingCanvas && (
                           <div className="absolute inset-0 bg-white/70 flex items-center justify-center gap-2 text-xs text-slate-600 pointer-events-none">
-                            <Loader2 className="w-4 h-4 animate-spin text-[#0F2942]" />
+                            <Loader2 className="w-4 h-4 animate-spin text-navy" />
                             Rendering PDF page {notePage + 1}…
                           </div>
                         )}
@@ -838,10 +840,10 @@ export function PdfStudioModal({
                             s.color === 'RED'
                               ? 'border-red-700 text-red-700'
                               : s.color === 'EMERALD'
-                                ? 'border-[#0D8A72] text-[#0D8A72]'
+                                ? 'border-teal-clinical text-teal-clinical'
                                 : s.color === 'SLATE'
                                   ? 'border-slate-600 text-slate-700'
-                                  : 'border-[#0F2942] text-[#0F2942]'
+                                  : 'border-navy text-navy'
                           }`}
                         >
                           <div>{s.text}</div>
@@ -868,7 +870,7 @@ export function PdfStudioModal({
                     {/* Target Pin Indicator */}
                     <div
                       style={{left: `${noteCoord.xPct}%`, top: `${noteCoord.yPct}%`}}
-                      className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full border-2 border-[#0F2942] bg-amber-300/80 pointer-events-none"
+                      className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full border-2 border-navy bg-amber-300/80 pointer-events-none"
                     />
                   </div>
                 </div>
@@ -877,7 +879,7 @@ export function PdfStudioModal({
               {/* Right Controls: Rubber Stamps + Sticky Notes */}
               <div className="lg:col-span-5 space-y-4">
                 <div className="space-y-3 border border-slate-200 rounded-md p-4">
-                  <h3 className="text-sm font-semibold text-slate-900">Official Rubber Stamps</h3>
+                  <h3 className="text-sm font-semibold text-slate-900">{t('wsx.pdfStamps')}</h3>
                   <div className="flex flex-wrap gap-1.5">
                     {STAMP_PRESETS.map((p) => (
                       <button
@@ -893,7 +895,7 @@ export function PdfStudioModal({
                       </button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-xs font-medium text-slate-700 mb-1">Stamp Text</label>
                       <input
@@ -1018,7 +1020,7 @@ export function PdfStudioModal({
                           `Applied ${stamps.length} stamp(s) & ${annotations.length} annotation(s)`,
                         )
                       }
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#0F2942] text-white rounded-md hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold bg-navy text-white rounded-md hover:bg-navy-hover disabled:opacity-45 cursor-pointer"
                     >
                       {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                       Burn Stamps &amp; Notes into New Version
@@ -1064,7 +1066,7 @@ export function PdfStudioModal({
                 </div>
 
                 {/* Pixel-Accurate Rendered PDF Canvas & Interactive Redaction Overlay */}
-                <div className="w-full flex justify-center bg-slate-100 border border-slate-300 rounded-md p-3 overflow-auto max-h-[580px]">
+                <div className="w-full flex justify-center bg-white border border-slate-200 rounded-md p-3 overflow-auto max-h-[580px]">
                   <div
                     ref={canvasRef}
                     onMouseDown={handleCanvasMouseDown}
@@ -1081,7 +1083,7 @@ export function PdfStudioModal({
                         />
                         {renderingCanvas && (
                           <div className="absolute inset-0 bg-white/70 flex items-center justify-center gap-2 text-xs text-slate-600 pointer-events-none">
-                            <Loader2 className="w-4 h-4 animate-spin text-[#0F2942]" />
+                            <Loader2 className="w-4 h-4 animate-spin text-navy" />
                             Rendering PDF page {activeRedactPage + 1}…
                           </div>
                         )}
@@ -1129,7 +1131,7 @@ export function PdfStudioModal({
                 </p>
               </div>
 
-              <div className="space-y-4 border border-slate-200 rounded-md p-4 bg-slate-50/70 h-fit">
+              <div className="space-y-4 border border-slate-200 rounded-md p-4 bg-white h-fit">
                 <h3 className="text-sm font-semibold text-slate-900">
                   Burn-In ROI Redaction ({redactBoxes.length} box{redactBoxes.length === 1 ? '' : 'es'})
                 </h3>
@@ -1208,7 +1210,7 @@ export function PdfStudioModal({
                   type="button"
                   disabled={saving || redactBoxes.length === 0}
                   onClick={() => void handleBurnInRedact()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#0F2942] text-white rounded-md hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-navy text-white rounded-md hover:bg-navy-hover disabled:opacity-45 cursor-pointer"
                 >
                   {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <EyeOff className="w-3.5 h-3.5" />}
                   Burn In Redactions & Download ROI PDF
@@ -1256,7 +1258,7 @@ export function PdfStudioModal({
                               type="button"
                               disabled={saving}
                               onClick={() => void handleRestoreVersion(v.versionNumber)}
-                              className="px-2.5 py-1.5 text-xs font-semibold text-[#0F2942] border border-slate-300 rounded hover:bg-slate-100 cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-semibold text-navy border border-slate-300 rounded hover:bg-slate-100 cursor-pointer"
                             >
                               Restore
                             </button>
@@ -1289,7 +1291,7 @@ export function PdfStudioModal({
                     type="button"
                     disabled={saving || file.legalHold}
                     onClick={() => revInputRef.current?.click()}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#0F2942] text-white rounded-md hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-navy text-white rounded-md hover:bg-navy-hover disabled:opacity-45 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Upload Revised PDF / Scan

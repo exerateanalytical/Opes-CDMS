@@ -2,7 +2,6 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowRight,
   BarChart3,
-  BedDouble,
   BookOpen,
   Briefcase,
   Building2,
@@ -12,7 +11,6 @@ import {
   FileArchive,
   FileStack,
   FileText,
-  FlaskConical,
   FolderOpen,
   History,
   Layers,
@@ -89,8 +87,6 @@ const paletteCache = new AjaxSearchCache<RemoteSearchResponse>(40, 25_000);
 
 const NAV_COMMANDS = [
   {id: 'dashboard', label: 'Overview Dashboard', sub: 'Search, KPIs, and clinical records overview', icon: LayoutDashboard},
-  {id: 'ward-census', label: 'Ward Bed Census & SBAR Handoffs', sub: 'Live ward bed occupancy, admissions, and shift handoff sign-off', icon: BedDouble},
-  {id: 'clinical-orders', label: 'Lab, Pharmacy & Imaging Orders', sub: 'Place orders with allergy safety banners and record results/dispensing', icon: FlaskConical},
   {id: 'ops-hub', label: 'Operations Hub', sub: 'Hospital administration, HR, finance, IT, and facilities', icon: Briefcase},
   {id: 'hospital-book', label: 'Hospital Book Designer', sub: 'Bilingual A5 & 2×A5 printable patient booklets', icon: BookOpen},
   {id: 'templates', label: 'Templates Catalog', sub: 'Browse clinical and administrative templates', icon: ClipboardList},
@@ -136,8 +132,6 @@ export function CommandPalette({
   const navLabel = (id: string, fallback: string) => {
     const map: Record<string, Parameters<typeof t>[0]> = {
       dashboard: 'ws.navDashboard',
-      'ward-census': 'ws.navWardCensus',
-      'clinical-orders': 'ws.navClinicalOrders',
       'ops-hub': 'ws.navOpsHub',
       'hospital-book': 'ws.navHospitalBook',
       templates: 'ws.navTemplates',
@@ -404,7 +398,7 @@ export function CommandPalette({
     >
       <div className="w-full max-w-xl overflow-hidden rounded-lg border border-slate-300 bg-white">
         <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-          <Search className="h-4 w-4 text-[#0F2942] shrink-0" />
+          <Search className="h-4 w-4 text-navy shrink-0" />
           <input
             ref={inputRef}
             type="search"
@@ -415,7 +409,7 @@ export function CommandPalette({
             spellCheck={false}
             className="flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 outline-none"
           />
-          {loadingRemote && <Loader2 className="h-4 w-4 animate-spin text-[#0F2942]" />}
+          {loadingRemote && <Loader2 className="h-4 w-4 animate-spin text-navy" />}
           {query && (
             <button
               type="button"
@@ -436,13 +430,13 @@ export function CommandPalette({
             aria-label={t('nav.closeMenu')}
             className="rounded p-1 hover:bg-slate-100 cursor-pointer"
           >
-            <X className="h-4 w-4 text-[#0F2942]" />
+            <X className="h-4 w-4 text-navy" />
           </button>
         </div>
 
         {/* Progress line during active AJAX request */}
         <div className="h-0.5 w-full bg-slate-100 overflow-hidden">
-          {loadingRemote && <div className="h-full w-full bg-[#0F2942]/35 transition-opacity" />}
+          {loadingRemote && <div className="h-full w-full bg-navy/35 transition-opacity" />}
         </div>
 
         <div ref={listRef} className="max-h-[58vh] overflow-y-auto p-2">
@@ -471,15 +465,15 @@ export function CommandPalette({
                         onMouseEnter={() => setActiveIndex(globalIdx)}
                         onClick={item.action}
                         className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-start transition-colors cursor-pointer ${
-                          active ? 'bg-[#0F2942] text-white' : 'text-slate-800 hover:bg-slate-50'
+                          active ? 'bg-navy text-white' : 'text-slate-800 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Icon
-                            className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                            className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-navy'}`}
                           />
                           <div className="min-w-0">
-                            <div className={`truncate text-xs font-semibold ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                            <div className={`truncate text-xs font-semibold ${active ? 'text-white' : 'text-navy'}`}>
                               <HighlightText text={item.title} query={query} inverted={active} />
                             </div>
                             {item.subtitle && (

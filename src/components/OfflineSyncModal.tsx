@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useState} from 'react';
 import {
   AlertTriangle,
@@ -38,6 +39,7 @@ export function OfflineSyncModal({
   onClose,
   onSyncCompleted,
 }: OfflineSyncModalProps) {
+  const {t} = useLanguage();
   const isFr = language === 'fr';
   const [queue, setQueue] = useState<OfflineQueuedAction[]>(() => readOfflineQueue());
   const [conflicts, setConflicts] = useState<OfflineConflict[]>(() => readOfflineConflicts());
@@ -124,16 +126,16 @@ export function OfflineSyncModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/45 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/45 p-4">
       <div className="w-full max-w-3xl max-h-[88vh] flex flex-col bg-white border border-slate-300 rounded-sm overflow-hidden">
-        <div className="px-5 py-3.5 bg-[#0F2942] text-white flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-navy text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Database className="w-5 h-5 text-[#14B8A6]" />
             <div>
               <h2 className="text-sm font-bold tracking-wide">
                 {isFr
                   ? 'Espace Hors-Ligne IndexedDB & Résolution des Conflits'
-                  : 'Offline IndexedDB Workspace & Conflict Sync'}
+                  : t('wsx.offlineSyncTitle')}
               </h2>
               <p className="text-xs text-slate-300">
                 {isFr
@@ -178,7 +180,7 @@ export function OfflineSyncModal({
               <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 IndexedDB
               </div>
-              <div className="mt-1 text-xs font-bold text-[#0F2942]">
+              <div className="mt-1 text-xs font-bold text-navy">
                 {idbStats.available
                   ? `${idbStats.cachedCollections} ${isFr ? 'collections' : 'cached datasets'}`
                   : isFr
@@ -191,7 +193,7 @@ export function OfflineSyncModal({
               <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {isFr ? 'En attente' : 'Pending Queue'}
               </div>
-              <div className="mt-1 text-xs font-bold text-[#0F2942]">
+              <div className="mt-1 text-xs font-bold text-navy">
                 {queue.length} {isFr ? 'actions' : 'mutations'} · {drafts.length}{' '}
                 {isFr ? 'brouillons' : 'drafts'}
               </div>
@@ -232,7 +234,7 @@ export function OfflineSyncModal({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <div className="text-xs font-bold text-[#0F2942]">{cf.action.label}</div>
+                        <div className="text-xs font-bold text-navy">{cf.action.label}</div>
                         <div className="text-xs text-rose-800 mt-0.5">{cf.message}</div>
                         {cf.serverDocument && (
                           <div className="text-xs text-slate-600 mt-1">
@@ -250,7 +252,7 @@ export function OfflineSyncModal({
                           type="button"
                           disabled={busy || !isOnline}
                           onClick={() => void handleKeepOffline(cf.id)}
-                          className="px-2.5 py-1.5 text-xs font-bold bg-[#0F2942] text-white hover:bg-[#173a5e] disabled:opacity-50 rounded-sm"
+                          className="px-2.5 py-1.5 text-xs font-bold bg-navy text-white hover:bg-navy-hover disabled:opacity-50 rounded-sm"
                         >
                           {isFr ? 'Forcer ma version' : 'Keep Offline Version'}
                         </button>
@@ -280,7 +282,7 @@ export function OfflineSyncModal({
                 type="button"
                 disabled={busy || queue.length === 0 || !isOnline}
                 onClick={() => void handleSyncAll()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-[#0D8A72] text-white hover:bg-[#0b7560] disabled:opacity-45 rounded-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-teal-clinical text-white hover:bg-[#0b7560] disabled:opacity-45 rounded-sm"
               >
                 {busy ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -305,7 +307,7 @@ export function OfflineSyncModal({
                     className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-[#0F2942]">{item.label}</div>
+                      <div className="font-semibold text-navy">{item.label}</div>
                       <div className="text-xs text-slate-500 font-mono">
                         {item.kind} · {item.method} {item.url} ·{' '}
                         {new Date(item.createdAt).toLocaleTimeString()}
@@ -341,7 +343,7 @@ export function OfflineSyncModal({
                     className="px-3.5 py-2 flex items-center justify-between gap-3 text-xs"
                   >
                     <div>
-                      <span className="font-mono font-bold text-[#0F2942]">{d.templateCode}</span>
+                      <span className="font-mono font-bold text-navy">{d.templateCode}</span>
                       <span className="text-slate-500 ml-2">
                         {isFr ? 'Sauvegardé' : 'Saved'} {new Date(d.savedAt).toLocaleString()}
                       </span>

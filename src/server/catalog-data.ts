@@ -7,6 +7,7 @@ import {enrichAllTemplates} from './catalog-enricher.ts';
 import {EXTENDED_DEPARTMENTS, generateExtendedCatalog} from './catalog-factory.ts';
 import {CATALOG_PART_1} from './catalog-part-1.ts';
 import {CATALOG_PART_2} from './catalog-part-2.ts';
+import {FACILITY_PACK_TEMPLATES} from './facility-pack-templates.ts';
 
 export interface SeedDepartment {
   code: string;
@@ -37,6 +38,7 @@ const existingCodes = new Set([
   ...baseTemplates.map((t) => t.code),
   ...RICH_OPS_TEMPLATES.map((t) => t.code),
   ...AUDIT_MISSING_FORMS.map((t) => t.code),
+  ...FACILITY_PACK_TEMPLATES.map((t) => t.code),
 ]);
 const clinicalTemplates = enrichAllTemplates([
   ...baseTemplates,
@@ -149,6 +151,7 @@ export const SEED_TEMPLATES: SeedTemplate[] = patchAuditMissingFields([
   ...OFFICIAL_REGISTER_TEMPLATES,
   ...RICH_OPS_TEMPLATES,
   ...AUDIT_MISSING_FORMS,
+  ...FACILITY_PACK_TEMPLATES,
   ...clinicalTemplates,
   ...adminTemplates,
 ]);

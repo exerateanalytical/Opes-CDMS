@@ -2,6 +2,7 @@ import {EXTRA_CLINICAL_DICT} from './form-glossary-extra.ts';
 import {CATALOG_EXTRA_DICT, DEPT_NAME_DICT, DOC_TYPE_DICT, CATEGORY_DICT} from './form-i18n-catalog.ts';
 import {FULL_CLINICAL_LEXICON} from './form-i18n-lexicon.ts';
 import {PROCEDURES_AND_LABELS_DICT} from './form-i18n-procedures.ts';
+import {FACILITY_PACKS_I18N_DICT} from './form-i18n-facility-packs.ts';
 
 export type FormLanguageCode =
   | 'en'
@@ -582,6 +583,7 @@ const FULL_DICT: Record<string, Partial<LangDict>> = {
   ...CATALOG_EXTRA_DICT,
   ...EXTRA_CLINICAL_DICT,
   ...PROCEDURES_AND_LABELS_DICT,
+  ...FACILITY_PACKS_I18N_DICT,
   ...DICT,
 };
 
@@ -958,11 +960,11 @@ const DEPT_NAME_TO_CODE: Record<string, string> = {
   'nursing': 'NURS',
   'anesthesiology': 'ANES',
   'nephrology': 'NEPH',
-  'pulmonology': 'PULM',
+  'pulmonology': 'RESP',
   'endocrinology': 'ENDO',
-  'gastroenterology': 'GI',
+  'gastroenterology': 'GAST',
   'orthopedics': 'ORTHO',
-  'obstetrics': 'OB',
+  'obstetrics': 'OBGYN',
   'icu': 'ICU',
 };
 

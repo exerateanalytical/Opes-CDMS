@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useState} from 'react';
 import {Download, Loader2, Printer, X} from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
@@ -53,6 +54,7 @@ export function RegisterReportsModal({
   wardLabel = 'Inpatient Medical Ward',
   onClose,
 }: RegisterReportsModalProps) {
+  const {t} = useLanguage();
   const todayIso = new Date().toISOString().slice(0, 10);
   const [reportDate, setReportDate] = useState(todayIso);
   const [reportMonth, setReportMonth] = useState(todayIso.slice(0, 7));
@@ -166,21 +168,21 @@ export function RegisterReportsModal({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
         <div className="border border-slate-300 p-2 bg-slate-50">
           <div className="text-slate-500 font-semibold">Admissions</div>
-          <div className="text-lg font-bold font-mono text-[#0F2942]">{totals.totalAdmissions}</div>
+          <div className="text-lg font-bold font-mono text-navy">{totals.totalAdmissions}</div>
         </div>
         <div className="border border-slate-300 p-2 bg-slate-50">
           <div className="text-slate-500 font-semibold">Consultations</div>
-          <div className="text-lg font-bold font-mono text-[#0F2942]">{totals.totalConsultations}</div>
+          <div className="text-lg font-bold font-mono text-navy">{totals.totalConsultations}</div>
         </div>
         <div className="border border-slate-300 p-2 bg-slate-50">
           <div className="text-slate-500 font-semibold">New / Old Cases</div>
-          <div className="text-base font-bold font-mono text-[#0F2942]">
+          <div className="text-base font-bold font-mono text-navy">
             {totals.newCases} / {totals.oldCases}
           </div>
         </div>
         <div className="border border-slate-300 p-2 bg-slate-50">
           <div className="text-slate-500 font-semibold">Avg Stay (Days)</div>
-          <div className="text-lg font-bold font-mono text-[#0F2942]">
+          <div className="text-lg font-bold font-mono text-navy">
             {totals.avgStayDays ?? '—'}
           </div>
         </div>
@@ -249,7 +251,7 @@ export function RegisterReportsModal({
       }}
     >
       <div className="w-full max-w-4xl bg-white rounded-md border border-slate-300 overflow-hidden max-h-[92vh] flex flex-col">
-        <div className="no-print flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-[#0F2942] text-white">
+        <div className="no-print flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-navy text-white">
           <div>
             <h2 className="text-sm font-bold">
               {mode === 'daily'
@@ -281,24 +283,24 @@ export function RegisterReportsModal({
               type="button"
               onClick={handleExportCsv}
               disabled={!activeTotals}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-white text-[#0F2942] text-xs font-semibold hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-white text-navy text-xs font-semibold hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#0F2942]" />
+              <Download className="w-3.5 h-3.5 text-navy" />
               CSV
             </button>
             <button
               type="button"
               onClick={() => void handleExportDhis2()}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-amber-300 text-[#0F2942] text-xs font-bold hover:bg-amber-200 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-amber-300 text-navy text-xs font-bold hover:bg-amber-200 cursor-pointer"
               title="Download automated monthly MINSANTE & DHIS2 Excel-ready CSV"
             >
-              <Download className="w-3.5 h-3.5 text-[#0F2942]" />
+              <Download className="w-3.5 h-3.5 text-navy" />
               DHIS2 CSV
             </button>
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0D8A72] text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-teal-clinical text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5 text-white" />
               Print
@@ -307,7 +309,7 @@ export function RegisterReportsModal({
               type="button"
               onClick={onClose}
               className="p-1 rounded-sm hover:bg-white/10 cursor-pointer"
-              aria-label="Close report modal"
+              aria-label={t('wsx.close')}
             >
               <X className="w-4 h-4 text-white" />
             </button>
@@ -317,7 +319,7 @@ export function RegisterReportsModal({
         <div className="p-5 overflow-y-auto space-y-5">
           {loading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-600">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0F2942]" />
+              <Loader2 className="w-4 h-4 animate-spin text-navy" />
               Aggregating saved register volumes…
             </div>
           ) : error ? (
@@ -329,11 +331,11 @@ export function RegisterReportsModal({
               {DAILY_COPIES.map((copy) => (
                 <div
                   key={copy.num}
-                  className="border-2 border-[#0F2942] p-3.5 bg-white space-y-2.5 break-inside-avoid"
+                  className="border-2 border-navy p-3.5 bg-white space-y-2.5 break-inside-avoid"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-2">
                     <div>
-                      <div className="text-xs font-bold uppercase text-[#0F2942]">
+                      <div className="text-xs font-bold uppercase text-navy">
                         {branding?.hospitalName ?? 'OPES CDMS'} — {wardLabel}
                       </div>
                       <div className="text-xs text-slate-600">
@@ -341,7 +343,7 @@ export function RegisterReportsModal({
                         {branding?.healthDistrict ? ` · District: ${branding.healthDistrict}` : ''}
                       </div>
                     </div>
-                    <div className="border border-[#0F2942] bg-[#0F2942] text-white px-2.5 py-1 text-xs font-bold uppercase">
+                    <div className="border border-navy bg-navy text-white px-2.5 py-1 text-xs font-bold uppercase">
                       Copy {copy.num}/3 · {copy.fr} ({copy.en})
                     </div>
                   </div>
@@ -360,10 +362,10 @@ export function RegisterReportsModal({
               ))}
             </div>
           ) : (
-            <div className="border-2 border-[#0F2942] p-4 bg-white space-y-4">
-              <div className="border-b-2 border-[#0F2942] pb-2 flex flex-wrap justify-between gap-2">
+            <div className="border-2 border-navy p-4 bg-white space-y-4">
+              <div className="border-b-2 border-navy pb-2 flex flex-wrap justify-between gap-2">
                 <div>
-                  <div className="text-base font-extrabold uppercase text-[#0F2942]">
+                  <div className="text-base font-extrabold uppercase text-navy">
                     Rapport Mensuel d&apos;Activités (RMA) / Monthly Activity Report (MAR)
                   </div>
                   <div className="text-xs text-slate-600">
@@ -373,7 +375,7 @@ export function RegisterReportsModal({
                     {branding?.healthArea ? ` · Area: ${branding.healthArea}` : ''}
                   </div>
                 </div>
-                <div className="text-right font-mono text-xs font-bold text-[#0F2942]">
+                <div className="text-right font-mono text-xs font-bold text-navy">
                   <div>Month: {reportMonth}</div>
                   <div className="text-xs text-slate-500">
                     Total Stay Days: {activeTotals.totalStayDays}
@@ -384,7 +386,7 @@ export function RegisterReportsModal({
               {renderTotalsGrid(activeTotals)}
 
               <div className="space-y-1.5">
-                <div className="text-xs font-bold text-[#0F2942] uppercase">
+                <div className="text-xs font-bold text-navy uppercase">
                   Top Recorded Diagnoses / Morbidité Principale
                 </div>
                 {activeTotals.topDiagnoses.length === 0 ? (

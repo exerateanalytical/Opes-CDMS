@@ -2,7 +2,6 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowRight,
   BarChart3,
-  BedDouble,
   BookOpen,
   Briefcase,
   Building2,
@@ -13,7 +12,6 @@ import {
   FileArchive,
   FileStack,
   FileText,
-  FlaskConical,
   FolderOpen,
   History,
   Layers,
@@ -96,8 +94,6 @@ const globalHeaderCache = new AjaxSearchCache<GlobalSearchResponse>(48, 30_000);
 
 const QUICK_ROUTES = [
   {id: 'dashboard', label: 'Overview Dashboard', sub: 'Search, KPIs & charts', icon: LayoutDashboard},
-  {id: 'ward-census', label: 'Ward Bed Census & SBAR', sub: 'Live beds, admissions & shift handoffs', icon: BedDouble},
-  {id: 'clinical-orders', label: 'Lab & Pharmacy Orders', sub: 'Order-to-result tracking & allergy checks', icon: FlaskConical},
   {id: 'ops-hub', label: 'Operations Hub', sub: 'Admin, HR, Finance, IT & Facilities', icon: Briefcase},
   {id: 'hospital-book', label: 'Hospital Book Designer', sub: 'A5 & 2×A5 booklet', icon: BookOpen},
   {id: 'templates', label: 'Templates Catalog', sub: 'All clinical & admin forms', icon: ClipboardList},
@@ -208,8 +204,6 @@ export function GlobalAjaxSearch({
   const routeLabel = (id: string, fallback: string) => {
     const map: Record<string, Parameters<typeof t>[0]> = {
       dashboard: 'ws.navDashboard',
-      'ward-census': 'ws.navWardCensus',
-      'clinical-orders': 'ws.navClinicalOrders',
       'ops-hub': 'ws.navOpsHub',
       'hospital-book': 'ws.navHospitalBook',
       templates: 'ws.navTemplates',
@@ -354,15 +348,15 @@ export function GlobalAjaxSearch({
       <button
         type="button"
         onClick={onOpenPalette}
-        className="md:hidden p-1.5 rounded-md border border-slate-200 bg-slate-50 text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+        className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-slate-200 bg-slate-50 text-navy hover:bg-slate-100 cursor-pointer"
         aria-label="Open live search"
       >
-        <Search className="w-4 h-4 text-[#0F2942]" />
+        <Search className="w-4 h-4 text-navy" />
       </button>
 
       {/* Live Inline AJAX Search Bar (Desktop) */}
-      <div className="hidden md:block relative w-64 lg:w-80">
-        <Search className="w-3.5 h-3.5 text-[#0F2942] absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <div className="hidden md:block relative w-48 lg:w-56 xl:w-72 2xl:w-80">
+        <Search className="w-3.5 h-3.5 text-navy absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           ref={inputRef}
           type="search"
@@ -379,11 +373,11 @@ export function GlobalAjaxSearch({
           aria-expanded={open}
           autoComplete="off"
           spellCheck={false}
-          className="w-full h-8 ps-8 pe-16 rounded-md border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none transition-colors"
+          className="w-full h-8 ps-8 pe-16 rounded-md border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none transition-colors"
         />
         <div className="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {loading ? (
-            <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />
+            <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />
           ) : query ? (
             <button
               type="button"
@@ -393,7 +387,7 @@ export function GlobalAjaxSearch({
                 inputRef.current?.focus();
               }}
               aria-label={t('sig.clear')}
-              className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-200/70 hover:text-[#0F2942] cursor-pointer"
+              className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-200/70 hover:text-navy cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -403,7 +397,7 @@ export function GlobalAjaxSearch({
               onClick={onOpenPalette}
               title={t('search.quickJump')}
               dir="ltr"
-              className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-xs text-slate-500 hover:border-[#0F2942] hover:text-[#0F2942] cursor-pointer"
+              className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-xs text-slate-500 hover:border-navy hover:text-navy cursor-pointer"
             >
               Ctrl+K
             </button>
@@ -417,17 +411,17 @@ export function GlobalAjaxSearch({
           ref={listRef}
           dir={dir}
           role="listbox"
-          className="hidden md:flex flex-col absolute end-0 top-full mt-1.5 w-[28rem] max-h-[70vh] rounded-md border border-slate-300 bg-white overflow-hidden z-50"
+          className="hidden md:flex flex-col absolute end-0 top-full mt-1.5 w-[min(28rem,calc(100vw-2rem))] max-h-[70vh] rounded-md border border-slate-300 bg-white overflow-hidden z-50"
         >
           <div className="h-0.5 w-full bg-slate-100 overflow-hidden shrink-0">
-            {loading && <div className="h-full w-full bg-[#0F2942]/35" />}
+            {loading && <div className="h-full w-full bg-navy/35" />}
           </div>
 
           <div className="overflow-y-auto flex-1">
             {error ? (
               <div className="px-4 py-3 text-xs text-red-700 bg-red-50">{error}</div>
             ) : query.trim() && loading && !results ? (
-              <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#0F2942]">
+              <div className="py-6 flex items-center justify-center gap-2 text-xs text-navy">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 {t('dash.searchingRepo')}
               </div>
@@ -449,7 +443,7 @@ export function GlobalAjaxSearch({
                         setOpen(false);
                         onOpenTemplates('ALL', query.trim());
                       }}
-                      className="inline-flex items-center gap-1 font-sans font-semibold text-[#0F2942] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 font-sans font-semibold text-navy hover:underline cursor-pointer"
                     >
                       {t('dash.viewAll')}
                       <ArrowRight className="w-3 h-3 rtl:rotate-180" />
@@ -474,12 +468,12 @@ export function GlobalAjaxSearch({
                           onMouseEnter={() => setActiveIndex(idx)}
                           onClick={() => actions[idx]?.run()}
                           className={`w-full px-3 py-2 flex items-center gap-2.5 text-start cursor-pointer ${
-                            active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                            active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                           }`}
                         >
-                          <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+                          <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-navy'}`} />
                           <div className="min-w-0 flex-1">
-                            <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                            <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                               <HighlightText text={routeLabel(nav.id, nav.label)} query={query} inverted={active} />
                             </div>
                           </div>
@@ -505,13 +499,13 @@ export function GlobalAjaxSearch({
                           onMouseEnter={() => setActiveIndex(idx)}
                           onClick={() => actions[idx]?.run()}
                           className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-start cursor-pointer ${
-                            active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                            active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <Users className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+                            <Users className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-navy'}`} />
                             <div className="min-w-0">
-                              <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                              <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                 <HighlightText text={pat.fullName} query={query} inverted={active} />
                               </div>
                               <div className={`text-xs font-mono truncate ${active ? 'text-slate-200' : 'text-slate-500'}`} dir="ltr">
@@ -545,13 +539,13 @@ export function GlobalAjaxSearch({
                           onMouseEnter={() => setActiveIndex(idx)}
                           onClick={() => actions[idx]?.run()}
                           className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-start cursor-pointer ${
-                            active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                            active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <FileText className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+                            <FileText className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-navy'}`} />
                             <div className="min-w-0">
-                              <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                              <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                 <HighlightText text={translateFormTitle(doc.title, lang)} query={query} inverted={active} />
                               </div>
                               <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -584,16 +578,16 @@ export function GlobalAjaxSearch({
                           onMouseEnter={() => setActiveIndex(idx)}
                           onClick={() => actions[idx]?.run()}
                           className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-start cursor-pointer ${
-                            active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                            active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <DocumentTypeIcon
                               type={tpl.documentType}
-                              className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                              className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-navy'}`}
                             />
                             <div className="min-w-0">
-                              <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                              <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                 <HighlightText text={translateFormTitle(tpl.title, lang)} query={query} inverted={active} />
                               </div>
                               <div className={`text-xs font-mono truncate ${active ? 'text-slate-200' : 'text-slate-500'}`} dir="ltr">
@@ -623,13 +617,13 @@ export function GlobalAjaxSearch({
                           onMouseEnter={() => setActiveIndex(idx)}
                           onClick={() => actions[idx]?.run()}
                           className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-start cursor-pointer ${
-                            active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                            active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <FileArchive className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+                            <FileArchive className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-navy'}`} />
                             <div className="min-w-0">
-                              <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                              <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                 <HighlightText text={vf.title} query={query} inverted={active} />
                               </div>
                               <div className={`text-xs font-mono truncate ${active ? 'text-slate-200' : 'text-slate-500'}`} dir="ltr">
@@ -659,15 +653,15 @@ export function GlobalAjaxSearch({
                           onMouseEnter={() => setActiveIndex(idx)}
                           onClick={() => actions[idx]?.run()}
                           className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-start cursor-pointer ${
-                            active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                            active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <DepartmentIcon
                               code={dept.code}
-                              className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                              className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-navy'}`}
                             />
-                            <span className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                            <span className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                               <HighlightText text={translateDepartmentName(dept.name, lang)} query={query} inverted={active} />
                             </span>
                           </div>

@@ -1,17 +1,6 @@
 import express from 'express';
-import {and, desc, eq, inArray, or, sql} from 'drizzle-orm';
 import {z} from 'zod';
-import {db} from '../db/index.ts';
-import {
-  clinicalOrders,
-  documentInstances,
-  documentTemplates,
-  healthNetworkSyncQueue,
-  patients,
-} from '../db/schema.ts';
 import {requireAuth, type AuthRequest} from '../middleware/auth.ts';
-import {canFinalizeDocument} from '../shared/permissions.ts';
-import {createClinicalOrder, extractRequestedTenantIdSafe} from './doctor-health-helpers.ts';
 import {
   dispatchSyncItem,
   getHealthNetworkConfigSummary,
@@ -23,7 +12,7 @@ import {
   testHealthNetworkConnection,
   updatePatientHealthId,
 } from './health-network-service.ts';
-import {createDocumentFromTemplate, finalizeDocument, upsertUser} from './repository.ts';
+import {upsertUser} from './repository.ts';
 
 function isAdminRole(role?: string | null): boolean {
   return String(role || '').toUpperCase() === 'ADMIN';
@@ -34,11 +23,19 @@ function isClinicianOrAdmin(role?: string | null): boolean {
   return ['ADMIN', 'EXECUTIVE', 'PHYSICIAN', 'SURGEON', 'CLINICIAN', 'NURSE', 'PHARMACIST'].includes(r);
 }
 
+function extractRequestedTenantIdSafe(req: express.Request): number | null {
+  const fromQuery = typeof req.query['tenantId'] === 'string' ? Number(req.query['tenantId']) : NaN;
+  if (Number.isInteger(fromQuery) && fromQuery > 0) return fromQuery;
+  const fromHeader = Number(req.headers['x-opes-tenant-id']);
+  if (Number.isInteger(fromHeader) && fromHeader > 0) return fromHeader;
+  return null;
+}
+
 export function createDoctorHealthRouter(withSeed: express.RequestHandler): express.Router {
   const router = express.Router();
 
-  // ── OPES Health Network Integration Config ────────────────────────────────
-  router.get('/api/v1/health-network/config', withSeed, requireAuth, async (req: AuthRequest, res) => {
+  // ── OPES Health Network FHIR Document Delivery Config ──────────────────────
+  router.get('/api/v1/health-network/config', withSeed, requireAuth, async (_req: AuthRequest, res) => {
     try {
       const config = await getHealthNetworkConfigSummary();
       res.json({config});
@@ -236,243 +233,6 @@ export function createDoctorHealthRouter(withSeed: express.RequestHandler): expr
       res.json({patient: updated});
     } catch (err) {
       res.status(500).json({error: err instanceof Error ? err.message : 'Unable to update Health ID'});
-    }
-  });
-
-  // ── Guided Doctor's Notes Consultation Save (SOAP + Orders + Auto-Push) ───
-  router.post('/api/v1/doctor/consultations', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
-    if (!isClinicianOrAdmin(actor.role)) {
-      res.status(403).json({error: 'Only clinical staff can save consultation notes.'});
-      return;
-    }
-    const parsed = z
-      .object({
-        patientMrn: z.string().trim().max(64).optional().default(''),
-        patientName: z.string().trim().min(2).max(160),
-        patientDob: z.string().trim().max(32).optional().default(''),
-        encounterNumber: z.string().trim().max(64).optional().default(''),
-        departmentCode: z.string().trim().max(24).optional().default('IM'),
-        chiefComplaint: z.string().trim().max(1000).optional().default(''),
-        subjective: z.string().trim().max(4000).optional().default(''),
-        objective: z.string().trim().max(4000).optional().default(''),
-        assessment: z.string().trim().max(2000).optional().default(''),
-        diagnosisCode: z.string().trim().max(64).optional().default(''),
-        plan: z.string().trim().max(4000).optional().default(''),
-        followUp: z.string().trim().max(600).optional().default(''),
-        vitals: z
-          .object({
-            bp: z.string().max(32).optional().default(''),
-            hr: z.string().max(16).optional().default(''),
-            rr: z.string().max(16).optional().default(''),
-            temp: z.string().max(16).optional().default(''),
-            spo2: z.string().max(16).optional().default(''),
-            weight: z.string().max(16).optional().default(''),
-            height: z.string().max(16).optional().default(''),
-            pain: z.string().max(16).optional().default(''),
-          })
-          .optional()
-          .default({bp: '', hr: '', rr: '', temp: '', spo2: '', weight: '', height: '', pain: ''}),
-        orders: z
-          .array(
-            z.object({
-              orderType: z.enum(['LAB', 'PHARMACY', 'IMAGING']),
-              itemName: z.string().trim().min(1).max(200),
-              dosageOrSpecimen: z.string().trim().max(200).optional().default(''),
-              clinicalIndication: z.string().trim().max(400).optional().default(''),
-              priority: z.enum(['ROUTINE', 'URGENT', 'STAT']).optional().default('ROUTINE'),
-            }),
-          )
-          .max(30)
-          .optional()
-          .default([]),
-        finalize: z.boolean().optional().default(false),
-        pushToHealthId: z.boolean().optional().default(true),
-      })
-      .safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({error: 'Please check patient name and consultation fields.'});
-      return;
-    }
-
-    try {
-      const tenantId = extractRequestedTenantIdSafe(req);
-      // Locate an appropriate SOAP / consultation note template
-      const templates = await db
-        .select({code: documentTemplates.code, documentType: documentTemplates.documentType})
-        .from(documentTemplates)
-        .orderBy(desc(documentTemplates.id))
-        .limit(300);
-
-      const chosenTpl =
-        templates.find((t) => /SOAP|CONSULT/i.test(t.code)) ||
-        templates.find((t) => t.documentType === 'NOTE' || t.documentType === 'CONSULTATION') ||
-        templates[0];
-      if (!chosenTpl) {
-        res.status(400).json({error: 'No clinical note template found in the system.'});
-        return;
-      }
-
-      const d = parsed.data;
-      const formData: Record<string, unknown> = {
-        consultation_mode: 'GUIDED_DOCTORS_NOTE',
-        chief_complaint: d.chiefComplaint,
-        subjective_history: d.subjective,
-        objective_exam: d.objective,
-        assessment_diagnosis: d.assessment,
-        diagnosis_code: d.diagnosisCode,
-        care_plan: d.plan,
-        follow_up_instructions: d.followUp,
-        vital_bp: d.vitals.bp,
-        vital_hr: d.vitals.hr,
-        vital_rr: d.vitals.rr,
-        vital_temp: d.vitals.temp,
-        vital_spo2: d.vitals.spo2,
-        vital_weight: d.vitals.weight,
-        vital_height: d.vitals.height,
-        vital_pain: d.vitals.pain,
-        linked_orders: d.orders,
-        department_code: d.departmentCode,
-      };
-
-      let savedDoc = await createDocumentFromTemplate({
-        templateCode: chosenTpl.code,
-        patientName: d.patientName,
-        patientMrn: d.patientMrn.toUpperCase(),
-        patientDob: d.patientDob,
-        encounterNumber: d.encounterNumber || `OPD-${Date.now().toString().slice(-6)}`,
-        formData,
-        authorUserId: actor.id,
-        authorName: actor.displayName,
-        authorEmail: actor.email,
-        tenantId,
-      });
-      if (!savedDoc) {
-        res.status(500).json({error: 'Failed to save consultation note.'});
-        return;
-      }
-
-      const createdOrders = [];
-      for (const ord of d.orders) {
-        const orderRow = await createClinicalOrder({
-          tenantId,
-          orderType: ord.orderType,
-          patientMrn: d.patientMrn.toUpperCase(),
-          patientName: d.patientName,
-          documentId: savedDoc.id,
-          itemName: ord.itemName,
-          dosageOrSpecimen: ord.dosageOrSpecimen,
-          clinicalIndication: ord.clinicalIndication || d.assessment || d.chiefComplaint,
-          priority: ord.priority,
-          actor: {name: actor.displayName, email: actor.email},
-        });
-        createdOrders.push(orderRow);
-      }
-
-      let healthNetworkResult: {queued: boolean; reason?: string; syncUid?: string; status?: string} = {
-        queued: false,
-        reason: 'not_requested',
-      };
-
-      if (d.finalize && canFinalizeDocument(actor.role)) {
-        const finalized = await finalizeDocument({
-          id: savedDoc.id,
-          actorUserId: actor.id,
-          actorName: actor.displayName,
-          actorEmail: actor.email,
-        });
-        if (finalized) {
-          savedDoc = finalized;
-          if (d.pushToHealthId) {
-            const hn = await queueFhirPushForDocument(savedDoc.id, {
-              name: actor.displayName,
-              email: actor.email,
-              role: actor.role,
-            });
-            healthNetworkResult = {
-              queued: hn.queued,
-              reason: hn.reason,
-              syncUid: hn.syncItem?.syncUid,
-              status: hn.syncItem?.status,
-            };
-          }
-        }
-      }
-
-      res.status(201).json({
-        document: savedDoc,
-        orders: createdOrders,
-        healthNetwork: healthNetworkResult,
-      });
-    } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to save consultation'});
-    }
-  });
-
-  // ── Doctor's Workspace Summary Metrics ────────────────────────────────────
-  router.get('/api/v1/doctor/workspace-summary', withSeed, requireAuth, async (req: AuthRequest, res) => {
-    try {
-      const tenantId = extractRequestedTenantIdSafe(req);
-      const docScope =
-        tenantId && tenantId > 0
-          ? or(eq(documentInstances.tenantId, tenantId), sql`${documentInstances.tenantId} IS NULL`)
-          : undefined;
-      const ordScope =
-        tenantId && tenantId > 0
-          ? or(eq(clinicalOrders.tenantId, tenantId), sql`${clinicalOrders.tenantId} IS NULL`)
-          : undefined;
-
-      const [pendingCosignRows, draftRows, orderRows, syncRows, linkedPatients] = await Promise.all([
-        db
-          .select({count: sql<number>`count(*)::int`})
-          .from(documentInstances)
-          .where(
-            docScope
-              ? and(docScope, inArray(documentInstances.status, ['IN_REVIEW', 'SIGNED']))
-              : inArray(documentInstances.status, ['IN_REVIEW', 'SIGNED']),
-          ),
-        db
-          .select({count: sql<number>`count(*)::int`})
-          .from(documentInstances)
-          .where(
-            docScope
-              ? and(docScope, eq(documentInstances.status, 'DRAFT'))
-              : eq(documentInstances.status, 'DRAFT'),
-          ),
-        db
-          .select({
-            orderType: clinicalOrders.orderType,
-            status: clinicalOrders.status,
-          })
-          .from(clinicalOrders)
-          .where(ordScope),
-        db
-          .select({status: healthNetworkSyncQueue.status})
-          .from(healthNetworkSyncQueue),
-        db
-          .select({count: sql<number>`count(*)::int`})
-          .from(patients)
-          .where(and(sql`length(trim(${patients.opesHealthId})) > 0`, eq(patients.healthIdConsent, true))),
-      ]);
-
-      const activeOrders = orderRows.filter((o) => o.status === 'ORDERED' || o.status === 'IN_PROGRESS');
-      const rxOpen = activeOrders.filter((o) => o.orderType === 'PHARMACY').length;
-      const labOpen = activeOrders.filter((o) => o.orderType === 'LAB').length;
-      const imgOpen = activeOrders.filter((o) => o.orderType === 'IMAGING').length;
-
-      res.json({
-        pendingCosigns: pendingCosignRows[0]?.count ?? 0,
-        draftNotes: draftRows[0]?.count ?? 0,
-        rxOpen,
-        labOpen,
-        imgOpen,
-        healthNetworkSent: syncRows.filter((s) => s.status === 'SENT').length,
-        healthNetworkPending: syncRows.filter((s) => s.status === 'PENDING').length,
-        healthNetworkFailed: syncRows.filter((s) => s.status === 'FAILED').length,
-        consentedHealthIds: linkedPatients[0]?.count ?? 0,
-      });
-    } catch (err) {
-      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to load workspace summary'});
     }
   });
 

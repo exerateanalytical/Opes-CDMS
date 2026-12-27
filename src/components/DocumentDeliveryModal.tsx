@@ -79,7 +79,7 @@ export function DocumentDeliveryModal({
       <div className="bg-white border border-slate-200 rounded-md max-w-lg w-full p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#0F2942]">{t('deliv.title')}</h3>
+            <h3 className="text-base font-bold text-navy">{t('deliv.title')}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {documentTitle} · <span className="font-mono" dir="ltr">{documentUid}</span>
               {defaultPatientName ? ` · ${defaultPatientName}` : ''}
@@ -98,12 +98,12 @@ export function DocumentDeliveryModal({
         <div className="bg-slate-50 border border-slate-200 rounded-md px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
           <div className="min-w-0">
             <div className="text-slate-500">{t('deliv.qrCode')}</div>
-            <div className="font-mono font-bold text-[#0F2942] truncate" dir="ltr">{verificationCode}</div>
+            <div className="font-mono font-bold text-navy truncate" dir="ltr">{verificationCode}</div>
           </div>
           <button
             type="button"
             onClick={() => void copyVerifyLink()}
-            className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer shrink-0"
+            className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer shrink-0"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? t('deliv.copied') : t('deliv.copyQrLink')}</span>
@@ -185,7 +185,7 @@ export function DocumentDeliveryModal({
             type="button"
             disabled={sending}
             onClick={() => void handleDeliver('EMAIL')}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-[#0F2942] text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-navy text-xs font-semibold hover:bg-slate-50 cursor-pointer"
           >
             <Mail className="w-3.5 h-3.5" />
             <span>{t('deliv.sendEmail')}</span>
@@ -194,7 +194,7 @@ export function DocumentDeliveryModal({
             type="button"
             disabled={sending}
             onClick={() => void handleDeliver('BOTH')}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0F2942] text-white text-xs font-semibold hover:bg-[#163a5f] cursor-pointer"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-navy text-white text-xs font-semibold hover:bg-navy-hover cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{sending ? t('deliv.sending') : t('deliv.sendBoth')}</span>

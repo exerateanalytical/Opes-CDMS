@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useState} from 'react';
 import {
   ArrowRightLeft,
@@ -103,6 +104,7 @@ export function CollabDrawer({
   canCosign = true,
   cosignDisabledReason,
 }: CollabDrawerProps) {
+  const {t} = useLanguage();
   const [activeTab, setActiveTab] = useState<'comments' | 'approvals' | 'versions' | 'verify' | 'dms'>('comments');
   const [draftComment, setDraftComment] = useState('');
   const [selectedSection, setSelectedSection] = useState('');
@@ -554,9 +556,9 @@ export function CollabDrawer({
   };
 
   return (
-    <aside className="no-print w-full lg:w-[340px] shrink-0 border border-slate-200 bg-white rounded-md flex flex-col self-start lg:sticky lg:top-20 max-h-[calc(100vh-6rem)]">
+    <aside className="no-print w-full xl:w-[360px] shrink-0 border border-slate-200 bg-white rounded-lg flex flex-col self-start xl:sticky xl:top-20 max-h-[calc(100vh-6rem)]">
       {/* Segmented Tabs */}
-      <div className="grid grid-cols-5 border-b border-slate-200 p-1 gap-1 bg-slate-50 rounded-t-md">
+      <div className="tab-strip flex items-center overflow-x-auto border-b border-slate-200 p-1.5 gap-1 bg-white rounded-t-lg">
         {[
           {id: 'comments' as const, label: 'Notes', count: comments.filter((c) => !c.resolved).length, icon: MessageSquare},
           {id: 'approvals' as const, label: 'Route', count: approvalSteps.filter((s) => s.status === 'PENDING').length, icon: ClipboardCheck},
@@ -571,11 +573,11 @@ export function CollabDrawer({
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex flex-col items-center justify-center py-1.5 px-1 text-xs font-semibold rounded-sm transition-colors cursor-pointer ${
-                active ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+              className={`flex-1 min-w-[60px] inline-flex flex-col items-center justify-center py-1.5 px-2 text-xs font-semibold rounded-md transition-colors cursor-pointer shrink-0 ${
+                active ? 'bg-navy text-white' : 'text-navy hover:bg-slate-100'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+              <Icon className={`w-3.5 h-3.5 ${active ? 'text-white' : 'text-navy'}`} />
               <span className="mt-0.5 whitespace-nowrap">
                 {t.label}
                 {t.count !== null && t.count > 0 ? ` (${t.count})` : ''}
@@ -594,7 +596,7 @@ export function CollabDrawer({
                 <select
                   value={selectedSection}
                   onChange={(e) => setSelectedSection(e.target.value)}
-                  className="w-full rounded-sm border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 bg-white focus:border-[#0F2942] focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 bg-white focus:border-navy focus:outline-none"
                 >
                   <option value="">General document note</option>
                   {template.schemaJson.sections.map((section) => (
@@ -609,10 +611,10 @@ export function CollabDrawer({
                     value={draftComment}
                     onChange={(e) => setDraftComment(e.target.value)}
                     placeholder="Add review note… type @ to mention a teammate"
-                    className="w-full rounded-sm border border-slate-300 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0F2942] focus:outline-none resize-none"
+                    className="w-full rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-900 focus:border-navy focus:outline-none resize-none"
                   />
                   {mentionSuggestions.length > 0 && (
-                    <div className="absolute left-0 right-0 bottom-full mb-1 z-20 rounded-sm border border-slate-300 bg-white divide-y divide-slate-100">
+                    <div className="absolute left-0 right-0 bottom-full mb-1 z-20 rounded-md border border-slate-300 bg-white divide-y divide-slate-100">
                       {mentionSuggestions.map((m) => (
                         <button
                           key={m.email}
@@ -620,7 +622,7 @@ export function CollabDrawer({
                           onClick={() => insertMention(m)}
                           className="w-full text-left px-2.5 py-1.5 hover:bg-slate-50 cursor-pointer"
                         >
-                          <div className="text-xs font-semibold text-[#0F2942]">@{m.name}</div>
+                          <div className="text-xs font-semibold text-navy">@{m.name}</div>
                           <div className="text-xs text-slate-500">{m.email} · {m.role}</div>
                         </button>
                       ))}
@@ -628,14 +630,14 @@ export function CollabDrawer({
                   )}
                 </div>
                 {mentionedEmails.length > 0 && (
-                  <div className="text-xs text-[#0D8A72] font-medium">
+                  <div className="text-xs text-teal-clinical font-medium">
                     Will notify: {mentionedEmails.join(', ')}
                   </div>
                 )}
                 <button
                   type="submit"
                   disabled={!draftComment.trim() || submitting}
-                  className="w-full rounded-sm bg-[#0F2942] py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                  className="w-full rounded-md bg-navy py-1.5 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? 'Posting…' : 'Post Comment'}
                 </button>
@@ -647,7 +649,7 @@ export function CollabDrawer({
             )}
 
             {comments.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center">No review comments yet.</p>
+              <p className="text-xs text-slate-500 py-4 text-center">{t('wsx.collabNoComments')}</p>
             ) : (
               <ul className="space-y-3">
                 {comments.map((comment) => (
@@ -662,14 +664,14 @@ export function CollabDrawer({
                       </span>
                     </div>
                     {comment.sectionTitle && (
-                      <div className="text-xs text-[#0F2942] font-medium mt-0.5">{comment.sectionTitle}</div>
+                      <div className="text-xs text-navy font-medium mt-0.5">{comment.sectionTitle}</div>
                     )}
                     <p className="text-xs text-slate-700 mt-1 leading-relaxed">{comment.body}</p>
                     {isSignedIn && (
                       <button
                         type="button"
                         onClick={() => onToggleResolve(comment.id, !comment.resolved)}
-                        className="mt-1.5 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                        className="mt-1.5 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                       >
                         {comment.resolved ? 'Reopen' : 'Mark resolved'}
                       </button>
@@ -683,25 +685,25 @@ export function CollabDrawer({
 
         {activeTab === 'approvals' && (
           <div className="space-y-4">
-            <div className="rounded-sm border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
               <div>
                 <div className="text-xs uppercase tracking-wide font-semibold text-slate-500">Current Stage</div>
-                <div className="text-xs font-bold text-[#0F2942]">
+                <div className="text-xs font-bold text-navy">
                   {WORKFLOW_STAGE_LABELS[workflowStage] ?? workflowStage}
                 </div>
               </div>
-              {workflowStage === 'EXECUTED' && <Lock className="w-4 h-4 text-[#0D8A72]" />}
+              {workflowStage === 'EXECUTED' && <Lock className="w-4 h-4 text-teal-clinical" />}
             </div>
 
             {typeof approvalMeta.ceoThresholdAmount === 'number' && (
-              <div className="rounded-sm border border-slate-200 bg-white px-3 py-2 text-xs space-y-0.5">
-                <div className="flex items-center justify-between font-mono text-[#0F2942]">
+              <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs space-y-0.5">
+                <div className="flex items-center justify-between font-mono text-navy">
                   <span>Evaluated Value</span>
                   <span className="font-bold">
                     {approvalMeta.currency || 'USD'} {(approvalMeta.estimatedAmount ?? 0).toLocaleString()}
                   </span>
                 </div>
-                <div className={approvalMeta.ceoSkipped ? 'text-[#0D8A72] font-medium' : 'text-amber-800 font-medium'}>
+                <div className={approvalMeta.ceoSkipped ? 'text-teal-clinical font-medium' : 'text-amber-800 font-medium'}>
                   {approvalMeta.ceoSkipped
                     ? `CEO step auto-skipped (below ${approvalMeta.currency || 'USD'} ${approvalMeta.ceoThresholdAmount.toLocaleString()} limit)`
                     : `Executive / CEO sign-off required (≥ ${approvalMeta.currency || 'USD'} ${approvalMeta.ceoThresholdAmount.toLocaleString()} or contract/CapEx)`}
@@ -710,7 +712,7 @@ export function CollabDrawer({
             )}
 
             {approvalError && (
-              <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
                 {approvalError}
               </div>
             )}
@@ -725,7 +727,7 @@ export function CollabDrawer({
                     type="button"
                     disabled={approvalBusy}
                     onClick={() => void handleStartApprovals()}
-                    className="w-full rounded-sm bg-[#0F2942] py-2 text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                    className="w-full rounded-md bg-navy py-2 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
                   >
                     {approvalBusy ? 'Starting…' : 'Start Multi-Step Approval Chain'}
                   </button>
@@ -740,16 +742,16 @@ export function CollabDrawer({
                   return (
                     <div
                       key={step.id}
-                      className={`rounded-sm border p-3 text-xs space-y-2 ${
-                        isActivePending ? 'border-[#0F2942] bg-slate-50' : 'border-slate-200 bg-white'
+                      className={`rounded-md border p-3 text-xs space-y-2 ${
+                        isActivePending ? 'border-navy bg-slate-50' : 'border-slate-200 bg-white'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#0F2942]">
+                        <span className="font-semibold text-navy">
                           {step.stepOrder}. {step.roleLabel}
                         </span>
                         {step.status === 'APPROVED' ? (
-                          <CheckCircle2 className="w-4 h-4 text-[#0D8A72]" />
+                          <CheckCircle2 className="w-4 h-4 text-teal-clinical" />
                         ) : step.status === 'REJECTED' ? (
                           <XCircle className="w-4 h-4 text-red-700" />
                         ) : (
@@ -769,14 +771,14 @@ export function CollabDrawer({
                               value={decisionNote}
                               onChange={(e) => setDecisionNote(e.target.value)}
                               placeholder="Approval remark or reason…"
-                              className="w-full rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
+                              className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
                             />
                             <div className="flex gap-1.5">
                               <button
                                 type="button"
                                 disabled={approvalBusy}
                                 onClick={() => void handleDecide(step.id, 'APPROVED')}
-                                className="flex-1 rounded-sm bg-[#0D8A72] py-1 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
+                                className="flex-1 rounded-md bg-teal-clinical py-1 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
                               >
                                 Approve
                               </button>
@@ -784,14 +786,14 @@ export function CollabDrawer({
                                 type="button"
                                 disabled={approvalBusy}
                                 onClick={() => void handleDecide(step.id, 'REJECTED')}
-                                className="flex-1 rounded-sm border border-red-300 bg-white py-1 text-xs font-semibold text-red-800 hover:bg-red-50 cursor-pointer"
+                                className="flex-1 rounded-md border border-red-300 bg-white py-1 text-xs font-semibold text-red-800 hover:bg-red-50 cursor-pointer"
                               >
                                 Reject
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-sm px-2 py-1.5">
+                          <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
                             Requires: {getRequiredApproverHint(step.requiredRole)}
                           </div>
                         )
@@ -807,7 +809,7 @@ export function CollabDrawer({
                     type="button"
                     disabled={approvalBusy}
                     onClick={() => void handleExecute()}
-                    className="w-full rounded-sm bg-[#0F2942] py-2 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="w-full rounded-md bg-navy py-2 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     Mark Executed &amp; Permanently Lock
                   </button>
@@ -818,7 +820,7 @@ export function CollabDrawer({
                     type="button"
                     disabled={approvalBusy}
                     onClick={() => void handleStartApprovals()}
-                    className="w-full rounded-sm border border-[#0F2942] py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                    className="w-full rounded-md border border-navy py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                   >
                     Restart Approval Routing
                   </button>
@@ -828,9 +830,9 @@ export function CollabDrawer({
 
             {/* One-Click PO Conversion -> GRN or 3-Way Invoice Match */}
             {isSignedIn && isPoLike && doc.status !== 'VOID' && (
-              <div className="rounded-sm border border-slate-200 bg-slate-50 p-3 space-y-2 pt-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2942]">
-                  <ArrowRightLeft className="w-3.5 h-3.5 text-[#0F2942]" />
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2 pt-3">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                  <ArrowRightLeft className="w-3.5 h-3.5 text-navy" />
                   Procurement Conversion
                 </div>
                 <p className="text-xs text-slate-600">
@@ -841,7 +843,7 @@ export function CollabDrawer({
                     type="button"
                     disabled={convertBusy !== null}
                     onClick={() => void handleConvertPo('GRN')}
-                    className="w-full rounded-sm border border-slate-300 bg-white py-1.5 px-2.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                    className="w-full rounded-md border border-slate-300 bg-white py-1.5 px-2.5 text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
                   >
                     {convertBusy === 'GRN' ? 'Creating GRN…' : 'Convert to Goods Received Note (GRN)'}
                   </button>
@@ -849,7 +851,7 @@ export function CollabDrawer({
                     type="button"
                     disabled={convertBusy !== null}
                     onClick={() => void handleConvertPo('INVOICE')}
-                    className="w-full rounded-sm bg-[#0F2942] py-1.5 px-2.5 text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                    className="w-full rounded-md bg-navy py-1.5 px-2.5 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
                   >
                     {convertBusy === 'INVOICE' ? 'Creating Invoice Match…' : 'Convert to 3-Way Invoice Match'}
                   </button>
@@ -859,30 +861,30 @@ export function CollabDrawer({
 
             {/* ERP CSV & FHIR Export */}
             {onExportFormat && (
-              <div className="rounded-sm border border-slate-200 bg-white p-3 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2942]">
-                  <Download className="w-3.5 h-3.5 text-[#0F2942]" />
+              <div className="rounded-md border border-slate-200 bg-white p-3 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                  <Download className="w-3.5 h-3.5 text-navy" />
                   ERP &amp; EMR Interoperability Export
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
                     onClick={() => onExportFormat('erp_csv')}
-                    className="rounded-sm border border-slate-300 bg-slate-50 py-1.5 px-2 text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                    className="rounded-md border border-slate-300 bg-slate-50 py-1.5 px-2 text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                   >
                     ERP CSV
                   </button>
                   <button
                     type="button"
                     onClick={() => onExportFormat('fhir')}
-                    className="rounded-sm border border-slate-300 bg-slate-50 py-1.5 px-2 text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                    className="rounded-md border border-slate-300 bg-slate-50 py-1.5 px-2 text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                   >
                     FHIR R4
                   </button>
                   <button
                     type="button"
                     onClick={() => onExportFormat('hl7')}
-                    className="rounded-sm border border-slate-300 bg-slate-50 py-1.5 px-2 text-xs font-semibold text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                    className="rounded-md border border-slate-300 bg-slate-50 py-1.5 px-2 text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                   >
                     HL7 v2
                   </button>
@@ -898,7 +900,7 @@ export function CollabDrawer({
               <button
                 type="button"
                 onClick={onCompareVersions}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-sm bg-[#0F2942] py-2 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-navy py-2 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 <GitCompareArrows className="w-3.5 h-3.5 text-white" />
                 Compare Versions Side-by-Side
@@ -925,7 +927,7 @@ export function CollabDrawer({
                       <button
                         type="button"
                         onClick={() => onRestoreVersion(ver.versionNumber)}
-                        className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                        className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                       >
                         <RotateCcw className="w-3 h-3 text-white" />
                         Restore
@@ -942,20 +944,20 @@ export function CollabDrawer({
           <div className="space-y-4">
             {/* DMS Check-Out & Binder Controls */}
             {isSignedIn && (
-              <div className="rounded-sm border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2942]">
-                    <FolderKanban className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                    <FolderKanban className="w-3.5 h-3.5 text-navy" />
                     DMS Lock &amp; Binders
                   </div>
                   {doc.legalHold && (
-                    <span className="text-xs font-bold px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-900">
+                    <span className="text-xs font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900">
                       LEGAL HOLD
                     </span>
                   )}
                 </div>
                 {doc.checkedOutByEmail ? (
-                  <p className="text-xs text-blue-900 bg-blue-50 border border-blue-200 rounded-sm px-2 py-1">
+                  <p className="text-xs text-blue-900 bg-blue-50 border border-blue-200 rounded-md px-2 py-1">
                     Checked out by <strong>{doc.checkedOutByName || doc.checkedOutByEmail}</strong>
                   </p>
                 ) : (
@@ -967,11 +969,11 @@ export function CollabDrawer({
                   type="button"
                   disabled={dmsBusy}
                   onClick={() => void handleToggleCheckOut()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-sm border border-[#0F2942] bg-white py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-md border border-navy bg-white py-1.5 text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
                 >
                   {doc.checkedOutByEmail ? (
                     <>
-                      <Unlock className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <Unlock className="w-3.5 h-3.5 text-navy" />
                       {currentUserEmail &&
                       doc.checkedOutByEmail.toLowerCase() === currentUserEmail.toLowerCase()
                         ? 'Check In Document'
@@ -981,7 +983,7 @@ export function CollabDrawer({
                     </>
                   ) : (
                     <>
-                      <Lock className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <Lock className="w-3.5 h-3.5 text-navy" />
                       Check Out for Exclusive Edit
                     </>
                   )}
@@ -991,7 +993,7 @@ export function CollabDrawer({
                     <select
                       value={selectedBinderId}
                       onChange={(e) => setSelectedBinderId(e.target.value)}
-                      className="flex-1 min-w-0 rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
+                      className="flex-1 min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
                     >
                       <option value="">File into DMS binder…</option>
                       {bindersList.map((b) => (
@@ -1004,21 +1006,21 @@ export function CollabDrawer({
                       type="button"
                       disabled={!selectedBinderId || dmsBusy}
                       onClick={() => void handleAddToBinder()}
-                      className="px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
                     >
                       File
                     </button>
                   </div>
                 )}
-                {dmsNotice && <p className="text-xs text-[#0D8A72] font-medium">{dmsNotice}</p>}
+                {dmsNotice && <p className="text-xs text-teal-clinical font-medium">{dmsNotice}</p>}
               </div>
             )}
 
             {/* External Share / E-Signature Link Generator */}
             {isSignedIn && (
-              <div className="rounded-sm border border-slate-200 bg-slate-50 p-3 space-y-2.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2942]">
-                  <Link2 className="w-3.5 h-3.5 text-[#0F2942]" />
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                  <Link2 className="w-3.5 h-3.5 text-navy" />
                   Share &amp; Request E-Signature
                 </div>
                 <p className="text-xs text-slate-600">
@@ -1030,7 +1032,7 @@ export function CollabDrawer({
                     value={shareRecipient}
                     onChange={(e) => setShareRecipient(e.target.value)}
                     placeholder="Recipient / Vendor / Candidate name"
-                    className="w-full rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
                   />
                   <div className="flex gap-1.5">
                     <input
@@ -1038,12 +1040,12 @@ export function CollabDrawer({
                       value={shareEmail}
                       onChange={(e) => setShareEmail(e.target.value)}
                       placeholder="Email (optional)"
-                      className="flex-1 min-w-0 rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
+                      className="flex-1 min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
                     />
                     <select
                       value={shareDays}
                       onChange={(e) => setShareDays(Number(e.target.value))}
-                      className="rounded-sm border border-slate-300 bg-white px-1.5 py-1 text-xs"
+                      className="rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs"
                     >
                       <option value={1}>1d</option>
                       <option value={7}>7d</option>
@@ -1051,33 +1053,33 @@ export function CollabDrawer({
                       <option value={90}>90d</option>
                     </select>
                   </div>
-                  <label className="flex items-center gap-1.5 text-xs text-[#0F2942] font-medium pt-0.5 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-navy font-medium pt-0.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={shareAllowSign}
                       onChange={(e) => setShareAllowSign(e.target.checked)}
                     />
-                    <PenTool className="w-3 h-3 text-[#0F2942]" />
+                    <PenTool className="w-3 h-3 text-navy" />
                     <span>Allow counterparty to draw &amp; submit e-signature</span>
                   </label>
                   <button
                     type="submit"
                     disabled={shareBusy}
-                    className="w-full rounded-sm bg-[#0F2942] py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                    className="w-full rounded-md bg-navy py-1.5 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                   >
                     {shareBusy ? 'Generating…' : shareAllowSign ? 'Create E-Signature Link' : 'Create View-Only Link'}
                   </button>
                 </form>
 
                 {latestShareUrl && (
-                  <div className="rounded-sm border border-[#0D8A72]/40 bg-white p-2 space-y-1">
-                    <div className="text-xs font-semibold text-[#0D8A72]">Link ready — copy now (shown once)</div>
+                  <div className="rounded-md border border-teal-clinical/40 bg-white p-2 space-y-1">
+                    <div className="text-xs font-semibold text-teal-clinical">Link ready — copy now (shown once)</div>
                     <div className="flex items-center gap-1.5">
-                      <input readOnly value={latestShareUrl} className="flex-1 min-w-0 font-mono text-xs bg-slate-50 px-1.5 py-1 border border-slate-200 rounded-sm" />
+                      <input readOnly value={latestShareUrl} className="flex-1 min-w-0 font-mono text-xs bg-slate-50 px-1.5 py-1 border border-slate-200 rounded-md" />
                       <button
                         type="button"
                         onClick={() => void handleCopy(latestShareUrl)}
-                        className="p-1.5 rounded-sm bg-[#0F2942] text-white cursor-pointer"
+                        className="p-1.5 rounded-md bg-navy text-white cursor-pointer"
                         aria-label="Copy share URL"
                       >
                         <Copy className="w-3 h-3 text-white" />
@@ -1092,10 +1094,10 @@ export function CollabDrawer({
                       <li key={lk.id} className="flex items-start justify-between gap-2 text-xs text-slate-600 border-t border-slate-200 pt-1.5">
                         <div className="min-w-0">
                           <div className="truncate">
-                            <span className="font-semibold text-[#0F2942]">{lk.recipientLabel}</span> · {lk.viewCount} views · {lk.revokedAt ? 'Revoked' : `Exp ${new Date(lk.expiresAt).toLocaleDateString()}`}
+                            <span className="font-semibold text-navy">{lk.recipientLabel}</span> · {lk.viewCount} views · {lk.revokedAt ? 'Revoked' : `Exp ${new Date(lk.expiresAt).toLocaleDateString()}`}
                           </div>
                           {lk.signedAt ? (
-                            <div className="inline-flex items-center gap-1 text-[#0D8A72] font-semibold mt-0.5">
+                            <div className="inline-flex items-center gap-1 text-teal-clinical font-semibold mt-0.5">
                               <FileCheck2 className="w-3 h-3" />
                               E-Signed by {lk.signerName} ({new Date(lk.signedAt).toLocaleDateString()})
                             </div>
@@ -1123,17 +1125,17 @@ export function CollabDrawer({
             <div className="flex flex-col items-center py-3 border-b border-slate-200">
               <ClinicalQrCode value={verifyUrl} size={132} />
               <div className="mt-2 flex items-center gap-2">
-                <span className="font-mono text-xs font-semibold text-[#0F2942] tabular-nums">
+                <span className="font-mono text-xs font-semibold text-navy tabular-nums">
                   {doc.verificationCode}
                 </span>
-                <button type="button" onClick={() => void handleCopy(doc.verificationCode)} className="text-[#0F2942] cursor-pointer" aria-label="Copy verification code">
+                <button type="button" onClick={() => void handleCopy(doc.verificationCode)} className="text-navy cursor-pointer" aria-label="Copy verification code">
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenVerify(doc.verificationCode)}
-                className="mt-2 px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="mt-2 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 Open Public Verification Check
               </button>
@@ -1150,12 +1152,12 @@ export function CollabDrawer({
                 <button
                   type="button"
                   onClick={onCosign}
-                  className="w-full rounded-sm bg-[#0F2942] py-2 text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                  className="w-full rounded-md bg-navy py-2 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                 >
                   Apply Attending Co-Signature
                 </button>
               ) : (
-                <p className="text-xs text-slate-500 border border-slate-200 rounded-sm bg-slate-50 px-3 py-2">
+                <p className="text-xs text-slate-500 border border-slate-200 rounded-md bg-slate-50 px-3 py-2">
                   {cosignDisabledReason || 'A second attending clinician is required to co-sign.'}
                 </p>
               )
@@ -1166,15 +1168,15 @@ export function CollabDrawer({
         {activeTab === 'dms' && (
           <div className="space-y-4">
             {edmsNotice && (
-              <div className="rounded-sm border border-[#0D8A72]/40 bg-emerald-50/60 px-2.5 py-2 text-xs font-medium text-[#0F2942]">
+              <div className="rounded-md border border-teal-clinical/40 bg-emerald-50/60 px-2.5 py-2 text-xs font-medium text-navy">
                 {edmsNotice}
               </div>
             )}
 
             {/* 1. X.509 PKI Digital Seal */}
-            <div className="rounded-sm border border-slate-200 bg-slate-50 p-3 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2942]">
-                <FileKey2 className="w-3.5 h-3.5 text-[#0F2942]" />
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                <FileKey2 className="w-3.5 h-3.5 text-navy" />
                 X.509 PKI Digital Seal
               </div>
               <p className="text-xs text-slate-600">
@@ -1185,7 +1187,7 @@ export function CollabDrawer({
                   type="button"
                   disabled={pkiBusy}
                   onClick={() => void handlePkiSignDoc()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-sm bg-[#0F2942] py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-navy py-1.5 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
                 >
                   <FileKey2 className="w-3.5 h-3.5 text-white" />
                   {pkiBusy ? 'Sealing PDF…' : 'Sign & Download PKI PDF'}
@@ -1198,18 +1200,18 @@ export function CollabDrawer({
             </div>
 
             {/* 2. Cross-Document Links */}
-            <div className="rounded-sm border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2942]">
-                  <Link2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                  <Link2 className="w-3.5 h-3.5 text-navy" />
                   Related Records ({docLinks.length})
                 </div>
                 <span className="font-mono text-xs text-slate-500">Doc #{doc.id}</span>
               </div>
               {docLinks.length === 0 ? (
-                <p className="text-xs text-slate-500">No cross-document relationships linked yet.</p>
+                <p className="text-xs text-slate-500">{t('wsx.collabNoLinks')}</p>
               ) : (
-                <ul className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-sm">
+                <ul className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-md">
                   {docLinks.map((lk) => {
                     const isOutgoing = lk.sourceType === 'DOCUMENT' && lk.sourceId === doc.id;
                     const peerType = isOutgoing ? lk.targetType : lk.sourceType;
@@ -1220,7 +1222,7 @@ export function CollabDrawer({
                     return (
                       <li key={lk.id} className="px-2 py-1.5 flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0">
-                          <div className="font-mono text-xs font-bold text-[#0F2942]">
+                          <div className="font-mono text-xs font-bold text-navy">
                             {isOutgoing ? '→ ' : '← '}
                             {lk.relationType.replace(/_/g, ' ')}
                           </div>
@@ -1234,7 +1236,7 @@ export function CollabDrawer({
                             <button
                               type="button"
                               onClick={() => onOpenDocument(peerId)}
-                              className="text-xs font-semibold text-[#0D8A72] hover:underline cursor-pointer"
+                              className="text-xs font-semibold text-teal-clinical hover:underline cursor-pointer"
                             >
                               Open
                             </button>
@@ -1261,7 +1263,7 @@ export function CollabDrawer({
                     <select
                       value={linkTargetType}
                       onChange={(e) => setLinkTargetType(e.target.value as 'DOCUMENT' | 'VAULT_FILE')}
-                      className="rounded-sm border border-slate-300 bg-white px-1.5 py-1 text-xs"
+                      className="rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs"
                     >
                       <option value="DOCUMENT">Document</option>
                       <option value="VAULT_FILE">Vault File</option>
@@ -1272,7 +1274,7 @@ export function CollabDrawer({
                       value={linkTargetId}
                       onChange={(e) => setLinkTargetId(e.target.value)}
                       placeholder="Target ID"
-                      className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs font-mono"
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-mono"
                     />
                   </div>
                   <div className="flex gap-1.5">
@@ -1289,7 +1291,7 @@ export function CollabDrawer({
                             | 'COUNTER_REFERRAL',
                         )
                       }
-                      className="flex-1 min-w-0 rounded-sm border border-slate-300 bg-white px-1.5 py-1 text-xs"
+                      className="flex-1 min-w-0 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs"
                     >
                       <option value="REFERS_TO">Refers To</option>
                       <option value="SUPPORTS">Supports</option>
@@ -1301,7 +1303,7 @@ export function CollabDrawer({
                     <button
                       type="submit"
                       disabled={!linkTargetId}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
                     >
                       <Plus className="w-3 h-3 text-white" />
                       Link
@@ -1312,19 +1314,19 @@ export function CollabDrawer({
             </div>
 
             {/* 3. Per-Document ACL / VIP Break-Glass */}
-            <div className="rounded-sm border border-slate-200 bg-slate-50 p-3 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2942]">
-                <Lock className="w-3.5 h-3.5 text-[#0F2942]" />
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                <Lock className="w-3.5 h-3.5 text-navy" />
                 Per-Document ACL ({docAcls.length})
               </div>
               {docAcls.length === 0 ? (
                 <p className="text-xs text-slate-500">Default hospital RBAC applies (no overrides).</p>
               ) : (
-                <ul className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-sm">
+                <ul className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-md">
                   {docAcls.map((a) => (
                     <li key={a.id} className="px-2 py-1.5 flex items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
-                        <div className="font-mono text-xs font-bold text-[#0F2942]">
+                        <div className="font-mono text-xs font-bold text-navy">
                           {a.permission}
                           {a.isRestrictedMode ? ' · VIP LOCK' : ''}
                         </div>
@@ -1353,7 +1355,7 @@ export function CollabDrawer({
                     <select
                       value={aclGranteeType}
                       onChange={(e) => setAclGranteeType(e.target.value as 'ROLE' | 'USER_EMAIL')}
-                      className="rounded-sm border border-slate-300 bg-white px-1.5 py-1 text-xs"
+                      className="rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs"
                     >
                       <option value="ROLE">Role</option>
                       <option value="USER_EMAIL">User Email</option>
@@ -1361,7 +1363,7 @@ export function CollabDrawer({
                     <select
                       value={aclPermission}
                       onChange={(e) => setAclPermission(e.target.value as 'VIEW' | 'EDIT' | 'ADMIN' | 'DENY')}
-                      className="rounded-sm border border-slate-300 bg-white px-1.5 py-1 text-xs"
+                      className="rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs"
                     >
                       <option value="DENY">DENY</option>
                       <option value="VIEW">VIEW</option>
@@ -1374,7 +1376,7 @@ export function CollabDrawer({
                     value={aclGranteeValue}
                     onChange={(e) => setAclGranteeValue(e.target.value)}
                     placeholder={aclGranteeType === 'ROLE' ? 'e.g. NURSE or CLINICIAN' : 'user@hospital.org'}
-                    className="w-full rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
                   />
                   <label className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
                     <input
@@ -1387,7 +1389,7 @@ export function CollabDrawer({
                   <button
                     type="submit"
                     disabled={!aclGranteeValue.trim()}
-                    className="w-full rounded-sm bg-[#0F2942] py-1.5 text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer"
+                    className="w-full rounded-md bg-navy py-1.5 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
                   >
                     Apply Document ACL Rule
                   </button>
@@ -1396,13 +1398,13 @@ export function CollabDrawer({
             </div>
 
             {/* 4. 4-Eyes Records Disposition */}
-            <div className="rounded-sm border border-slate-200 bg-slate-50 p-3 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F2942]">
-                <Scale className="w-3.5 h-3.5 text-[#0F2942]" />
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                <Scale className="w-3.5 h-3.5 text-navy" />
                 4-Eyes Retention Disposition
               </div>
               {doc.legalHold ? (
-                <p className="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2 py-1.5">
+                <p className="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
                   Protected by Active Legal Hold — disposition is blocked.
                 </p>
               ) : isSignedIn && canApproveDisposition(currentUserRole) ? (
@@ -1410,9 +1412,9 @@ export function CollabDrawer({
                   type="button"
                   disabled={dispBusy}
                   onClick={() => void handleQueueDocDisposition()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-sm border border-[#0F2942] bg-white py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-md border border-navy bg-white py-1.5 text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
                 >
-                  <Scale className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <Scale className="w-3.5 h-3.5 text-navy" />
                   {dispBusy ? 'Queueing…' : 'Queue for 4-Eyes Disposition'}
                 </button>
               ) : (

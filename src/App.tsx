@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
-  BedDouble,
   BookText,
   Briefcase,
   Building2,
@@ -13,7 +12,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
   ClipboardList,
   Code2,
   Copy,
@@ -24,7 +22,6 @@ import {
   FileSignature,
   FileStack,
   FileText,
-  FlaskConical,
   FolderArchive,
   FolderOpen,
   History,
@@ -32,6 +29,7 @@ import {
   Layers,
   LayoutDashboard,
   LayoutTemplate,
+  Lightbulb,
   Link2,
   Loader2,
   Lock,
@@ -39,12 +37,10 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Pill,
   Printer,
   QrCode,
   RefreshCw,
   Save,
-  Scan,
   ScanLine,
   Search,
   Send,
@@ -57,7 +53,6 @@ import {
   Users,
   Wand2,
   WifiOff,
-  Stethoscope,
   X,
 } from 'lucide-react';
 const AccountView = lazy(() => import('./components/AccountView.tsx').then((m) => ({default: m.AccountView})));
@@ -68,7 +63,6 @@ const AuditView = lazy(() => import('./components/AuditView.tsx').then((m) => ({
 const BrandingView = lazy(() => import('./components/BrandingView.tsx').then((m) => ({default: m.BrandingView})));
 import {BedsideVoiceBar} from './components/BedsideVoiceBar.tsx';
 import {ClinicalFormRenderer} from './components/ClinicalFormRenderer.tsx';
-const ClinicalOrdersView = lazy(() => import('./components/ClinicalOrdersView.tsx').then((m) => ({default: m.ClinicalOrdersView})));
 import {ClinicalSafetyHud} from './components/ClinicalSafetyHud.tsx';
 import {DocumentDeliveryModal} from './components/DocumentDeliveryModal.tsx';
 import {HeaderLanguageButton} from './components/HeaderLanguageButton.tsx';
@@ -76,9 +70,6 @@ import {LanguagePairPicker} from './components/LanguagePairPicker.tsx';
 import {CollabDrawer} from './components/CollabDrawer.tsx';
 import {CommandPalette} from './components/CommandPalette.tsx';
 const DashboardView = lazy(() => import('./components/DashboardView.tsx').then((m) => ({default: m.DashboardView})));
-const DoctorConsultationFlow = lazy(() => import('./components/DoctorConsultationFlow.tsx').then((m) => ({default: m.DoctorConsultationFlow})));
-const DoctorWorkspaceView = lazy(() => import('./components/DoctorWorkspaceView.tsx').then((m) => ({default: m.DoctorWorkspaceView})));
-import type {DoctorTab} from './components/DoctorWorkspaceView.tsx';
 const DmsVaultView = lazy(() => import('./components/DmsVaultView.tsx').then((m) => ({default: m.DmsVaultView})));
 import type {DmsTabId} from './components/DmsVaultView.tsx';
 const EnterpriseDmsView = lazy(() => import('./components/EnterpriseDmsView.tsx').then((m) => ({default: m.EnterpriseDmsView})));
@@ -86,16 +77,19 @@ import type {EnterpriseDmsTab} from './components/EnterpriseDmsView.tsx';
 const EnterpriseSuiteView = lazy(() => import('./components/EnterpriseSuiteView.tsx').then((m) => ({default: m.EnterpriseSuiteView})));
 const IntakeQueueView = lazy(() => import('./components/IntakeQueueView.tsx').then((m) => ({default: m.IntakeQueueView})));
 const PublicBlogView = lazy(() => import('./components/PublicBlogView.tsx').then((m) => ({default: m.PublicBlogView})));
+const PublicDocsView = lazy(() => import('./components/PublicDocsView.tsx').then((m) => ({default: m.PublicDocsView})));
+const PublicHowToView = lazy(() => import('./components/PublicHowToView.tsx').then((m) => ({default: m.PublicHowToView})));
 const PublicIntakePortal = lazy(() => import('./components/PublicIntakePortal.tsx').then((m) => ({default: m.PublicIntakePortal})));
 const PublicOnboardingView = lazy(() => import('./components/PublicOnboardingView.tsx').then((m) => ({default: m.PublicOnboardingView})));
 const PublicPricingView = lazy(() => import('./components/PublicPricingView.tsx').then((m) => ({default: m.PublicPricingView})));
 const PublicRoiPortalView = lazy(() => import('./components/PublicPortals.tsx').then((m) => ({default: m.PublicRoiPortalView})));
 const PublicSignEnvelopeView = lazy(() => import('./components/PublicPortals.tsx').then((m) => ({default: m.PublicSignEnvelopeView})));
-const WardCensusView = lazy(() => import('./components/WardCensusView.tsx').then((m) => ({default: m.WardCensusView})));
 import {AllTypesIcon, DocumentTypeIcon, getDocumentTypeIconColor} from './components/DocumentTypeIcon.tsx';
 import {FieldSuggestModal} from './components/FieldSuggestModal.tsx';
 const FormPreviewModal = lazy(() => import('./components/FormPreviewModal.tsx').then((m) => ({default: m.FormPreviewModal})));
+const FormSuggestionModal = lazy(() => import('./components/FormSuggestionModal.tsx').then((m) => ({default: m.FormSuggestionModal})));
 const HospitalBookDesignerView = lazy(() => import('./components/HospitalBookDesignerView.tsx').then((m) => ({default: m.HospitalBookDesignerView})));
+import {ResumeDraftsStrip} from './components/workspace/ResumeDraftsStrip.tsx';
 import {GlobalAjaxSearch} from './components/GlobalAjaxSearch.tsx';
 import {HospitalSeal} from './components/HospitalSeal.tsx';
 import {OpesBrandLockup} from './components/OpesBrandMark.tsx';
@@ -191,10 +185,6 @@ import {
   isNonPatientDepartment,
   normalizePaperSize,
 } from './shared/types.ts';
-
-function isFinalizedPatientClinicalRecord(doc: DocumentInstance): boolean {
-  return doc.status === 'FINALIZED' && !isNonPatientDepartment(doc.departmentCode);
-}
 import {getDepartmentIcon, getDepartmentIconColor} from './shared/department-icons.ts';
 import {
   getSavedFormLanguagePrefs,
@@ -236,57 +226,28 @@ import {
   type ConsultationRegisterRow,
 } from './shared/consultation-register.ts';
 
-type AppRoute =
-  | 'dashboard'
-  | 'ops-hub'
-  | 'vendors'
-  | 'dms-vault'
-  | 'enterprise-dms'
-  | 'enterprise-suite'
-  | 'templates'
-  | 'studio'
-  | 'packets'
-  | 'records'
-  | 'queue'
-  | 'patients'
-  | 'analytics'
-  | 'editor'
-  | 'branding'
-  | 'hospital-book'
-  | 'account'
-  | 'verify'
-  | 'api'
-  | 'audit'
-  | 'admin-panel'
-  | 'intake-queue'
-  | 'ward-census'
-  | 'clinical-orders'
-  | 'doctor-workspace'
-  | 'doctor-consult';
+import {
+  ALL_DOC_TYPES,
+  PAGE_SIZE,
+  getInitials,
+  isFinalizedPatientClinicalRecord,
+  type AppRoute,
+  type LifecycleNavGroup,
+  type LifecycleNavItem,
+} from './lib/workspace-helpers.ts';
+import {WorkspaceSidebar} from './components/workspace/WorkspaceSidebar.tsx';
+import {
+  SidebarCatalogDrillPanel,
+  SidebarCatalogTriggers,
+  type CatalogFilterProps,
+  type SidebarFilterPanel,
+} from './components/workspace/SidebarCatalogFilters.tsx';
+import {MobileBottomNav} from './components/workspace/MobileBottomNav.tsx';
 
-const ALL_DOC_TYPES: DocumentTypeCode[] = [
-  'NOTE',
-  'FORM',
-  'CONSENT',
-  'REPORT',
-  'ORDER',
-  'CHECKLIST',
-  'ASSESSMENT',
-  'CERTIFICATE',
-  'PRESCRIPTION',
-  'DISCHARGE',
-  'CHART',
-];
-
-const PAGE_SIZE = 50;
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'MC';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
-}
-
+/**
+ * Root OPES CDMS application shell coordinating authentication, public portals,
+ * 20-language localization, offline sync, and authenticated clinical DMS workflows.
+ */
 export default function App() {
   const {t: tUi, dir} = useLanguage();
   const isOnline = useOnlineStatus();
@@ -339,6 +300,20 @@ export default function App() {
     if (m) return {active: true, slug: decodeURIComponent(m[1])};
     return {active: false, slug: null as string | null};
   }, [publicPath]);
+  const publicDocsState = useMemo(() => {
+    const clean = publicPath.replace(/\/+$/, '') || '/';
+    if (clean === '/docs') return {active: true, section: null as string | null};
+    const m = clean.match(/^\/docs\/([^/?#]+)$/);
+    if (m) return {active: true, section: decodeURIComponent(m[1])};
+    return {active: false, section: null as string | null};
+  }, [publicPath]);
+  const publicHowToState = useMemo(() => {
+    const clean = publicPath.replace(/\/+$/, '') || '/';
+    if (clean === '/how-to') return {active: true, slug: null as string | null};
+    const m = clean.match(/^\/how-to\/([^/?#]+)$/);
+    if (m) return {active: true, slug: decodeURIComponent(m[1])};
+    return {active: false, slug: null as string | null};
+  }, [publicPath]);
   const [institutions, setInstitutions] = useState<
     Array<{id: number; code: string; name: string; city: string; country: string; isActive: boolean}>
   >([]);
@@ -384,8 +359,6 @@ export default function App() {
     }
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [doctorSection, setDoctorSection] = useState<DoctorTab>('consultations');
-  const [newConsultSignal, setNewConsultSignal] = useState(0);
   const [dmsInitialTab, setDmsInitialTab] = useState<DmsTabId>('vault');
   const [enterpriseDmsInitialTab, setEnterpriseDmsInitialTab] = useState<EnterpriseDmsTab>('deficiencies');
 
@@ -518,6 +491,22 @@ export default function App() {
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [suggestModalOpen, setSuggestModalOpen] = useState(false);
   const [macroModalOpen, setMacroModalOpen] = useState(false);
+  const [resumedDraftBanner, setResumedDraftBanner] = useState<{
+    kind: 'local-template' | 'local-document' | 'cloned';
+    savedAt?: string;
+    sourceUid?: string;
+    serverFormData?: Record<string, unknown>;
+  } | null>(null);
+  const [finalizeConfirmState, setFinalizeConfirmState] = useState<{
+    missingRequired: string[];
+    unsignedSignatures: string[];
+  } | null>(null);
+  const [formSuggestionModal, setFormSuggestionModal] = useState<{
+    open: boolean;
+    mode: 'NEW_FORM' | 'IMPROVE_EXISTING';
+    template: DocumentTemplate | null;
+  }>({open: false, mode: 'NEW_FORM', template: null});
+  const [draftsStripTick, setDraftsStripTick] = useState(0);
   const [lastFocusedFieldKey, setLastFocusedFieldKey] = useState<string | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -529,6 +518,7 @@ export default function App() {
   });
   const [navToolsOpen, setNavToolsOpen] = useState<boolean>(false);
   const [navAdminOpen, setNavAdminOpen] = useState<boolean>(false);
+  const [sidebarFilterPanel, setSidebarFilterPanel] = useState<SidebarFilterPanel>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [selectedRecordIds, setSelectedRecordIds] = useState<Set<number>>(() => new Set());
   const [bulkZipProgress, setBulkZipProgress] = useState<{current: number; total: number} | null>(null);
@@ -1280,13 +1270,18 @@ export default function App() {
     setFormData(baseData);
     setVersions([]);
     setComments([]);
+    setResumedDraftBanner(
+      draft
+        ? {kind: 'local-template', savedAt: draft.savedAt}
+        : null,
+    );
     setIsDirty(Boolean(draft) || Boolean(prefillData && mode === 'fill') || Boolean(pendingPatientAutofill && mode === 'fill'));
     setRoute('editor');
     setMobileMenuOpen(false);
     if (pendingPatientAutofill && mode === 'fill') {
       showToast(`Pre-filled demographics for ${pendingPatientAutofill.fullName}.`);
     } else if (draft) {
-      showToast('Recovered unsaved local draft for this template.');
+      showToast('Resumed your half-finished draft for this form.');
     }
   };
 
@@ -1324,8 +1319,20 @@ export default function App() {
       setEditorMode(mode);
       setEditorPresentation(data.document.status === 'DRAFT' ? 'edit' : 'document');
       const loadedData = (data.document.formData as Record<string, unknown>) ?? {};
-      setFormData(loadedData);
-      const savedLang = loadedData['__lang'] as {primary?: unknown; secondary?: unknown} | undefined;
+      const docLocked =
+        data.document.status === 'FINALIZED' ||
+        data.document.status === 'VOID' ||
+        Boolean(data.document.lockedAt);
+      const localDraft = !docLocked && mode === 'fill' ? readOfflineDraft(`doc:${docId}`) : null;
+      const hasNewerLocalDraft =
+        Boolean(localDraft?.formData) &&
+        Date.parse(localDraft!.savedAt) > Date.parse(data.document.updatedAt) + 1500;
+
+      const effectiveData = hasNewerLocalDraft
+        ? {...loadedData, ...(localDraft!.formData ?? {})}
+        : loadedData;
+      setFormData(effectiveData);
+      const savedLang = effectiveData['__lang'] as {primary?: unknown; secondary?: unknown} | undefined;
       if (savedLang && isValidFormLanguage(savedLang.primary)) {
         const primary = savedLang.primary;
         const secondary =
@@ -1334,21 +1341,41 @@ export default function App() {
             : null;
         setEditorLangPrefs({primaryLang: primary, secondaryLang: secondary});
       }
-      setIsDirty(false);
+      setResumedDraftBanner(
+        hasNewerLocalDraft
+          ? {
+              kind: 'local-document',
+              savedAt: localDraft!.savedAt,
+              serverFormData: loadedData,
+            }
+          : null,
+      );
+      setIsDirty(hasNewerLocalDraft);
       setRoute('editor');
       setMobileMenuOpen(false);
+      if (hasNewerLocalDraft) {
+        showToast('Restored unsaved local edits made after last save.');
+      }
     } catch {
       const cachedDoc = documents.find((d) => d.id === docId);
       const cachedTpl = cachedDoc ? templates.find((t) => t.code === cachedDoc.templateCode) : null;
       if (cachedDoc && cachedTpl) {
+        const localDraft = readOfflineDraft(`doc:${docId}`);
         setActiveDocument(cachedDoc);
         setActiveTemplate(cachedTpl);
-        setFormData((cachedDoc.formData as Record<string, unknown>) ?? {});
+        setFormData(
+          localDraft?.formData
+            ? {...((cachedDoc.formData as Record<string, unknown>) ?? {}), ...localDraft.formData}
+            : ((cachedDoc.formData as Record<string, unknown>) ?? {}),
+        );
         setEditorMode(mode);
         setVersions([]);
         setComments([]);
+        setResumedDraftBanner(
+          localDraft ? {kind: 'local-document', savedAt: localDraft.savedAt} : null,
+        );
         setRoute('editor');
-        showToast('Opened cached document (offline read-only sync).');
+        showToast('Opened cached document (offline sync mode).');
       } else {
         setErrorBanner('Could not open document. Please check your connection.');
       }
@@ -1708,7 +1735,7 @@ export default function App() {
     );
   };
 
-  const handleDemoSignIn = async (role: DemoRoleKey) => {
+  const handleDemoSignIn = async (role: DemoRoleKey, targetRoute?: 'admin-panel') => {
     setAuthError(null);
     const res = await fetch('/api/v1/auth/demo-login', {
       method: 'POST',
@@ -1723,6 +1750,12 @@ export default function App() {
     }
     const data = (await res.json()) as {token: string; profile: UserProfile};
     setStaffSession(data.token, data.profile);
+    if (targetRoute === 'admin-panel') {
+      roleLandingKeyRef.current = `staff:${data.profile.id}:${data.profile.role}`;
+      setRoute('admin-panel');
+      showToast(`Platform Admin session: ${data.profile.displayName}.`);
+      return;
+    }
     applyRoleLandingRoute(data.profile.role, `staff:${data.profile.id}:${data.profile.role}`, true);
     showToast(
       language === 'fr'
@@ -1740,8 +1773,11 @@ export default function App() {
     setPublicVerifyMode(false);
   };
 
-  const handleSave = async (createVersionSnapshot: boolean, summaryText?: string) => {
-    if (!activeTemplate || !activeSession) return;
+  const handleSave = async (
+    createVersionSnapshot: boolean,
+    summaryText?: string,
+  ): Promise<DocumentInstance | null> => {
+    if (!activeTemplate || !activeSession) return null;
     if (!isOnline) {
       if (activeDocument) {
         enqueueOfflineAction({
@@ -1771,10 +1807,12 @@ export default function App() {
         clearOfflineDraft(`tpl:${activeTemplate.code}`);
       }
       setIsDirty(false);
+      setResumedDraftBanner(null);
+      setDraftsStripTick((t) => t + 1);
       setVersionModalOpen(false);
       setVersionSummary('');
       showToast('Queued offline in IndexedDB. Will auto-sync when reconnected.');
-      return;
+      return activeDocument;
     }
 
     setSaving(true);
@@ -1803,6 +1841,8 @@ export default function App() {
         clearOfflineDraft(`tpl:${activeTemplate.code}`);
         setActiveDocument(data.document);
         setIsDirty(false);
+        setResumedDraftBanner(null);
+        setDraftsStripTick((t) => t + 1);
         const verRes = await authFetch(`/api/v1/documents/${data.document.id}/versions`);
         if (verRes.ok) {
           const verData = (await verRes.json()) as {versions: DocumentVersion[]};
@@ -1813,7 +1853,8 @@ export default function App() {
           data.registerSync && data.registerSync.syncedCount > 0
             ? ` Synced ${data.registerSync.syncedCount} patient record(s).`
             : '';
-        showToast(`Created ${data.document.uid} with QR verification code.${syncMsg}`);
+        showToast(`Created ${data.document.uid} with live QR code (${data.document.verificationCode}).${syncMsg}`);
+        return data.document;
       } else {
         const res = await authFetch(`/api/v1/documents/${activeDocument.id}`, {
           method: 'PUT',
@@ -1834,6 +1875,8 @@ export default function App() {
         clearOfflineDraft(`doc:${activeDocument.id}`);
         setActiveDocument(data.document);
         setIsDirty(false);
+        setResumedDraftBanner(null);
+        setDraftsStripTick((t) => t + 1);
         const syncMsg =
           data.registerSync && data.registerSync.syncedCount > 0
             ? ` Synced ${data.registerSync.syncedCount} patient record(s).`
@@ -1849,14 +1892,114 @@ export default function App() {
           showToast(`Changes saved to registry.${syncMsg}`);
         }
         void refreshCatalog();
+        return data.document;
       }
     } catch (error) {
       setErrorBanner(error instanceof Error ? error.message : 'Save failed.');
+      return null;
     } finally {
       setSaving(false);
       setVersionModalOpen(false);
       setVersionSummary('');
     }
+  };
+
+  const handleCloneDocument = async (
+    sourceDoc: DocumentInstance,
+    tplOverride?: DocumentTemplate | null,
+  ) => {
+    setErrorBanner(null);
+    let tpl =
+      tplOverride ??
+      (activeTemplate?.code === sourceDoc.templateCode ? activeTemplate : null) ??
+      templates.find((t) => t.code === sourceDoc.templateCode) ??
+      null;
+
+    let rawFormData: Record<string, unknown> =
+      sourceDoc.formData && typeof sourceDoc.formData === 'object'
+        ? {...(sourceDoc.formData as Record<string, unknown>)}
+        : {};
+
+    if (!tpl || Object.keys(rawFormData).length === 0) {
+      try {
+        const res = await authFetch(`/api/v1/documents/${sourceDoc.id}`);
+        if (res.ok) {
+          const data = (await res.json()) as {
+            document: DocumentInstance;
+            template: DocumentTemplate;
+          };
+          if (!tpl) tpl = data.template;
+          if (data.document?.formData && typeof data.document.formData === 'object') {
+            rawFormData = {...(data.document.formData as Record<string, unknown>)};
+          }
+        }
+      } catch {
+        // fallback below
+      }
+    }
+
+    if (!tpl) {
+      try {
+        const res = await authFetch(`/api/v1/templates/${encodeURIComponent(sourceDoc.templateCode)}`);
+        if (res.ok) {
+          const data = (await res.json()) as {template?: DocumentTemplate};
+          tpl = data.template ?? null;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (!tpl) {
+      showToast('Could not load form template to clone this record.');
+      return;
+    }
+
+    // Deep-clone form data and strip all previous clinician signatures so the new copy must be signed fresh
+    const clonedData: Record<string, unknown> = JSON.parse(JSON.stringify(rawFormData));
+    const sigKeys = new Set(
+      tpl.schemaJson.sections
+        .flatMap((s) => s.fields)
+        .filter((f) => f.type === 'signature')
+        .map((f) => f.key),
+    );
+    for (const [k, v] of Object.entries(clonedData)) {
+      if (
+        sigKeys.has(k) ||
+        /signature|signed_by|cosign/i.test(k) ||
+        (typeof v === 'string' && v.startsWith('data:image/'))
+      ) {
+        delete clonedData[k];
+      }
+    }
+    if (sourceDoc.patientName && !clonedData['patient_name']) {
+      clonedData['patient_name'] = sourceDoc.patientName;
+    }
+    if (sourceDoc.patientMrn && !clonedData['patient_mrn']) {
+      clonedData['patient_mrn'] = sourceDoc.patientMrn;
+    }
+    if (sourceDoc.patientDob && !clonedData['patient_dob']) {
+      clonedData['patient_dob'] = sourceDoc.patientDob;
+    }
+
+    setPreviewTemplate(null);
+    setActiveTemplate(tpl);
+    setActiveDocument(null);
+    setEditorMode('fill');
+    setEditorPresentation('edit');
+    setEditorPaperSize(
+      isLongBookPaper(tpl.pageSize)
+        ? normalizePaperSize(tpl.pageSize)
+        : branding.defaultPaperSize ?? 'A4',
+    );
+    setFormData(clonedData);
+    setVersions([]);
+    setComments([]);
+    setResumedDraftBanner({kind: 'cloned', sourceUid: sourceDoc.uid});
+    setIsDirty(true);
+    setRoute('editor');
+    setMobileMenuOpen(false);
+    showToast(`Cloned ${sourceDoc.uid} as a new draft. Signatures cleared for fresh signing.`);
   };
 
   const handleFinalizeDoc = async (targetDoc: DocumentInstance) => {
@@ -1871,18 +2014,21 @@ export default function App() {
         throw new Error(body.error ?? 'Unable to finalize document.');
       }
       const data = (await res.json()) as {document: DocumentInstance};
-      if (activeDocument?.id === targetDoc.id) {
+      if (!activeDocument || activeDocument.id === targetDoc.id) {
         setActiveDocument(data.document);
+        setEditorPresentation('document');
+        setResumedDraftBanner(null);
         const verRes = await authFetch(`/api/v1/documents/${data.document.id}/versions`);
         if (verRes.ok) {
           const verData = (await verRes.json()) as {versions: DocumentVersion[]};
           setVersions(verData.versions);
         }
       }
+      setDraftsStripTick((t) => t + 1);
       void refreshCatalog();
       void refreshPatientsAndQueue();
       setQueueRefreshTick((t) => t + 1);
-      showToast(`${data.document.uid} finalized, locked, and hashed.`);
+      showToast(`${data.document.uid} finalized, locked, hashed & QR-verified.`);
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Finalization failed.';
       setErrorBanner(msg);
@@ -1892,16 +2038,53 @@ export default function App() {
     }
   };
 
-  const handleFinalize = async () => {
-    if (!activeDocument) return;
-    await handleFinalizeDoc(activeDocument);
+  const handleFinalize = async (bypassValidation = false) => {
+    if (!activeTemplate || !activeSession) return;
+
+    if (!bypassValidation) {
+      const allFields = activeTemplate.schemaJson.sections.flatMap((s) => s.fields);
+      const missingRequired: string[] = [];
+      const unsignedSignatures: string[] = [];
+      for (const f of allFields) {
+        const val = formData[f.key];
+        const isEmpty =
+          val === undefined ||
+          val === null ||
+          (typeof val === 'string' && val.trim() === '') ||
+          (Array.isArray(val) && val.length === 0) ||
+          val === false;
+        if (f.type === 'signature' && isEmpty) {
+          unsignedSignatures.push(f.label);
+        } else if (f.required && isEmpty) {
+          missingRequired.push(f.label);
+        }
+      }
+      if (missingRequired.length > 0 || unsignedSignatures.length > 0) {
+        setFinalizeConfirmState({missingRequired, unsignedSignatures});
+        return;
+      }
+    }
+
+    setFinalizeConfirmState(null);
+    let docToFinalize = activeDocument;
+    if (!docToFinalize || isDirty) {
+      docToFinalize = await handleSave(false);
+      if (!docToFinalize) return;
+    }
+    await handleFinalizeDoc(docToFinalize);
   };
 
   const handleSubmitForReview = async (targetDoc: DocumentInstance) => {
     if (!activeSession) return;
+    let docToSubmit = targetDoc;
+    if (activeDocument?.id === targetDoc.id && isDirty) {
+      const saved = await handleSave(false);
+      if (!saved) return;
+      docToSubmit = saved;
+    }
     setSaving(true);
     try {
-      const res = await authFetch(`/api/v1/documents/${targetDoc.id}/submit-review`, {
+      const res = await authFetch(`/api/v1/documents/${docToSubmit.id}/submit-review`, {
         method: 'POST',
       });
       if (!res.ok) {
@@ -1909,7 +2092,7 @@ export default function App() {
         throw new Error(body.error ?? 'Unable to submit for review.');
       }
       const data = (await res.json()) as {document: DocumentInstance};
-      if (activeDocument?.id === targetDoc.id) setActiveDocument(data.document);
+      if (activeDocument?.id === docToSubmit.id) setActiveDocument(data.document);
       void refreshCatalog();
       void refreshPatientsAndQueue();
       setQueueRefreshTick((t) => t + 1);
@@ -2344,11 +2527,34 @@ export default function App() {
     setExportMenuOpen(false);
     setDownloadingKey('editor-pdf');
     try {
+      // Guarantee every filled PDF downloaded while signed in & online is persisted
+      // with a genuine, live-verifiable registry UID, SHA-256 hash, and QR code.
+      let docForPdf = activeDocument;
+      const hasAnyFilledData = Object.entries(formData).some(
+        ([k, v]) =>
+          !k.startsWith('__') &&
+          v !== null &&
+          v !== undefined &&
+          !(typeof v === 'string' && v.trim() === '') &&
+          !(Array.isArray(v) && v.length === 0) &&
+          v !== false,
+      );
+      if (
+        targetMode === 'fill' &&
+        isOnline &&
+        activeSession &&
+        !isLocked &&
+        ((!docForPdf && hasAnyFilledData) || (docForPdf && isDirty))
+      ) {
+        const persisted = await handleSave(false);
+        if (persisted) docForPdf = persisted;
+      }
+
       const sheetEl = editorSheetRef.current?.querySelector('.print-sheet') as HTMLElement | null;
       const {downloadClinicalPdf} = await import('./lib/clinical-pdf.ts');
       const fileName = await downloadClinicalPdf({
         template: activeTemplate,
-        document: activeDocument,
+        document: docForPdf,
         formData,
         mode: targetMode,
         branding,
@@ -2358,12 +2564,16 @@ export default function App() {
         secondaryLang: editorLangPrefs.secondaryLang,
         sheetElement: sheetEl,
       });
-      if (activeDocument) {
-        logDocumentDownload(activeDocument.id, 'PDF', targetMode, editorPaperSize, activeTemplate.code);
+      if (docForPdf) {
+        logDocumentDownload(docForPdf.id, 'PDF', targetMode, editorPaperSize, activeTemplate.code);
       } else {
         recordTemplateDownload(activeTemplate.code);
       }
-      showToast(`Downloaded formatted PDF: ${fileName}`);
+      showToast(
+        docForPdf?.verificationCode
+          ? `Downloaded QR-verified PDF (${docForPdf.verificationCode}): ${fileName}`
+          : `Downloaded formatted PDF: ${fileName}`,
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'PDF download failed.');
     } finally {
@@ -2523,8 +2733,6 @@ export default function App() {
 
   useEffect(() => {
     const roleUpper = (currentUserProfile?.role ?? '').toUpperCase();
-    const isDoctor =
-      roleUpper === 'PHYSICIAN' || roleUpper === 'SURGEON' || roleUpper === 'CLINICIAN';
     const isOps =
       roleUpper === 'EXECUTIVE' ||
       roleUpper === 'FINANCE_OFFICER' ||
@@ -2534,13 +2742,11 @@ export default function App() {
     const isAdmin = roleUpper === 'ADMIN';
 
     const primaryIds = new Set<string>(
-      isDoctor
-        ? ['doctor-workspace', 'dashboard', 'patients', 'templates', 'records']
-        : isOps
-          ? ['ops-hub', 'dashboard', 'queue', 'templates', 'records', 'vendors', 'analytics']
-          : isAdmin
-            ? ['dashboard', 'doctor-workspace', 'patients', 'templates', 'records', 'queue', 'admin-panel']
-            : ['dashboard', 'patients', 'ward-census', 'clinical-orders', 'templates', 'records', 'queue'],
+      isOps
+        ? ['ops-hub', 'dashboard', 'queue', 'templates', 'records', 'vendors', 'analytics']
+        : isAdmin
+          ? ['dashboard', 'patients', 'templates', 'records', 'queue', 'admin-panel']
+          : ['dashboard', 'patients', 'templates', 'records', 'queue'],
     );
     const activeKey =
       route === 'enterprise-dms' && enterpriseDmsInitialTab === 'capture'
@@ -2550,10 +2756,6 @@ export default function App() {
     if (primaryIds.has(activeKey)) return;
     if (
       [
-        'doctor-workspace',
-        'doctor-consult',
-        'ward-census',
-        'clinical-orders',
         'intake-queue',
         'capture-queue',
         'packets',
@@ -2585,7 +2787,7 @@ export default function App() {
   // Loading state while checking auth session
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="flex items-center gap-3 text-sm text-slate-600">
           <HospitalSeal size={36} src={branding.logoDataUrl} alt={branding.hospitalName} />
           <span>Loading {branding.hospitalName}…</span>
@@ -2596,7 +2798,7 @@ export default function App() {
 
   const viewFallback = (
     <div className="flex items-center justify-center py-16 text-xs text-slate-500 gap-2">
-      <Loader2 className="w-4 h-4 text-[#0D7A6E] animate-spin" />
+      <Loader2 className="w-4 h-4 text-teal-clinical animate-spin" />
       <span>Loading view…</span>
     </div>
   );
@@ -2656,6 +2858,56 @@ export default function App() {
             navigatePublic('/hospital-book');
           }}
           onOpenRoiPortal={() => navigatePublic('/roi-portal')}
+        />
+      </Suspense>
+    );
+  }
+
+  // Public & In-Workspace Documentation Portal (/docs & /docs/:section)
+  if (publicDocsState.active) {
+    return (
+      <Suspense fallback={viewFallback}>
+        <PublicDocsView
+          section={publicDocsState.section}
+          branding={branding}
+          isSignedIn={Boolean(activeSession)}
+          onNavigate={navigatePublic}
+          onOpenLogin={() => navigatePublic(activeSession ? '/' : '/login')}
+          onOpenVerify={() => {
+            setPublicVerifyMode(true);
+            navigatePublic('/verify');
+          }}
+          onOpenHospitalBook={() => {
+            setPublicHospitalBookMode(true);
+            navigatePublic('/hospital-book');
+          }}
+          onOpenRoiPortal={() => navigatePublic('/roi-portal')}
+          onReturnToWorkspace={() => navigatePublic('/')}
+        />
+      </Suspense>
+    );
+  }
+
+  // Public & In-Workspace How-To Playbooks Hub (/how-to & /how-to/:slug)
+  if (publicHowToState.active) {
+    return (
+      <Suspense fallback={viewFallback}>
+        <PublicHowToView
+          slug={publicHowToState.slug}
+          branding={branding}
+          isSignedIn={Boolean(activeSession)}
+          onNavigate={navigatePublic}
+          onOpenLogin={() => navigatePublic(activeSession ? '/' : '/login')}
+          onOpenVerify={() => {
+            setPublicVerifyMode(true);
+            navigatePublic('/verify');
+          }}
+          onOpenHospitalBook={() => {
+            setPublicHospitalBookMode(true);
+            navigatePublic('/hospital-book');
+          }}
+          onOpenRoiPortal={() => navigatePublic('/roi-portal')}
+          onReturnToWorkspace={() => navigatePublic('/')}
         />
       </Suspense>
     );
@@ -2765,7 +3017,7 @@ export default function App() {
           <HospitalBookDesignerView branding={branding} patients={[]} onToast={showToast} />
         </Suspense>
         {toast && (
-          <div className="no-print fixed bottom-20 md:bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-md bg-[#0F2942] px-4 py-2.5 text-xs font-medium text-white">
+          <div className="no-print fixed bottom-20 md:bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-md bg-navy px-4 py-2.5 text-xs font-medium text-white">
             <Check className="w-3.5 h-3.5 text-white shrink-0" />
             <span>{toast}</span>
           </div>
@@ -2805,9 +3057,13 @@ export default function App() {
     const formDetailMatch = cleanPath.match(/^\/directory\/([^/?#]+)$/);
     let publicPage: PublicPageId = 'home';
     let publicFormCode: string | null = null;
+    let publicInitialType: 'CERTIFICATE' | undefined;
     if (formDetailMatch) {
       publicPage = 'form-detail';
       publicFormCode = decodeURIComponent(formDetailMatch[1]);
+    } else if (cleanPath === '/certificates') {
+      publicPage = 'directory';
+      publicInitialType = 'CERTIFICATE';
     } else if (cleanPath === '/directory' || cleanPath === '/forms-directory') {
       publicPage = 'directory';
     } else if (cleanPath === '/departments') {
@@ -2830,6 +3086,7 @@ export default function App() {
       <PublicSite
         page={publicPage}
         formCode={publicFormCode}
+        initialType={publicInitialType}
         branding={branding}
         totalTemplates={catalogSummary.totalTemplates || 1299}
         totalDepartments={departments.length || 29}
@@ -2850,29 +3107,7 @@ export default function App() {
 
   void language;
 
-  interface LifecycleNavItem {
-    key: string;
-    id: AppRoute;
-    label: string;
-    icon: React.ComponentType<{className?: string}>;
-    iconColor?: string;
-    badgeCount?: number;
-    doctorTab?: DoctorTab;
-    enterpriseTab?: EnterpriseDmsTab;
-    dmsTab?: DmsTabId;
-    modeHint?: 'clinical' | 'admin';
-  }
-
-  interface LifecycleNavGroup {
-    key: 'primary' | 'charts' | 'tools' | 'admin';
-    stage: string;
-    collapsible: boolean;
-    items: LifecycleNavItem[];
-  }
-
   const navRoleUpper = (currentUserProfile?.role ?? '').toUpperCase();
-  const isDoctorRole =
-    navRoleUpper === 'PHYSICIAN' || navRoleUpper === 'SURGEON' || navRoleUpper === 'CLINICIAN';
   const isOpsRole =
     navRoleUpper === 'EXECUTIVE' ||
     navRoleUpper === 'FINANCE_OFFICER' ||
@@ -2882,66 +3117,7 @@ export default function App() {
   const isAdminRole = navRoleUpper === 'ADMIN';
 
   const navCatalogByKey: Record<string, LifecycleNavItem> = {
-    'doctor-consultations': {
-      key: 'doctor-consultations',
-      id: 'doctor-workspace',
-      doctorTab: 'consultations',
-      label: tUi('docws.tabConsultations'),
-      icon: Stethoscope,
-      iconColor: 'text-teal-700',
-      modeHint: 'clinical',
-    },
-    'doctor-prescriptions': {
-      key: 'doctor-prescriptions',
-      id: 'doctor-workspace',
-      doctorTab: 'prescriptions',
-      label: tUi('docws.tabPrescriptions'),
-      icon: Pill,
-      iconColor: 'text-emerald-600',
-      modeHint: 'clinical',
-    },
-    'doctor-lab': {
-      key: 'doctor-lab',
-      id: 'doctor-workspace',
-      doctorTab: 'lab',
-      label: tUi('docws.tabLab'),
-      icon: FlaskConical,
-      iconColor: 'text-indigo-600',
-      modeHint: 'clinical',
-    },
-    'doctor-imaging': {
-      key: 'doctor-imaging',
-      id: 'doctor-workspace',
-      doctorTab: 'imaging',
-      label: tUi('docws.tabImaging'),
-      icon: Scan,
-      iconColor: 'text-sky-600',
-      modeHint: 'clinical',
-    },
-    'doctor-cosigns': {
-      key: 'doctor-cosigns',
-      id: 'doctor-workspace',
-      doctorTab: 'cosigns',
-      label: tUi('docws.tabCosigns'),
-      icon: ClipboardCheck,
-      iconColor: 'text-amber-600',
-      badgeCount: queuePendingCount > 0 ? queuePendingCount : undefined,
-      modeHint: 'clinical',
-    },
-    'doctor-wards': {
-      key: 'doctor-wards',
-      id: 'doctor-workspace',
-      doctorTab: 'wards',
-      label: tUi('docws.tabWards'),
-      icon: BedDouble,
-      iconColor: 'text-teal-600',
-      modeHint: 'clinical',
-    },
     dashboard: {key: 'dashboard', id: 'dashboard', label: tUi('ws.navDashboard'), icon: LayoutDashboard, iconColor: 'text-blue-600', modeHint: 'clinical'},
-    'doctor-workspace': {key: 'doctor-workspace', id: 'doctor-workspace', doctorTab: 'consultations', label: tUi('docws.title'), icon: Stethoscope, iconColor: 'text-teal-700', modeHint: 'clinical'},
-    'doctor-consult': {key: 'doctor-consult', id: 'doctor-consult', label: tUi('docflow.newConsult'), icon: FilePlus2, iconColor: 'text-[#0D7A6E]', modeHint: 'clinical'},
-    'ward-census': {key: 'ward-census', id: 'ward-census', label: tUi('ws.navWardCensus'), icon: BedDouble, iconColor: 'text-teal-600', modeHint: 'clinical'},
-    'clinical-orders': {key: 'clinical-orders', id: 'clinical-orders', label: tUi('ws.navClinicalOrders'), icon: FlaskConical, iconColor: 'text-indigo-600', modeHint: 'clinical'},
     queue: {
       key: 'queue',
       id: 'queue',
@@ -2992,45 +3168,23 @@ export default function App() {
     api: {key: 'api', id: 'api', label: tUi('ws.navApi'), icon: Code2, iconColor: 'text-blue-600'},
   };
 
-  const primaryKeys: string[] = isDoctorRole
-    ? [
-        'doctor-consultations',
-        'doctor-prescriptions',
-        'doctor-lab',
-        'doctor-imaging',
-        'doctor-cosigns',
-        'doctor-wards',
-      ]
-    : isOpsRole
-      ? ['ops-hub', 'dashboard', 'queue', 'templates', 'records', 'vendors', 'analytics']
-      : isAdminRole
-        ? ['dashboard', 'doctor-workspace', 'patients', 'templates', 'records', 'queue', 'admin-panel']
-        : ['dashboard', 'patients', 'ward-census', 'clinical-orders', 'templates', 'records', 'queue'];
+  const primaryKeys: string[] = isOpsRole
+    ? ['ops-hub', 'dashboard', 'queue', 'templates', 'records', 'vendors', 'analytics']
+    : isAdminRole
+      ? ['dashboard', 'patients', 'templates', 'records', 'queue', 'admin-panel']
+      : ['dashboard', 'patients', 'templates', 'records', 'queue'];
 
-  const doctorChartsKeys: string[] = isDoctorRole
-    ? ['patients', 'records', 'templates', 'dashboard']
-    : [];
-
-  const primaryKeySet = new Set([...primaryKeys, ...doctorChartsKeys]);
-  const toolsKeys = (
-    isDoctorRole
-      ? ['intake-queue', 'capture-queue', 'packets', 'studio', 'hospital-book', 'dms-vault']
-      : [
-          'doctor-workspace',
-          'doctor-consult',
-          'ward-census',
-          'clinical-orders',
-          'intake-queue',
-          'capture-queue',
-          'packets',
-          'studio',
-          'hospital-book',
-          'dms-vault',
-        ]
-  ).filter((k) => !primaryKeySet.has(k));
+  const primaryKeySet = new Set(primaryKeys);
+  const toolsKeys = [
+    'intake-queue',
+    'capture-queue',
+    'packets',
+    'studio',
+    'hospital-book',
+    'dms-vault',
+  ].filter((k) => !primaryKeySet.has(k));
 
   const adminKeys = [
-    ...(isDoctorRole ? ['queue'] : []),
     'ops-hub',
     'vendors',
     'enterprise-dms',
@@ -3046,20 +3200,10 @@ export default function App() {
   const lifecycleNavGroups: LifecycleNavGroup[] = [
     {
       key: 'primary',
-      stage: isDoctorRole ? tUi('docws.title') : tUi('ws.stageDaily'),
+      stage: tUi('ws.stageDaily'),
       collapsible: false,
       items: primaryKeys.map((k) => navCatalogByKey[k]).filter(Boolean),
     },
-    ...(doctorChartsKeys.length > 0
-      ? [
-          {
-            key: 'charts' as const,
-            stage: tUi('ws.stageArchive'),
-            collapsible: false,
-            items: doctorChartsKeys.map((k) => navCatalogByKey[k]).filter(Boolean),
-          },
-        ]
-      : []),
     {
       key: 'tools',
       stage: tUi('ws.stageCapture'),
@@ -3075,12 +3219,6 @@ export default function App() {
   ];
 
   const isNavItemActive = (item: LifecycleNavItem): boolean => {
-    if (item.doctorTab) {
-      return (
-        (route === 'doctor-workspace' && doctorSection === item.doctorTab) ||
-        (route === 'doctor-consult' && item.doctorTab === 'consultations')
-      );
-    }
     if (item.key === 'capture-queue') {
       return route === 'enterprise-dms' && enterpriseDmsInitialTab === 'capture';
     }
@@ -3105,9 +3243,6 @@ export default function App() {
         // ignore
       }
     }
-    if (item.doctorTab) {
-      setDoctorSection(item.doctorTab);
-    }
     if (item.id === 'templates') {
       setSelectedDept('ALL');
       setSelectedType('ALL');
@@ -3118,17 +3253,70 @@ export default function App() {
     if (item.dmsTab) {
       setDmsInitialTab(item.dmsTab);
     }
+    setSidebarFilterPanel(null);
     setRoute(item.id);
     if (closeMobile) setMobileMenuOpen(false);
   };
 
-  const doctorSectionLabel: Record<DoctorTab, string> = {
-    consultations: tUi('docws.tabConsultations'),
-    prescriptions: tUi('docws.tabPrescriptions'),
-    lab: tUi('docws.tabLab'),
-    imaging: tUi('docws.tabImaging'),
-    cosigns: tUi('docws.tabCosigns'),
-    wards: tUi('docws.tabWards'),
+  const visibleCatalogDepts = departments.filter((dept) => {
+    if (workspaceMode === 'admin') {
+      return (ADMIN_OPS_DEPARTMENTS as readonly string[]).includes(dept.code);
+    }
+    return !(NON_PATIENT_DEPARTMENTS as readonly string[]).includes(dept.code);
+  });
+
+  const expandDesktopSidebar = () => {
+    setSidebarCollapsed(false);
+    try {
+      window.localStorage.setItem('opes.sidebarCollapsed.v1', '0');
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const openSidebarCatalogPicker = (panel: 'types' | 'departments') => {
+    setSidebarFilterPanel(panel);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setMobileMenuOpen(true);
+    } else if (sidebarCollapsed) {
+      expandDesktopSidebar();
+    }
+  };
+
+  const catalogFilterProps: CatalogFilterProps = {
+    panel: sidebarFilterPanel,
+    onChangePanel: setSidebarFilterPanel,
+    departments: visibleCatalogDepts,
+    allDocTypes: ALL_DOC_TYPES,
+    selectedDept,
+    selectedType,
+    favoritesOnly,
+    favoriteCount: favoriteCodes.length,
+    lang: editorLangPrefs.primaryLang,
+    onSelectDept: (deptCode) => {
+      setSelectedDept(deptCode);
+      setTemplatePage(1);
+      setRoute('templates');
+    },
+    onSelectType: (docType) => {
+      setSelectedType(docType);
+      setFavoritesOnly(false);
+      setTemplatePage(1);
+      setRoute('templates');
+    },
+    onToggleFavorites: () => {
+      setFavoritesOnly((v) => !v);
+      setTemplatePage(1);
+      setRoute('templates');
+    },
+    onResetFilters: () => {
+      setSelectedDept('ALL');
+      setSelectedType('ALL');
+      setFavoritesOnly(false);
+      setSearchQuery('');
+      setDebouncedQuery('');
+      setTemplatePage(1);
+    },
   };
 
   const routeStageLabel: Record<AppRoute, string> = {
@@ -3155,10 +3343,6 @@ export default function App() {
     account: tUi('ws.stageSetup'),
     'admin-panel': tUi('ws.stageSetup'),
     'intake-queue': tUi('ws.stageCapture'),
-    'ward-census': tUi('ws.stageDaily'),
-    'clinical-orders': tUi('ws.stageDaily'),
-    'doctor-workspace': tUi('docws.title'),
-    'doctor-consult': tUi('docws.title'),
   };
 
   const routeTitle: Record<AppRoute, string> = {
@@ -3196,10 +3380,6 @@ export default function App() {
     audit: tUi('ws.navAudit'),
     'admin-panel': tUi('ws.navAdminPanel'),
     'intake-queue': tUi('ws.navIntakeQueue'),
-    'ward-census': tUi('ws.navWardCensus'),
-    'clinical-orders': tUi('ws.navClinicalOrders'),
-    'doctor-workspace': doctorSectionLabel[doctorSection],
-    'doctor-consult': tUi('docflow.title'),
   };
 
   const displayName = activeSession.displayName || activeSession.email?.split('@')[0] || tUi('ws.clinician');
@@ -3209,212 +3389,76 @@ export default function App() {
   const rangeEnd = Math.min(templatePage * PAGE_SIZE, templateTotal);
 
   return (
-    <div dir={dir} className="min-h-screen flex bg-[#F8FAFC] text-slate-900">
-      {/* Desktop Simplified Role-Aware Sidebar */}
-      <aside
-        className={`no-print hidden lg:flex lg:flex-col shrink-0 bg-white border-e border-slate-200 sticky top-0 h-screen transition-[width] duration-150 ${
-          sidebarCollapsed ? 'lg:w-[68px]' : 'lg:w-64'
-        }`}
-      >
-        <div
-          className={`h-14 flex items-center border-b border-slate-200 shrink-0 ${
-            sidebarCollapsed ? 'justify-center px-2' : 'px-4 gap-2.5'
-          }`}
-        >
-          {sidebarCollapsed ? (
-            <HospitalSeal size={30} src={branding.logoDataUrl} alt={branding.hospitalName} />
-          ) : branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl ? (
-            <OpesBrandLockup markSize={28} />
-          ) : (
-            <>
-              <HospitalSeal size={30} src={branding.logoDataUrl} alt={branding.hospitalName} />
-              <span className="font-display text-sm font-bold tracking-tight text-[#0B2545] truncate">
-                {branding.hospitalName}
-              </span>
-            </>
-          )}
-        </div>
-
-        <nav
-          className={`flex-1 py-3 space-y-4 overflow-y-auto ${sidebarCollapsed ? 'px-2' : 'px-3'}`}
-          aria-label="Workspace navigation"
-        >
-          {lifecycleNavGroups.map((group) => {
-            const isOpen =
-              !group.collapsible ||
-              sidebarCollapsed ||
-              (group.key === 'tools' ? navToolsOpen : navAdminOpen);
-            const toggleGroup = () => {
-              if (group.key === 'tools') setNavToolsOpen((v) => !v);
-              else if (group.key === 'admin') setNavAdminOpen((v) => !v);
-            };
-            return (
-              <div
-                key={group.key}
-                className={`space-y-0.5 ${
-                  group.key !== 'primary' && !sidebarCollapsed ? 'pt-3 border-t border-slate-100' : ''
-                }`}
-              >
-                {!sidebarCollapsed &&
-                  (group.collapsible ? (
-                    <button
-                      type="button"
-                      onClick={toggleGroup}
-                      aria-expanded={isOpen}
-                      className="w-full flex items-center justify-between gap-2 px-2.5 py-1 text-[12.5px] font-semibold text-slate-500 hover:text-[#0F2942] rounded-md transition-colors cursor-pointer"
-                    >
-                      <span className="truncate">{group.stage}</span>
-                      {isOpen ? (
-                        <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400 rtl:rotate-180" />
-                      )}
-                    </button>
-                  ) : (
-                    <div className="px-2.5 pb-1 text-[12.5px] font-semibold text-slate-500">
-                      {group.stage}
-                    </div>
-                  ))}
-                {sidebarCollapsed && group.key !== 'primary' && (
-                  <div className="my-2 border-t border-slate-100" aria-hidden="true" />
-                )}
-                {isOpen &&
-                  group.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = isNavItemActive(item);
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => handleLifecycleNavClick(item)}
-                        title={sidebarCollapsed ? item.label : undefined}
-                        aria-label={sidebarCollapsed ? item.label : undefined}
-                        className={`relative w-full flex items-center rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                          sidebarCollapsed
-                            ? 'justify-center p-2.5'
-                            : 'gap-2.5 px-2.5 py-2 text-[14px] font-medium'
-                        } ${
-                          active
-                            ? 'bg-[#0F2942] text-white'
-                            : 'text-slate-700 hover:bg-slate-100 hover:text-[#0F2942]'
-                        }`}
-                      >
-                        <Icon
-                          className={`w-[18px] h-[18px] shrink-0 ${
-                            active ? 'text-white' : item.iconColor || 'text-blue-600'
-                          }`}
-                        />
-                        {!sidebarCollapsed && (
-                          <>
-                            <span className="flex-1 text-start truncate">{item.label}</span>
-                            {typeof item.badgeCount === 'number' && (
-                              <span
-                                className={`text-xs font-mono tabular-nums ${
-                                  active ? 'text-slate-200' : 'text-slate-500'
-                                }`}
-                              >
-                                {item.badgeCount.toLocaleString()}
-                              </span>
-                            )}
-                          </>
-                        )}
-                        {sidebarCollapsed && item.key === 'queue' && queuePendingCount > 0 && (
-                          <span
-                            className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-rose-500"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-              </div>
-            );
-          })}
-        </nav>
-
-        <div className="p-3 border-t border-slate-200 space-y-2 shrink-0">
-          {!sidebarCollapsed && <PWAInstallButton />}
-
-          <button
-            type="button"
-            onClick={() => setRoute('account')}
-            title={sidebarCollapsed ? `${displayName} · ${tUi('ws.navAccount')}` : tUi('ws.navAccount')}
-            className={`w-full flex items-center rounded-md text-start transition-colors cursor-pointer ${
-              sidebarCollapsed ? 'justify-center p-1' : 'gap-2.5 p-1.5'
-            } ${route === 'account' ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
-          >
-            <div className="w-8 h-8 rounded-full bg-[#0F2942] text-white text-xs font-semibold flex items-center justify-center shrink-0">
-              {getInitials(displayName)}
-            </div>
-            {!sidebarCollapsed && (
-              <div className="min-w-0 flex-1">
-                <div className="text-[13.5px] font-semibold text-slate-900 truncate">{displayName}</div>
-                <div className="text-xs text-slate-500 truncate">{activeSession.email}</div>
-              </div>
-            )}
-          </button>
-
-          <div className={`flex ${sidebarCollapsed ? 'flex-col gap-1.5' : 'items-center gap-1.5'}`}>
-            <button
-              type="button"
-              onClick={() => setPinModalOpen(true)}
-              title={tUi('ws.wardPinTitle')}
-              aria-label={tUi('ws.wardPin')}
-              className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0F2942] transition-colors cursor-pointer ${
-                sidebarCollapsed ? 'w-full px-2' : 'flex-1 px-2.5'
-              }`}
-            >
-              <KeyRound className="w-3.5 h-3.5 shrink-0 text-slate-500" />
-              {!sidebarCollapsed && <span className="truncate">{tUi('ws.wardPin')}</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              title={tUi('ws.signOut')}
-              aria-label={tUi('ws.signOut')}
-              className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0F2942] transition-colors cursor-pointer ${
-                sidebarCollapsed ? 'w-full px-2' : 'flex-1 px-2.5'
-              }`}
-            >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
-              {!sidebarCollapsed && <span className="truncate">{tUi('ws.signOut')}</span>}
-            </button>
-          </div>
-        </div>
-      </aside>
+    <div dir={dir} className="workspace-glass-shell min-h-screen w-full max-w-full overflow-x-clip flex bg-white text-slate-900">
+      {/* Desktop Simplified Role-Aware Sidebar (hidden on Admin cPanel so only one sidebar renders) */}
+      {route !== 'admin-panel' && (
+        <WorkspaceSidebar
+          branding={branding}
+          sidebarCollapsed={sidebarCollapsed}
+          lifecycleNavGroups={lifecycleNavGroups}
+          navToolsOpen={navToolsOpen}
+          navAdminOpen={navAdminOpen}
+          onToggleTools={() => setNavToolsOpen((v) => !v)}
+          onToggleAdmin={() => setNavAdminOpen((v) => !v)}
+          isNavItemActive={isNavItemActive}
+          onNavItemClick={handleLifecycleNavClick}
+          queuePendingCount={queuePendingCount}
+          route={route}
+          onOpenAccount={() => setRoute('account')}
+          displayName={displayName}
+          userEmail={activeSession.email ?? ''}
+          onOpenPinSwitch={() => setPinModalOpen(true)}
+          onSignOut={() => void handleSignOut()}
+          catalogFilter={catalogFilterProps}
+          onExpandSidebar={expandDesktopSidebar}
+          onOpenDocs={() => navigatePublic('/docs')}
+          onOpenHowTo={() => navigatePublic('/how-to')}
+        />
+      )}
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Calm Contextual Breadcrumb Top Bar */}
-        <header className="no-print sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-3">
+        <header className="no-print sticky top-0 z-30 h-14 glass-chrome border-b border-slate-200 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 -ms-1 text-[#0F2942] hover:bg-slate-100 rounded-md cursor-pointer shrink-0"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 -ms-1 text-navy hover:bg-slate-100 rounded-md cursor-pointer shrink-0"
               aria-label="Toggle navigation"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-            <button
-              type="button"
-              onClick={toggleSidebarCollapsed}
-              className="hidden lg:inline-flex items-center justify-center w-8 h-8 -ms-1.5 text-slate-500 hover:text-[#0F2942] hover:bg-slate-100 rounded-md cursor-pointer shrink-0"
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen className="w-4 h-4 rtl:rotate-180" />
-              ) : (
-                <PanelLeftClose className="w-4 h-4 rtl:rotate-180" />
-              )}
-            </button>
-            <div className="flex items-center gap-1.5 min-w-0 text-[14px]">
+            {route === 'admin-panel' ? (
+              <button
+                type="button"
+                onClick={() => setRoute('dashboard')}
+                className="hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 -ms-1 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-navy hover:bg-slate-50 cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+                Back to Workspace
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                className="hidden lg:inline-flex items-center justify-center w-8 h-8 -ms-1.5 text-slate-500 hover:text-navy hover:bg-slate-100 rounded-md cursor-pointer shrink-0"
+                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen className="w-4 h-4 rtl:rotate-180" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4 rtl:rotate-180" />
+                )}
+              </button>
+            )}
+            <div className="flex items-center gap-1.5 min-w-0 text-sm">
               <span className="hidden sm:inline text-slate-400 whitespace-nowrap shrink-0">
                 {routeStageLabel[route]}
               </span>
               <span className="hidden sm:inline text-slate-300" aria-hidden="true">/</span>
-              <span className="font-semibold text-[#0F2942] truncate">
+              <span className="font-semibold text-navy truncate">
                 {routeTitle[route]}
               </span>
             </div>
@@ -3422,7 +3466,7 @@ export default function App() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {institutions.length >= 2 && (
-              <label className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700">
+              <label className="hidden lg:inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 max-w-[140px] xl:max-w-[190px]">
                 <Building2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                 <span className="sr-only">Active Campus</span>
                 <select
@@ -3444,7 +3488,7 @@ export default function App() {
                       chosen ? `Switched active campus to ${chosen.name}.` : 'Showing all hospital campuses.',
                     );
                   }}
-                  className="bg-transparent text-xs font-medium text-[#0F2942] focus:outline-none max-w-[160px] cursor-pointer"
+                  className="bg-transparent text-xs font-medium text-navy focus:outline-none max-w-[110px] xl:max-w-[155px] truncate cursor-pointer"
                 >
                   <option value="">{tUi('ws.campusAll')} ({institutions.length})</option>
                   {institutions.map((inst) => (
@@ -3464,7 +3508,7 @@ export default function App() {
                     ? 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
                     : !isOnline
                       ? 'border-amber-300 bg-amber-50 text-amber-900'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-[#0F2942]'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy'
                 }`}
                 title="Open Offline IndexedDB Workspace & Conflict Sync Center"
               >
@@ -3492,19 +3536,7 @@ export default function App() {
 
             <GlobalAjaxSearch
               onNavigate={(targetRoute) => {
-                if (isDoctorRole && targetRoute === 'ward-census') {
-                  setDoctorSection('wards');
-                  setRoute('doctor-workspace');
-                } else if (isDoctorRole && targetRoute === 'clinical-orders') {
-                  setDoctorSection('lab');
-                  setRoute('doctor-workspace');
-                } else if (isDoctorRole && targetRoute === 'doctor-consult') {
-                  setDoctorSection('consultations');
-                  setNewConsultSignal((n) => n + 1);
-                  setRoute('doctor-workspace');
-                } else {
-                  setRoute(targetRoute as AppRoute);
-                }
+                setRoute(targetRoute as AppRoute);
                 setMobileMenuOpen(false);
               }}
               onOpenTemplates={(deptCode, initialQuery = '') => {
@@ -3541,19 +3573,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                if (isDoctorRole) {
-                  setDoctorSection('consultations');
-                  setNewConsultSignal((n) => n + 1);
-                  setRoute('doctor-workspace');
-                } else {
-                  setSelectedDept('ALL');
-                  setRoute('templates');
-                }
+                setSelectedDept('ALL');
+                setSelectedType('ALL');
+                setRoute('templates');
               }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0F2942] text-[13px] font-semibold text-white hover:bg-[#173A5C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <FilePlus2 className="w-3.5 h-3.5 text-white" />
-              {isDoctorRole ? tUi('docflow.newConsult') : tUi('ws.newForm')}
+              {tUi('ws.newForm')}
             </button>
           </div>
         </header>
@@ -3566,7 +3593,7 @@ export default function App() {
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
-            <div className="relative z-10 w-[85vw] max-w-xs bg-white h-full flex flex-col border-e border-slate-200">
+            <div className="relative z-10 w-[85vw] max-w-xs glass-chrome h-full flex flex-col border-e border-slate-200">
               <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-200 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   {branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl ? (
@@ -3574,7 +3601,7 @@ export default function App() {
                   ) : (
                     <>
                       <HospitalSeal size={28} src={branding.logoDataUrl} alt={branding.hospitalName} />
-                      <span className="font-display text-sm font-bold text-[#0B2545] truncate">
+                      <span className="font-display text-sm font-bold text-navy-hover truncate">
                         {branding.hospitalName}
                       </span>
                     </>
@@ -3590,104 +3617,120 @@ export default function App() {
                 </button>
               </div>
 
-              <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
-                {institutions.length >= 2 && (
-                  <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700">
-                    <Building2 className="w-4 h-4 text-teal-600 shrink-0" />
-                    <select
-                      value={activeTenantId ?? ''}
-                      onChange={(e) => {
-                        const nextId = e.target.value ? Number(e.target.value) : null;
-                        setActiveTenantId(nextId);
-                        try {
-                          if (nextId) window.localStorage.setItem('opes.activeTenantId.v1', String(nextId));
-                          else window.localStorage.removeItem('opes.activeTenantId.v1');
-                        } catch {
-                          // ignore
-                        }
-                        const chosen = institutions.find((i) => i.id === nextId);
-                        void refreshPatientsAndQueue();
-                        void refreshCatalog();
-                        setQueueRefreshTick((t) => t + 1);
-                        showToast(
-                          chosen ? `Switched active campus to ${chosen.name}.` : 'Showing all hospital campuses.',
-                        );
-                      }}
-                      className="flex-1 bg-transparent text-xs font-semibold text-[#0F2942] focus:outline-none"
-                    >
-                      <option value="">{tUi('ws.campusAll')} ({institutions.length})</option>
-                      {institutions.map((inst) => (
-                        <option key={inst.id} value={inst.id}>
-                          {inst.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {lifecycleNavGroups.map((group) => {
-                  const isOpen =
-                    !group.collapsible || (group.key === 'tools' ? navToolsOpen : navAdminOpen);
-                  const toggleGroup = () => {
-                    if (group.key === 'tools') setNavToolsOpen((v) => !v);
-                    else if (group.key === 'admin') setNavAdminOpen((v) => !v);
-                  };
-                  return (
-                    <div
-                      key={group.key}
-                      className={`space-y-0.5 ${group.key !== 'primary' ? 'pt-3 border-t border-slate-100' : ''}`}
-                    >
-                      {group.collapsible ? (
-                        <button
-                          type="button"
-                          onClick={toggleGroup}
-                          aria-expanded={isOpen}
-                          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-[13px] font-semibold text-slate-500 hover:text-[#0F2942] rounded-md cursor-pointer"
+              {sidebarFilterPanel !== null ? (
+                <SidebarCatalogDrillPanel
+                  catalog={catalogFilterProps}
+                  onAfterSelect={() => setMobileMenuOpen(false)}
+                />
+              ) : (
+                <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+                  {institutions.length >= 2 && (
+                    <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700">
+                      <Building2 className="w-4 h-4 text-teal-600 shrink-0" />
+                      <select
+                        value={activeTenantId ?? ''}
+                        onChange={(e) => {
+                          const nextId = e.target.value ? Number(e.target.value) : null;
+                          setActiveTenantId(nextId);
+                          try {
+                            if (nextId) window.localStorage.setItem('opes.activeTenantId.v1', String(nextId));
+                            else window.localStorage.removeItem('opes.activeTenantId.v1');
+                          } catch {
+                            // ignore
+                          }
+                          const chosen = institutions.find((i) => i.id === nextId);
+                          void refreshPatientsAndQueue();
+                          void refreshCatalog();
+                          setQueueRefreshTick((t) => t + 1);
+                          showToast(
+                            chosen ? `Switched active campus to ${chosen.name}.` : 'Showing all hospital campuses.',
+                          );
+                        }}
+                        className="flex-1 bg-transparent text-xs font-semibold text-navy focus:outline-none"
+                      >
+                        <option value="">{tUi('ws.campusAll')} ({institutions.length})</option>
+                        {institutions.map((inst) => (
+                          <option key={inst.id} value={inst.id}>
+                            {inst.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {lifecycleNavGroups.map((group) => {
+                    const isOpen =
+                      !group.collapsible || (group.key === 'tools' ? navToolsOpen : navAdminOpen);
+                    const toggleGroup = () => {
+                      if (group.key === 'tools') setNavToolsOpen((v) => !v);
+                      else if (group.key === 'admin') setNavAdminOpen((v) => !v);
+                    };
+                    return (
+                      <div key={group.key}>
+                        <div
+                          className={`space-y-0.5 ${group.key !== 'primary' ? 'pt-3 border-t border-slate-100' : ''}`}
                         >
-                          <span className="truncate">{group.stage}</span>
-                          {isOpen ? (
-                            <ChevronDown className="w-4 h-4 shrink-0 text-slate-400" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 rtl:rotate-180" />
-                          )}
-                        </button>
-                      ) : (
-                        <div className="px-2.5 pb-1 text-[13px] font-semibold text-slate-500">
-                          {group.stage}
-                        </div>
-                      )}
-                      {isOpen &&
-                        group.items.map((item) => {
-                          const Icon = item.icon;
-                          const active = isNavItemActive(item);
-                          return (
+                          {group.collapsible ? (
                             <button
-                              key={item.key}
                               type="button"
-                              onClick={() => handleLifecycleNavClick(item, true)}
-                              className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 text-[15px] font-medium rounded-md transition-colors cursor-pointer ${
-                                active
-                                  ? 'bg-[#0F2942] text-white'
-                                  : 'text-slate-700 hover:bg-slate-100'
-                              }`}
+                              onClick={toggleGroup}
+                              aria-expanded={isOpen}
+                              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:text-navy rounded-md cursor-pointer"
                             >
-                              <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-white' : item.iconColor || 'text-blue-600'}`} />
-                              <span className="flex-1 text-start truncate">{item.label}</span>
-                              {typeof item.badgeCount === 'number' && (
-                                <span
-                                  className={`text-xs font-mono tabular-nums ${
-                                    active ? 'text-slate-200' : 'text-slate-400'
-                                  }`}
-                                >
-                                  {item.badgeCount.toLocaleString()}
-                                </span>
+                              <span className="truncate">{group.stage}</span>
+                              {isOpen ? (
+                                <ChevronDown className="w-4 h-4 shrink-0 text-slate-400" />
+                              ) : (
+                                <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 rtl:rotate-180" />
                               )}
                             </button>
-                          );
-                        })}
-                    </div>
-                  );
-                })}
-              </nav>
+                          ) : (
+                            <div className="px-2.5 pb-1 text-xs font-semibold text-slate-500">
+                              {group.stage}
+                            </div>
+                          )}
+                          {isOpen &&
+                            group.items.map((item) => {
+                              const Icon = item.icon;
+                              const active = isNavItemActive(item);
+                              return (
+                                <button
+                                  key={item.key}
+                                  type="button"
+                                  onClick={() => handleLifecycleNavClick(item, true)}
+                                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-navy text-white'
+                                      : 'text-slate-700 hover:bg-slate-100'
+                                  }`}
+                                >
+                                  <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-white' : item.iconColor || 'text-blue-600'}`} />
+                                  <span className="flex-1 text-start truncate">{item.label}</span>
+                                  {typeof item.badgeCount === 'number' && (
+                                    <span
+                                      className={`text-xs font-mono tabular-nums ${
+                                        active ? 'text-slate-200' : 'text-slate-400'
+                                      }`}
+                                    >
+                                      {item.badgeCount.toLocaleString()}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                        </div>
+                        {group.key === 'primary' && (
+                          <div className="mt-3">
+                            <SidebarCatalogTriggers
+                              catalog={catalogFilterProps}
+                              onExpandAndOpen={(panel) => setSidebarFilterPanel(panel)}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </nav>
+              )}
 
               <div className="p-3 border-t border-slate-200 space-y-2.5 shrink-0">
                 <button
@@ -3698,11 +3741,11 @@ export default function App() {
                   }}
                   className="w-full flex items-center gap-2.5 p-1.5 rounded-md text-start hover:bg-slate-50 cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-full bg-[#0F2942] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-navy text-white text-xs font-semibold flex items-center justify-center shrink-0">
                     {getInitials(displayName)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13.5px] font-semibold text-slate-900 truncate">{displayName}</div>
+                    <div className="text-sm font-semibold text-slate-900 truncate">{displayName}</div>
                     <div className="text-xs text-slate-500 truncate">{activeSession.email}</div>
                   </div>
                 </button>
@@ -3713,14 +3756,14 @@ export default function App() {
                       setMobileMenuOpen(false);
                       setPinModalOpen(true);
                     }}
-                    className="flex-1 px-2.5 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                    className="flex-1 px-2.5 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                   >
                     {tUi('ws.wardPin')}
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleSignOut()}
-                    className="flex-1 px-3 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] whitespace-nowrap cursor-pointer"
+                    className="flex-1 px-3 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
                   >
                     {tUi('ws.signOutShort')}
                   </button>
@@ -3738,10 +3781,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setErrorBanner(null)}
-              className="text-[#0F2942] hover:opacity-80 cursor-pointer"
+              className="text-navy hover:opacity-80 cursor-pointer"
               aria-label="Dismiss"
             >
-              <X className="w-3.5 h-3.5 text-[#0F2942]" />
+              <X className="w-3.5 h-3.5 text-navy" />
             </button>
           </div>
         )}
@@ -3750,59 +3793,75 @@ export default function App() {
         <main className="flex-1 min-w-0 pb-16 lg:pb-0">
           <Suspense fallback={viewFallback}>
           {route === 'dashboard' && (
-            <DashboardView
-              userName={displayName}
-              hospitalName={branding.hospitalName}
-              departments={departments}
-              templates={templates}
-              totalTemplates={catalogSummary.totalTemplates || templateTotal}
-              notesCount={notesCount}
-              documents={documents}
-              onOpenTemplates={(deptCode = 'ALL', initialQuery = '') => {
-                setSelectedDept(deptCode);
-                setSelectedType('ALL');
-                setSearchQuery(initialQuery);
-                setDebouncedQuery(initialQuery);
-                setRoute('templates');
-              }}
-              onOpenNotes={() => {
-                setDoctorSection('consultations');
-                setRoute('doctor-workspace');
-              }}
-              onOpenBranding={() => setRoute('branding')}
-              onOpenRecords={(status = 'ALL', initialQuery = '') => {
-                setRecordStatusFilter(status);
-                if (initialQuery) {
+            <div className="space-y-4">
+              <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 pt-4 empty:hidden">
+                <ResumeDraftsStrip
+                  key={`dash-drafts-${draftsStripTick}`}
+                  documents={documents}
+                  templates={templates}
+                  onResumeTemplateCode={(code) => void openTemplateByCode(code)}
+                  onResumeDocumentId={(id) => void openDocument(id, 'fill')}
+                  onDraftDiscarded={() => setDraftsStripTick((t) => t + 1)}
+                />
+              </div>
+              <DashboardView
+                userName={displayName}
+                hospitalName={branding.hospitalName}
+                departments={departments}
+                templates={templates}
+                totalTemplates={catalogSummary.totalTemplates || templateTotal}
+                notesCount={notesCount}
+                documents={documents}
+                onOpenTemplates={(deptCode = 'ALL', initialQuery = '') => {
+                  setSelectedDept(deptCode);
+                  setSelectedType('ALL');
                   setSearchQuery(initialQuery);
                   setDebouncedQuery(initialQuery);
+                  setRoute('templates');
+                }}
+                onOpenNotes={() => {
+                  setSelectedDept('ALL');
+                  setSelectedType('NOTE');
+                  setRoute('templates');
+                }}
+                onOpenBranding={() => setRoute('branding')}
+                onOpenRecords={(status = 'ALL', initialQuery = '') => {
+                  setRecordStatusFilter(status);
+                  if (initialQuery) {
+                    setSearchQuery(initialQuery);
+                    setDebouncedQuery(initialQuery);
+                  }
+                  setRoute('records');
+                }}
+                onOpenVerify={() => setRoute('verify')}
+                onOpenTemplateEditor={(tpl, mode) => openTemplate(tpl, mode)}
+                onPreviewTemplate={(tpl) => {
+                  setPreviewMode('blank');
+                  setPreviewTemplate(tpl);
+                }}
+                onOpenDocumentEditor={(docId) => void openDocument(docId, 'fill')}
+                onOpenPatient={(mrn) => {
+                  if (mrn) setFocusPatientMrn(mrn);
+                  setRoute('patients');
+                }}
+                onOpenVault={() => {
+                  setDmsInitialTab('vault');
+                  setRoute('dms-vault');
+                }}
+                onOpenEnterpriseDms={(tab) => {
+                  setEnterpriseDmsInitialTab(tab);
+                  setRoute('enterprise-dms');
+                }}
+                onOpenQueue={() => setRoute('queue')}
+                queuePendingCount={queuePendingCount}
+                onDownloadTemplatePdf={(tpl) => void handleDownloadTemplatePdf(tpl)}
+                onOpenFormSuggestions={() =>
+                  setFormSuggestionModal({open: true, mode: 'NEW_FORM', template: null})
                 }
-                setRoute('records');
-              }}
-              onOpenVerify={() => setRoute('verify')}
-              onOpenTemplateEditor={(tpl, mode) => openTemplate(tpl, mode)}
-              onPreviewTemplate={(tpl) => {
-                setPreviewMode('blank');
-                setPreviewTemplate(tpl);
-              }}
-              onOpenDocumentEditor={(docId) => void openDocument(docId, 'fill')}
-              onOpenPatient={(mrn) => {
-                if (mrn) setFocusPatientMrn(mrn);
-                setRoute('patients');
-              }}
-              onOpenVault={() => {
-                setDmsInitialTab('vault');
-                setRoute('dms-vault');
-              }}
-              onOpenEnterpriseDms={(tab) => {
-                setEnterpriseDmsInitialTab(tab);
-                setRoute('enterprise-dms');
-              }}
-              onOpenQueue={() => setRoute('queue')}
-              queuePendingCount={queuePendingCount}
-              onDownloadTemplatePdf={(tpl) => void handleDownloadTemplatePdf(tpl)}
-              branding={branding}
-              language={language}
-            />
+                branding={branding}
+                language={language}
+              />
+            </div>
           )}
 
           {route === 'dms-vault' && (
@@ -3835,77 +3894,113 @@ export default function App() {
           )}
 
           {route === 'enterprise-suite' && (
-            <EnterpriseSuiteView
-              currentUser={currentUserProfile}
-              onToast={showToast}
-              onOpenVault={() => {
-                setDmsInitialTab('vault');
-                setRoute('dms-vault');
-              }}
-            />
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
+              <EnterpriseSuiteView
+                currentUser={currentUserProfile}
+                onToast={showToast}
+                onOpenVault={() => {
+                  setDmsInitialTab('vault');
+                  setRoute('dms-vault');
+                }}
+              />
+            </div>
           )}
 
           {route === 'templates' && (() => {
             const lang = editorLangPrefs.primaryLang;
             const rtl = isRtlLanguage(lang);
             const ui = (s: string) => translateUiText(s, lang);
-            const visibleDepts = departments.filter((dept) => {
-              if (workspaceMode === 'admin') {
-                return (ADMIN_OPS_DEPARTMENTS as readonly string[]).includes(dept.code);
-              }
-              return !(NON_PATIENT_DEPARTMENTS as readonly string[]).includes(dept.code);
-            });
             const hasActiveFilter = Boolean(
               selectedDept !== 'ALL' || selectedType !== 'ALL' || favoritesOnly || searchQuery,
             );
+            const activeDeptObj = selectedDept !== 'ALL' ? deptByCode.get(selectedDept) : undefined;
+            const ActiveDeptIcon = selectedDept !== 'ALL' ? getDepartmentIcon(selectedDept) : Building2;
             return (
               <div
                 dir={rtl ? 'rtl' : 'ltr'}
-                className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6"
+                className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6"
               >
-                <div className="flex flex-col lg:flex-row gap-6 items-start">
-                  {/* Desktop Left Sidebar */}
-                  <aside
-                    aria-label={ui('Filters')}
-                    className="hidden lg:block w-64 shrink-0 lg:sticky lg:top-20 bg-white border border-slate-200 rounded-md p-4 space-y-5"
-                  >
-                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#0F2942]">
-                        {ui('Filters')}
-                      </span>
-                      {hasActiveFilter && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedDept('ALL');
-                            setSelectedType('ALL');
-                            setFavoritesOnly(false);
-                            setSearchQuery('');
-                            setDebouncedQuery('');
-                            setTemplatePage(1);
-                          }}
-                          className="text-xs font-semibold text-[#0F6B66] hover:underline whitespace-nowrap cursor-pointer"
-                        >
-                          {ui('Reset filters')}
-                        </button>
-                      )}
+                <div className="w-full min-w-0">
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200">
+                    <div className="min-w-0">
+                      <h1 className="text-2xl font-bold text-navy tracking-tight">
+                        {selectedDept === 'ALL'
+                          ? ui('Clinical Forms & Document Library')
+                          : translateDepartmentName(activeDeptObj?.name ?? selectedDept, lang)}
+                      </h1>
+                      <p className="text-sm text-slate-600 mt-1">
+                        {selectedDept === 'ALL'
+                          ? `${templateTotal.toLocaleString()} ${ui('templates')}`
+                          : `${translateClinicalText(activeDeptObj?.description ?? '', lang)}${activeDeptObj?.floorWing ? ` · ${activeDeptObj.floorWing}` : ''}`}
+                      </p>
                     </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {/* Click-to-open Sidebar Picker Triggers */}
+                      <button
+                        type="button"
+                        onClick={() => openSidebarCatalogPicker('types')}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          selectedType !== 'ALL' || sidebarFilterPanel === 'types'
+                            ? 'border-navy bg-navy text-white'
+                            : 'border-slate-300 bg-white text-navy hover:border-navy'
+                        }`}
+                      >
+                        {selectedType !== 'ALL' ? (
+                          <DocumentTypeIcon
+                            type={selectedType}
+                            className="w-3.5 h-3.5 shrink-0 text-white"
+                          />
+                        ) : (
+                          <AllTypesIcon
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              sidebarFilterPanel === 'types' ? 'text-white' : 'text-indigo-600'
+                            }`}
+                          />
+                        )}
+                        <span className="max-w-[160px] truncate">
+                          {selectedType === 'ALL'
+                            ? ui('Document Type')
+                            : translateDocType(selectedType, lang, DOCUMENT_TYPE_LABELS[selectedType as DocumentTypeCode] ?? selectedType)}
+                        </span>
+                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 rtl:rotate-180 ${selectedType !== 'ALL' || sidebarFilterPanel === 'types' ? 'text-white/80' : 'text-slate-400'}`} />
+                      </button>
 
-                    {/* Document Type Vertical List */}
-                    <div className="space-y-1">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 px-2 pb-1">
-                        {ui('Document Type')}
-                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => openSidebarCatalogPicker('departments')}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          selectedDept !== 'ALL' || sidebarFilterPanel === 'departments'
+                            ? 'border-navy bg-navy text-white'
+                            : 'border-slate-300 bg-white text-navy hover:border-navy'
+                        }`}
+                      >
+                        <ActiveDeptIcon
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            selectedDept !== 'ALL' || sidebarFilterPanel === 'departments'
+                              ? 'text-white'
+                              : selectedDept !== 'ALL'
+                                ? getDepartmentIconColor(selectedDept)
+                                : 'text-teal-600'
+                          }`}
+                        />
+                        <span className="max-w-[170px] truncate">
+                          {selectedDept === 'ALL'
+                            ? `${ui('Department')} (${visibleCatalogDepts.length})`
+                            : translateDepartmentName(activeDeptObj?.name ?? selectedDept, lang)}
+                        </span>
+                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 rtl:rotate-180 ${selectedDept !== 'ALL' || sidebarFilterPanel === 'departments' ? 'text-white/80' : 'text-slate-400'}`} />
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => {
                           setFavoritesOnly((v) => !v);
                           setTemplatePage(1);
                         }}
-                        className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                           favoritesOnly
-                            ? 'bg-[#0F2942] text-white'
-                            : 'text-slate-700 hover:bg-slate-50'
+                            ? 'border-navy bg-navy text-white'
+                            : 'border-slate-300 bg-white text-navy hover:border-navy'
                         }`}
                       >
                         <Star
@@ -3913,254 +4008,153 @@ export default function App() {
                             favoritesOnly ? 'text-white fill-white' : 'text-amber-500'
                           }`}
                         />
-                        <span className="truncate flex-1">{ui('Pinned')}</span>
+                        <span>{ui('Pinned')}</span>
                         {favoriteCodes.length > 0 && (
-                          <span className={`font-mono text-xs tabular-nums ${favoritesOnly ? 'text-white/80' : 'text-slate-400'}`}>
+                          <span className={`font-mono text-xs tabular-nums ${favoritesOnly ? 'text-white/80' : 'text-slate-500'}`}>
                             {favoriteCodes.length}
                           </span>
                         )}
                       </button>
+
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedType('ALL');
-                          setFavoritesOnly(false);
-                          setTemplatePage(1);
-                        }}
-                        className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
-                          selectedType === 'ALL' && !favoritesOnly
-                            ? 'bg-[#0F2942] text-white'
-                            : 'text-slate-700 hover:bg-slate-50'
-                        }`}
+                        onClick={() =>
+                          setFormSuggestionModal({
+                            open: true,
+                            mode: 'NEW_FORM',
+                            template: null,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-teal-600/40 bg-white text-xs font-semibold text-navy hover:border-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                        title="Suggest a missing hospital form or new fields for an existing form"
                       >
-                        <AllTypesIcon
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            selectedType === 'ALL' && !favoritesOnly ? 'text-white' : 'text-indigo-600'
-                          }`}
-                        />
-                        <span className="truncate">{ui('All Types')}</span>
+                        <Lightbulb className="w-3.5 h-3.5 text-teal-clinical shrink-0" />
+                        <span>Suggest Form / Field</span>
                       </button>
-                      {ALL_DOC_TYPES.map((typeCode) => {
-                        const activeType = selectedType === typeCode;
-                        return (
-                          <button
-                            key={typeCode}
-                            type="button"
-                            onClick={() => {
-                              setSelectedType(typeCode);
-                              setTemplatePage(1);
-                            }}
-                            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
-                              activeType
-                                ? 'bg-[#0F2942] text-white'
-                                : 'text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <DocumentTypeIcon
-                              type={typeCode}
-                              className={`w-3.5 h-3.5 shrink-0 ${activeType ? 'text-white' : getDocumentTypeIconColor(typeCode)}`}
-                            />
-                            <span className="truncate">
-                              {translateDocType(typeCode, lang, DOCUMENT_TYPE_LABELS[typeCode])}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
 
-                    {/* Department Vertical List */}
-                    <div className="space-y-1 pt-3 border-t border-slate-100">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 px-2 pb-1">
-                        {ui('Department')}
-                      </h2>
-                      <div className="max-h-[420px] overflow-y-auto space-y-0.5 pe-1">
+                      <div className="relative w-full sm:w-64 xl:w-72">
+                        <Search className="w-4 h-4 text-navy absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="search"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              setSearchQuery('');
+                              setDebouncedQuery('');
+                            }
+                          }}
+                          placeholder={ui('Live search forms or codes…')}
+                          autoComplete="off"
+                          className="w-full rounded-md border border-slate-300 bg-white ps-9 pe-14 py-2 text-xs text-slate-900 focus:border-navy focus:outline-none"
+                        />
+                        <div className="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                          {loadingTemplates && (
+                            <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />
+                          )}
+                          {searchQuery && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchQuery('');
+                                setDebouncedQuery('');
+                              }}
+                              aria-label="Clear template search"
+                              className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-navy cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Active 1-Click Filter Chips */}
+                  {hasActiveFilter && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-slate-500 font-medium">{ui('Active filters')}:</span>
+                      {favoritesOnly && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFavoritesOnly(false);
+                            setTemplatePage(1);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-navy/20 bg-white text-navy font-semibold hover:border-navy cursor-pointer"
+                        >
+                          <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+                          <span>{ui('Pinned')}</span>
+                          <X className="w-3 h-3 text-slate-400" />
+                        </button>
+                      )}
+                      {selectedType !== 'ALL' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedType('ALL');
+                            setTemplatePage(1);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-navy/20 bg-white text-navy font-semibold hover:border-navy cursor-pointer"
+                        >
+                          <DocumentTypeIcon
+                            type={selectedType}
+                            className={`w-3 h-3 ${getDocumentTypeIconColor(selectedType)}`}
+                          />
+                          <span>{translateDocType(selectedType, lang, DOCUMENT_TYPE_LABELS[selectedType as DocumentTypeCode] ?? selectedType)}</span>
+                          <X className="w-3 h-3 text-slate-400" />
+                        </button>
+                      )}
+                      {selectedDept !== 'ALL' && (
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedDept('ALL');
                             setTemplatePage(1);
                           }}
-                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
-                            selectedDept === 'ALL'
-                              ? 'bg-[#0F2942] text-white'
-                              : 'text-slate-700 hover:bg-slate-50'
-                          }`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-navy/20 bg-white text-navy font-semibold hover:border-navy cursor-pointer"
                         >
-                          <Building2
-                            className={`w-3.5 h-3.5 shrink-0 ${selectedDept === 'ALL' ? 'text-white' : 'text-slate-500'}`}
-                          />
-                          <span className="truncate flex-1">{ui('All Departments')}</span>
+                          <ActiveDeptIcon className={`w-3 h-3 ${getDepartmentIconColor(selectedDept)}`} />
+                          <span>{translateDepartmentName(activeDeptObj?.name ?? selectedDept, lang)}</span>
+                          <X className="w-3 h-3 text-slate-400" />
                         </button>
-                        {visibleDepts.map((dept) => {
-                          const DeptIcon = getDepartmentIcon(dept.code);
-                          const active = selectedDept === dept.code;
-                          return (
-                            <button
-                              key={dept.code}
-                              type="button"
-                              onClick={() => {
-                                setSelectedDept(dept.code);
-                                setTemplatePage(1);
-                              }}
-                              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
-                                active
-                                  ? 'bg-[#0F2942] text-white'
-                                  : 'text-slate-700 hover:bg-slate-50'
-                              }`}
-                            >
-                              <DeptIcon
-                                className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : getDepartmentIconColor(dept.code)}`}
-                              />
-                              <span className="truncate flex-1">{translateDepartmentName(dept.name, lang)}</span>
-                              <span className={`font-mono text-xs tabular-nums shrink-0 ${active ? 'text-white/80' : 'text-slate-400'}`}>
-                                {dept.templateCount ?? 0}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </aside>
-
-                  {/* Main Catalog Column */}
-                  <div className="flex-1 min-w-0 w-full">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
-                      <div>
-                        <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight">
-                          {selectedDept === 'ALL'
-                            ? ui('Clinical Forms & Document Library')
-                            : translateDepartmentName(deptByCode.get(selectedDept)?.name ?? selectedDept, lang)}
-                        </h1>
-                        <p className="text-sm text-slate-600 mt-1">
-                          {selectedDept === 'ALL'
-                            ? `${templateTotal.toLocaleString()} ${ui('templates')}`
-                            : `${translateClinicalText(deptByCode.get(selectedDept)?.description ?? '', lang)} · ${deptByCode.get(selectedDept)?.floorWing ?? ''}`}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {/* Mobile / Tablet Department Dropdown */}
-                        <select
-                          value={selectedDept}
-                          onChange={(e) => {
-                            setSelectedDept(e.target.value);
+                      )}
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setDebouncedQuery('');
                             setTemplatePage(1);
                           }}
-                          aria-label={ui('Department')}
-                          className="lg:hidden rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-[#0F2942] focus:outline-none"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-navy/20 bg-white text-navy font-semibold hover:border-navy cursor-pointer"
                         >
-                          <option value="ALL">
-                            {ui('All Departments')}
-                          </option>
-                          {visibleDepts.map((dept) => (
-                            <option key={dept.code} value={dept.code}>
-                              {translateDepartmentName(dept.name, lang)} ({dept.templateCount ?? 0})
-                            </option>
-                          ))}
-                        </select>
-                        <div className="relative w-full sm:w-72">
-                          <Search className="w-4 h-4 text-[#0F2942] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <input
-                            type="search"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Escape') {
-                                setSearchQuery('');
-                                setDebouncedQuery('');
-                              }
-                            }}
-                            placeholder={ui('Live search forms or codes…')}
-                            autoComplete="off"
-                            className="w-full rounded-md border border-slate-300 bg-white ps-9 pe-14 py-2 text-xs text-slate-900 focus:border-[#0F2942] focus:outline-none"
-                          />
-                          <div className="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                            {loadingTemplates && (
-                              <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />
-                            )}
-                            {searchQuery && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSearchQuery('');
-                                  setDebouncedQuery('');
-                                }}
-                                aria-label="Clear template search"
-                                className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
+                          <Search className="w-3 h-3 text-slate-500" />
+                          <span>“{searchQuery}”</span>
+                          <X className="w-3 h-3 text-slate-400" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={catalogFilterProps.onResetFilters}
+                        className="text-xs font-semibold text-teal-clinical hover:underline ms-1 cursor-pointer"
+                      >
+                        {ui('Reset filters')}
+                      </button>
                     </div>
+                  )}
 
-                    {/* Mobile / Tablet Document Type Filter Bar */}
-                    <div className="lg:hidden mt-4 flex items-center gap-1.5 overflow-x-auto pb-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFavoritesOnly((v) => !v);
-                          setTemplatePage(1);
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm whitespace-nowrap shrink-0 cursor-pointer ${
-                          favoritesOnly
-                            ? 'bg-[#0F2942] text-white'
-                            : 'bg-white border border-[#0F2942]/30 text-[#0F2942] hover:bg-[#0F2942]/5'
-                        }`}
-                      >
-                        <Star
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            favoritesOnly ? 'text-white fill-white' : 'text-amber-500'
-                          }`}
-                        />
-                        {ui('Pinned')}{favoriteCodes.length > 0 ? ` (${favoriteCodes.length})` : ''}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedType('ALL');
-                          setFavoritesOnly(false);
-                          setTemplatePage(1);
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm whitespace-nowrap shrink-0 cursor-pointer ${
-                          selectedType === 'ALL' && !favoritesOnly
-                            ? 'bg-[#0F2942] text-white'
-                            : 'bg-white border border-slate-200 text-[#0F2942] hover:border-[#0F2942]'
-                        }`}
-                      >
-                        <AllTypesIcon
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            selectedType === 'ALL' && !favoritesOnly ? 'text-white' : 'text-indigo-600'
-                          }`}
-                        />
-                        {ui('All Types')}
-                      </button>
-                      {ALL_DOC_TYPES.map((typeCode) => {
-                        const activeType = selectedType === typeCode;
-                        return (
-                          <button
-                            key={typeCode}
-                            type="button"
-                            onClick={() => {
-                              setSelectedType(typeCode);
-                              setTemplatePage(1);
-                            }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm whitespace-nowrap shrink-0 cursor-pointer ${
-                              activeType
-                                ? 'bg-[#0F2942] text-white'
-                                : 'bg-white border border-slate-200 text-[#0F2942] hover:border-[#0F2942]'
-                            }`}
-                          >
-                            <DocumentTypeIcon
-                              type={typeCode}
-                              className={`w-3.5 h-3.5 shrink-0 ${activeType ? 'text-white' : getDocumentTypeIconColor(typeCode)}`}
-                            />
-                            {translateDocType(typeCode, lang, DOCUMENT_TYPE_LABELS[typeCode])}
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="mt-4 empty:hidden">
+                    <ResumeDraftsStrip
+                      key={`tpl-drafts-${draftsStripTick}`}
+                      documents={documents}
+                      templates={templates}
+                      onResumeTemplateCode={(code) => void openTemplateByCode(code)}
+                      onResumeDocumentId={(id) => void openDocument(id, 'fill')}
+                      onDraftDiscarded={() => setDraftsStripTick((t) => t + 1)}
+                      maxItems={3}
+                    />
+                  </div>
 
                     <div className="mt-4 border border-slate-200 bg-white rounded-md overflow-hidden">
                       {loadingCatalog || loadingTemplates ? (
@@ -4186,25 +4180,131 @@ export default function App() {
                               setSearchQuery('');
                               setDebouncedQuery('');
                             }}
-                            className="mt-3 px-3.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                            className="mt-3 px-3.5 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                           >
                             {ui('Reset filters')}
                           </button>
                         </div>
                       ) : (
                         <>
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-start border-collapse min-w-[900px]">
+                          {/* Mobile & Tablet Auto-Fit Card List (zero horizontal scroll) */}
+                          <div className="lg:hidden divide-y divide-slate-200">
+                            {templates.map((tpl) => {
+                              const deptName = deptByCode.get(tpl.departmentCode)?.name ?? tpl.departmentCode;
+                              const translatedTitle = translateFormTitle(tpl.title, lang);
+                              const fieldCount = tpl.schemaJson.sections.reduce(
+                                (acc, s) => acc + s.fields.length,
+                                0,
+                              );
+                              return (
+                                <div key={tpl.code} className="p-3.5 sm:p-4 space-y-2.5 bg-white">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPreviewMode('blank');
+                                      setPreviewTemplate(tpl);
+                                    }}
+                                    className="w-full text-start flex items-start gap-2.5 cursor-pointer"
+                                  >
+                                    <DocumentTypeIcon
+                                      type={tpl.documentType}
+                                      className={`w-4 h-4 shrink-0 mt-1 ${getDocumentTypeIconColor(tpl.documentType)}`}
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="text-sm font-semibold text-slate-900 leading-snug break-words">
+                                        <HighlightText text={translatedTitle} query={debouncedQuery} />
+                                      </div>
+                                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                                        <span dir="ltr" className="font-mono font-semibold text-navy">
+                                          <HighlightText text={tpl.code} query={debouncedQuery} />
+                                        </span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>{translateDepartmentName(deptName, lang)}</span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>{translateDocType(tpl.documentType, lang, DOCUMENT_TYPE_LABELS[tpl.documentType])}</span>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="font-mono tabular-nums">{fieldCount} {ui('Fields').toLowerCase()}</span>
+                                      </div>
+                                    </div>
+                                  </button>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => openTemplate(tpl, 'fill')}
+                                      className="px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                                    >
+                                      {ui('Fill Form')}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPreviewMode('blank');
+                                        setPreviewTemplate(tpl);
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                                    >
+                                      <Eye className="w-3.5 h-3.5 text-navy" />
+                                      {ui('Preview')}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={downloadingKey === `tpl-${tpl.code}`}
+                                      onClick={() => void handleDownloadTemplatePdf(tpl)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                                    >
+                                      <Download className="w-3.5 h-3.5 text-navy" />
+                                      {downloadingKey === `tpl-${tpl.code}` ? 'PDF…' : 'PDF'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openTemplate(tpl, 'blank')}
+                                      className="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                                    >
+                                      {ui('Blank')}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleToggleFavorite(tpl.code)}
+                                      className="inline-flex items-center justify-center p-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer"
+                                      aria-label={`Toggle favorite for ${translatedTitle}`}
+                                    >
+                                      <Star
+                                        className={`w-3.5 h-3.5 text-navy ${
+                                          favoriteCodes.includes(tpl.code.toUpperCase()) ? 'fill-navy' : ''
+                                        }`}
+                                      />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleCopyFormLink(tpl.code)}
+                                      className="inline-flex items-center justify-center p-1.5 rounded-md border border-slate-200 bg-white text-navy hover:bg-slate-100 cursor-pointer"
+                                      title={`Copy direct URL (${buildFormPath(tpl.code)})`}
+                                      aria-label={ui('Link')}
+                                    >
+                                      {copiedLinkKey === `form:${tpl.code.toUpperCase()}` ? (
+                                        <Check className="w-3.5 h-3.5 text-teal-clinical" />
+                                      ) : (
+                                        <Link2 className="w-3.5 h-3.5 text-navy" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Desktop Auto-Fitting Fluid Table */}
+                          <div className="hidden lg:block overflow-x-auto">
+                            <table className="w-full text-start border-collapse">
                               <thead>
-                                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                                  <th className="py-2.5 px-5 text-start">{ui('Document Title')}</th>
-                                  <th className="py-2.5 px-3 w-28 text-start">{ui('Code')}</th>
-                                  <th className="py-2.5 px-3 w-40 text-start">{ui('Department')}</th>
-                                  <th className="py-2.5 px-3 w-28 text-start">{ui('Type')}</th>
-                                  <th className="py-2.5 px-3 w-14 text-end">{ui('Fields')}</th>
-                                  <th className="py-2.5 px-3 w-16 text-end">DL</th>
-                                  <th className="py-2.5 px-3 w-14 text-end">Ver</th>
-                                  <th className="py-2.5 px-5 text-end">{ui('Actions')}</th>
+                                <tr className="bg-white border-b border-slate-200 text-xs font-semibold text-slate-600">
+                                  <th className="py-3 px-4 text-start">{ui('Document Title')}</th>
+                                  <th className="py-3 px-3 text-start whitespace-nowrap">{ui('Code')}</th>
+                                  <th className="py-3 px-3 text-start">{ui('Department')}</th>
+                                  <th className="hidden xl:table-cell py-3 px-3 text-start whitespace-nowrap">{ui('Type')}</th>
+                                  <th className="hidden 2xl:table-cell py-3 px-3 text-end whitespace-nowrap">{ui('Fields')}</th>
+                                  <th className="hidden 2xl:table-cell py-3 px-3 text-end whitespace-nowrap">DL</th>
+                                  <th className="py-3 px-4 text-end whitespace-nowrap">{ui('Actions')}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-200">
@@ -4216,15 +4316,15 @@ export default function App() {
                                     0,
                                   );
                                   return (
-                                    <tr key={tpl.code} className="hover:bg-slate-50/70 transition-colors">
-                                      <td className="py-3 px-5">
+                                    <tr key={tpl.code} className="hover:bg-slate-100/70 transition-colors">
+                                      <td className="py-3 px-4 max-w-[340px]">
                                         <button
                                           type="button"
                                           onClick={() => {
                                             setPreviewMode('blank');
                                             setPreviewTemplate(tpl);
                                           }}
-                                          className="text-start group cursor-pointer flex items-start gap-2.5"
+                                          className="text-start group cursor-pointer flex items-start gap-2.5 w-full"
                                           title={ui('Preview Form')}
                                         >
                                           <DocumentTypeIcon
@@ -4232,12 +4332,13 @@ export default function App() {
                                             className={`w-4 h-4 shrink-0 mt-0.5 ${getDocumentTypeIconColor(tpl.documentType)}`}
                                           />
                                           <div className="min-w-0">
-                                            <div className="text-sm font-semibold text-slate-900 group-hover:text-[#0F2942] group-hover:underline">
+                                            <div className="text-sm font-semibold text-slate-900 group-hover:text-navy group-hover:underline leading-snug">
                                               <HighlightText text={translatedTitle} query={debouncedQuery} />
                                             </div>
                                             <div className="text-xs text-slate-500 mt-0.5 line-clamp-1">
                                               {translateCategory(tpl.category, lang)} · A4 / A5 {ui(tpl.orientation === 'LANDSCAPE' ? 'Landscape' : 'Portrait')}
                                               {tpl.requiresCosign ? ` · ${ui('Co-Signature')}` : ''}
+                                              <span className="2xl:hidden font-mono tabular-nums"> · {fieldCount}f · v{tpl.currentVersion}</span>
                                             </div>
                                           </div>
                                         </button>
@@ -4245,30 +4346,27 @@ export default function App() {
                                       <td dir="ltr" className="py-3 px-3 font-mono text-xs text-slate-700 whitespace-nowrap">
                                         <HighlightText text={tpl.code} query={debouncedQuery} />
                                       </td>
-                                      <td className="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">
+                                      <td className="py-3 px-3 text-xs text-slate-600">
                                         {translateDepartmentName(deptName, lang)}
                                       </td>
-                                      <td className="py-3 px-3 text-xs text-[#0F2942] font-medium whitespace-nowrap">
+                                      <td className="hidden xl:table-cell py-3 px-3 text-xs text-navy font-medium whitespace-nowrap">
                                         <span className="inline-flex items-center gap-1.5">
                                           <DocumentTypeIcon type={tpl.documentType} className={`w-3.5 h-3.5 shrink-0 ${getDocumentTypeIconColor(tpl.documentType)}`} />
                                           {translateDocType(tpl.documentType, lang, DOCUMENT_TYPE_LABELS[tpl.documentType])}
                                         </span>
                                       </td>
-                                      <td className="py-3 px-3 text-xs font-mono tabular-nums text-slate-700 text-end whitespace-nowrap">
+                                      <td className="hidden 2xl:table-cell py-3 px-3 text-xs font-mono tabular-nums text-slate-700 text-end whitespace-nowrap">
                                         {fieldCount}
                                       </td>
-                                      <td className="py-3 px-3 text-xs font-mono tabular-nums text-slate-600 text-end whitespace-nowrap">
+                                      <td className="hidden 2xl:table-cell py-3 px-3 text-xs font-mono tabular-nums text-slate-600 text-end whitespace-nowrap">
                                         {(tpl.downloadCount ?? 0).toLocaleString()}
                                       </td>
-                                      <td className="py-3 px-3 text-xs font-mono tabular-nums text-slate-500 text-end whitespace-nowrap">
-                                        v{tpl.currentVersion}
-                                      </td>
-                                      <td className="py-3 px-5 text-end whitespace-nowrap">
-                                        <div className="inline-flex items-center gap-1.5">
+                                      <td className="py-3 px-4 text-end whitespace-nowrap">
+                                        <div className="inline-flex items-center justify-end gap-1">
                                           <button
                                             type="button"
                                             onClick={() => void handleToggleFavorite(tpl.code)}
-                                            className="inline-flex items-center justify-center p-1.5 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer"
+                                            className="inline-flex items-center justify-center p-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer"
                                             title={
                                               favoriteCodes.includes(tpl.code.toUpperCase())
                                                 ? 'Remove from pinned favorites'
@@ -4277,9 +4375,9 @@ export default function App() {
                                             aria-label={`Toggle favorite for ${translatedTitle}`}
                                           >
                                             <Star
-                                              className={`w-3.5 h-3.5 text-[#0F2942] ${
+                                              className={`w-3.5 h-3.5 text-navy ${
                                                 favoriteCodes.includes(tpl.code.toUpperCase())
-                                                  ? 'fill-[#0F2942]'
+                                                  ? 'fill-navy'
                                                   : ''
                                               }`}
                                             />
@@ -4287,15 +4385,15 @@ export default function App() {
                                           <button
                                             type="button"
                                             onClick={() => void handleCopyFormLink(tpl.code)}
-                                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                                            className="inline-flex items-center justify-center p-1.5 rounded-md border border-slate-200 bg-white text-navy hover:bg-slate-100 cursor-pointer"
                                             title={`Copy direct URL (${buildFormPath(tpl.code)})`}
+                                            aria-label={ui('Link')}
                                           >
                                             {copiedLinkKey === `form:${tpl.code.toUpperCase()}` ? (
-                                              <Check className="w-3 h-3 text-[#0F2942]" />
+                                              <Check className="w-3.5 h-3.5 text-teal-clinical" />
                                             ) : (
-                                              <Link2 className="w-3 h-3 text-[#0F2942]" />
+                                              <Link2 className="w-3.5 h-3.5 text-navy" />
                                             )}
-                                            {copiedLinkKey === `form:${tpl.code.toUpperCase()}` ? ui('Copied') : ui('Link')}
                                           </button>
                                           <button
                                             type="button"
@@ -4303,11 +4401,11 @@ export default function App() {
                                               setStudioCloneCode(tpl.code);
                                               setRoute('studio');
                                             }}
-                                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                                            className="inline-flex items-center justify-center p-1.5 rounded-md border border-slate-200 bg-white text-navy hover:bg-slate-100 cursor-pointer"
                                             title="Clone and customize in Template Studio"
+                                            aria-label={ui('Clone')}
                                           >
-                                            <Copy className="w-3 h-3 text-[#0F2942]" />
-                                            {ui('Clone')}
+                                            <Copy className="w-3.5 h-3.5 text-navy" />
                                           </button>
                                           <button
                                             type="button"
@@ -4315,15 +4413,16 @@ export default function App() {
                                               setPreviewMode('blank');
                                               setPreviewTemplate(tpl);
                                             }}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                                            title={ui('Preview')}
                                           >
-                                            <Eye className="w-3.5 h-3.5 text-white" />
-                                            {ui('Preview')}
+                                            <Eye className="w-3.5 h-3.5 text-navy" />
+                                            <span className="hidden 2xl:inline">{ui('Preview')}</span>
                                           </button>
                                           <button
                                             type="button"
                                             onClick={() => openTemplate(tpl, 'fill')}
-                                            className="px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                                            className="px-2.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                                           >
                                             {ui('Fill Form')}
                                           </button>
@@ -4331,16 +4430,16 @@ export default function App() {
                                             type="button"
                                             disabled={downloadingKey === `tpl-${tpl.code}`}
                                             onClick={() => void handleDownloadTemplatePdf(tpl)}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
                                             title={`Download ${translatedTitle} as formatted PDF`}
                                           >
-                                            <Download className="w-3.5 h-3.5 text-white" />
-                                            {downloadingKey === `tpl-${tpl.code}` ? 'PDF…' : 'PDF'}
+                                            <Download className="w-3.5 h-3.5 text-navy" />
+                                            {downloadingKey === `tpl-${tpl.code}` ? '…' : 'PDF'}
                                           </button>
                                           <button
                                             type="button"
                                             onClick={() => openTemplate(tpl, 'blank')}
-                                            className="px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                                            className="hidden xl:inline-flex px-2 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                                           >
                                             {ui('Blank')}
                                           </button>
@@ -4368,7 +4467,7 @@ export default function App() {
                                 type="button"
                                 disabled={templatePage <= 1}
                                 onClick={() => setTemplatePage((p) => Math.max(1, p - 1))}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
                               >
                                 <ChevronLeft className={`w-3.5 h-3.5 text-white ${rtl ? 'rotate-180' : ''}`} />
                                 {ui('Previous')}
@@ -4380,7 +4479,7 @@ export default function App() {
                                 type="button"
                                 disabled={templatePage >= totalPages}
                                 onClick={() => setTemplatePage((p) => Math.min(totalPages, p + 1))}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
                               >
                                 {ui('Next')}
                                 <ChevronRight className={`w-3.5 h-3.5 text-white ${rtl ? 'rotate-180' : ''}`} />
@@ -4392,15 +4491,14 @@ export default function App() {
                     </div>
                   </div>
                 </div>
-              </div>
             );
           })()}
 
           {route === 'records' && (
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
                 <div>
-                  <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight">
+                  <h1 className="text-2xl font-bold text-navy tracking-tight">
                     Active Clinical Records
                   </h1>
                   <p className="text-sm text-slate-600 mt-1">
@@ -4409,7 +4507,7 @@ export default function App() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative w-full sm:w-64">
-                    <Search className="w-4 h-4 text-[#0F2942] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-navy absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="search"
                       value={searchQuery}
@@ -4422,11 +4520,11 @@ export default function App() {
                       }}
                       placeholder="Patient, MRN, or doc ref…"
                       autoComplete="off"
-                      className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-14 py-2 text-xs text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                      className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-14 py-2 text-xs text-slate-900 focus:border-navy focus:outline-none"
                     />
                     <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                       {searchingRecords && (
-                        <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />
+                        <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />
                       )}
                       {searchQuery && (
                         <button
@@ -4436,7 +4534,7 @@ export default function App() {
                             setDebouncedQuery('');
                           }}
                           aria-label="Clear records search"
-                          className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
+                          className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-navy cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -4450,11 +4548,11 @@ export default function App() {
                       (selectedFinalizedRecords.length === 0 && finalizedVisibleRecords.length === 0)
                     }
                     onClick={() => void handleBulkExportFinalizedZip()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
                     title="Download finalized patient clinical records as PDFs inside a single ZIP bundle"
                   >
                     {downloadingKey === 'bulk-zip' ? (
-                      <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />
                     ) : (
                       <FolderArchive className="w-3.5 h-3.5 text-teal-600" />
                     )}
@@ -4467,7 +4565,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setImportModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5 text-indigo-600" />
                     Import JSON
@@ -4475,7 +4573,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setRoute('templates')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <FilePlus2 className="w-3.5 h-3.5 text-white" />
                     New Document
@@ -4492,8 +4590,8 @@ export default function App() {
                       onClick={() => setRecordStatusFilter(status)}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
                         recordStatusFilter === status
-                          ? 'bg-[#0F2942] text-white'
-                          : 'bg-white border border-[#0F2942]/30 text-[#0F2942] hover:bg-[#0F2942]/5'
+                          ? 'bg-navy text-white'
+                          : 'bg-white border border-navy/30 text-navy hover:bg-navy/5'
                       }`}
                     >
                       {status === 'ALL' ? 'All Statuses' : STATUS_LABELS[status]}
@@ -4501,7 +4599,7 @@ export default function App() {
                   ))}
                 </div>
                 {selectedFinalizedRecords.length > 0 && (
-                  <div className="flex items-center gap-2 text-xs text-[#0F2942]">
+                  <div className="flex items-center gap-2 text-xs text-navy">
                     <span className="font-medium tabular-nums">
                       {selectedFinalizedRecords.length} finalized patient record
                       {selectedFinalizedRecords.length === 1 ? '' : 's'} selected
@@ -4509,7 +4607,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setSelectedRecordIds(new Set())}
-                      className="px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                      className="px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                     >
                       Clear
                     </button>
@@ -4517,11 +4615,113 @@ export default function App() {
                 )}
               </div>
 
-              <div className="mt-4 border border-slate-200 bg-white rounded-md overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[820px]">
+              <div className="mt-4 empty:hidden">
+                <ResumeDraftsStrip
+                  key={`rec-drafts-${draftsStripTick}`}
+                  documents={documents}
+                  templates={templates}
+                  onResumeTemplateCode={(code) => void openTemplateByCode(code)}
+                  onResumeDocumentId={(id) => void openDocument(id, 'fill')}
+                  onDraftDiscarded={() => setDraftsStripTick((t) => t + 1)}
+                  maxItems={3}
+                />
+              </div>
+
+              {/* Mobile Auto-Fit Card List */}
+              <div className="md:hidden mt-4 border border-slate-200 bg-white rounded-lg overflow-hidden divide-y divide-slate-200">
+                {filteredDocuments.length === 0 ? (
+                  <div className="py-10 px-4 text-center text-xs text-slate-500">
+                    No clinical records match this filter.
+                  </div>
+                ) : (
+                  filteredDocuments.map((doc) => {
+                    const exportEligible = isFinalizedPatientClinicalRecord(doc);
+                    const isSelected = selectedRecordIds.has(doc.id);
+                    return (
+                      <div key={doc.id} className={`p-3.5 space-y-2.5 ${isSelected ? 'bg-slate-100/60' : 'bg-white'}`}>
+                        <div className="flex items-start gap-2.5">
+                          {exportEligible && (
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectRecord(doc.id)}
+                              aria-label={`Select ${doc.uid} for bulk PDF export`}
+                              className="mt-1 w-4 h-4 accent-navy cursor-pointer shrink-0"
+                            />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void openDocument(doc.id, 'fill')}
+                            className="flex-1 min-w-0 text-start cursor-pointer"
+                          >
+                            <div className="text-sm font-semibold text-slate-900 leading-snug break-words">
+                              {doc.title}
+                            </div>
+                            <div className="mt-0.5 text-xs text-slate-600">
+                              {doc.patientName || 'Unassigned'}{doc.patientMrn ? ` · ${doc.patientMrn}` : ''}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono text-slate-500 tabular-nums">
+                              <span>{doc.uid}</span>
+                              <span>·</span>
+                              <span className="font-sans font-medium text-navy">{STATUS_LABELS[doc.status] ?? doc.status}</span>
+                              <span>·</span>
+                              <span>v{doc.versionNumber}</span>
+                              <span>·</span>
+                              <span className="text-navy font-semibold">{doc.verificationCode}</span>
+                            </div>
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void openDocument(doc.id, 'fill')}
+                            className="px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                          >
+                            Open
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleCloneDocument(doc)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                            title={`Clone ${doc.uid} into a fresh editable draft`}
+                          >
+                            <Copy className="w-3.5 h-3.5 text-navy" />
+                            Clone
+                          </button>
+                          <button
+                            type="button"
+                            disabled={downloadingKey === `doc-${doc.id}`}
+                            onClick={() => void handleDownloadRecordPdf(doc)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5 text-navy" />
+                            {downloadingKey === `doc-${doc.id}` ? 'Saving…' : 'PDF'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyDocumentLink(doc.uid)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                          >
+                            {copiedLinkKey === `doc:${doc.uid.toUpperCase()}` ? (
+                              <Check className="w-3.5 h-3.5 text-teal-clinical" />
+                            ) : (
+                              <Link2 className="w-3.5 h-3.5 text-navy" />
+                            )}
+                            {copiedLinkKey === `doc:${doc.uid.toUpperCase()}` ? 'Copied' : 'Link'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Desktop / Tablet Auto-Fitting Fluid Table */}
+              <div className="hidden md:block mt-4 border border-slate-200 bg-white rounded-lg overflow-x-auto">
+                <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                      <th className="py-2.5 pl-4 pr-2 w-10 text-center">
+                    <tr className="bg-white border-b border-slate-200 text-xs font-semibold text-slate-600">
+                      <th className="py-3 pl-4 pr-2 w-10 text-center">
                         <input
                           type="checkbox"
                           checked={allFinalizedVisibleSelected}
@@ -4529,15 +4729,15 @@ export default function App() {
                           onChange={toggleSelectAllVisibleFinalized}
                           aria-label="Select all finalized patient clinical records"
                           title="Select all finalized patient clinical records for ZIP export"
-                          className="w-3.5 h-3.5 accent-[#0F2942] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          className="w-3.5 h-3.5 accent-navy cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                         />
                       </th>
-                      <th className="py-2.5 px-3">Document &amp; Reference</th>
-                      <th className="py-2.5 px-3">Patient / MRN</th>
-                      <th className="py-2.5 px-3 w-28">Status</th>
-                      <th className="py-2.5 px-3 w-20 text-right">Rev</th>
-                      <th className="py-2.5 px-3 w-36">Verification Code</th>
-                      <th className="py-2.5 px-5 w-56 text-right">Actions</th>
+                      <th className="py-3 px-3">Document &amp; Reference</th>
+                      <th className="py-3 px-3">Patient / MRN</th>
+                      <th className="py-3 px-3 whitespace-nowrap">Status</th>
+                      <th className="hidden xl:table-cell py-3 px-3 text-right whitespace-nowrap">Rev</th>
+                      <th className="hidden xl:table-cell py-3 px-3 whitespace-nowrap">Verification Code</th>
+                      <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-xs">
@@ -4563,7 +4763,7 @@ export default function App() {
                                 checked={isSelected}
                                 onChange={() => toggleSelectRecord(doc.id)}
                                 aria-label={`Select ${doc.uid} for bulk PDF export`}
-                                className="w-3.5 h-3.5 accent-[#0F2942] cursor-pointer"
+                                className="w-3.5 h-3.5 accent-navy cursor-pointer"
                               />
                             ) : (
                               <span
@@ -4582,10 +4782,10 @@ export default function App() {
                             >
                               <DocumentTypeIcon
                                 type={doc.documentType}
-                                className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5"
+                                className="w-4 h-4 text-navy shrink-0 mt-0.5"
                               />
                               <div className="min-w-0">
-                                <div className="text-sm font-semibold text-slate-900 group-hover:text-[#0F2942] group-hover:underline">
+                                <div className="text-sm font-semibold text-slate-900 group-hover:text-navy group-hover:underline">
                                   {doc.title}
                                 </div>
                                 <div className="text-xs font-mono text-slate-500 mt-0.5 tabular-nums">
@@ -4605,13 +4805,13 @@ export default function App() {
                           <td className="py-3.5 px-3 font-medium text-slate-700 whitespace-nowrap">
                             {STATUS_LABELS[doc.status] ?? doc.status}
                           </td>
-                          <td className="py-3.5 px-3 font-mono tabular-nums text-right text-slate-600">
+                          <td className="hidden xl:table-cell py-3.5 px-3 font-mono tabular-nums text-right text-slate-600">
                             v{doc.versionNumber}
                           </td>
-                          <td className="py-3.5 px-3 font-mono text-xs font-semibold text-[#0F2942] tabular-nums whitespace-nowrap">
+                          <td className="hidden xl:table-cell py-3.5 px-3 font-mono text-xs font-semibold text-navy tabular-nums whitespace-nowrap">
                             {doc.verificationCode}
                           </td>
-                          <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
                               {confirmDeleteId === doc.id ? (
                                 <>
@@ -4627,7 +4827,7 @@ export default function App() {
                                     type="button"
                                     disabled={deletingDraftId === doc.id}
                                     onClick={() => setConfirmDeleteId(null)}
-                                    className="px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -4637,30 +4837,39 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => void handleCopyDocumentLink(doc.uid)}
-                                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                                     title={`Copy direct link (${buildDocumentPath(doc.uid)})`}
                                   >
                                     {copiedLinkKey === `doc:${doc.uid.toUpperCase()}` ? (
-                                      <Check className="w-3 h-3 text-[#0F2942]" />
+                                      <Check className="w-3 h-3 text-navy" />
                                     ) : (
-                                      <Link2 className="w-3 h-3 text-[#0F2942]" />
+                                      <Link2 className="w-3 h-3 text-navy" />
                                     )}
                                     {copiedLinkKey === `doc:${doc.uid.toUpperCase()}` ? 'Copied' : 'Link'}
                                   </button>
                                   <button
                                     type="button"
+                                    onClick={() => void handleCloneDocument(doc)}
+                                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+                                    title={`Clone ${doc.uid} into a new editable draft (clears old signatures)`}
+                                  >
+                                    <Copy className="w-3 h-3 text-navy" />
+                                    Clone
+                                  </button>
+                                  <button
+                                    type="button"
                                     disabled={downloadingKey === `doc-${doc.id}`}
                                     onClick={() => void handleDownloadRecordPdf(doc)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                                     title={`Download ${doc.uid} as formatted PDF`}
                                   >
-                                    <Download className="w-3.5 h-3.5 text-[#0F2942]" />
+                                    <Download className="w-3.5 h-3.5 text-navy" />
                                     {downloadingKey === `doc-${doc.id}` ? 'Saving…' : 'PDF'}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => void openDocument(doc.id, 'fill')}
-                                    className="px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                                   >
                                     Open
                                   </button>
@@ -4668,10 +4877,10 @@ export default function App() {
                                     <button
                                       type="button"
                                       onClick={() => setLifecycleModal({mode: 'addendum', doc})}
-                                      className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                                       title="Issue linked addendum copy"
                                     >
-                                      <FilePlus2 className="w-3 h-3 text-[#0F2942]" />
+                                      <FilePlus2 className="w-3 h-3 text-navy" />
                                       Addendum
                                     </button>
                                   )}
@@ -4724,7 +4933,7 @@ export default function App() {
           )}
 
           {route === 'studio' && (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
               <TemplateStudioView
                 departments={departments}
                 branding={branding}
@@ -4738,7 +4947,7 @@ export default function App() {
           )}
 
           {route === 'ops-hub' && (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
               <OperationsHubView
                 currentUserRole={currentUserProfile?.role}
                 onOpenTemplateByCode={(code, prefill) => void openTemplateByCode(code, prefill)}
@@ -4750,13 +4959,18 @@ export default function App() {
                   setRoute('templates');
                 }}
                 onOpenVendors={() => setRoute('vendors')}
+                onOpenQueue={() => setRoute('queue')}
+                onOpenRecords={(status) => {
+                  if (status) setRecordStatusFilter(status);
+                  setRoute('records');
+                }}
                 onToast={showToast}
               />
             </div>
           )}
 
           {route === 'vendors' && (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
               <VendorsContractsView
                 onOpenTemplateByCode={(code, prefill) => void openTemplateByCode(code, prefill)}
                 onToast={showToast}
@@ -4765,7 +4979,7 @@ export default function App() {
           )}
 
           {route === 'analytics' && (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
               <AnalyticsView onToast={showToast} />
             </div>
           )}
@@ -4818,16 +5032,16 @@ export default function App() {
           )}
 
           {route === 'editor' && activeTemplate && (
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-5">
               {/* Workspace Action Toolbar */}
-              <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-md px-4 py-2.5">
+              <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-2.5 bg-white border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2.5">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
                     onClick={() => setRoute(activeDocument ? 'records' : 'templates')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5 text-[#0F2942]" />
+                    <ArrowLeft className="w-3.5 h-3.5 text-navy" />
                     Back
                   </button>
                   <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
@@ -4855,16 +5069,16 @@ export default function App() {
                         ? void handleCopyDocumentLink(activeDocument.uid)
                         : void handleCopyFormLink(activeTemplate.code, {mode: editorMode})
                     }
-                    className="hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded-sm border border-slate-300 bg-slate-50 text-xs font-mono text-[#0F2942] hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+                    className="hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded-sm border border-slate-300 bg-slate-50 text-xs font-mono text-navy hover:bg-slate-100 whitespace-nowrap cursor-pointer"
                     title="Copy direct shareable URL"
                   >
                     {copiedLinkKey ===
                     (activeDocument
                       ? `doc:${activeDocument.uid.toUpperCase()}`
                       : `form:${activeTemplate.code.toUpperCase()}`) ? (
-                      <Check className="w-3 h-3 text-[#0F2942]" />
+                      <Check className="w-3 h-3 text-navy" />
                     ) : (
-                      <Link2 className="w-3 h-3 text-[#0F2942]" />
+                      <Link2 className="w-3 h-3 text-navy" />
                     )}
                     <span>
                       {activeDocument
@@ -4877,10 +5091,10 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-2">
                   {activeDocument && collab.members.length > 0 && (
                     <div
-                      className="hidden sm:inline-flex items-center gap-1.5 pr-2 mr-1 border-r border-slate-200 text-xs text-[#0F2942]"
+                      className="hidden sm:inline-flex items-center gap-1.5 pr-2 mr-1 border-r border-slate-200 text-xs text-navy"
                       title={collab.members.map((m) => m.name).join(', ')}
                     >
-                      <Users className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <Users className="w-3.5 h-3.5 text-navy" />
                       <span className="font-mono tabular-nums">{collab.members.length}</span>
                     </div>
                   )}
@@ -4888,33 +5102,42 @@ export default function App() {
                   <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-sm">
                     <button
                       type="button"
-                      onClick={() => setEditorMode('fill')}
+                      onClick={() => {
+                        setEditorMode('fill');
+                        setEditorPresentation('edit');
+                      }}
                       className={`px-2.5 py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
-                        editorMode === 'fill' ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+                        editorMode === 'fill' && editorPresentation === 'edit'
+                          ? 'bg-navy text-white'
+                          : 'text-navy hover:bg-slate-200/70'
                       }`}
                     >
                       Digital Fill
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditorMode('blank')}
-                      className={`px-2.5 py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
-                        editorMode === 'blank' ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+                      onClick={() => {
+                        setEditorMode('fill');
+                        setEditorPresentation((p) => (p === 'document' ? 'edit' : 'document'));
+                      }}
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-sm whitespace-nowrap inline-flex items-center gap-1 cursor-pointer ${
+                        editorMode === 'fill' && editorPresentation === 'document'
+                          ? 'bg-navy text-white'
+                          : 'text-navy hover:bg-slate-200/70'
                       }`}
+                      title="Preview your live filled document, signatures, seal, and QR code"
                     >
-                      Blank Print
+                      <Eye className={`w-3.5 h-3.5 ${editorMode === 'fill' && editorPresentation === 'document' ? 'text-white' : 'text-blue-600'}`} />
+                      Live Preview
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setPreviewMode(editorMode);
-                        setPreviewTemplate(activeTemplate);
-                      }}
-                      className="px-2.5 py-1 text-xs font-semibold rounded-sm whitespace-nowrap text-[#0F2942] hover:bg-slate-200/70 inline-flex items-center gap-1 cursor-pointer"
-                      title="Preview formatted form"
+                      onClick={() => setEditorMode('blank')}
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
+                        editorMode === 'blank' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
+                      }`}
                     >
-                      <Eye className="w-3.5 h-3.5 text-blue-600" />
-                      Preview
+                      Blank Print
                     </button>
                   </div>
 
@@ -4942,8 +5165,8 @@ export default function App() {
                         onClick={() => setEditorPaperSize(size)}
                         className={`px-2 py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
                           editorPaperSize === size
-                            ? 'bg-[#0F2942] text-white'
-                            : 'text-[#0F2942] hover:bg-slate-200/70'
+                            ? 'bg-navy text-white'
+                            : 'text-navy hover:bg-slate-200/70'
                         }`}
                       >
                         {PAPER_SIZE_SPECS[size].shortLabel}
@@ -4956,7 +5179,7 @@ export default function App() {
                     value={editorCopyLabel}
                     onChange={(e) => setEditorCopyLabel(e.target.value)}
                     aria-label="Printable copy label"
-                    className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-[#0F2942] focus:border-[#0F2942] focus:outline-none cursor-pointer"
+                    className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-navy focus:border-navy focus:outline-none cursor-pointer"
                   >
                     {COPY_LABEL_OPTIONS.map((opt) => (
                       <option key={opt.value || 'none'} value={opt.value}>
@@ -4970,24 +5193,24 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setSuggestModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                       >
-                        <Wand2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                        <Wand2 className="w-3.5 h-3.5 text-navy" />
                         Suggest Fields
                       </button>
                       <button
                         type="button"
                         onClick={() => setMacroModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                       >
-                        <BookText className="w-3.5 h-3.5 text-[#0F2942]" />
+                        <BookText className="w-3.5 h-3.5 text-navy" />
                         Smart Phrases
                       </button>
                       <button
                         type="button"
                         disabled={saving}
                         onClick={() => void handleSave(!activeDocument)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 whitespace-nowrap cursor-pointer"
                       >
                         <Save className="w-3.5 h-3.5 text-white" />
                         {activeDocument ? 'Save' : 'Save to Registry'}
@@ -4997,9 +5220,9 @@ export default function App() {
                           type="button"
                           disabled={saving}
                           onClick={() => setVersionModalOpen(true)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                         >
-                          <FileText className="w-3.5 h-3.5 text-[#0F2942]" />
+                          <FileText className="w-3.5 h-3.5 text-navy" />
                           Save Version
                         </button>
                       )}
@@ -5011,32 +5234,75 @@ export default function App() {
                       type="button"
                       disabled={saving}
                       onClick={() => void handleSubmitForReview(activeDocument)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                     >
-                      <Send className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <Send className="w-3.5 h-3.5 text-navy" />
                       Submit Review
                     </button>
                   )}
 
-                  {activeDocument && !isLocked && canFinalizeDocument(currentUserProfile?.role) && (
+                  {!isLocked && editorMode === 'fill' && canFinalizeDocument(currentUserProfile?.role) && (
                     <button
                       type="button"
                       disabled={saving}
-                      onClick={() => void handleFinalize()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0D8A72] text-xs font-semibold text-white hover:bg-[#0A705C] whitespace-nowrap cursor-pointer"
+                      onClick={() => void handleFinalize(false)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-teal-clinical text-xs font-semibold text-white hover:bg-[#0A705C] disabled:opacity-50 whitespace-nowrap cursor-pointer"
                     >
                       <Lock className="w-3.5 h-3.5 text-white" />
-                      Finalize
+                      Sign &amp; Finalize
                     </button>
                   )}
+
+                  {activeDocument && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCloneDocument(activeDocument, activeTemplate)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                      title="Clone this filled record into a fresh draft (signatures cleared)"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-navy" />
+                      Clone
+                    </button>
+                  )}
+
+                  {activeDocument?.verificationCode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVerifyInitialCode(activeDocument.verificationCode);
+                        setRoute('verify');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-teal-600/40 bg-white text-xs font-semibold text-teal-800 hover:bg-teal-50 whitespace-nowrap cursor-pointer"
+                      title={`Verify QR code ${activeDocument.verificationCode} in live registry`}
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+                      Verify QR
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormSuggestionModal({
+                        open: true,
+                        mode: 'IMPROVE_EXISTING',
+                        template: activeTemplate,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                    title="Suggest a new clinical field or improvement for this existing form"
+                  >
+                    <Lightbulb className="w-3.5 h-3.5 text-teal-clinical" />
+                    Suggest Field
+                  </button>
 
                   {activeDocument && activeDocument.status === 'FINALIZED' && canIssueAddendum(currentUserProfile?.role) && (
                     <button
                       type="button"
                       onClick={() => setLifecycleModal({mode: 'addendum', doc: activeDocument})}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                     >
-                      <FilePlus2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                      <FilePlus2 className="w-3.5 h-3.5 text-navy" />
                       Addendum
                     </button>
                   )}
@@ -5057,9 +5323,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setExportMenuOpen((v) => !v)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5 text-[#0F2942]" />
+                        <Download className="w-3.5 h-3.5 text-navy" />
                         Export
                       </button>
                       {exportMenuOpen && (
@@ -5072,17 +5338,17 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => void handleDownloadEditorPdf()}
-                              className="w-full px-3.5 py-2 text-left text-xs text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                              className="w-full px-3.5 py-2 text-left text-xs text-navy hover:bg-slate-50 cursor-pointer"
                             >
-                              <div className="font-semibold text-[#0F2942]">Formatted PDF (.pdf)</div>
+                              <div className="font-semibold text-navy">Formatted PDF (.pdf)</div>
                               <div className="text-xs text-slate-500">Preserves {editorPaperSize} layout, QR &amp; seal</div>
                             </button>
                             <button
                               type="button"
                               onClick={() => void handleDownloadEditorHtml()}
-                              className="w-full px-3.5 py-2 text-left text-xs text-[#0F2942] hover:bg-slate-50 cursor-pointer border-b border-slate-100"
+                              className="w-full px-3.5 py-2 text-left text-xs text-navy hover:bg-slate-50 cursor-pointer border-b border-slate-100"
                             >
-                              <div className="font-semibold text-[#0F2942]">Standalone HTML (.html)</div>
+                              <div className="font-semibold text-navy">Standalone HTML (.html)</div>
                               <div className="text-xs text-slate-500">Exact offline web snapshot</div>
                             </button>
                             <button
@@ -5090,9 +5356,9 @@ export default function App() {
                               onClick={() =>
                                 void handleExportDocument(activeDocument.id, activeDocument.uid, 'json')
                               }
-                              className="w-full px-3.5 py-2 text-left text-xs text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                              className="w-full px-3.5 py-2 text-left text-xs text-navy hover:bg-slate-50 cursor-pointer"
                             >
-                              <div className="font-semibold text-[#0F2942]">Canonical JSON (.json)</div>
+                              <div className="font-semibold text-navy">Canonical JSON (.json)</div>
                               <div className="text-xs text-slate-500">opes.clinical.document/v1</div>
                             </button>
                             <button
@@ -5100,9 +5366,9 @@ export default function App() {
                               onClick={() =>
                                 void handleExportDocument(activeDocument.id, activeDocument.uid, 'fhir')
                               }
-                              className="w-full px-3.5 py-2 text-left text-xs text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                              className="w-full px-3.5 py-2 text-left text-xs text-navy hover:bg-slate-50 cursor-pointer"
                             >
-                              <div className="font-semibold text-[#0F2942]">HL7 FHIR R4 Bundle</div>
+                              <div className="font-semibold text-navy">HL7 FHIR R4 Bundle</div>
                               <div className="text-xs text-slate-500">Standard EMR ingestion (.fhir.json)</div>
                             </button>
                             <button
@@ -5110,9 +5376,9 @@ export default function App() {
                               onClick={() =>
                                 void handleExportDocument(activeDocument.id, activeDocument.uid, 'hl7')
                               }
-                              className="w-full px-3.5 py-2 text-left text-xs text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                              className="w-full px-3.5 py-2 text-left text-xs text-navy hover:bg-slate-50 cursor-pointer"
                             >
-                              <div className="font-semibold text-[#0F2942]">HL7 v2.5.1 Message (.hl7)</div>
+                              <div className="font-semibold text-navy">HL7 v2.5.1 Message (.hl7)</div>
                               <div className="text-xs text-slate-500">ADT / ORU pipe-delimited feed</div>
                             </button>
                             <button
@@ -5120,9 +5386,9 @@ export default function App() {
                               onClick={() =>
                                 void handleExportDocument(activeDocument.id, activeDocument.uid, 'erp_csv')
                               }
-                              className="w-full px-3.5 py-2 text-left text-xs text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                              className="w-full px-3.5 py-2 text-left text-xs text-navy hover:bg-slate-50 cursor-pointer"
                             >
-                              <div className="font-semibold text-[#0F2942]">ERP Accounting CSV (.erp.csv)</div>
+                              <div className="font-semibold text-navy">ERP Accounting CSV (.erp.csv)</div>
                               <div className="text-xs text-slate-500">PO &amp; Invoice lines, tax &amp; totals</div>
                             </button>
                             <button
@@ -5130,9 +5396,9 @@ export default function App() {
                               onClick={() =>
                                 void handleExportDocument(activeDocument.id, activeDocument.uid, 'csv')
                               }
-                              className="w-full px-3.5 py-2 text-left text-xs text-[#0F2942] hover:bg-slate-50 cursor-pointer"
+                              className="w-full px-3.5 py-2 text-left text-xs text-navy hover:bg-slate-50 cursor-pointer"
                             >
-                              <div className="font-semibold text-[#0F2942]">CSV Spreadsheet (.csv)</div>
+                              <div className="font-semibold text-navy">CSV Spreadsheet (.csv)</div>
                               <div className="text-xs text-slate-500">Flat key/value table</div>
                             </button>
                           </div>
@@ -5145,7 +5411,7 @@ export default function App() {
                     type="button"
                     disabled={downloadingKey === 'editor-pdf'}
                     onClick={() => void handleDownloadEditorPdf()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60 whitespace-nowrap cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-white" />
                     {downloadingKey === 'editor-pdf'
@@ -5156,7 +5422,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => void handlePrint()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5 text-white" />
                     {editorMode === 'blank'
@@ -5179,7 +5445,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setShowCollabMobile((v) => !v)}
-                      className="lg:hidden px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                      className="xl:hidden px-2.5 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                     >
                       {showCollabMobile ? 'Hide Panel' : 'History & Notes'}
                     </button>
@@ -5187,7 +5453,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="flex flex-col lg:flex-row gap-6 items-start">
+              <div className="flex flex-col xl:flex-row gap-5 xl:gap-6 items-start">
                 <div ref={editorSheetRef} className="flex-1 w-full min-w-0 space-y-3">
                   {activeDocument?.legalHold && (
                     <div className="no-print rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950">
@@ -5214,18 +5480,119 @@ export default function App() {
                     </div>
                   )}
 
+                  {resumedDraftBanner && (
+                    <div className="no-print rounded-md border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-xs text-slate-800 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        {resumedDraftBanner.kind === 'cloned' ? (
+                          <>
+                            <strong className="text-navy">Cloned from {resumedDraftBanner.sourceUid}:</strong>{' '}
+                            Previous signatures were cleared for safety. Review details, sign fresh, and save or download to generate a brand-new UID &amp; QR verification code.
+                          </>
+                        ) : resumedDraftBanner.kind === 'local-document' ? (
+                          <>
+                            <strong className="text-navy">Resumed Unsaved Local Edits</strong>
+                            {resumedDraftBanner.savedAt
+                              ? ` from ${new Date(resumedDraftBanner.savedAt).toLocaleString()}`
+                              : ''}{' '}
+                            — click Save to sync to the clinical registry.
+                          </>
+                        ) : (
+                          <>
+                            <strong className="text-navy">Resumed Half-Finished Draft</strong>
+                            {resumedDraftBanner.savedAt
+                              ? ` saved locally on ${new Date(resumedDraftBanner.savedAt).toLocaleString()}`
+                              : ''}{' '}
+                            — pick up right where you left off.
+                          </>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {resumedDraftBanner.kind === 'cloned' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFormData((prev) => {
+                                const next = {...prev};
+                                for (const key of [
+                                  'patient_name',
+                                  'patient_mrn',
+                                  'patient_dob',
+                                  'patient_sex',
+                                  'sex',
+                                  'patient_phone',
+                                  'phone',
+                                  'patient_address',
+                                  'encounter_no',
+                                ]) {
+                                  delete next[key];
+                                }
+                                return next;
+                              });
+                              showToast('Cleared patient fields — clinical content kept.');
+                            }}
+                            className="px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+                          >
+                            Clear Patient Details
+                          </button>
+                        )}
+                        {resumedDraftBanner.kind === 'local-template' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              clearOfflineDraft(`tpl:${activeTemplate.code}`);
+                              setFormData({});
+                              setIsDirty(false);
+                              setResumedDraftBanner(null);
+                              setDraftsStripTick((t) => t + 1);
+                              showToast('Discarded local draft — started blank form.');
+                            }}
+                            className="px-2.5 py-1 rounded-sm border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+                          >
+                            Discard &amp; Start Blank
+                          </button>
+                        )}
+                        {resumedDraftBanner.kind === 'local-document' &&
+                          resumedDraftBanner.serverFormData &&
+                          activeDocument && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                clearOfflineDraft(`doc:${activeDocument.id}`);
+                                setFormData(resumedDraftBanner.serverFormData ?? {});
+                                setIsDirty(false);
+                                setResumedDraftBanner(null);
+                                setDraftsStripTick((t) => t + 1);
+                                showToast('Reverted to last saved registry version.');
+                              }}
+                              className="px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+                            >
+                              Revert to Saved
+                            </button>
+                          )}
+                        <button
+                          type="button"
+                          onClick={() => setResumedDraftBanner(null)}
+                          aria-label="Dismiss draft banner"
+                          className="p-1 rounded text-slate-500 hover:text-navy cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {activeDocument?.parentUid && (
                     <div className="no-print rounded-md border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-semibold text-[#0F2942]">Linked Addendum</span> to{' '}
-                        <span className="font-mono font-semibold text-[#0F2942]">{activeDocument.parentUid}</span>
+                        <span className="font-semibold text-navy">Linked Addendum</span> to{' '}
+                        <span className="font-mono font-semibold text-navy">{activeDocument.parentUid}</span>
                         {activeDocument.amendmentReason ? ` — ${activeDocument.amendmentReason}` : ''}
                       </div>
                       {activeDocument.parentDocumentId && (
                         <button
                           type="button"
                           onClick={() => void openDocument(activeDocument.parentDocumentId!, 'fill')}
-                          className="px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                          className="px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                         >
                           View Original
                         </button>
@@ -5235,7 +5602,7 @@ export default function App() {
 
                   {!isLocked && editorMode === 'fill' && (
                     <div className="no-print flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-md px-3.5 py-2 text-xs">
-                      <span className="font-semibold text-[#0F2942] mr-1">Auto-Fill:</span>
+                      <span className="font-semibold text-navy mr-1">Auto-Fill:</span>
                       {((NON_PATIENT_DEPARTMENTS as readonly string[]).includes(activeTemplate.departmentCode) ||
                         activeTemplate.departmentCode === 'PHARM') && (
                         <select
@@ -5245,7 +5612,7 @@ export default function App() {
                             if (found) handleApplyVendorAutofill(found);
                             e.target.value = '';
                           }}
-                          className="rounded-sm border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-[#0F2942] focus:outline-none max-w-[240px]"
+                          className="rounded-sm border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-navy focus:outline-none max-w-[240px]"
                         >
                           <option value="">Choose approved vendor…</option>
                           {vendorsList.map((v) => (
@@ -5263,7 +5630,7 @@ export default function App() {
                             if (found) handleApplyPatientAutofill(found);
                             e.target.value = '';
                           }}
-                          className="rounded-sm border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-[#0F2942] focus:outline-none max-w-[240px]"
+                          className="rounded-sm border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-navy focus:outline-none max-w-[240px]"
                         >
                           <option value="">Choose saved patient…</option>
                           {patientsList.map((p) => (
@@ -5276,7 +5643,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleApplyStaffAutofill}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                       >
                         <UserCheck className="w-3 h-3 text-white" />
                         Fill My Credentials
@@ -5288,8 +5655,8 @@ export default function App() {
                           onClick={() => setEditorPresentation('edit')}
                           className={`px-2.5 py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
                             editorPresentation === 'edit'
-                              ? 'bg-[#0F2942] text-white'
-                              : 'text-[#0F2942] hover:bg-slate-200/70'
+                              ? 'bg-navy text-white'
+                              : 'text-navy hover:bg-slate-200/70'
                           }`}
                         >
                           Edit Fields
@@ -5299,8 +5666,8 @@ export default function App() {
                           onClick={() => setEditorPresentation('document')}
                           className={`px-2.5 py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
                             editorPresentation === 'document'
-                              ? 'bg-[#0F2942] text-white'
-                              : 'text-[#0F2942] hover:bg-slate-200/70'
+                              ? 'bg-navy text-white'
+                              : 'text-navy hover:bg-slate-200/70'
                           }`}
                         >
                           Completed Preview
@@ -5397,7 +5764,7 @@ export default function App() {
                 </div>
 
                 {activeDocument && (
-                  <div className={`${showCollabMobile ? 'block' : 'hidden'} lg:block w-full lg:w-auto`}>
+                  <div className={`${showCollabMobile ? 'block' : 'hidden'} xl:block w-full xl:w-auto`}>
                     <CollabDrawer
                       document={activeDocument}
                       template={activeTemplate}
@@ -5484,6 +5851,11 @@ export default function App() {
             <AdminPanelView
               departments={departments}
               currentUserEmail={activeSession.email ?? ''}
+              currentUser={currentUserProfile}
+              branding={branding}
+              onSaveBranding={handleSaveBranding}
+              onToast={showToast}
+              onBackToWorkspace={() => setRoute('dashboard')}
               onOpenTemplatePreview={(code) => {
                 void authFetch(`/api/v1/templates/${encodeURIComponent(code)}`)
                   .then((r) => (r.ok ? r.json() : null))
@@ -5501,6 +5873,17 @@ export default function App() {
               }}
               onOpenPublicBlog={(slug) => navigatePublic(slug ? `/blog/${slug}` : '/blog')}
               onInstitutionsChanged={() => void refreshInstitutions()}
+              onDepartmentsChanged={() => {
+                void fetch('/api/v1/departments')
+                  .then((r) => (r.ok ? r.json() : null))
+                  .then((d: {departments?: Department[]} | null) => {
+                    if (d?.departments) {
+                      setDepartments(d.departments);
+                      cacheDepartments(d.departments);
+                    }
+                  })
+                  .catch(() => {});
+              }}
               onDepartmentOverridesChanged={() => void refreshDepartmentOverrides()}
             />
           )}
@@ -5511,263 +5894,20 @@ export default function App() {
               onOpenPublicIntake={(token) => navigatePublic(`/intake/${token}`)}
             />
           )}
-          {route === 'ward-census' && (
-            <WardCensusView
-              patients={patientsList}
-              activeTenantId={activeTenantId}
-              onOpenPatient={(mrn) => {
-                setFocusPatientMrn(mrn);
-                setRoute('patients');
-              }}
-            />
-          )}
-          {route === 'clinical-orders' && (
-            <ClinicalOrdersView
-              patients={patientsList}
-              activeTenantId={activeTenantId}
-              onOpenDocument={(docId) => void openDocument(docId, 'fill')}
-              onOpenPatient={(mrn) => {
-                setFocusPatientMrn(mrn);
-                setRoute('patients');
-              }}
-            />
-          )}
-          {route === 'doctor-workspace' && (
-            <DoctorWorkspaceView
-              currentUser={currentUserProfile}
-              patients={patientsList}
-              documents={documents}
-              branding={branding}
-              activeTenantId={activeTenantId}
-              activeTab={doctorSection}
-              newConsultSignal={newConsultSignal}
-              onSelectSection={(sec) => setDoctorSection(sec)}
-              onNewConsultation={() => {
-                setDoctorSection('consultations');
-                setNewConsultSignal((n) => n + 1);
-              }}
-              onOpenDocument={(docId) => void openDocument(docId, 'fill')}
-              onOpenPatient={(mrn) => {
-                setFocusPatientMrn(mrn);
-                setRoute('patients');
-              }}
-              onOpenPatients={() => setRoute('patients')}
-              onRefreshDocuments={() => {
-                void refreshPatientsAndQueue();
-                void refreshCatalog();
-              }}
-            />
-          )}
-          {route === 'doctor-consult' && (
-            <DoctorConsultationFlow
-              currentUser={currentUserProfile}
-              patients={patientsList}
-              branding={branding}
-              activeTenantId={activeTenantId}
-              onSaved={() => {
-                void refreshPatientsAndQueue();
-                void refreshCatalog();
-              }}
-              onOpenPatients={() => setRoute('patients')}
-            />
-          )}
           </Suspense>
         </main>
 
         {/* Native Mobile Authenticated Bottom Tab Bar — Role-Aware, EXACTLY 4 tabs */}
-        <nav
-          aria-label="Mobile workspace navigation"
-          className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
-        >
-          {(() => {
-            const roleUpper = (currentUserProfile?.role ?? '').toUpperCase();
-            if (roleUpper === 'ADMIN') {
-              return [
-                {
-                  key: 'admin-panel',
-                  label: tUi('ws.tabAdmin'),
-                  icon: ShieldCheck,
-                  activeColor: 'text-rose-600',
-                  active: route === 'admin-panel',
-                  onClick: () => setRoute('admin-panel'),
-                },
-                {
-                  key: 'dashboard',
-                  label: tUi('ws.tabHome'),
-                  icon: LayoutDashboard,
-                  activeColor: 'text-blue-600',
-                  active: route === 'dashboard',
-                  onClick: () => setRoute('dashboard'),
-                },
-                {
-                  key: 'templates',
-                  label: tUi('ws.tabForms'),
-                  icon: ClipboardList,
-                  activeColor: 'text-indigo-600',
-                  active: route === 'templates' || (route === 'editor' && !activeDocument),
-                  onClick: () => {
-                    setSelectedDept('ALL');
-                    setRoute('templates');
-                  },
-                },
-                {
-                  key: 'records',
-                  label: tUi('ws.tabRecords'),
-                  icon: FolderOpen,
-                  activeColor: 'text-emerald-600',
-                  active: route === 'records' || (route === 'editor' && Boolean(activeDocument)),
-                  onClick: () => setRoute('records'),
-                },
-              ];
-            }
-            if (
-              roleUpper === 'EXECUTIVE' ||
-              roleUpper === 'FINANCE_OFFICER' ||
-              roleUpper === 'HR_MANAGER' ||
-              roleUpper === 'PROCUREMENT_MANAGER' ||
-              roleUpper === 'CASHIER'
-            ) {
-              return [
-                {
-                  key: 'ops-hub',
-                  label: tUi('ws.tabOps'),
-                  icon: Briefcase,
-                  activeColor: 'text-amber-600',
-                  active: route === 'ops-hub',
-                  onClick: () => setRoute('ops-hub'),
-                },
-                {
-                  key: 'queue',
-                  label: tUi('ws.tabQueue'),
-                  icon: CheckSquare,
-                  activeColor: 'text-emerald-600',
-                  active: route === 'queue',
-                  onClick: () => setRoute('queue'),
-                },
-                {
-                  key: 'templates',
-                  label: tUi('ws.tabForms'),
-                  icon: ClipboardList,
-                  activeColor: 'text-indigo-600',
-                  active: route === 'templates' || (route === 'editor' && !activeDocument),
-                  onClick: () => {
-                    setSelectedDept('ALL');
-                    setRoute('templates');
-                  },
-                },
-                {
-                  key: 'records',
-                  label: tUi('ws.tabRecords'),
-                  icon: FolderOpen,
-                  activeColor: 'text-blue-600',
-                  active: route === 'records' || (route === 'editor' && Boolean(activeDocument)),
-                  onClick: () => setRoute('records'),
-                },
-              ];
-            }
-            if (
-              roleUpper === 'PHYSICIAN' ||
-              roleUpper === 'SURGEON' ||
-              roleUpper === 'CLINICIAN'
-            ) {
-              return [
-                {
-                  key: 'doctor-workspace',
-                  label: tUi('docws.tabConsultations'),
-                  icon: Stethoscope,
-                  activeColor: 'text-teal-700',
-                  active: route === 'doctor-workspace' || route === 'doctor-consult',
-                  onClick: () => {
-                    setDoctorSection('consultations');
-                    setRoute('doctor-workspace');
-                  },
-                },
-                {
-                  key: 'patients',
-                  label: tUi('ws.tabPatients'),
-                  icon: Users,
-                  activeColor: 'text-teal-600',
-                  active: route === 'patients',
-                  onClick: () => setRoute('patients'),
-                },
-                {
-                  key: 'templates',
-                  label: tUi('ws.tabForms'),
-                  icon: ClipboardList,
-                  activeColor: 'text-indigo-600',
-                  active: route === 'templates' || (route === 'editor' && !activeDocument),
-                  onClick: () => {
-                    setSelectedDept('ALL');
-                    setRoute('templates');
-                  },
-                },
-                {
-                  key: 'records',
-                  label: tUi('ws.tabRecords'),
-                  icon: FolderOpen,
-                  activeColor: 'text-emerald-600',
-                  active: route === 'records' || (route === 'editor' && Boolean(activeDocument)),
-                  onClick: () => setRoute('records'),
-                },
-              ];
-            }
-            return [
-              {
-                key: 'dashboard',
-                label: tUi('ws.tabHome'),
-                icon: LayoutDashboard,
-                activeColor: 'text-blue-600',
-                active: route === 'dashboard',
-                onClick: () => setRoute('dashboard'),
-              },
-              {
-                key: 'templates',
-                label: tUi('ws.tabForms'),
-                icon: ClipboardList,
-                activeColor: 'text-indigo-600',
-                active: route === 'templates' || (route === 'editor' && !activeDocument),
-                onClick: () => {
-                  setSelectedDept('ALL');
-                  setRoute('templates');
-                },
-              },
-              {
-                key: 'patients',
-                label: tUi('ws.tabPatients'),
-                icon: Users,
-                activeColor: 'text-teal-600',
-                active: route === 'patients',
-                onClick: () => setRoute('patients'),
-              },
-              {
-                key: 'records',
-                label: tUi('ws.tabRecords'),
-                icon: FolderOpen,
-                activeColor: 'text-emerald-600',
-                active: route === 'records' || (route === 'editor' && Boolean(activeDocument)),
-                onClick: () => setRoute('records'),
-              },
-            ];
-          })().map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={tab.onClick}
-                className={`relative h-14 flex flex-col items-center justify-center gap-1 px-1 text-xs transition-colors cursor-pointer min-w-0 ${
-                  tab.active ? 'text-[#0F2942] font-semibold' : 'text-slate-500 font-medium'
-                }`}
-              >
-                {tab.active && (
-                  <span className="absolute top-0 inset-x-4 h-0.5 bg-[#0F2942]" aria-hidden="true" />
-                )}
-                <Icon className={`w-5 h-5 shrink-0 ${tab.active ? tab.activeColor : 'text-slate-500'}`} />
-                <span className="leading-none max-w-full truncate">{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <MobileBottomNav
+          role={currentUserProfile?.role ?? ''}
+          route={route}
+          hasActiveDocument={Boolean(activeDocument)}
+          onSelectRoute={setRoute}
+          onOpenTemplates={() => {
+            setSelectedDept('ALL');
+            setRoute('templates');
+          }}
+        />
       </div>
 
       {/* Form Preview Modal */}
@@ -5894,7 +6034,7 @@ export default function App() {
       {versionModalOpen && (
         <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
           <div className="w-full max-w-md bg-white border border-slate-200 rounded-md p-6">
-            <h2 className="text-base font-bold text-[#0F2942]">Save Immutable Version Snapshot</h2>
+            <h2 className="text-base font-bold text-navy">Save Immutable Version Snapshot</h2>
             <p className="text-xs text-slate-600 mt-1">
               Creates a permanent revision entry with a fresh SHA-256 checksum so clinicians can compare or restore it later.
             </p>
@@ -5903,13 +6043,13 @@ export default function App() {
               value={versionSummary}
               onChange={(e) => setVersionSummary(e.target.value)}
               placeholder="Summary of clinical updates"
-              className="mt-4 w-full rounded-sm border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0F2942] focus:outline-none"
+              className="mt-4 w-full rounded-sm border border-slate-300 bg-white px-3 py-2 text-sm focus:border-navy focus:outline-none"
             />
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setVersionModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold text-[#0F2942] border border-slate-300 bg-white rounded-sm hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-navy border border-slate-300 bg-white rounded-sm hover:bg-slate-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -5917,7 +6057,7 @@ export default function App() {
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSave(true, versionSummary)}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#0F2942] rounded-sm hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-navy rounded-sm hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
               >
                 {saving ? 'Saving…' : 'Create Version'}
               </button>
@@ -5951,7 +6091,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="no-print fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-md bg-[#0F2942] px-4 py-2.5 text-xs font-medium text-white border border-[#0F2942]">
+        <div className="no-print fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-md bg-navy px-4 py-2.5 text-xs font-medium text-white border border-navy">
           <Check className="w-3.5 h-3.5 text-white shrink-0" />
           <span>{toast}</span>
         </div>
@@ -6002,9 +6142,99 @@ export default function App() {
         />
       )}
 
+      {/* Pre-Finalization Required Field & Signature Check Modal */}
+      {finalizeConfirmState && (
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-xl space-y-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <h3 className="text-base font-semibold text-navy">
+                  Review Before Finalizing &amp; Locking Record
+                </h3>
+                <p className="mt-1 text-xs text-slate-600">
+                  Finalizing permanently locks this clinical record, seals its SHA-256 fingerprint, and activates QR verification.
+                </p>
+              </div>
+            </div>
+
+            {finalizeConfirmState.unsignedSignatures.length > 0 && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                <div className="font-semibold mb-1">
+                  Unsigned Signature Field(s) ({finalizeConfirmState.unsignedSignatures.length}):
+                </div>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  {finalizeConfirmState.unsignedSignatures.slice(0, 6).map((label) => (
+                    <li key={label}>{label}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {finalizeConfirmState.missingRequired.length > 0 && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800">
+                <div className="font-semibold mb-1">
+                  Empty Required Field(s) ({finalizeConfirmState.missingRequired.length}):
+                </div>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  {finalizeConfirmState.missingRequired.slice(0, 8).map((label) => (
+                    <li key={label}>{label}</li>
+                  ))}
+                  {finalizeConfirmState.missingRequired.length > 8 && (
+                    <li>+{finalizeConfirmState.missingRequired.length - 8} more…</li>
+                  )}
+                </ul>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setFinalizeConfirmState(null);
+                  setEditorPresentation('edit');
+                }}
+                className="px-4 py-2 rounded-lg bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+              >
+                Go Back &amp; Complete
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleFinalize(true)}
+                className="px-4 py-2 rounded-lg border border-teal-600 bg-white text-xs font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-50 cursor-pointer"
+              >
+                {saving ? 'Finalizing…' : 'Finalize & Lock Anyway'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Doctor & Staff Form / Field Suggestion Modal (Duplicate-Protected) */}
+      {formSuggestionModal.open && (
+        <Suspense fallback={null}>
+          <FormSuggestionModal
+            departments={departments}
+            initialMode={formSuggestionModal.mode}
+            initialTemplate={formSuggestionModal.template}
+            currentUserEmail={activeSession.email ?? ''}
+            onClose={() =>
+              setFormSuggestionModal((prev) => ({...prev, open: false}))
+            }
+            onOpenExistingTemplate={(code) => void openTemplateByCode(code)}
+            onOpenInStudio={(code) => {
+              setStudioCloneCode(code);
+              setRoute('studio');
+            }}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
+
       {/* Offline Banner */}
       {!isOnline && (
-        <div className="no-print fixed bottom-5 left-5 z-50 inline-flex items-center gap-2 rounded-md bg-[#0F2942] px-3.5 py-2 text-xs font-medium text-white border border-[#0F2942]">
+        <div className="no-print fixed bottom-5 left-5 z-50 inline-flex items-center gap-2 rounded-md bg-navy px-3.5 py-2 text-xs font-medium text-white border border-navy">
           <WifiOff className="w-3.5 h-3.5 text-white shrink-0" />
           <span>
             Offline Mode

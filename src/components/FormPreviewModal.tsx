@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {Check, Download, FileCode2, FilePenLine, Link2, Loader2, Printer, UserCheck, X} from 'lucide-react';
 import {downloadClinicalHtmlSnapshot} from '../lib/clinical-html.ts';
@@ -78,6 +79,7 @@ export function FormPreviewModal({
   onDownloaded,
   onDownloadRecorded,
 }: FormPreviewModalProps) {
+  const {t} = useLanguage();
   const [mode, setMode] = useState<'fill' | 'blank'>(initialMode);
   const [langPrefs, setLangPrefs] = useState(() => getSavedFormLanguagePrefs());
   useEffect(() => {
@@ -331,16 +333,16 @@ export function FormPreviewModal({
       }}
     >
       <div
-        className={`print-modal-card w-full ${
-          effectiveOrientation === 'LANDSCAPE' || hasRegisterTable ? 'max-w-[98vw]' : 'max-w-[1060px]'
-        } max-h-[94vh] bg-white border border-slate-300 rounded-md flex flex-col overflow-hidden`}
+        className={`print-modal-card glass-modal-surface w-full ${
+          effectiveOrientation === 'LANDSCAPE' || hasRegisterTable ? 'max-w-[98vw]' : 'max-w-[1120px]'
+        } max-h-[94vh] bg-white border border-slate-200 rounded-lg shadow-2xl flex flex-col overflow-hidden`}
       >
         {/* Modal Control Header */}
-        <div className="no-print px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white shrink-0">
+        <div className="no-print px-3 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 glass-chrome shrink-0">
           <div className="flex items-start gap-2.5 min-w-0 flex-1">
-            <DocumentTypeIcon type={template.documentType} className="w-5 h-5 text-[#0F2942] shrink-0 mt-0.5" />
+            <DocumentTypeIcon type={template.documentType} className="w-5 h-5 text-navy shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-[#0F2942] leading-snug break-words">
+              <h2 className="text-sm font-bold text-navy leading-snug break-words">
                 {translateFormTitle(template.title, langPrefs.primaryLang)}
               </h2>
               <p className="text-xs font-mono text-slate-500 tabular-nums mt-0.5">
@@ -362,7 +364,7 @@ export function FormPreviewModal({
                         : 'NURS-REG-HOSP-01',
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-[#1D6B6F] bg-teal-50 text-xs font-semibold text-[#0F2942] hover:bg-teal-100 whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-teal-clinical bg-teal-50 text-xs font-semibold text-navy hover:bg-teal-100 whitespace-nowrap cursor-pointer"
                 >
                   {template.code === 'NURS-REG-HOSP-01'
                     ? "Switch to Doctor's Consultation Book (3×A4)"
@@ -376,7 +378,7 @@ export function FormPreviewModal({
                 type="button"
                 onClick={() => setMode('fill')}
                 className={`px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap cursor-pointer ${
-                  mode === 'fill' ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+                  mode === 'fill' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
                 }`}
               >
                 Fillable Form
@@ -385,7 +387,7 @@ export function FormPreviewModal({
                 type="button"
                 onClick={() => setMode('blank')}
                 className={`px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap cursor-pointer ${
-                  mode === 'blank' ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+                  mode === 'blank' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
                 }`}
               >
                 Blank Print
@@ -416,7 +418,7 @@ export function FormPreviewModal({
                   title={PAPER_SIZE_SPECS[size].label}
                   onClick={() => setPaperSize(size)}
                   className={`px-2 py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
-                    paperSize === size ? 'bg-[#0F2942] text-white' : 'text-[#0F2942] hover:bg-slate-200/70'
+                    paperSize === size ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
                   }`}
                 >
                   {PAPER_SIZE_SPECS[size].shortLabel}
@@ -427,13 +429,13 @@ export function FormPreviewModal({
             <button
               type="button"
               onClick={() => void handleCopyLink()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
               title={`Copy direct link (${formPath})`}
             >
               {copiedLink ? (
-                <Check className="w-3.5 h-3.5 text-[#0F2942]" />
+                <Check className="w-3.5 h-3.5 text-navy" />
               ) : (
-                <Link2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                <Link2 className="w-3.5 h-3.5 text-navy" />
               )}
               {copiedLink ? 'Copied' : 'Copy Link'}
             </button>
@@ -442,7 +444,7 @@ export function FormPreviewModal({
               type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownloadPdf()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0D8A72] text-xs font-semibold text-white hover:bg-[#0A705C] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-teal-clinical text-xs font-semibold text-white hover:bg-[#0A705C] disabled:opacity-60 whitespace-nowrap cursor-pointer"
               title={`Download formatted ${paperSize} PDF`}
             >
               {downloading === 'pdf' ? (
@@ -457,13 +459,13 @@ export function FormPreviewModal({
               type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownloadHtml()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap cursor-pointer"
               title="Download standalone formatted HTML file (exact layout offline)"
             >
               {downloading === 'html' ? (
-                <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />
               ) : (
-                <FileCode2 className="w-3.5 h-3.5 text-[#0F2942]" />
+                <FileCode2 className="w-3.5 h-3.5 text-navy" />
               )}
               HTML
             </button>
@@ -471,9 +473,9 @@ export function FormPreviewModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-[#0F2942]" />
+              <Printer className="w-3.5 h-3.5 text-navy" />
               Print {PAPER_SIZE_SPECS[paperSize].shortLabel} {effectiveOrientation === 'LANDSCAPE' ? 'Landscape' : ''}
             </button>
 
@@ -487,7 +489,7 @@ export function FormPreviewModal({
                   mode === 'fill' ? previewFormData : undefined,
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
             >
               <FilePenLine className="w-3.5 h-3.5 text-white" />
               Save / Full Editor
@@ -496,10 +498,10 @@ export function FormPreviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-[#0F2942] hover:bg-slate-100 rounded-sm cursor-pointer"
-              aria-label="Close preview"
+              className="p-1.5 text-navy hover:bg-slate-100 rounded-sm cursor-pointer"
+              aria-label={t('wsx.close')}
             >
-              <X className="w-4 h-4 text-[#0F2942]" />
+              <X className="w-4 h-4 text-navy" />
             </button>
           </div>
         </div>
@@ -507,8 +509,8 @@ export function FormPreviewModal({
         {/* Standard Clinical Form Patient Auto-Fill Bar (non-register forms; register has its own rich inline picker) */}
         {mode === 'fill' && !hasRegisterTable && patients.length > 0 && (
           <div className="no-print px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F2942]">
-              <UserCheck className="w-3.5 h-3.5 text-[#1D6B6F]" />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-navy">
+              <UserCheck className="w-3.5 h-3.5 text-teal-clinical" />
               Auto-Fill Patient:
             </span>
             <select
@@ -519,7 +521,7 @@ export function FormPreviewModal({
                 if (found) handlePreviewPatientAutofill(found);
                 e.target.value = '';
               }}
-              className="rounded-sm border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-[#0F2942] focus:outline-none max-w-[280px]"
+              className="rounded-sm border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-navy focus:outline-none max-w-[280px]"
             >
               <option value="">Choose saved patient to auto-fill…</option>
               {patients.map((p) => (
@@ -550,7 +552,7 @@ export function FormPreviewModal({
         {/* Scrollable Sheet Preview */}
         <div
           ref={sheetContainerRef}
-          className="flex-1 overflow-y-auto print:overflow-visible bg-slate-100 p-4 sm:p-8 print:bg-white print:p-0"
+          className="flex-1 overflow-y-auto print:overflow-visible bg-white p-3 sm:p-6 lg:p-8 print:bg-white print:p-0"
         >
           <ClinicalFormRenderer
             template={template}

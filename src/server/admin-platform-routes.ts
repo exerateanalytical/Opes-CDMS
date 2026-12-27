@@ -1,23 +1,34 @@
+import crypto from 'node:crypto';
 import express from 'express';
 import {z} from 'zod';
-import {requireAuth, type AuthRequest} from '../middleware/auth.ts';
+import {optionalAuth, requireAuth, type AuthRequest} from '../middleware/auth.ts';
 import {ROLE_OPTIONS} from '../shared/permissions.ts';
 import {
+  addPublicBlogComment,
   adminDeleteUser,
   adminResetUserMfa,
   adminUpdateUser,
   archiveIntakeSubmission,
+  bulkSetAdminFormStatus,
   capturePayPalOrder,
   checkMtnMomoPaymentStatus,
+  cloneAdminForm,
   convertIntakeSubmissionToRecord,
+  createAdminDepartment,
   createBlogPost,
   createInstitution,
   createIntakeSession,
   createPayPalOrder,
+  deleteAdminDepartment,
   deleteAdminForm,
+  deleteAdminMessage,
+  deleteBlogComment,
   deleteBlogPost,
   deleteDemoAccountByRole,
   deleteInstitution,
+  exportAdminFormsCsv,
+  exportAdminUsersCsv,
+  getAdminInboxAndQueueCounts,
   getAdminPaymentsSummary,
   getDeepReadinessStatus,
   getPlatformSettings,
@@ -27,20 +38,31 @@ import {
   getPublicIntakeSession,
   handleMtnMomoCallback,
   handlePayPalWebhook,
+  importSanitizedJsonBackup,
   listAdminBlogPosts,
+  listAdminDepartments,
   listAdminForms,
+  listAdminMessages,
   listAdminUsersWithMfa,
+  listAllAdminBlogComments,
+  listBlogPostRevisions,
   listInstitutions,
   listIntakeSessions,
   listIntakeSubmissions,
   listPublicBlogPosts,
+  moderateBlogComment,
+  ratePublicBlogPost,
   requestMtnMomoPayment,
+  restoreBlogPostRevision,
   restoreDemoAccountByRole,
   setAdminFormStatus,
   submitPublicIntake,
   toggleIntakeSession,
+  updateAdminDepartment,
+  updateAdminMessageStatus,
   updateBlogPost,
   updateInstitution,
+  updatePaymentTransactionStatus,
   updatePlatformSettings,
 } from './admin-platform-service.ts';
 import {getSmtpConfigSummary, sendTestSmtpEmail} from './enterprise-suite-automation.ts';
@@ -106,28 +128,117 @@ export function createAdminPlatformRouter(
     }
   });
 
-  // ── Public Blog Directory & Reader ────────────────────────────────────────
+  // ── Public Blog Directory, Reader, Ratings & Comments ─────────────────────
+  const blogCommentRateBucket = new Map<string, number[]>();
+  const checkBlogCommentThrottle = (ip: string): boolean => {
+    const now = Date.now();
+    const windowMs = 15 * 60 * 1000;
+    const recent = (blogCommentRateBucket.get(ip) ?? []).filter((ts) => now - ts < windowMs);
+    if (recent.length >= 10) return false;
+    recent.push(now);
+    blogCommentRateBucket.set(ip, recent);
+    return true;
+  };
+
+  const deriveVoterKey = (req: AuthRequest): string => {
+    if (req.user?.email) {
+      return `user:${req.user.email.toLowerCase()}`;
+    }
+    const rawIp = String(req.ip || req.socket.remoteAddress || 'unknown');
+    const ua = String(req.headers['user-agent'] || '').slice(0, 120);
+    return `anon:${crypto.createHash('sha256').update(`${rawIp}|${ua}`).digest('hex').slice(0, 24)}`;
+  };
+
   router.get('/api/v1/public/blog', withSeed, async (req, res) => {
     try {
       const category = typeof req.query['category'] === 'string' ? req.query['category'] : undefined;
       const q = typeof req.query['q'] === 'string' ? req.query['q'] : undefined;
-      const posts = await listPublicBlogPosts({category, q});
-      res.json({posts});
+      const page = typeof req.query['page'] === 'string' ? Number(req.query['page']) || 1 : 1;
+      const limit = typeof req.query['limit'] === 'string' ? Number(req.query['limit']) || 120 : 120;
+      const result = await listPublicBlogPosts({category, q, page, limit});
+      res.json(result);
     } catch (err) {
       res.status(500).json({error: err instanceof Error ? err.message : 'Failed to load blog posts'});
     }
   });
 
-  router.get('/api/v1/public/blog/:slug', withSeed, async (req, res) => {
+  router.get('/api/v1/public/blog/:slug', withSeed, optionalAuth, async (req: AuthRequest, res) => {
     try {
-      const post = await getPublicBlogPostBySlug(String(req.params['slug'] ?? ''));
-      if (!post) {
+      const voterKey = deriveVoterKey(req);
+      let isAdmin = false;
+      if (req.user?.uid) {
+        const userRole = String((req.user as {role?: string}).role ?? '').toUpperCase();
+        isAdmin = userRole === 'ADMIN';
+      }
+      const data = await getPublicBlogPostBySlug(String(req.params['slug'] ?? ''), {
+        voterKey,
+        includeHiddenComments: isAdmin,
+      });
+      if (!data) {
         res.status(404).json({error: 'Blog article not found.'});
         return;
       }
-      res.json({post});
+      res.json({...data, canModerateComments: isAdmin});
     } catch (err) {
       res.status(500).json({error: err instanceof Error ? err.message : 'Failed to load blog post'});
+    }
+  });
+
+  router.post('/api/v1/public/blog/:slug/rate', withSeed, publicLimiter, optionalAuth, async (req: AuthRequest, res) => {
+    const parsed = z
+      .object({
+        rating: z.number().int().min(1).max(5),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: 'Select a star rating between 1 and 5.'});
+      return;
+    }
+    try {
+      const voterKey = deriveVoterKey(req);
+      const voterName = req.user?.name || req.user?.email || '';
+      const result = await ratePublicBlogPost({
+        slug: String(req.params['slug'] ?? ''),
+        rating: parsed.data.rating,
+        voterKey,
+        voterName: String(voterName),
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to record rating'});
+    }
+  });
+
+  router.post('/api/v1/public/blog/:slug/comments', withSeed, publicLimiter, optionalAuth, async (req: AuthRequest, res) => {
+    const clientIp = String(req.ip || req.socket.remoteAddress || 'unknown');
+    if (!checkBlogCommentThrottle(clientIp)) {
+      res.status(429).json({error: 'Too many comments submitted recently. Please wait a few minutes and try again.'});
+      return;
+    }
+    const parsed = z
+      .object({
+        authorName: z.string().trim().min(2).max(120),
+        authorRole: z.string().trim().max(120).optional(),
+        body: z.string().trim().min(3).max(2000),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: 'Provide your name and a comment between 3 and 2,000 characters.'});
+      return;
+    }
+    try {
+      const isVerifiedStaff = Boolean(req.user?.uid);
+      const comment = await addPublicBlogComment({
+        slug: String(req.params['slug'] ?? ''),
+        authorName: parsed.data.authorName,
+        authorRole: parsed.data.authorRole || (isVerifiedStaff ? String((req.user as {role?: string}).role ?? 'Verified Clinician') : ''),
+        authorEmail: req.user?.email || '',
+        isVerifiedStaff,
+        body: parsed.data.body,
+      });
+      res.status(201).json({comment});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to post comment'});
     }
   });
 
@@ -173,7 +284,17 @@ export function createAdminPlatformRouter(
         patientPhone: z.string().max(48).optional().default(''),
         patientDob: z.string().max(32).optional().default(''),
         formData: z.record(z.string(), z.unknown()).default({}),
-        signatureDataUrl: z.string().max(500_000).optional().default(''),
+        signatureDataUrl: z
+          .string()
+          .max(500_000)
+          .refine(
+            (val) =>
+              val === '' ||
+              /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(val),
+            'Signature must be a PNG, JPEG, WEBP, or GIF image.',
+          )
+          .optional()
+          .default(''),
       })
       .safeParse(req.body);
     if (!parsed.success) {
@@ -344,10 +465,14 @@ export function createAdminPlatformRouter(
 
   router.post('/api/v1/payments/paypal/webhook', publicLimiter, withSeed, async (req, res) => {
     try {
-      const result = await handlePayPalWebhook((req.body as Record<string, unknown>) ?? {});
+      const result = await handlePayPalWebhook(
+        (req.body as Record<string, unknown>) ?? {},
+        req.headers as Record<string, string | string[] | undefined>,
+      );
       res.json(result);
     } catch (err) {
-      res.status(400).json({error: err instanceof Error ? err.message : 'Webhook handling failed'});
+      const msg = err instanceof Error ? err.message : 'Webhook handling failed';
+      res.status(msg.includes('WEBHOOK_VERIFICATION_FAILED') ? 401 : 400).json({error: msg});
     }
   });
 
@@ -387,10 +512,14 @@ export function createAdminPlatformRouter(
 
   router.post('/api/v1/payments/mtn-momo/callback', publicLimiter, withSeed, async (req, res) => {
     try {
-      const result = await handleMtnMomoCallback((req.body as Record<string, unknown>) ?? {});
+      const result = await handleMtnMomoCallback(
+        (req.body as Record<string, unknown>) ?? {},
+        req.headers as Record<string, string | string[] | undefined>,
+      );
       res.json(result);
     } catch (err) {
-      res.status(400).json({error: err instanceof Error ? err.message : 'Callback failed'});
+      const msg = err instanceof Error ? err.message : 'Callback failed';
+      res.status(msg.includes('WEBHOOK_VERIFICATION_FAILED') ? 401 : 400).json({error: msg});
     }
   });
 
@@ -412,13 +541,14 @@ export function createAdminPlatformRouter(
     try {
       const actor = await requireAdminActor(req, res);
       if (!actor) return;
-      const [settings, readiness, institutions, staffList, blogList, payments] = await Promise.all([
+      const [settings, readiness, institutions, staffList, blogList, payments, queueCounts] = await Promise.all([
         getPlatformSettings(),
         getDeepReadinessStatus(),
         listInstitutions(),
         listAdminUsersWithMfa(),
         listAdminBlogPosts(),
         getAdminPaymentsSummary(),
+        getAdminInboxAndQueueCounts(),
       ]);
       res.json({
         settings,
@@ -432,6 +562,9 @@ export function createAdminPlatformRouter(
           publishedBlogs: blogList.filter((b) => b.status === 'PUBLISHED').length,
           totalBlogs: blogList.length,
           transactions: payments.transactions.length,
+          contactQueued: queueCounts.contactQueued,
+          pendingSuggestions: queueCounts.pendingSuggestions,
+          totalVisibleComments: queueCounts.totalVisibleComments,
         },
       });
     } catch (err) {
@@ -802,6 +935,18 @@ export function createAdminPlatformRouter(
     }
   });
 
+  const safeCoverImageUrl = z
+    .string()
+    .max(500)
+    .refine(
+      (val) =>
+        val === '' ||
+        (/^\/(?!\/)/.test(val) && !/[\s\u0000-\u001f]/.test(val)) ||
+        (val.startsWith('https://') && !/[\s\u0000-\u001f]/.test(val)),
+      'Cover image URL must be an HTTPS link or local / path.',
+    )
+    .optional();
+
   router.post('/api/v1/admin/blog', withSeed, requireAuth, async (req: AuthRequest, res) => {
     const parsed = z
       .object({
@@ -810,13 +955,16 @@ export function createAdminPlatformRouter(
         category: z.string().max(80).optional(),
         summary: z.string().trim().min(5).max(500),
         content: z.string().trim().min(10).max(50_000),
-        coverImageUrl: z.string().max(500).optional(),
+        coverImageUrl: safeCoverImageUrl,
         seoDescription: z.string().max(200).optional(),
+        seoKeywords: z.string().max(300).optional(),
+        changeSummary: z.string().max(240).optional(),
+        featured: z.boolean().optional(),
         status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
       })
       .safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({error: 'Provide a title, summary, and article body.'});
+      res.status(400).json({error: 'Provide a valid title, summary, article body, and HTTPS cover URL.'});
       return;
     }
     try {
@@ -842,8 +990,11 @@ export function createAdminPlatformRouter(
         category: z.string().max(80).optional(),
         summary: z.string().trim().min(5).max(500).optional(),
         content: z.string().trim().min(10).max(50_000).optional(),
-        coverImageUrl: z.string().max(500).optional(),
+        coverImageUrl: safeCoverImageUrl,
         seoDescription: z.string().max(200).optional(),
+        seoKeywords: z.string().max(300).optional(),
+        changeSummary: z.string().max(240).optional(),
+        featured: z.boolean().optional(),
         status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
       })
       .safeParse(req.body);
@@ -884,6 +1035,46 @@ export function createAdminPlatformRouter(
     }
   });
 
+  router.patch('/api/v1/admin/blog/comments/:commentId', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const commentId = Number(req.params['commentId']);
+    const parsed = z.object({status: z.enum(['VISIBLE', 'HIDDEN'])}).safeParse(req.body);
+    if (!Number.isInteger(commentId) || commentId <= 0 || !parsed.success) {
+      res.status(400).json({error: 'Invalid moderation payload.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const result = await moderateBlogComment({
+        commentId,
+        status: parsed.data.status,
+        actor: {name: actor.displayName || actor.email, email: actor.email},
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to moderate comment'});
+    }
+  });
+
+  router.delete('/api/v1/admin/blog/comments/:commentId', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const commentId = Number(req.params['commentId']);
+    if (!Number.isInteger(commentId) || commentId <= 0) {
+      res.status(400).json({error: 'Invalid comment ID.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const result = await deleteBlogComment(commentId, {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to delete comment'});
+    }
+  });
+
   // 6. Payments Summary & Ledger
   router.get('/api/v1/admin/payments', withSeed, requireAuth, async (req: AuthRequest, res) => {
     try {
@@ -893,6 +1084,305 @@ export function createAdminPlatformRouter(
       res.json(data);
     } catch (err) {
       res.status(500).json({error: err instanceof Error ? err.message : 'Failed to load payment ledger'});
+    }
+  });
+
+  router.patch('/api/v1/admin/payments/:id/status', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const id = Number(req.params['id']);
+    const parsed = z
+      .object({
+        status: z.enum(['PENDING', 'COMPLETED', 'FAILED', 'CANCELLED', 'REFUNDED']),
+        note: z.string().max(300).optional(),
+      })
+      .safeParse(req.body);
+    if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+      res.status(400).json({error: 'Invalid payment status update payload.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const transaction = await updatePaymentTransactionStatus(id, parsed.data.status, parsed.data.note, {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.json({transaction});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to update payment status'});
+    }
+  });
+
+  // 7. Departments Full CRUD
+  router.get('/api/v1/admin/departments', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const departmentsList = await listAdminDepartments();
+      res.json({departments: departmentsList});
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Failed to load departments'});
+    }
+  });
+
+  router.post('/api/v1/admin/departments', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const parsed = z
+      .object({
+        code: z.string().trim().min(2).max(16),
+        name: z.string().trim().min(2).max(120),
+        description: z.string().trim().min(2).max(400),
+        floorWing: z.string().max(100).optional(),
+        sortOrder: z.number().int().min(0).max(999).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: 'Provide a valid department code, name, and description.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const department = await createAdminDepartment({
+        ...parsed.data,
+        actor: {name: actor.displayName || actor.email, email: actor.email},
+      });
+      res.status(201).json({department});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to create department'});
+    }
+  });
+
+  router.patch('/api/v1/admin/departments/:code', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const parsed = z
+      .object({
+        name: z.string().trim().min(2).max(120).optional(),
+        description: z.string().trim().min(2).max(400).optional(),
+        floorWing: z.string().max(100).optional(),
+        sortOrder: z.number().int().min(0).max(999).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: 'Invalid department update payload.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const department = await updateAdminDepartment({
+        code: String(req.params['code'] ?? ''),
+        ...parsed.data,
+        actor: {name: actor.displayName || actor.email, email: actor.email},
+      });
+      res.json({department});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to update department'});
+    }
+  });
+
+  router.delete('/api/v1/admin/departments/:code', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const result = await deleteAdminDepartment(String(req.params['code'] ?? ''), {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to delete department'});
+    }
+  });
+
+  // 8. Forms Clone, Bulk Status & CSV Export + Users CSV Export
+  router.post('/api/v1/admin/forms/:code/clone', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const template = await cloneAdminForm(String(req.params['code'] ?? ''), {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.status(201).json({template});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to clone form template'});
+    }
+  });
+
+  router.post('/api/v1/admin/forms/bulk-status', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const parsed = z
+      .object({
+        codes: z.array(z.string().min(2).max(64)).min(1).max(200),
+        status: z.enum(['ACTIVE', 'DRAFT', 'RETIRED']),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: 'Select at least one valid form code and target status.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const result = await bulkSetAdminFormStatus(parsed.data.codes, parsed.data.status, {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Bulk update failed'});
+    }
+  });
+
+  router.get('/api/v1/admin/forms/export.csv', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const csv = await exportAdminFormsCsv();
+      const stamp = new Date().toISOString().slice(0, 10);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="opes-forms-catalog-${stamp}.csv"`);
+      res.send(csv);
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Failed to export forms CSV'});
+    }
+  });
+
+  router.get('/api/v1/admin/users/export.csv', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const csv = await exportAdminUsersCsv();
+      const stamp = new Date().toISOString().slice(0, 10);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="opes-staff-directory-${stamp}.csv"`);
+      res.send(csv);
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Failed to export staff CSV'});
+    }
+  });
+
+  // 9. Contact Form Inbox & Outbound Dispatch Log
+  router.get('/api/v1/admin/messages', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const data = await listAdminMessages({
+        channel: typeof req.query['channel'] === 'string' ? req.query['channel'] : undefined,
+        status: typeof req.query['status'] === 'string' ? req.query['status'] : undefined,
+        q: typeof req.query['q'] === 'string' ? req.query['q'] : undefined,
+      });
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Failed to load messages'});
+    }
+  });
+
+  router.patch('/api/v1/admin/messages/:id', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const id = Number(req.params['id']);
+    const parsed = z
+      .object({status: z.enum(['QUEUED', 'SENT', 'FAILED', 'RESOLVED', 'ARCHIVED'])})
+      .safeParse(req.body);
+    if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+      res.status(400).json({error: 'Invalid message status update payload.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const message = await updateAdminMessageStatus(id, parsed.data.status, {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.json({message});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to update message'});
+    }
+  });
+
+  router.delete('/api/v1/admin/messages/:id', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const id = Number(req.params['id']);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({error: 'Invalid message ID.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const result = await deleteAdminMessage(id, {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to delete message'});
+    }
+  });
+
+  // 10. Global Blog Comments Moderation & Revision History
+  router.get('/api/v1/admin/blog/comments', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const comments = await listAllAdminBlogComments({
+        status: typeof req.query['status'] === 'string' ? req.query['status'] : undefined,
+        q: typeof req.query['q'] === 'string' ? req.query['q'] : undefined,
+      });
+      res.json({comments});
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Failed to load comments'});
+    }
+  });
+
+  router.get('/api/v1/admin/blog/:id/revisions', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const id = Number(req.params['id']);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({error: 'Invalid blog post ID.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const revisions = await listBlogPostRevisions(id);
+      res.json({revisions});
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Failed to load revisions'});
+    }
+  });
+
+  router.post('/api/v1/admin/blog/:id/revisions/:revId/restore', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const id = Number(req.params['id']);
+    const revId = Number(req.params['revId']);
+    if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(revId) || revId <= 0) {
+      res.status(400).json({error: 'Invalid article or revision ID.'});
+      return;
+    }
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const post = await restoreBlogPostRevision(id, revId, {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.json({post});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to restore revision'});
+    }
+  });
+
+  // 11. Safe JSON Backup Restore / Import (non-destructive upserts)
+  router.post('/api/v1/admin/backup/restore', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+        res.status(400).json({error: 'Upload a valid OPES CDMS JSON backup snapshot.'});
+        return;
+      }
+      const result = await importSanitizedJsonBackup(req.body as Record<string, unknown>, {
+        name: actor.displayName || actor.email,
+        email: actor.email,
+      });
+      res.json({restored: result});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Failed to restore backup snapshot'});
     }
   });
 

@@ -45,6 +45,11 @@ import {
   type DoctorFlowKey,
 } from './doctor-flow.ts';
 import {
+  WORKSPACE_SCREENS_DICT,
+  WORKSPACE_SCREENS_EN,
+  type WorkspaceScreensKey,
+} from './workspace-screens.ts';
+import {
   PUBLIC_FAQS_CATEGORIES,
   PUBLIC_FAQS_DICT,
   PUBLIC_FAQS_EN,
@@ -62,7 +67,8 @@ export type UiKey =
   | WorkspaceExtraKey
   | PublicCopyKey
   | PublicPortalsKey
-  | DoctorFlowKey;
+  | DoctorFlowKey
+  | WorkspaceScreensKey;
 
 export type UiBundle = Record<UiKey, string>;
 
@@ -75,6 +81,7 @@ export const UI_EN: UiBundle = {
   ...PUBLIC_COPY_EN,
   ...PUBLIC_PORTALS_EN,
   ...DOCTOR_FLOW_EN,
+  ...WORKSPACE_SCREENS_EN,
 };
 
 function mergeLang(lang: Exclude<FormLanguageCode, 'en'>): UiBundle {
@@ -87,6 +94,7 @@ function mergeLang(lang: Exclude<FormLanguageCode, 'en'>): UiBundle {
     ...PUBLIC_COPY_DICT[lang],
     ...PUBLIC_PORTALS_DICT[lang],
     ...DOCTOR_FLOW_DICT[lang],
+    ...WORKSPACE_SCREENS_DICT[lang],
   };
 }
 

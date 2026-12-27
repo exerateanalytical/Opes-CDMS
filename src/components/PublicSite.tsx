@@ -2,11 +2,14 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Building2,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  Compass,
   Download,
   Eye,
   FilePenLine,
@@ -28,6 +31,7 @@ import aboutDoctorsTeamImg from '../assets/images/about_black_doctors_team_17981
 import doctorFormsDeskImg from '../assets/images/doctor_forms_desk_clean_1798106137370.jpg';
 import {getDepartmentIcon, getDepartmentIconColor} from '../shared/department-icons.ts';
 import {getLocalizedFaqs} from '../shared/i18n/index.ts';
+import {FAQ_CATEGORY_META, PUBLIC_FAQS, type PublicFaqItem} from '../shared/public-seo-data.ts';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import type {DocumentTemplate, HospitalBranding, TemplateSchema} from '../shared/types.ts';
 import {
@@ -117,6 +121,7 @@ const FIELD_TEAM_PHOTO_URL = '/assets/aistudio/IMG_3149_9ff69d49.JPG';
 interface PublicSiteProps {
   page: PublicPageId;
   formCode?: string | null;
+  initialType?: DocumentTypeCode | 'ALL';
   branding?: HospitalBranding;
   totalTemplates?: number;
   totalDepartments?: number;
@@ -176,6 +181,7 @@ function shellKeyForPage(page: PublicPageId): PublicShellActiveKey {
 export function PublicSite({
   page,
   formCode,
+  initialType,
   branding = DEFAULT_BRANDING,
   totalTemplates = 1323,
   totalDepartments = 29,
@@ -201,6 +207,7 @@ export function PublicSite({
     }
   });
   const [dirType, setDirType] = useState(() => {
+    if (initialType) return initialType;
     try {
       return (new URLSearchParams(window.location.search).get('type') ?? 'ALL').toUpperCase();
     } catch {
@@ -237,7 +244,36 @@ export function PublicSite({
     setLanguagePair: setGlobalLanguages,
   } = useLanguage();
   const langPrefs = {primaryLang, secondaryLang};
+  const [liveFaqBase, setLiveFaqBase] = useState<PublicFaqItem[]>(() => [...PUBLIC_FAQS]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/v1/public/content/faq')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: {items?: PublicFaqItem[]} | null) => {
+        if (!cancelled && data && Array.isArray(data.items) && data.items.length > 0) {
+          setLiveFaqBase(data.items);
+        }
+      })
+      .catch(() => {
+        // Fallback silently to built-in FAQ array
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const localizedFaqs = useMemo(() => getLocalizedFaqs(primaryLang), [primaryLang]);
+  const allFaqs = useMemo<PublicFaqItem[]>(() => {
+    const localizedMap = new Map<string, (typeof localizedFaqs)[number]>(
+      localizedFaqs.map((item) => [item.id, item]),
+    );
+    return liveFaqBase.map((base) => {
+      const loc = localizedMap.get(base.id);
+      return loc && primaryLang !== 'en'
+        ? {...base, question: loc.question, answer: loc.answer}
+        : base;
+    });
+  }, [liveFaqBase, localizedFaqs, primaryLang]);
   const [publicAutoSaveStatus, setPublicAutoSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [publicAutoSaveTime, setPublicAutoSaveTime] = useState<string | null>(null);
   const [detailDownloading, setDetailDownloading] = useState(false);
@@ -245,6 +281,16 @@ export function PublicSite({
 
   // FAQ state
   const [faqCategory, setFaqCategory] = useState<string>('ALL');
+  const [faqSearch, setFaqSearch] = useState('');
+  const [faqExpandAll, setFaqExpandAll] = useState(false);
+  const [openFaqIds, setOpenFaqIds] = useState<Record<string, boolean>>({
+    f1: true,
+    f2: true,
+    f3: true,
+    f9: true,
+    f13: true,
+    f4: true,
+  });
 
   // Contact form state
   const [contactName, setContactName] = useState('');
@@ -377,9 +423,14 @@ export function PublicSite({
 
   const activeHero = heroSlides[heroSlide % heroSlides.length] ?? heroSlides[0]!;
 
-  // Sync directory filters when URL query changes (e.g. clicking a dept/type link)
+  // Sync directory filters when URL query or initialType route changes (e.g. clicking Certificates footer link)
   useEffect(() => {
     if (page !== 'directory') return;
+    if (initialType) {
+      setDirType(initialType);
+      setDirPage(1);
+      return;
+    }
     try {
       const sp = new URLSearchParams(window.location.search);
       const qParam = sp.get('q');
@@ -387,11 +438,16 @@ export function PublicSite({
       const tParam = sp.get('type');
       if (qParam !== null) setDirQuery(qParam);
       if (dParam !== null) setDirDept(dParam.toUpperCase() || 'ALL');
-      if (tParam !== null) setDirType(tParam.toUpperCase() || 'ALL');
+      if (tParam !== null) {
+        setDirType(tParam.toUpperCase() || 'ALL');
+      } else {
+        setDirType('ALL');
+      }
+      setDirPage(1);
     } catch {
       // ignore
     }
-  }, [page]);
+  }, [page, initialType]);
 
   // Load Directory whenever active (debounced + abortable AJAX)
   useEffect(() => {
@@ -630,11 +686,19 @@ export function PublicSite({
         canonicalPath: '/',
       });
     } else if (page === 'directory') {
-      setHeadMeta({
-        title: `Clinical Forms Directory — ${totalTemplates.toLocaleString()}+ Templates | ${branding.hospitalName}`,
-        description: `Search and browse ${totalTemplates.toLocaleString()}+ structured clinical forms, informed consents, nursing notes, lab orders, prescriptions, and SOP templates by icon type or department.`,
-        canonicalPath: '/directory',
-      });
+      if (dirType === 'CERTIFICATE') {
+        setHeadMeta({
+          title: `Certificate Templates — Engraved Medical & Hospital Certificates | ${branding.hospitalName}`,
+          description: `Browse, preview, fill, and download official medical fitness, birth, death, immunization, sick leave, and institutional certificate templates with banknote intaglio engraved borders and QR verification.`,
+          canonicalPath: '/certificates',
+        });
+      } else {
+        setHeadMeta({
+          title: `Clinical Forms Directory — ${totalTemplates.toLocaleString()}+ Templates | ${branding.hospitalName}`,
+          description: `Search and browse ${totalTemplates.toLocaleString()}+ structured clinical forms, informed consents, nursing notes, lab orders, prescriptions, and SOP templates by icon type or department.`,
+          canonicalPath: '/directory',
+        });
+      }
     } else if (page === 'departments') {
       setHeadMeta({
         title: `Hospital Departments Directory (${totalDepartments}) | ${branding.hospitalName}`,
@@ -672,13 +736,13 @@ export function PublicSite({
       });
     } else if (page === 'faq') {
       setHeadMeta({
-        title: `${t('site.faqTitle')} | ${branding.hospitalName}`,
+        title: `${t('site.faqTitle')} (${allFaqs.length} Q&As) | ${branding.hospitalName}`,
         description: t('site.faqSubtitle'),
         canonicalPath: '/faq',
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'FAQPage',
-          mainEntity: localizedFaqs.map((f) => ({
+          mainEntity: allFaqs.map((f) => ({
             '@type': 'Question',
             name: f.question,
             acceptedAnswer: {'@type': 'Answer', text: f.answer},
@@ -710,12 +774,28 @@ export function PublicSite({
         canonicalPath: '/terms',
       });
     }
-  }, [page, detail, branding.hospitalName, totalTemplates, totalDepartments, localizedFaqs, t]);
+  }, [page, dirType, detail, branding.hospitalName, totalTemplates, totalDepartments, allFaqs, t]);
+
+  const faqCategoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {ALL: allFaqs.length};
+    for (const item of allFaqs) {
+      counts[item.category] = (counts[item.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [allFaqs]);
 
   const filteredFaqs = useMemo(() => {
-    if (faqCategory === 'ALL') return localizedFaqs;
-    return localizedFaqs.filter((f) => f.category === faqCategory);
-  }, [faqCategory, localizedFaqs]);
+    const q = faqSearch.trim().toLowerCase();
+    return allFaqs.filter((f) => {
+      if (faqCategory !== 'ALL' && f.category !== faqCategory) return false;
+      if (!q) return true;
+      return (
+        f.question.toLowerCase().includes(q) ||
+        f.answer.toLowerCase().includes(q) ||
+        f.category.toLowerCase().includes(q)
+      );
+    });
+  }, [faqCategory, faqSearch, allFaqs]);
 
   const activeFilterCount = (dirDept !== 'ALL' ? 1 : 0) + (dirType !== 'ALL' ? 1 : 0);
 
@@ -841,7 +921,7 @@ export function PublicSite({
                         0{heroSlide + 1} / 0{heroSlides.length}
                       </span>
                     </div>
-                    <h1 className="font-display text-[1.12rem] sm:text-[1.85rem] lg:text-[2.15rem] font-bold tracking-tight leading-[1.14] text-[#0F2942]">
+                    <h1 className="font-display text-[1.12rem] sm:text-[1.85rem] lg:text-[2.15rem] font-bold tracking-tight leading-[1.14] text-navy">
                       {activeHero.title}
                     </h1>
                     <p className="text-xs sm:text-sm text-slate-600 leading-snug sm:leading-relaxed max-w-xl line-clamp-2 sm:line-clamp-none">
@@ -861,7 +941,7 @@ export function PublicSite({
                       <button
                         type="button"
                         onClick={activeHero.ctaAction}
-                        className="h-9 px-3.5 rounded-md border border-[#0F2942] bg-white text-xs font-semibold text-[#0F2942] hover:bg-[#0F2942] hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                        className="h-9 px-3.5 rounded-md border border-navy bg-white text-xs font-semibold text-navy hover:bg-navy hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                       >
                         <span>{activeHero.ctaLabel}</span>
                         <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -869,7 +949,7 @@ export function PublicSite({
                       <button
                         type="button"
                         onClick={onOpenLogin}
-                        className="h-9 px-3.5 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] transition-colors whitespace-nowrap cursor-pointer"
+                        className="h-9 px-3.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover transition-colors whitespace-nowrap cursor-pointer"
                       >
                         {t('copy.tryDemo')}
                       </button>
@@ -904,7 +984,7 @@ export function PublicSite({
                     <button
                       type="button"
                       onClick={activeHero.ctaAction}
-                      className="h-9 px-3.5 rounded-md border border-[#0F2942] bg-white text-xs font-semibold text-[#0F2942] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                      className="h-9 px-3.5 rounded-md border border-navy bg-white text-xs font-semibold text-navy inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                     >
                       <span>{activeHero.ctaLabel}</span>
                       <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -912,7 +992,7 @@ export function PublicSite({
                     <button
                       type="button"
                       onClick={onOpenLogin}
-                      className="h-9 px-3.5 rounded-md bg-[#0F2942] text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+                      className="h-9 px-3.5 rounded-md bg-navy text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
                     >
                       {t('copy.tryDemo')}
                     </button>
@@ -940,7 +1020,7 @@ export function PublicSite({
                         {isCurrent && (
                           <span
                             key={`prog-${heroSlide}-${heroPaused ? 'p' : 'r'}`}
-                            className={`absolute inset-0 bg-[#0F2942] ${heroPaused ? '' : 'hero-progress-bar'}`}
+                            className={`absolute inset-0 bg-navy ${heroPaused ? '' : 'hero-progress-bar'}`}
                           />
                         )}
                       </button>
@@ -956,7 +1036,7 @@ export function PublicSite({
                     type="button"
                     onClick={() => setHeroSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
                     aria-label={t('copy.prevSlide')}
-                    className="w-8 h-8 rounded-md border border-slate-200 bg-white inline-flex items-center justify-center text-[#0F2942] hover:border-[#0F2942] cursor-pointer"
+                    className="w-8 h-8 rounded-md border border-slate-200 bg-white inline-flex items-center justify-center text-navy hover:border-navy cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
                   </button>
@@ -964,7 +1044,7 @@ export function PublicSite({
                     type="button"
                     onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
                     aria-label={t('copy.nextSlide')}
-                    className="w-8 h-8 rounded-md border border-slate-200 bg-white inline-flex items-center justify-center text-[#0F2942] hover:border-[#0F2942] cursor-pointer"
+                    className="w-8 h-8 rounded-md border border-slate-200 bg-white inline-flex items-center justify-center text-navy hover:border-navy cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4 rtl:rotate-180" />
                   </button>
@@ -1009,10 +1089,10 @@ export function PublicSite({
                       autoComplete="off"
                       aria-autocomplete="list"
                       aria-expanded={heroDropdownOpen && Boolean(heroSearch.trim())}
-                      className="w-full h-10 ps-9 pe-14 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                      className="w-full h-10 ps-9 pe-14 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
                     />
                     <div className="absolute end-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                      {heroSearching && <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />}
+                      {heroSearching && <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />}
                       {heroSearch && (
                         <button
                           type="button"
@@ -1022,7 +1102,7 @@ export function PublicSite({
                             setHeroDropdownOpen(false);
                           }}
                           aria-label={t('copy.clearSearch')}
-                          className="p-0.5 rounded-sm text-slate-400 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
+                          className="p-0.5 rounded-sm text-slate-400 hover:bg-slate-100 hover:text-navy cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1031,7 +1111,7 @@ export function PublicSite({
                   </div>
                   <button
                     type="submit"
-                    className="h-10 px-4 rounded-md bg-[#0F2942] text-xs sm:text-sm font-semibold text-white hover:bg-[#173A5C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="h-10 px-4 rounded-md bg-navy text-xs sm:text-sm font-semibold text-white hover:bg-navy-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {t('site.browseForms')}
                   </button>
@@ -1044,7 +1124,7 @@ export function PublicSite({
                   >
                     {heroSearching && heroResults.length === 0 ? (
                       <div className="px-4 py-4 flex items-center justify-center gap-2 text-xs text-slate-500">
-                        <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />
+                        <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />
                         <span>{t('copy.searchingForms')}</span>
                       </div>
                     ) : heroResults.length === 0 ? (
@@ -1063,7 +1143,7 @@ export function PublicSite({
                               setHeroDropdownOpen(false);
                               openDirectoryWith({q: heroSearch.trim(), dept: 'ALL', type: 'ALL'});
                             }}
-                            className="inline-flex items-center gap-1 font-semibold text-[#0F2942] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 font-semibold text-navy hover:underline cursor-pointer"
                           >
                             {t('copy.viewAllInDir')}
                             <ArrowRight className="w-3 h-3 rtl:rotate-180" />
@@ -1082,7 +1162,7 @@ export function PublicSite({
                                   onNavigate(`/directory/${encodeURIComponent(item.code)}`);
                                 }}
                                 className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-start cursor-pointer transition-colors ${
-                                  active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                  active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1091,7 +1171,7 @@ export function PublicSite({
                                     className={`w-4 h-4 shrink-0 ${active ? 'text-white' : getDocumentTypeIconColor(item.documentType)}`}
                                   />
                                   <div className="min-w-0">
-                                    <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                    <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                       {translateFormTitle(item.title, langPrefs.primaryLang)}
                                     </div>
                                     <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -1155,11 +1235,11 @@ export function PublicSite({
                     key={tile.key}
                     type="button"
                     onClick={tile.onClick}
-                    className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-4 flex items-center gap-3 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+                    className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-4 flex items-center gap-3 text-start hover:border-navy transition-colors cursor-pointer"
                   >
                     <Icon className={`w-6 h-6 shrink-0 ${tile.iconColor}`} />
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-[#0F2942] truncate">
+                      <span className="block text-sm font-semibold text-navy truncate">
                         {tile.label}
                       </span>
                       <span className="block text-xs text-slate-500 truncate">
@@ -1175,13 +1255,13 @@ export function PublicSite({
           {/* Browse by Document Type Icon Rail */}
           <section dir={dir} className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 space-y-3">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-display text-base sm:text-lg font-bold text-[#0F2942]">
+              <h2 className="font-display text-base sm:text-lg font-bold text-navy">
                 {t('copy.browseByType')}
               </h2>
               <button
                 type="button"
                 onClick={() => openDirectoryWith({})}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B66] hover:underline whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-clinical hover:underline whitespace-nowrap cursor-pointer"
               >
                 {t('copy.seeAll')}
                 <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -1193,7 +1273,7 @@ export function PublicSite({
                   key={typeCode}
                   type="button"
                   onClick={() => openDirectoryWith({type: typeCode})}
-                  className="bg-white border border-slate-200 rounded-md px-3 py-3 flex sm:flex-col items-center justify-start sm:justify-center gap-2.5 sm:gap-1.5 hover:border-[#0F2942] transition-colors cursor-pointer"
+                  className="bg-white border border-slate-200 rounded-md px-3 py-3 flex sm:flex-col items-center justify-start sm:justify-center gap-2.5 sm:gap-1.5 hover:border-navy transition-colors cursor-pointer"
                 >
                   <DocumentTypeIcon
                     type={typeCode}
@@ -1211,13 +1291,13 @@ export function PublicSite({
           {featuredForms.length > 0 && (
             <section dir={dir} className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 space-y-3">
               <div className="flex items-center justify-between gap-4">
-                <h2 className="font-display text-base sm:text-lg font-bold text-[#0F2942]">
+                <h2 className="font-display text-base sm:text-lg font-bold text-navy">
                   {t('copy.popularForms')}
                 </h2>
                 <button
                   type="button"
                   onClick={() => openDirectoryWith({})}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-navy hover:underline whitespace-nowrap cursor-pointer"
                 >
                   {t('copy.fullDirectory')}
                   <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -1229,7 +1309,7 @@ export function PublicSite({
                     key={f.code}
                     type="button"
                     onClick={() => onNavigate(`/directory/${encodeURIComponent(f.code)}`)}
-                    className="bg-white border border-slate-200 rounded-md p-4 flex items-start gap-3 text-start hover:border-[#0F2942] transition-colors cursor-pointer group"
+                    className="bg-white border border-slate-200 rounded-md p-4 flex items-start gap-3 text-start hover:border-navy transition-colors cursor-pointer group"
                   >
                     <DocumentTypeIcon
                       type={f.documentType}
@@ -1237,10 +1317,10 @@ export function PublicSite({
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                        <span className="font-mono font-semibold text-[#0F6B66] truncate" dir="ltr">{f.code}</span>
+                        <span className="font-mono font-semibold text-teal-clinical truncate" dir="ltr">{f.code}</span>
                         <span className="shrink-0" dir="ltr">{f.pageSize}</span>
                       </div>
-                      <h3 className="text-sm font-semibold text-[#0F2942] group-hover:underline line-clamp-1">
+                      <h3 className="text-sm font-semibold text-navy group-hover:underline line-clamp-1">
                         {translateFormTitle(f.title, langPrefs.primaryLang)}
                       </h3>
                       <p className="text-xs text-slate-500 flex items-center justify-between gap-2">
@@ -1273,7 +1353,7 @@ export function PublicSite({
               </div>
               <div className="lg:col-span-7 space-y-5">
                 <div>
-                  <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#0F2942]">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-navy">
                     {t('copy.builtTitle')}
                   </h2>
                   <p className="mt-1.5 text-sm text-slate-600">
@@ -1288,7 +1368,7 @@ export function PublicSite({
                     {title: t('copy.b4Title'), body: t('copy.b4Body')},
                   ].map((item) => (
                     <div key={item.title} className="border-t border-slate-200 pt-3 space-y-1">
-                      <h3 className="text-sm font-semibold text-[#0F2942]">{item.title}</h3>
+                      <h3 className="text-sm font-semibold text-navy">{item.title}</h3>
                       <p className="text-xs leading-relaxed text-slate-600">{item.body}</p>
                     </div>
                   ))}
@@ -1301,13 +1381,13 @@ export function PublicSite({
           {departments.length > 0 && (
             <section dir={dir} className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 space-y-4">
               <div className="flex items-center justify-between gap-4">
-                <h2 className="font-display text-base sm:text-lg font-bold text-[#0F2942]">
+                <h2 className="font-display text-base sm:text-lg font-bold text-navy">
                   {t('copy.hospitalDepts')}
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigate('/departments')}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-navy hover:underline whitespace-nowrap cursor-pointer"
                 >
                   {t('copy.allDeptsCount', {d: departments.length})}
                   <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -1321,7 +1401,7 @@ export function PublicSite({
                       key={dept.code}
                       type="button"
                       onClick={() => openDirectoryWith({dept: dept.code})}
-                      className="bg-white border border-slate-200 rounded-md px-3.5 py-3 flex items-center gap-3 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+                      className="bg-white border border-slate-200 rounded-md px-3.5 py-3 flex items-center gap-3 text-start hover:border-navy transition-colors cursor-pointer"
                     >
                       <Icon className={`w-5 h-5 shrink-0 ${getDepartmentIconColor(dept.code)}`} />
                       <span className="min-w-0 flex-1 text-sm font-medium text-slate-800 truncate">
@@ -1347,10 +1427,10 @@ export function PublicSite({
                   className="w-16 h-16 rounded-md object-cover object-top border border-slate-200 shrink-0"
                 />
                 <div className="min-w-0 space-y-0.5">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#0F6B66]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-teal-clinical">
                     {t('copy.leadershipLabel')}
                   </div>
-                  <h2 className="text-base font-bold text-[#0F2942]">{t('copy.leadershipTitle')}</h2>
+                  <h2 className="text-base font-bold text-navy">{t('copy.leadershipTitle')}</h2>
                   <p className="text-xs text-slate-600">
                     {t('copy.leadershipBody')}
                   </p>
@@ -1359,7 +1439,7 @@ export function PublicSite({
               <button
                 type="button"
                 onClick={() => onNavigate('/about')}
-                className="px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {t('copy.meetTeam')}
               </button>
@@ -1367,7 +1447,7 @@ export function PublicSite({
           </section>
 
           <section dir={dir} className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10">
-            <div className="bg-[#0F2942] text-white rounded-md p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="bg-navy text-white rounded-md p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
               <div className="space-y-1 max-w-xl">
                 <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight">
                   {t('copy.ctaTitle')}
@@ -1380,7 +1460,7 @@ export function PublicSite({
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="px-4 py-2.5 rounded-md bg-white text-sm font-semibold text-[#0F2942] hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+                  className="px-4 py-2.5 rounded-md bg-white text-sm font-semibold text-navy hover:bg-slate-100 whitespace-nowrap cursor-pointer"
                 >
                   {t('copy.signIn')}
                 </button>
@@ -1415,14 +1495,14 @@ export function PublicSite({
                 className="hidden lg:block w-64 shrink-0 lg:sticky lg:top-20 bg-white border border-slate-200 rounded-md p-4 space-y-5"
               >
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#0F2942]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-navy">
                     {ui('Filters')}
                   </span>
                   {hasActiveFilter && (
                     <button
                       type="button"
                       onClick={() => openDirectoryWith({})}
-                      className="text-xs font-semibold text-[#0F6B66] hover:underline whitespace-nowrap cursor-pointer"
+                      className="text-xs font-semibold text-teal-clinical hover:underline whitespace-nowrap cursor-pointer"
                     >
                       {ui('Reset filters')}
                     </button>
@@ -1442,7 +1522,7 @@ export function PublicSite({
                     }}
                     className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
                       dirType === 'ALL'
-                        ? 'bg-[#0F2942] text-white'
+                        ? 'bg-navy text-white'
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -1463,7 +1543,7 @@ export function PublicSite({
                         }}
                         className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#0F2942] text-white'
+                            ? 'bg-navy text-white'
                             : 'text-slate-700 hover:bg-slate-50'
                         }`}
                       >
@@ -1491,7 +1571,7 @@ export function PublicSite({
                       }}
                       className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
                         dirDept === 'ALL'
-                          ? 'bg-[#0F2942] text-white'
+                          ? 'bg-navy text-white'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
@@ -1513,7 +1593,7 @@ export function PublicSite({
                           }}
                           className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs font-medium text-start transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#0F2942] text-white'
+                              ? 'bg-navy text-white'
                               : 'text-slate-700 hover:bg-slate-50'
                           }`}
                         >
@@ -1533,27 +1613,31 @@ export function PublicSite({
                 <div className="bg-white border border-slate-200 rounded-md p-4 sm:p-6 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
-                      <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2942]">
+                      <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
                         {dirDept !== 'ALL'
                           ? translateDepartmentName(
                               departments.find((d) => d.code === dirDept)?.name ?? dirDept,
                               lang,
                             )
-                          : ui('Clinical Forms Directory')}
+                          : dirType === 'CERTIFICATE'
+                            ? ui('Certificate Templates')
+                            : ui('Clinical Forms Directory')}
                       </h1>
                       <p className="mt-1 text-sm text-slate-600">
                         {(dirTotal > 0 ? dirTotal : totalTemplates).toLocaleString()} {ui('templates')} · {totalDepartments} {ui('departments')}
                       </p>
                     </div>
-                    {hasActiveFilter && (
-                      <button
-                        type="button"
-                        onClick={() => openDirectoryWith({})}
-                        className="text-xs font-semibold text-[#0F6B66] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        {ui('Reset filters')}
-                      </button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      {hasActiveFilter && (
+                        <button
+                          type="button"
+                          onClick={() => openDirectoryWith({})}
+                          className="text-xs font-semibold text-teal-clinical hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {ui('Reset filters')}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -1574,10 +1658,10 @@ export function PublicSite({
                         }}
                         placeholder={ui('Search title, code, or keyword…')}
                         autoComplete="off"
-                        className="w-full h-10 ps-9 pe-14 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                        className="w-full h-10 ps-9 pe-14 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
                       />
                       <div className="absolute end-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                        {dirLoading && <Loader2 className="w-4 h-4 text-[#0F2942] animate-spin" />}
+                        {dirLoading && <Loader2 className="w-4 h-4 text-navy animate-spin" />}
                         {dirQuery && (
                           <button
                             type="button"
@@ -1586,7 +1670,7 @@ export function PublicSite({
                               setDirPage(1);
                             }}
                             aria-label="Clear directory search"
-                            className="p-0.5 rounded-sm text-slate-400 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
+                            className="p-0.5 rounded-sm text-slate-400 hover:bg-slate-100 hover:text-navy cursor-pointer"
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -1601,8 +1685,8 @@ export function PublicSite({
                       aria-expanded={mobileFiltersOpen}
                       className={`lg:hidden h-10 px-3 rounded-md border inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                         mobileFiltersOpen || activeFilterCount > 0
-                          ? 'bg-[#0F2942] border-[#0F2942] text-white'
-                          : 'bg-white border-slate-300 text-[#0F2942]'
+                          ? 'bg-navy border-navy text-white'
+                          : 'bg-white border-slate-300 text-navy'
                       }`}
                     >
                       <SlidersHorizontal
@@ -1627,7 +1711,7 @@ export function PublicSite({
                             setDirDept(e.target.value);
                             setDirPage(1);
                           }}
-                          className="w-full h-10 px-3 rounded-md border border-slate-300 bg-white text-sm text-slate-800 focus:border-[#0F2942] focus:outline-none"
+                          className="w-full h-10 px-3 rounded-md border border-slate-300 bg-white text-sm text-slate-800 focus:border-navy focus:outline-none"
                         >
                           <option value="ALL">{ui('All Departments')}</option>
                           {departments.map((d) => (
@@ -1651,7 +1735,7 @@ export function PublicSite({
                             }}
                             className={`inline-flex items-center gap-2 px-2.5 h-9 rounded-md border text-xs font-medium text-start cursor-pointer ${
                               dirType === 'ALL'
-                                ? 'bg-[#0F2942] border-[#0F2942] text-white'
+                                ? 'bg-navy border-navy text-white'
                                 : 'bg-white border-slate-200 text-slate-700'
                             }`}
                           >
@@ -1672,7 +1756,7 @@ export function PublicSite({
                                 }}
                                 className={`inline-flex items-center gap-2 px-2.5 h-9 rounded-md border text-xs font-medium text-start cursor-pointer ${
                                   active
-                                    ? 'bg-[#0F2942] border-[#0F2942] text-white'
+                                    ? 'bg-navy border-navy text-white'
                                     : 'bg-white border-slate-200 text-slate-700'
                                 }`}
                               >
@@ -1701,7 +1785,7 @@ export function PublicSite({
                         <button
                           type="button"
                           onClick={() => setMobileFiltersOpen(false)}
-                          className="h-9 px-4 rounded-md bg-[#0F2942] text-xs font-semibold text-white cursor-pointer"
+                          className="h-9 px-4 rounded-md bg-navy text-xs font-semibold text-white cursor-pointer"
                         >
                           {ui('Done')}
                         </button>
@@ -1721,7 +1805,7 @@ export function PublicSite({
                 ) : forms.length === 0 ? (
                   <div className="bg-white border border-slate-200 rounded-md py-14 px-6 text-center space-y-2">
                     <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-                    <p className="text-base font-semibold text-[#0F2942]">{ui('No forms match your filters.')}</p>
+                    <p className="text-base font-semibold text-navy">{ui('No forms match your filters.')}</p>
                     <p className="text-sm text-slate-500">{ui('Try a broader search term or switch document type.')}</p>
                   </div>
                 ) : (
@@ -1734,7 +1818,7 @@ export function PublicSite({
                             key={f.code}
                             type="button"
                             onClick={() => onNavigate(`/directory/${encodeURIComponent(f.code)}`)}
-                            className="bg-white border border-slate-200 rounded-md p-4 flex flex-col justify-between gap-3 text-start hover:border-[#0F2942] transition-colors cursor-pointer group"
+                            className="bg-white border border-slate-200 rounded-md p-4 flex flex-col justify-between gap-3 text-start hover:border-navy transition-colors cursor-pointer group"
                           >
                             <div className="space-y-2.5">
                               <div className="flex items-start gap-3">
@@ -1744,14 +1828,14 @@ export function PublicSite({
                                 />
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center justify-between gap-2">
-                                    <span dir="ltr" className="font-mono text-xs font-semibold text-[#0F6B66] truncate">
+                                    <span dir="ltr" className="font-mono text-xs font-semibold text-teal-clinical truncate">
                                       {f.code}
                                     </span>
                                     <span className="text-xs font-medium text-slate-500 shrink-0">
                                       {translateDocType(f.documentType, lang, docTypeLabel(f.documentType))}
                                     </span>
                                   </div>
-                                  <h2 className="mt-0.5 text-sm font-semibold text-[#0F2942] leading-snug group-hover:underline line-clamp-2">
+                                  <h2 className="mt-0.5 text-sm font-semibold text-navy leading-snug group-hover:underline line-clamp-2">
                                     {translateFormTitle(f.title, lang)}
                                   </h2>
                                 </div>
@@ -1773,7 +1857,7 @@ export function PublicSite({
                                   <Download className="w-3 h-3 text-teal-600" />
                                   {(f.downloadCount ?? 0).toLocaleString()}
                                 </span>
-                                <span className="inline-flex items-center gap-1 font-semibold text-[#0F2942]">
+                                <span className="inline-flex items-center gap-1 font-semibold text-navy">
                                   {f.pageSize}
                                   <ArrowRight className={`w-3 h-3 ${rtl ? 'rotate-180' : ''}`} />
                                 </span>
@@ -1794,7 +1878,7 @@ export function PublicSite({
                             type="button"
                             disabled={dirPage <= 1}
                             onClick={() => setDirPage((p) => Math.max(1, p - 1))}
-                            className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] disabled:opacity-40 cursor-pointer"
+                            className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy disabled:opacity-40 cursor-pointer"
                           >
                             {ui('Previous')}
                           </button>
@@ -1802,7 +1886,7 @@ export function PublicSite({
                             type="button"
                             disabled={dirPage >= dirTotalPages}
                             onClick={() => setDirPage((p) => Math.min(dirTotalPages, p + 1))}
-                            className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] disabled:opacity-40 cursor-pointer"
+                            className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy disabled:opacity-40 cursor-pointer"
                           >
                             {ui('Next')}
                           </button>
@@ -1830,7 +1914,7 @@ export function PublicSite({
             <button
               type="button"
               onClick={() => onNavigate('/directory')}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0F2942] mb-5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-navy mb-5 cursor-pointer"
             >
               <ArrowLeft className={`w-4 h-4 ${rtl ? 'rotate-180' : ''}`} />
               {ui('Back to Clinical Forms Directory')}
@@ -1855,7 +1939,7 @@ export function PublicSite({
                     />
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-                        <span dir="ltr" className="font-mono font-semibold text-[#0F6B66]">{detail.code}</span>
+                        <span dir="ltr" className="font-mono font-semibold text-teal-clinical">{detail.code}</span>
                         <span aria-hidden="true">·</span>
                         <span>{translatedDept}</span>
                         <span aria-hidden="true">·</span>
@@ -1865,7 +1949,7 @@ export function PublicSite({
                           {detail.pageSize} {ui(detail.orientation === 'LANDSCAPE' ? 'Landscape' : 'Portrait')}
                         </span>
                       </div>
-                      <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2942]">
+                      <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
                         {translatedTitle}
                       </h1>
                       {lang !== 'en' && translatedTitle !== detail.title && (
@@ -1881,7 +1965,7 @@ export function PublicSite({
                     <button
                       type="button"
                       onClick={() => setDetailModalMode('blank')}
-                      className="px-4 py-2.5 rounded-md border border-[#0F2942] bg-white text-xs sm:text-sm font-semibold text-[#0F2942] hover:bg-slate-50 inline-flex items-center gap-2 cursor-pointer"
+                      className="px-4 py-2.5 rounded-md border border-navy bg-white text-xs sm:text-sm font-semibold text-navy hover:bg-slate-50 inline-flex items-center gap-2 cursor-pointer"
                     >
                       <Eye className="w-4 h-4 text-blue-600" />
                       {ui('Preview Form')}
@@ -1889,7 +1973,7 @@ export function PublicSite({
                     <button
                       type="button"
                       onClick={() => setDetailModalMode('fill')}
-                      className="px-4 py-2.5 rounded-md bg-[#0F2942] text-xs sm:text-sm font-semibold text-white hover:bg-[#173A5C] inline-flex items-center gap-2 cursor-pointer"
+                      className="px-4 py-2.5 rounded-md bg-navy text-xs sm:text-sm font-semibold text-white hover:bg-navy-hover inline-flex items-center gap-2 cursor-pointer"
                     >
                       <FilePenLine className="w-4 h-4" />
                       {ui('Fill Form')}{Object.keys(publicFormData).length > 0 ? ` (${ui('Draft')})` : ''}
@@ -1898,7 +1982,7 @@ export function PublicSite({
                       type="button"
                       disabled={detailDownloading}
                       onClick={() => void handlePublicDownloadPdf('blank')}
-                      className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-[#0F2942] hover:bg-slate-50 disabled:opacity-60 inline-flex items-center gap-2 cursor-pointer"
+                      className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-navy hover:bg-slate-50 disabled:opacity-60 inline-flex items-center gap-2 cursor-pointer"
                     >
                       {detailDownloading ? (
                         <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
@@ -1910,7 +1994,7 @@ export function PublicSite({
                     <button
                       type="button"
                       onClick={onOpenVerify}
-                      className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-[#0F2942] hover:bg-slate-50 inline-flex items-center gap-2 cursor-pointer"
+                      className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-navy hover:bg-slate-50 inline-flex items-center gap-2 cursor-pointer"
                     >
                       <QrCode className="w-4 h-4 text-emerald-600" />
                       {ui('Verify Copy')}
@@ -1918,7 +2002,7 @@ export function PublicSite({
                   </div>
 
                   {detailNotice && (
-                    <p className="text-xs font-medium text-[#0F6B66]">{detailNotice}</p>
+                    <p className="text-xs font-medium text-teal-clinical">{detailNotice}</p>
                   )}
 
                   {publicAutoSaveStatus === 'saved' && publicAutoSaveTime && detailModalMode !== 'fill' && (
@@ -1928,7 +2012,7 @@ export function PublicSite({
                       <button
                         type="button"
                         onClick={() => setDetailModalMode('fill')}
-                        className="font-semibold text-[#0F2942] hover:underline cursor-pointer"
+                        className="font-semibold text-navy hover:underline cursor-pointer"
                       >
                         {ui('Resume filling')}
                       </button>
@@ -1938,11 +2022,11 @@ export function PublicSite({
                   <dl className="pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-5 gap-4 text-sm">
                     <div>
                       <dt className="text-xs text-slate-500">{ui('Template Code')}</dt>
-                      <dd dir="ltr" className="mt-0.5 font-mono font-semibold text-[#0F2942]">{detail.code}</dd>
+                      <dd dir="ltr" className="mt-0.5 font-mono font-semibold text-navy">{detail.code}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-slate-500">{ui('Downloads')}</dt>
-                      <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[#0F6B66] inline-flex items-center gap-1.5">
+                      <dd className="mt-0.5 font-mono font-semibold tabular-nums text-teal-clinical inline-flex items-center gap-1.5">
                         <Download className="w-3.5 h-3.5 text-teal-600" />
                         {(detail.downloadCount ?? 0).toLocaleString()}
                       </dd>
@@ -1963,13 +2047,13 @@ export function PublicSite({
                 </header>
 
                 <div className="space-y-3">
-                  <h2 className="font-display text-lg font-bold text-[#0F2942]">
+                  <h2 className="font-display text-lg font-bold text-navy">
                     {ui('Sections and fields included in this template')}
                   </h2>
                   <div className="divide-y divide-slate-200 border border-slate-200 rounded-md bg-white">
                     {detail.sections.map((sec, idx) => (
                       <section key={sec.id || idx} className="p-4 sm:p-5">
-                        <h3 className="text-sm sm:text-base font-semibold text-[#0F2942]">
+                        <h3 className="text-sm sm:text-base font-semibold text-navy">
                           {idx + 1}. {translateClinicalText(sec.title, lang)}
                         </h3>
                         {sec.description && (
@@ -1999,7 +2083,7 @@ export function PublicSite({
 
                 {related.length > 0 && (
                   <div className="space-y-3">
-                    <h2 className="font-display text-lg font-bold text-[#0F2942]">
+                    <h2 className="font-display text-lg font-bold text-navy">
                       {ui('More forms in')} {translatedDept}
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2008,7 +2092,7 @@ export function PublicSite({
                           key={r.code}
                           type="button"
                           onClick={() => onNavigate(`/directory/${encodeURIComponent(r.code)}`)}
-                          className="bg-white border border-slate-200 rounded-md p-3.5 flex items-center gap-3 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+                          className="bg-white border border-slate-200 rounded-md p-3.5 flex items-center gap-3 text-start hover:border-navy transition-colors cursor-pointer"
                         >
                           <DocumentTypeIcon
                             type={r.documentType}
@@ -2045,7 +2129,7 @@ export function PublicSite({
                         className={`w-5 h-5 shrink-0 ${getDocumentTypeIconColor(detail.documentType)}`}
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#0F2942] truncate">{translatedTitle}</p>
+                        <p className="text-sm font-semibold text-navy truncate">{translatedTitle}</p>
                         <p className="text-xs text-slate-500 flex items-center gap-2">
                           <span dir="ltr" className="font-mono">{detail.code}</span>
                           <span>·</span>
@@ -2071,7 +2155,7 @@ export function PublicSite({
                           type="button"
                           onClick={() => setDetailModalMode('blank')}
                           className={`px-2.5 py-1 text-xs font-semibold rounded-sm cursor-pointer ${
-                            detailModalMode === 'blank' ? 'bg-[#0F2942] text-white' : 'text-slate-700 hover:bg-slate-50'
+                            detailModalMode === 'blank' ? 'bg-navy text-white' : 'text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           {ui('Preview')}
@@ -2080,7 +2164,7 @@ export function PublicSite({
                           type="button"
                           onClick={() => setDetailModalMode('fill')}
                           className={`px-2.5 py-1 text-xs font-semibold rounded-sm cursor-pointer ${
-                            detailModalMode === 'fill' ? 'bg-[#0F2942] text-white' : 'text-slate-700 hover:bg-slate-50'
+                            detailModalMode === 'fill' ? 'bg-navy text-white' : 'text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           {ui('Fill Form')}
@@ -2113,7 +2197,7 @@ export function PublicSite({
                         type="button"
                         disabled={detailDownloading}
                         onClick={() => void handlePublicDownloadPdf(detailModalMode)}
-                        className="h-8 px-3 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 inline-flex items-center gap-1.5 cursor-pointer"
+                        className="h-8 px-3 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60 inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         {detailDownloading ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2126,7 +2210,7 @@ export function PublicSite({
                         type="button"
                         onClick={() => setDetailModalMode(null)}
                         aria-label={t('copy.closePreview')}
-                        className="w-8 h-8 rounded-md border border-slate-200 bg-white inline-flex items-center justify-center text-slate-600 hover:text-[#0F2942] hover:border-[#0F2942] cursor-pointer"
+                        className="w-8 h-8 rounded-md border border-slate-200 bg-white inline-flex items-center justify-center text-slate-600 hover:text-navy hover:border-navy cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -2156,7 +2240,7 @@ export function PublicSite({
                     <button
                       type="button"
                       onClick={onOpenLogin}
-                      className="font-semibold text-[#0F2942] hover:underline cursor-pointer"
+                      className="font-semibold text-navy hover:underline cursor-pointer"
                     >
                       {t('copy.signInRegistry')}
                     </button>
@@ -2175,7 +2259,7 @@ export function PublicSite({
           <div className="bg-white border border-slate-200 rounded-md p-4 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2942]">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
                   {t('site.deptTitle')}
                 </h1>
                 <p className="mt-1 text-sm text-slate-600 max-w-2xl">
@@ -2186,7 +2270,7 @@ export function PublicSite({
                 <button
                   type="button"
                   onClick={() => setDeptQuery('')}
-                  className="text-xs font-semibold text-[#0F6B66] hover:underline whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+                  className="text-xs font-semibold text-teal-clinical hover:underline whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
                 >
                   {t('copy.clearFilter')}
                 </button>
@@ -2200,14 +2284,14 @@ export function PublicSite({
                 value={deptQuery}
                 onChange={(e) => setDeptQuery(e.target.value)}
                 placeholder={t('site.deptSearchPlaceholder')}
-                className="w-full h-10 ps-9 pe-9 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2942] focus:outline-none"
+                className="w-full h-10 ps-9 pe-9 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
               />
               {deptQuery && (
                 <button
                   type="button"
                   onClick={() => setDeptQuery('')}
                   aria-label={t('copy.clearFilter')}
-                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0F2942] cursor-pointer"
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2218,7 +2302,7 @@ export function PublicSite({
           {filteredDepartments.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-md py-12 px-6 text-center space-y-2">
               <Building2 className="w-8 h-8 text-teal-600 mx-auto" />
-              <p className="text-sm font-semibold text-[#0F2942]">{t('copy.noDeptsMatch', {q: deptQuery})}</p>
+              <p className="text-sm font-semibold text-navy">{t('copy.noDeptsMatch', {q: deptQuery})}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -2229,15 +2313,15 @@ export function PublicSite({
                     key={dept.code}
                     type="button"
                     onClick={() => openDirectoryWith({dept: dept.code})}
-                    className="bg-white border border-slate-200 rounded-md p-4 flex items-start gap-3 text-start hover:border-[#0F2942] transition-colors cursor-pointer group"
+                    className="bg-white border border-slate-200 rounded-md p-4 flex items-start gap-3 text-start hover:border-navy transition-colors cursor-pointer group"
                   >
                     <Icon className={`w-6 h-6 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`} />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#0F6B66]" dir="ltr">{dept.code}</span>
-                        <ArrowRight className={`w-3.5 h-3.5 text-slate-400 group-hover:text-[#0F2942] ${isRtl ? 'rotate-180' : ''}`} />
+                        <span className="font-mono text-xs font-semibold text-teal-clinical" dir="ltr">{dept.code}</span>
+                        <ArrowRight className={`w-3.5 h-3.5 text-slate-400 group-hover:text-navy ${isRtl ? 'rotate-180' : ''}`} />
                       </div>
-                      <h2 className="text-sm font-semibold text-[#0F2942] group-hover:underline">
+                      <h2 className="text-sm font-semibold text-navy group-hover:underline">
                         {translateDepartmentName(dept.name, langPrefs.primaryLang)}
                       </h2>
                       {dept.description && (
@@ -2259,8 +2343,8 @@ export function PublicSite({
         <section dir={dir} className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-10">
           <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0F6B66]">{t('copy.aboutEyebrow')}</p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2942]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-teal-clinical">{t('copy.aboutEyebrow')}</p>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
                 {t('copy.aboutHeroTitle')}
               </h1>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -2291,7 +2375,7 @@ export function PublicSite({
               return (
                 <div key={pillar.title} className="bg-white border border-slate-200 rounded-md p-5 space-y-2.5">
                   <Icon className={`w-6 h-6 ${pillar.iconColor}`} />
-                  <h2 className="text-sm font-semibold text-[#0F2942]">{pillar.title}</h2>
+                  <h2 className="text-sm font-semibold text-navy">{pillar.title}</h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{pillar.text}</p>
                 </div>
               );
@@ -2299,7 +2383,7 @@ export function PublicSite({
           </div>
 
           <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#0F2942]">{t('copy.leadSectionTitle')}</h2>
+            <h2 className="font-display text-xl font-bold text-navy">{t('copy.leadSectionTitle')}</h2>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
               <div className="md:col-span-5 bg-white border border-slate-200 rounded-md overflow-hidden flex flex-col">
                 <div className="aspect-[4/4] max-h-[340px] bg-slate-100 overflow-hidden">
@@ -2310,8 +2394,8 @@ export function PublicSite({
                   />
                 </div>
                 <div className="p-5 space-y-1">
-                  <h3 className="text-base font-bold text-[#0F2942]">Jude Nshome</h3>
-                  <p className="text-xs font-semibold text-[#0F6B66]">{t('copy.founderRole')}</p>
+                  <h3 className="text-base font-bold text-navy">Jude Nshome</h3>
+                  <p className="text-xs font-semibold text-teal-clinical">{t('copy.founderRole')}</p>
                   <p className="pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
                     {t('copy.founderBio')}
                   </p>
@@ -2327,8 +2411,8 @@ export function PublicSite({
                   />
                 </div>
                 <div className="p-5 space-y-1">
-                  <h3 className="text-base font-bold text-[#0F2942]">{t('copy.deployTitle')}</h3>
-                  <p className="text-xs font-semibold text-[#0F6B66]">{t('copy.deployRole')}</p>
+                  <h3 className="text-base font-bold text-navy">{t('copy.deployTitle')}</h3>
+                  <p className="text-xs font-semibold text-teal-clinical">{t('copy.deployRole')}</p>
                   <p className="pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
                     {t('copy.deployBio')}
                   </p>
@@ -2339,74 +2423,254 @@ export function PublicSite({
         </section>
       )}
 
-      {/* ═══════════════ FAQ / AEO ANSWER HUB ═══════════════ */}
+      {/* ═══════════════ FAQ / AEO ANSWER HUB (48 Q&As) ═══════════════ */}
       {page === 'faq' && (
-        <section dir={dir} className="max-w-[960px] mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-7 space-y-4">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2942]">
-              {t('site.faqTitle')}
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600">
-              {t('site.faqSubtitle')}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                {id: 'ALL', label: t('copy.faqAllTopics')},
-                {id: 'Forms', label: t('copy.faqCatForms')},
-                {id: 'Verification', label: t('copy.faqCatVerify')},
-                {id: 'Compliance', label: t('copy.faqCatCompliance')},
-                {id: 'Interoperability', label: t('copy.faqCatInterop')},
-              ].map((cat) => {
+        <section dir={dir} className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
+          <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-8 space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <div className="text-xs font-mono uppercase tracking-wider font-semibold text-teal-800">
+                  Clinical &amp; Technical Answer Hub · {allFaqs.length} Verified Q&amp;As across {FAQ_CATEGORY_META.length} Domains
+                </div>
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
+                  {t('site.faqTitle')}
+                </h1>
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                  {t('site.faqSubtitle')}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/how-to')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  How-To Playbooks
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/docs')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy hover:text-navy whitespace-nowrap cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                  Documentation
+                </button>
+              </div>
+            </div>
+
+            {/* Search + Expand Controls */}
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={faqSearch}
+                  onChange={(e) => setFaqSearch(e.target.value)}
+                  placeholder="Search questions (e.g., QR code, hospital seals, offline, HL7, FHIR, clone, legal hold)..."
+                  className="w-full pl-10 pr-9 py-2.5 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
+                />
+                {faqSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setFaqSearch('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !faqExpandAll;
+                  setFaqExpandAll(next);
+                  if (!next) {
+                    setOpenFaqIds({f1: true, f2: true});
+                  }
+                }}
+                className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy hover:text-navy whitespace-nowrap cursor-pointer"
+              >
+                {faqExpandAll ? 'Collapse All Answers' : 'Expand All Answers'}
+              </button>
+            </div>
+
+            {/* 8-Domain Category Tabs */}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setFaqCategory('ALL')}
+                className={`px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
+                  faqCategory === 'ALL'
+                    ? 'bg-navy border-navy text-white'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-navy'
+                }`}
+              >
+                {t('copy.faqAllTopics')} ({faqCategoryCounts.ALL ?? 0})
+              </button>
+              {FAQ_CATEGORY_META.map((cat) => {
                 const active = faqCategory === cat.id;
+                const count = faqCategoryCounts[cat.id] ?? 0;
                 return (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() => setFaqCategory(cat.id)}
-                    className={`px-3.5 py-1.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
                       active
-                        ? 'bg-[#0F2942] border-[#0F2942] text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-[#0F2942]'
+                        ? 'bg-navy border-navy text-white'
+                        : 'bg-white border-slate-200 text-slate-700 hover:border-navy'
                     }`}
                   >
-                    {cat.label}
+                    {cat.label} ({count})
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-md divide-y divide-slate-200">
-            {filteredFaqs.map((item) => {
-              const catLabel =
-                item.category === 'Forms'
-                  ? t('copy.faqCatForms')
-                  : item.category === 'Verification'
-                    ? t('copy.faqCatVerify')
-                    : item.category === 'Compliance'
-                      ? t('copy.faqCatCompliance')
-                      : t('copy.faqCatInterop');
-              return (
-                <article key={item.id} className="p-5 sm:p-6 space-y-1.5">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#0F6B66]">
-                    {catLabel}
-                  </div>
-                  <h2 className="text-base font-semibold text-[#0F2942]">{item.question}</h2>
-                  <p className="text-sm leading-relaxed text-slate-600">{item.answer}</p>
-                </article>
-              );
-            })}
+          {/* Results Summary Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+            <span className="tabular-nums font-medium">
+              Showing <strong className="text-slate-900">{filteredFaqs.length}</strong> of {allFaqs.length} questions
+              {faqSearch.trim() ? ` matching “${faqSearch.trim()}”` : ''}
+            </span>
+            {(faqCategory !== 'ALL' || faqSearch.trim()) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFaqCategory('ALL');
+                  setFaqSearch('');
+                }}
+                className="text-teal-800 font-semibold hover:underline cursor-pointer"
+              >
+                Reset filters
+              </button>
+            )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <p className="text-sm text-slate-600">{t('copy.faqHelpLine')}</p>
-            <button
-              type="button"
-              onClick={() => onNavigate('/contact')}
-              className="px-4 py-2 rounded-md bg-[#0F2942] text-sm font-semibold text-white hover:bg-[#173A5C] whitespace-nowrap cursor-pointer"
-            >
-              {t('copy.contactTeam')}
-            </button>
+          {/* Interactive Q&A Accordion List */}
+          {filteredFaqs.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-md p-8 text-center space-y-3">
+              <p className="text-base font-semibold text-navy">No FAQ entries matched “{faqSearch}”.</p>
+              <p className="text-sm text-slate-600">
+                Try a broader keyword or browse our 16 step-by-step How-To playbooks and 12-chapter Documentation portal.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFaqCategory('ALL');
+                    setFaqSearch('');
+                  }}
+                  className="px-4 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                >
+                  Show All {allFaqs.length} Q&amp;As
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/how-to')}
+                  className="px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy cursor-pointer"
+                >
+                  Open How-To Playbooks
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-md divide-y divide-slate-200">
+              {filteredFaqs.map((item, idx) => {
+                const catMeta = FAQ_CATEGORY_META.find((c) => c.id === item.category);
+                const isOpen =
+                  faqExpandAll ||
+                  Boolean(faqSearch.trim()) ||
+                  faqCategory !== 'ALL' ||
+                  Boolean(openFaqIds[item.id]);
+                return (
+                  <article key={item.id} className="transition-colors">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenFaqIds((prev) => ({
+                          ...prev,
+                          [item.id]: !isOpen,
+                        }))
+                      }
+                      aria-expanded={isOpen}
+                      className="w-full text-left p-5 sm:p-6 flex items-start justify-between gap-4 hover:bg-slate-50/70 cursor-pointer"
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-wider text-teal-800 font-semibold">
+                          <span className="tabular-nums text-slate-400">Q{String(idx + 1).padStart(2, '0')}</span>
+                          <span>·</span>
+                          <span>{catMeta?.label ?? item.category}</span>
+                        </div>
+                        <h2 className="text-base sm:text-lg font-semibold text-navy leading-snug">
+                          {item.question}
+                        </h2>
+                      </div>
+                      <ChevronDown
+                        className={`w-5 h-5 text-slate-400 shrink-0 mt-1 transition-transform ${
+                          isOpen ? 'rotate-180 text-navy' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 sm:px-6 pb-6 pt-0 space-y-3">
+                        <p className="text-sm sm:text-base leading-relaxed text-slate-700 max-w-4xl">
+                          {item.answer}
+                        </p>
+                        {item.relatedPath && item.relatedLabel && (
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate(item.relatedPath!)}
+                              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-teal-800 hover:text-navy hover:underline cursor-pointer"
+                            >
+                              <span>{item.relatedLabel}</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Cross-Links Footer Card */}
+          <div className="bg-white border border-slate-200 rounded-md p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-base font-semibold text-navy">{t('copy.faqHelpLine')}</div>
+              <p className="text-sm text-slate-600">
+                Explore step-by-step SOP tutorials, deep technical specs, or speak with our hospital implementation engineers.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate('/how-to')}
+                className="px-4 py-2 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
+              >
+                How-To Guides (16)
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/blog')}
+                className="px-4 py-2 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
+              >
+                100+ Clinical Articles
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/contact')}
+                className="px-4 py-2 rounded-md bg-navy text-xs sm:text-sm font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+              >
+                {t('copy.contactTeam')}
+              </button>
+            </div>
           </div>
         </section>
       )}
@@ -2417,7 +2681,7 @@ export function PublicSite({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-5 space-y-4">
               <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-6 space-y-4">
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2942]">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
                   {t('copy.contactHeading')}
                 </h1>
                 <p className="text-sm text-slate-600 leading-relaxed">
@@ -2427,18 +2691,18 @@ export function PublicSite({
                   <div className="flex items-start gap-3">
                     <Mail className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
                     <div>
-                      <div className="font-semibold text-[#0F2942]">{t('copy.generalInquiries')}</div>
+                      <div className="font-semibold text-navy">{t('copy.generalInquiries')}</div>
                       <div className="text-xs text-slate-600" dir="ltr">{branding.email || 'info@opescdms.org'}</div>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
                     <QrCode className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
                     <div>
-                      <div className="font-semibold text-[#0F2942]">{t('copy.verifyPrintedDoc')}</div>
+                      <div className="font-semibold text-navy">{t('copy.verifyPrintedDoc')}</div>
                       <button
                         type="button"
                         onClick={onOpenVerify}
-                        className="text-xs text-[#0F6B66] font-semibold hover:underline cursor-pointer"
+                        className="text-xs text-teal-clinical font-semibold hover:underline cursor-pointer"
                       >
                         {t('copy.openQrVerify')}
                       </button>
@@ -2447,11 +2711,11 @@ export function PublicSite({
                   <div className="flex items-start gap-3">
                     <ClipboardCheck className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
                     <div>
-                      <div className="font-semibold text-[#0F2942]">{t('copy.patientRecords')}</div>
+                      <div className="font-semibold text-navy">{t('copy.patientRecords')}</div>
                       <button
                         type="button"
                         onClick={onOpenRoiPortal}
-                        className="text-xs text-[#0F6B66] font-semibold hover:underline cursor-pointer"
+                        className="text-xs text-teal-clinical font-semibold hover:underline cursor-pointer"
                       >
                         {t('copy.openRoiPortal')}
                       </button>
@@ -2472,16 +2736,16 @@ export function PublicSite({
             <div className="lg:col-span-7">
               {contactRef ? (
                 <div className="bg-white border border-slate-200 rounded-md p-8 space-y-3">
-                  <CheckCircle2 className="w-7 h-7 text-[#0F6B66]" />
-                  <h2 className="font-display text-xl font-bold text-[#0F2942]">{t('copy.msgReceived')}</h2>
+                  <CheckCircle2 className="w-7 h-7 text-teal-clinical" />
+                  <h2 className="font-display text-xl font-bold text-navy">{t('copy.msgReceived')}</h2>
                   <p className="text-sm text-slate-600">
                     {t('copy.msgReceivedBody', {hospital: branding.hospitalName})}{' '}
-                    <span className="font-mono font-semibold text-[#0F2942]" dir="ltr">{contactRef}</span>.
+                    <span className="font-mono font-semibold text-navy" dir="ltr">{contactRef}</span>.
                   </p>
                   <button
                     type="button"
                     onClick={() => setContactRef(null)}
-                    className="mt-2 px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] cursor-pointer"
+                    className="mt-2 px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy cursor-pointer"
                   >
                     {t('copy.sendAnother')}
                   </button>
@@ -2513,7 +2777,7 @@ export function PublicSite({
                         required
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
-                        className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-[#0F2942] focus:outline-none"
+                        className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none"
                       />
                     </div>
                     <div>
@@ -2524,7 +2788,7 @@ export function PublicSite({
                         required
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
-                        className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-[#0F2942] focus:outline-none text-start"
+                        className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none text-start"
                       />
                     </div>
                   </div>
@@ -2535,7 +2799,7 @@ export function PublicSite({
                         type="text"
                         value={contactOrg}
                         onChange={(e) => setContactOrg(e.target.value)}
-                        className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-[#0F2942] focus:outline-none"
+                        className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none"
                       />
                     </div>
                     <div>
@@ -2543,7 +2807,7 @@ export function PublicSite({
                       <select
                         value={contactTopic}
                         onChange={(e) => setContactTopic(e.target.value as typeof contactTopic)}
-                        className="w-full h-10 px-3 rounded-md border border-slate-300 bg-white text-sm focus:border-[#0F2942] focus:outline-none"
+                        className="w-full h-10 px-3 rounded-md border border-slate-300 bg-white text-sm focus:border-navy focus:outline-none"
                       >
                         <option value="GENERAL">{t('copy.topicGeneral')}</option>
                         <option value="DEMO">{t('copy.topicDemo')}</option>
@@ -2561,13 +2825,13 @@ export function PublicSite({
                       rows={5}
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:border-[#0F2942] focus:outline-none"
+                      className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={contactBusy}
-                    className="px-5 py-2.5 rounded-md bg-[#0F2942] text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-60 cursor-pointer"
+                    className="px-5 py-2.5 rounded-md bg-navy text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-60 cursor-pointer"
                   >
                     {contactBusy ? t('copy.sending') : t('copy.sendMessage')}
                   </button>
@@ -2583,7 +2847,7 @@ export function PublicSite({
         <section dir={dir} className="max-w-[960px] mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
           <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-3">
             <ShieldCheck className="w-8 h-8 text-emerald-600" />
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2942]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
               {t('site.securityTitle')}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -2602,7 +2866,7 @@ export function PublicSite({
               return (
                 <div key={item.title} className="bg-white border border-slate-200 rounded-md p-5 space-y-2">
                   <Icon className={`w-6 h-6 ${item.iconColor}`} />
-                  <h2 className="text-sm font-semibold text-[#0F2942]">{item.title}</h2>
+                  <h2 className="text-sm font-semibold text-navy">{item.title}</h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.text}</p>
                 </div>
               );
@@ -2616,28 +2880,28 @@ export function PublicSite({
         <section dir={dir} className="max-w-[860px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
           <article className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-6">
             <header className="pb-4 border-b border-slate-200 space-y-1">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F2942]">{t('site.privacyTitle')}</h1>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-navy">{t('site.privacyTitle')}</h1>
               <p className="text-xs text-slate-500">{t('copy.effectiveDate', {year: new Date().getFullYear(), hospital: branding.hospitalName})}</p>
             </header>
             <div className="space-y-4 text-sm text-slate-600 leading-relaxed">
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.priv1T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.priv1T')}</h2>
                 <p>{t('copy.priv1B')}</p>
               </section>
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.priv2T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.priv2T')}</h2>
                 <p>{t('copy.priv2B')}</p>
               </section>
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.priv3T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.priv3T')}</h2>
                 <p>{t('copy.priv3B')}</p>
               </section>
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.priv4T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.priv4T')}</h2>
                 <p>{t('copy.priv4B')}</p>
               </section>
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.priv5T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.priv5T')}</h2>
                 <p>{t('copy.priv5B', {email: branding.email || 'info@opescdms.org'})}</p>
               </section>
             </div>
@@ -2650,24 +2914,24 @@ export function PublicSite({
         <section dir={dir} className="max-w-[860px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
           <article className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-6">
             <header className="pb-4 border-b border-slate-200 space-y-1">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F2942]">{t('site.termsTitle')}</h1>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-navy">{t('site.termsTitle')}</h1>
               <p className="text-xs text-slate-500">{t('copy.effectiveDate', {year: new Date().getFullYear(), hospital: branding.hospitalName})}</p>
             </header>
             <div className="space-y-4 text-sm text-slate-600 leading-relaxed">
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.term1T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.term1T')}</h2>
                 <p>{t('copy.term1B')}</p>
               </section>
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.term2T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.term2T')}</h2>
                 <p>{t('copy.term2B')}</p>
               </section>
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.term3T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.term3T')}</h2>
                 <p>{t('copy.term3B')}</p>
               </section>
               <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[#0F2942]">{t('copy.term4T')}</h2>
+                <h2 className="text-base font-semibold text-navy">{t('copy.term4T')}</h2>
                 <p>{t('copy.term4B')}</p>
               </section>
             </div>

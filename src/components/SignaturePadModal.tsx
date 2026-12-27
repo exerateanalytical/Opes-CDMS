@@ -197,9 +197,9 @@ export function SignaturePadModal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
           <div className="flex items-start gap-2.5">
-            <PenTool className="w-5 h-5 text-[#0F2942] shrink-0 mt-0.5" />
+            <PenTool className="w-5 h-5 text-navy shrink-0 mt-0.5" />
             <div>
-              <h2 className="text-base font-bold text-[#0F2942]">{resolvedTitle}</h2>
+              <h2 className="text-base font-bold text-navy">{resolvedTitle}</h2>
               <p className="text-xs text-slate-600 mt-0.5">{resolvedSubtitle}</p>
             </div>
           </div>
@@ -207,7 +207,7 @@ export function SignaturePadModal({
             type="button"
             onClick={onClose}
             aria-label={translateUi('sig.closeAria', activeLang)}
-            className="p-1.5 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] cursor-pointer"
+            className="p-1.5 rounded-sm bg-navy text-white hover:bg-navy-hover cursor-pointer"
           >
             <X className="w-4 h-4 text-white" />
           </button>
@@ -228,8 +228,8 @@ export function SignaturePadModal({
                   onClick={() => setInkColor(item.value)}
                   className={`px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
                     inkColor === item.value
-                      ? 'bg-[#0F2942] text-white'
-                      : 'bg-white border border-slate-300 text-[#0F2942] hover:bg-slate-100'
+                      ? 'bg-navy text-white'
+                      : 'bg-white border border-slate-300 text-navy hover:bg-slate-100'
                   }`}
                 >
                   {item.label}
@@ -249,8 +249,8 @@ export function SignaturePadModal({
                   onClick={() => setStrokeWidth(item.value)}
                   className={`px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer ${
                     strokeWidth === item.value
-                      ? 'bg-[#0F2942] text-white'
-                      : 'bg-white border border-slate-300 text-[#0F2942] hover:bg-slate-100'
+                      ? 'bg-navy text-white'
+                      : 'bg-white border border-slate-300 text-navy hover:bg-slate-100'
                   }`}
                 >
                   {item.label}
@@ -264,7 +264,7 @@ export function SignaturePadModal({
               type="button"
               disabled={strokes.length === 0}
               onClick={handleUndo}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5 text-white" />
               {translateUi('sig.undo', activeLang)}
@@ -273,7 +273,7 @@ export function SignaturePadModal({
               type="button"
               disabled={strokes.length === 0}
               onClick={handleClear}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5 text-white" />
               {translateUi('sig.clear', activeLang)}
@@ -324,7 +324,7 @@ export function SignaturePadModal({
               <button
                 type="button"
                 onClick={() => onSave(savedSignatureUrl)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
               >
                 <UserCheck className="w-3.5 h-3.5 text-white" />
                 {translateUi('sig.useSaved', activeLang)}
@@ -335,7 +335,7 @@ export function SignaturePadModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+              className="px-3.5 py-2 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
             >
               {translateUi('form.cancel', activeLang)}
             </button>
@@ -343,7 +343,7 @@ export function SignaturePadModal({
               type="button"
               disabled={strokes.length === 0}
               onClick={handleApply}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5 text-white" />
               {translateUi('sig.apply', activeLang)}

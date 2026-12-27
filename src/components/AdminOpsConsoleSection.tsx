@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Database,
   Download,
+  ExternalLink,
   HardDrive,
   Mail,
   Palette,
@@ -14,6 +15,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
@@ -81,8 +83,8 @@ interface MonitoringMetrics {
     platform: string;
   };
   queues: {
-    pendingOrders: number;
-    activeHandoffs: number;
+    pendingReviews: number;
+    openDeficiencies: number;
     pendingOnboarding: number;
   };
 }
@@ -135,7 +137,12 @@ export function AdminOpsConsoleSection({
     staffId: string;
     temporaryPassword: string;
   } | null>(null);
-  const [backupBusy, setBackupBusy] = useState<'json' | 'sql' | null>(null);
+  const [backupBusy, setBackupBusy] = useState<'json' | 'sql' | 'restore' | null>(null);
+  const [restoreCandidate, setRestoreCandidate] = useState<{
+    fileName: string;
+    payload: Record<string, unknown>;
+    summary: {departments: number; tenants: number; overrides: number; blogPosts: number; hasSettings: boolean};
+  } | null>(null);
   const [alertBusy, setAlertBusy] = useState(false);
   const [slaBusy, setSlaBusy] = useState(false);
 
@@ -264,6 +271,64 @@ export function AdminOpsConsoleSection({
     }
   };
 
+  const handleSelectRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      const data = (parsed['data'] && typeof parsed['data'] === 'object'
+        ? (parsed['data'] as Record<string, unknown>)
+        : parsed) as Record<string, unknown>;
+      setRestoreCandidate({
+        fileName: file.name,
+        payload: parsed,
+        summary: {
+          departments: Array.isArray(data['departments']) ? data['departments'].length : 0,
+          tenants: Array.isArray(data['tenants']) ? data['tenants'].length : 0,
+          overrides: Array.isArray(data['departmentOverrides']) ? data['departmentOverrides'].length : 0,
+          blogPosts: Array.isArray(data['blogPosts']) ? data['blogPosts'].length : 0,
+          hasSettings: Array.isArray(data['platformSettings']) && data['platformSettings'].length > 0,
+        },
+      });
+    } catch {
+      onNotice('err', 'Invalid JSON backup file. Choose a snapshot exported from OPES CDMS.');
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!restoreCandidate) return;
+    setBackupBusy('restore');
+    try {
+      const res = await apiFetch<{
+        restored: {
+          departmentsRestored: number;
+          institutionsRestored: number;
+          overridesRestored: number;
+          blogPostsRestored: number;
+          settingsRestored: boolean;
+        };
+      }>('/api/v1/admin/backup/restore', {
+        method: 'POST',
+        body: JSON.stringify(restoreCandidate.payload),
+      });
+      const r = res.restored;
+      setRestoreCandidate(null);
+      onNotice(
+        'ok',
+        `Safe snapshot import finished: ${r.departmentsRestored} dept(s), ${r.institutionsRestored} campus(es), ${r.overridesRestored} override(s), ${r.blogPostsRestored} article(s)${r.settingsRestored ? ', settings' : ''} processed.`,
+      );
+      onInstitutionsChanged?.();
+      onDepartmentOverridesChanged?.();
+      await loadAll();
+    } catch (err) {
+      onNotice('err', err instanceof Error ? err.message : 'Backup restore failed.');
+    } finally {
+      setBackupBusy(null);
+    }
+  };
+
   const handleSendHealthAlert = async () => {
     setAlertBusy(true);
     try {
@@ -347,7 +412,7 @@ export function AdminOpsConsoleSection({
     <div dir={dir} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#0F2942]">
+          <h2 className="font-display text-xl font-bold text-navy tracking-tight">
             {t('adm.opsTitle')}
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -357,7 +422,7 @@ export function AdminOpsConsoleSection({
         <button
           type="button"
           onClick={() => void loadAll()}
-          className="inline-flex items-center gap-1.5 h-10 px-3 rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:border-[#0F2942] cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-10 px-3 rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:border-navy cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           {t('adm.refresh')}
@@ -366,7 +431,7 @@ export function AdminOpsConsoleSection({
 
       {/* ── Live Infrastructure Metrics Strip ──────────────────────────────── */}
       {metrics && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           {[
             {
               label: t('adm.dbSize'),
@@ -391,20 +456,20 @@ export function AdminOpsConsoleSection({
             },
             {
               label: t('adm.activeQueues'),
-              value: `${metrics.queues.pendingOrders + metrics.queues.activeHandoffs}`,
-              sub: `${metrics.queues.pendingOrders} · ${metrics.queues.activeHandoffs} · ${metrics.queues.pendingOnboarding}`,
+              value: `${metrics.queues.pendingReviews + metrics.queues.openDeficiencies}`,
+              sub: `${metrics.queues.pendingReviews} reviews · ${metrics.queues.openDeficiencies} deficiencies · ${metrics.queues.pendingOnboarding} onboarding`,
               icon: Bell,
               color: 'text-amber-600',
             },
           ].map((card) => {
             const Icon = card.icon;
             return (
-              <div key={card.label} className="bg-white border border-slate-200 rounded-md p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">{card.label}</span>
-                  <Icon className={`w-4 h-4 ${card.color}`} />
+              <div key={card.label} className="bg-white border border-slate-200 rounded-md p-4 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500 truncate">{card.label}</span>
+                  <Icon className={`w-4 h-4 shrink-0 ${card.color}`} />
                 </div>
-                <div className="mt-2 font-display text-xl font-bold text-[#0F2942] tabular-nums" dir="ltr">{card.value}</div>
+                <div className="mt-2 font-display text-xl font-bold text-navy tabular-nums" dir="ltr">{card.value}</div>
                 <div className="mt-1 text-xs text-slate-500 truncate" dir="ltr">{card.sub}</div>
               </div>
             );
@@ -416,9 +481,9 @@ export function AdminOpsConsoleSection({
       <section className="bg-white border border-slate-200 rounded-md p-5 space-y-4">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
-          <h3 className="text-base font-bold text-[#0F2942]">{t('adm.govTitle')}</h3>
+          <h3 className="text-base font-bold text-navy">{t('adm.govTitle')}</h3>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
           <label className="block space-y-1.5">
             <span className="text-xs font-semibold text-slate-700">Multi-Campus Data Behavior</span>
             <select
@@ -429,10 +494,10 @@ export function AdminOpsConsoleSection({
                   campusIsolationMode: e.target.value as OpsSettings['campusIsolationMode'],
                 }))
               }
-              className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-[#0F2942] focus:outline-none"
+              className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-navy focus:outline-none"
             >
               <option value="STRICT_CAMPUS">Strict Campus Isolation (All records scoped)</option>
-              <option value="SHARED_PATIENTS">Shared Patients, Scoped Charts &amp; Ward</option>
+              <option value="SHARED_PATIENTS">Shared Patients, Scoped Charts &amp; Vault</option>
               <option value="INTAKE_ONLY">Intake Queue Only (Shared clinical DB)</option>
             </select>
           </label>
@@ -447,7 +512,7 @@ export function AdminOpsConsoleSection({
                   onboardingMode: e.target.value as OpsSettings['onboardingMode'],
                 }))
               }
-              className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-[#0F2942] focus:outline-none"
+              className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-navy focus:outline-none"
             >
               <option value="INSTANT">Instant 60-Second Self-Provisioning</option>
               <option value="APPROVAL_REQUIRED">Request Access (Admin Approval Queue)</option>
@@ -462,20 +527,20 @@ export function AdminOpsConsoleSection({
               value={opsSettings.alertRecipientEmail}
               onChange={(e) => setOpsSettings((prev) => ({...prev, alertRecipientEmail: e.target.value}))}
               placeholder="ops-alerts@hospital.org"
-              className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-[#0F2942] focus:outline-none"
+              className="w-full h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-navy focus:outline-none"
             />
           </label>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-xs text-slate-500">
-            Switching campuses in the workspace header immediately enforces the selected isolation rule across Patients, Records, Vault, Ward Beds, and Orders.
+            Switching campuses in the workspace header immediately enforces the selected isolation rule across Patients, Records, and Vault.
           </p>
           <button
             type="button"
             disabled={savingGovernance}
             onClick={() => void handleSaveGovernance()}
-            className="h-10 px-4 rounded-md bg-[#0F2942] text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+            className="h-10 px-4 rounded-md bg-navy text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
           >
             {savingGovernance ? t('price.processing') : t('adm.saveGov')}
           </button>
@@ -488,7 +553,7 @@ export function AdminOpsConsoleSection({
           <div className="flex items-center gap-2">
             <HardDrive className="w-4 h-4 text-indigo-600 shrink-0" />
             <div>
-              <h3 className="text-base font-bold text-[#0F2942]">{t('adm.backupTitle')}</h3>
+              <h3 className="text-base font-bold text-navy">{t('adm.backupTitle')}</h3>
               <p className="text-xs text-slate-500">
                 Export clean, restore-ready snapshots anytime. Password hashes and MFA secrets are automatically scrubbed.
               </p>
@@ -499,7 +564,7 @@ export function AdminOpsConsoleSection({
               type="button"
               disabled={backupBusy !== null}
               onClick={() => void handleDownloadBackup('json')}
-              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-semibold text-[#0F2942] hover:border-[#0F2942] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-semibold text-navy hover:border-navy disabled:opacity-50 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-indigo-600" />
               {backupBusy === 'json' ? t('price.processing') : t('adm.dlJson')}
@@ -508,16 +573,26 @@ export function AdminOpsConsoleSection({
               type="button"
               disabled={backupBusy !== null}
               onClick={() => void handleDownloadBackup('sql')}
-              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md bg-[#0F2942] text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md bg-navy text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-white" />
               {backupBusy === 'sql' ? t('price.processing') : t('adm.dlSql')}
             </button>
+            <label className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-semibold text-navy hover:border-navy cursor-pointer">
+              <Upload className="w-3.5 h-3.5 text-emerald-700" />
+              Restore JSON
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={(e) => void handleSelectRestoreFile(e)}
+                className="hidden"
+              />
+            </label>
             <button
               type="button"
               disabled={alertBusy}
               onClick={() => void handleSendHealthAlert()}
-              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:border-[#0F2942] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:border-navy disabled:opacity-50 cursor-pointer"
             >
               <Mail className="w-3.5 h-3.5 text-teal-600" />
               {alertBusy ? t('deliv.sending') : t('adm.sendTestAlert')}
@@ -525,19 +600,50 @@ export function AdminOpsConsoleSection({
           </div>
         </div>
 
+        {restoreCandidate && (
+          <div className="rounded-md border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950">
+            <div className="space-y-0.5">
+              <div className="font-bold">Ready to restore safe configuration from {restoreCandidate.fileName}</div>
+              <div>
+                Non-destructive upsert: {restoreCandidate.summary.departments} department(s),{' '}
+                {restoreCandidate.summary.tenants} campus(es), {restoreCandidate.summary.overrides} override(s),{' '}
+                {restoreCandidate.summary.blogPosts} article(s)
+                {restoreCandidate.summary.hasSettings ? ', platform settings' : ''}. Existing records and credentials are preserved.
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={backupBusy === 'restore'}
+                onClick={() => void handleConfirmRestore()}
+                className="h-9 px-3 rounded-md bg-navy text-white text-xs font-semibold hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
+              >
+                {backupBusy === 'restore' ? 'Restoring…' : 'Confirm Import'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRestoreCandidate(null)}
+                className="h-9 px-3 rounded-md border border-amber-300 bg-white text-xs text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
         {metrics && metrics.database.topTables.length > 0 && (
           <div className="border-t border-slate-100 pt-3">
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
               Largest PostgreSQL Tables (Live Row Estimates)
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 text-xs">
               {metrics.database.topTables.slice(0, 8).map((tbl) => (
                 <div
                   key={tbl.tableName}
-                  className="flex items-center justify-between gap-2 border border-slate-200 rounded px-2.5 py-1.5"
+                  className="flex items-center justify-between gap-2 border border-slate-200 rounded px-2.5 py-1.5 min-w-0"
                 >
                   <span className="font-mono text-xs text-slate-700 truncate">{tbl.tableName}</span>
-                  <span className="font-mono text-xs font-semibold text-[#0F2942] tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-navy tabular-nums shrink-0">
                     {tbl.rowEstimate.toLocaleString()}
                   </span>
                 </div>
@@ -553,7 +659,7 @@ export function AdminOpsConsoleSection({
           <div className="flex items-center gap-2">
             <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <div>
-              <h3 className="text-base font-bold text-[#0F2942]">
+              <h3 className="text-base font-bold text-navy">
                 {t('adm.onbTitle', {count: requests.length})}
               </h3>
               <p className="text-xs text-slate-500">
@@ -593,7 +699,7 @@ export function AdminOpsConsoleSection({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
               <tr>
                 <th className="py-2.5 px-4">Hospital / Facility</th>
                 <th className="py-2.5 px-4">Location</th>
@@ -613,7 +719,7 @@ export function AdminOpsConsoleSection({
                 requests.map((r) => (
                   <tr key={r.id}>
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#0F2942]">{r.hospitalName}</div>
+                      <div className="font-semibold text-navy">{r.hospitalName}</div>
                       <div className="text-xs text-slate-500 font-mono">
                         {r.requestCode} · {r.facilityType}
                       </div>
@@ -649,7 +755,7 @@ export function AdminOpsConsoleSection({
                             type="button"
                             disabled={actionBusyId === r.id}
                             onClick={() => void handleApproveRequest(r)}
-                            className="h-9 px-3 rounded-md bg-[#0F2942] text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+                            className="h-9 px-3 rounded-md bg-navy text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
                           >
                             {actionBusyId === r.id ? t('price.processing') : t('adm.approveProvision')}
                           </button>
@@ -682,7 +788,7 @@ export function AdminOpsConsoleSection({
           <div className="flex items-center gap-2">
             <Palette className="w-4 h-4 text-violet-600 shrink-0" />
             <div>
-              <h3 className="text-base font-bold text-[#0F2942]">
+              <h3 className="text-base font-bold text-navy">
                 {t('adm.deptBrandTitle')}
               </h3>
               <p className="text-xs text-slate-500">
@@ -694,20 +800,20 @@ export function AdminOpsConsoleSection({
             type="button"
             disabled={slaBusy}
             onClick={() => void handleRunSlaReminders()}
-            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-semibold text-[#0F2942] hover:border-[#0F2942] disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-semibold text-navy hover:border-navy disabled:opacity-50 cursor-pointer"
           >
             <Bell className="w-3.5 h-3.5 text-amber-600" />
             {slaBusy ? t('price.processing') : t('adm.runSla')}
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end border-t border-slate-100 pt-4">
-          <label className="block space-y-1 md:col-span-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end border-t border-slate-100 pt-4">
+          <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-600">Department</span>
             <select
               value={deptCode}
               onChange={(e) => setDeptCode(e.target.value)}
-              className="w-full h-10 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-[#0F2942] focus:outline-none"
+              className="w-full h-10 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-navy focus:outline-none"
             >
               {departments.map((d) => (
                 <option key={d.code} value={d.code}>
@@ -716,17 +822,17 @@ export function AdminOpsConsoleSection({
               ))}
             </select>
           </label>
-          <label className="block space-y-1 md:col-span-2">
+          <label className="block space-y-1 sm:col-span-1 lg:col-span-2">
             <span className="text-xs font-semibold text-slate-600">Custom Header Title</span>
             <input
               type="text"
               value={customHeaderTitle}
               onChange={(e) => setCustomHeaderTitle(e.target.value)}
               placeholder="e.g. Maternal & Neonatal Care Unit"
-              className="w-full h-10 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-[#0F2942] focus:outline-none"
+              className="w-full h-10 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-navy focus:outline-none"
             />
           </label>
-          <label className="block space-y-1 md:col-span-1">
+          <label className="block space-y-1 sm:col-span-1">
             <span className="text-xs font-semibold text-slate-600">SLA Limit (hrs)</span>
             <input
               type="number"
@@ -734,20 +840,20 @@ export function AdminOpsConsoleSection({
               max={720}
               value={slaHours}
               onChange={(e) => setSlaHours(Number(e.target.value) || 24)}
-              className="w-full h-10 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 tabular-nums focus:border-[#0F2942] focus:outline-none"
+              className="w-full h-10 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 tabular-nums focus:border-navy focus:outline-none"
             />
           </label>
-          <label className="block space-y-1 md:col-span-1">
+          <label className="block space-y-1 sm:col-span-1">
             <span className="text-xs font-semibold text-slate-600">Escalation Email</span>
             <input
               type="email"
               value={escalationEmail}
               onChange={(e) => setEscalationEmail(e.target.value)}
               placeholder="head@hospital.org"
-              className="w-full h-10 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-[#0F2942] focus:outline-none"
+              className="w-full h-10 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-navy focus:outline-none"
             />
           </label>
-          <div className="flex items-center gap-2 md:col-span-1">
+          <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
             <input
               type="color"
               value={accentHex}
@@ -759,7 +865,7 @@ export function AdminOpsConsoleSection({
               type="button"
               disabled={savingOverride}
               onClick={() => void handleSaveOverride()}
-              className="flex-1 h-10 px-3 rounded-md bg-[#0F2942] text-sm font-semibold text-white hover:bg-[#173A5C] disabled:opacity-50 cursor-pointer"
+              className="flex-1 h-10 px-3 rounded-md bg-navy text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
             >
               {savingOverride ? 'Saving…' : 'Save'}
             </button>
@@ -773,7 +879,7 @@ export function AdminOpsConsoleSection({
             value={customSubtitle}
             onChange={(e) => setCustomSubtitle(e.target.value)}
             placeholder="e.g. 24/7 Level-1 Trauma & Resuscitation Protocol · Accredited Unit"
-            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-[#0F2942] focus:outline-none"
+            className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-navy focus:outline-none"
           />
         </label>
 
@@ -790,7 +896,7 @@ export function AdminOpsConsoleSection({
                     style={{backgroundColor: ov.accentHex}}
                   />
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#0F2942]">
+                    <div className="font-semibold text-navy">
                       <span className="font-mono text-slate-500 mr-1.5">{ov.departmentCode}</span>
                       {ov.customHeaderTitle}
                     </div>
@@ -821,6 +927,40 @@ export function AdminOpsConsoleSection({
       </section>
 
       <HealthNetworkAdminSection />
+
+      {/* ── 5. SEO, Discovery & Health Endpoints Directory ──────────────────── */}
+      <section className="bg-white border border-slate-200 rounded-md p-5 space-y-3">
+        <div>
+          <h3 className="text-base font-bold text-navy">SEO, Indexing &amp; System Endpoints</h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Quickly inspect live XML/HTML sitemaps, crawler instructions, readiness probe, and public catalog feeds.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+          {[
+            {label: 'Styled Sitemap (XML / HTML)', path: '/sitemap.xml'},
+            {label: 'Forms Sitemap', path: '/sitemap-forms.xml'},
+            {label: 'Crawler Policy (robots.txt)', path: '/robots.txt'},
+            {label: 'AI Discovery (llms.txt)', path: '/llms.txt'},
+            {label: 'Readiness Probe (/readyz)', path: '/readyz'},
+            {label: 'Public Forms API Feed', path: '/api/v1/public/forms?pageSize=20'},
+          ].map((ep) => (
+            <a
+              key={ep.path}
+              href={ep.path}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2.5 hover:border-navy text-slate-800 transition-colors"
+            >
+              <div className="min-w-0">
+                <div className="font-semibold text-navy truncate">{ep.label}</div>
+                <div className="font-mono text-[11px] text-slate-500 truncate">{ep.path}</div>
+              </div>
+              <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

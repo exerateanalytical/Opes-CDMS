@@ -10,6 +10,7 @@ import {
   FileArchive,
   FilePlus2,
   GitBranch,
+  Lightbulb,
   Loader2,
   Lock,
   Printer,
@@ -127,6 +128,7 @@ interface DashboardViewProps {
   onOpenQueue?: () => void;
   queuePendingCount?: number;
   onDownloadTemplatePdf?: (tpl: DocumentTemplate) => void;
+  onOpenFormSuggestions?: () => void;
   branding?: HospitalBranding;
   language?: 'en' | 'fr';
 }
@@ -178,6 +180,7 @@ export function DashboardView({
   onOpenQueue,
   queuePendingCount,
   onDownloadTemplatePdf,
+  onOpenFormSuggestions,
   branding: _branding,
   language: _language,
 }: DashboardViewProps) {
@@ -447,11 +450,11 @@ export function DashboardView({
   };
 
   return (
-    <div dir={dir} className="max-w-6xl mx-auto px-3.5 sm:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8">
+    <div dir={dir} className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
       {/* Greeting & Quick Controls */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-[#0F2942] tracking-tight">
+          <h1 className="text-xl sm:text-3xl font-bold text-navy tracking-tight">
             {t('dash.welcomeBack', {name: userName.split(' ')[0] || t('ws.clinician')})}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -466,7 +469,7 @@ export function DashboardView({
           <button
             type="button"
             onClick={onOpenBranding}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:border-[#0F2942] whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
           >
             <Building2 className="w-3.5 h-3.5 text-teal-600" />
             {t('dash.letterheadSeal')}
@@ -474,15 +477,25 @@ export function DashboardView({
           <button
             type="button"
             onClick={onOpenVerify}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:border-[#0F2942] whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             {t('dash.verifyQr')}
           </button>
+          {onOpenFormSuggestions && (
+            <button
+              type="button"
+              onClick={onOpenFormSuggestions}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
+            >
+              <Lightbulb className="w-3.5 h-3.5 text-teal-600" />
+              Suggest Form / Field
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onOpenTemplates('ALL')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
           >
             <FilePlus2 className="w-3.5 h-3.5 text-white" />
             {t('dash.browseLibrary')}
@@ -528,11 +541,11 @@ export function DashboardView({
               key={tile.label}
               type="button"
               onClick={tile.onClick}
-              className="bg-white border border-slate-200 rounded-md p-3 flex items-center gap-2.5 text-start active:border-[#0F2942] cursor-pointer"
+              className="bg-white border border-slate-200 rounded-md p-3 flex items-center gap-2.5 text-start active:border-navy cursor-pointer"
             >
               <Icon className={`w-5 h-5 shrink-0 ${tile.color}`} />
               <span className="min-w-0">
-                <span className="block text-xs font-semibold text-[#0F2942] truncate">{tile.label}</span>
+                <span className="block text-xs font-semibold text-navy truncate">{tile.label}</span>
                 <span className="block text-xs text-slate-500 truncate tabular-nums">{tile.sub}</span>
               </span>
             </button>
@@ -543,7 +556,7 @@ export function DashboardView({
       {/* BIG CLINICAL & ADMINISTRATIVE AJAX SEARCH ENGINE */}
       <section
         ref={searchContainerRef}
-        className="relative bg-[#0F2942] rounded-md px-4 sm:px-8 py-5 sm:py-8 text-white"
+        className="relative bg-navy rounded-md px-4 sm:px-8 py-5 sm:py-8 text-white"
         aria-label={t('dash.quickSearchTitle')}
       >
         <div className="max-w-3xl mx-auto space-y-3 sm:space-y-4">
@@ -573,8 +586,8 @@ export function DashboardView({
                   }}
                   className={`px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-white text-[#0F2942]'
-                      : 'bg-[#173A5C] text-slate-100 hover:bg-[#1F4A73]'
+                      ? 'bg-white text-navy'
+                      : 'bg-navy-hover text-slate-100 hover:bg-[#1F4A73]'
                   }`}
                 >
                   {t(tab.key)}
@@ -586,7 +599,7 @@ export function DashboardView({
           {/* Main Large AJAX Search Input */}
           <form onSubmit={handleSearchSubmit} className="relative" role="search">
             <Search
-              className="w-5 h-5 text-[#0F2942] absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-5 h-5 text-navy absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -606,12 +619,12 @@ export function DashboardView({
               aria-expanded={resultsOpen}
               autoComplete="off"
               spellCheck={false}
-              className="w-full h-13 sm:h-14 ps-12 pe-28 rounded-md bg-white text-slate-900 placeholder:text-slate-500 text-sm sm:text-base font-medium border border-slate-300 focus:outline-none focus:border-slate-400"
+              className="w-full h-13 sm:h-14 ps-12 pe-12 sm:pe-28 rounded-md bg-white text-slate-900 placeholder:text-slate-500 text-sm sm:text-base font-medium border border-slate-300 focus:outline-none focus:border-slate-400"
             />
             <div className="absolute end-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
               {searching ? (
                 <Loader2
-                  className="w-4 h-4 text-[#0F2942] animate-spin"
+                  className="w-4 h-4 text-navy animate-spin"
                   aria-label={t('dash.searchingRepo')}
                 />
               ) : searchResults && (searchQuery.trim() || searchScope !== 'ALL') ? (
@@ -635,9 +648,9 @@ export function DashboardView({
                     searchInputRef.current?.focus();
                   }}
                   aria-label="Clear search"
-                  className="p-1.5 rounded-sm text-[#0F2942] hover:bg-slate-100 cursor-pointer"
+                  className="p-2 sm:p-1.5 rounded-sm text-navy hover:bg-slate-100 cursor-pointer"
                 >
-                  <X className="w-4 h-4 text-[#0F2942]" />
+                  <X className="w-4 h-4 text-navy" />
                 </button>
               )}
             </div>
@@ -647,12 +660,12 @@ export function DashboardView({
               <div
                 ref={dropdownListRef}
                 role="listbox"
-                className="absolute left-0 right-0 top-full mt-2 bg-white text-slate-900 border border-slate-300 rounded-md overflow-hidden text-left max-h-[65vh] flex flex-col z-40"
+                className="absolute start-0 end-0 top-full mt-2 bg-white text-slate-900 border border-slate-300 rounded-md overflow-hidden text-start max-h-[65vh] flex flex-col z-40"
               >
                 {/* Thin top progress indicator during active AJAX fetch */}
                 <div className="h-0.5 w-full bg-slate-100 overflow-hidden shrink-0">
                   {searching && (
-                    <div className="h-full w-full bg-[#0F2942]/35" />
+                    <div className="h-full w-full bg-navy/35" />
                   )}
                 </div>
 
@@ -672,7 +685,7 @@ export function DashboardView({
                                 clearRecentSearches();
                                 setRecentSearches([]);
                               }}
-                              className="text-xs font-medium text-slate-500 hover:text-[#0F2942] cursor-pointer"
+                              className="text-xs font-medium text-slate-500 hover:text-navy cursor-pointer"
                             >
                               {t('sig.clear')}
                             </button>
@@ -687,7 +700,7 @@ export function DashboardView({
                                   setResultsOpen(true);
                                   searchInputRef.current?.focus();
                                 }}
-                                className="px-2.5 py-1 rounded-sm border border-slate-200 bg-slate-50 text-xs text-[#0F2942] hover:border-[#0F2942] hover:bg-white cursor-pointer"
+                                className="px-2.5 py-1 rounded-sm border border-slate-200 bg-slate-50 text-xs text-navy hover:border-navy hover:bg-white cursor-pointer"
                               >
                                 {term}
                               </button>
@@ -710,7 +723,7 @@ export function DashboardView({
                                 setResultsOpen(true);
                                 searchInputRef.current?.focus();
                               }}
-                              className="px-2.5 py-2 rounded-sm border border-slate-200 text-start text-xs font-medium text-slate-700 hover:border-[#0F2942] hover:text-[#0F2942] hover:bg-slate-50 cursor-pointer truncate"
+                              className="px-2.5 py-2 rounded-sm border border-slate-200 text-start text-xs font-medium text-slate-700 hover:border-navy hover:text-navy hover:bg-slate-50 cursor-pointer truncate"
                             >
                               {term}
                             </button>
@@ -731,13 +744,13 @@ export function DashboardView({
                       </button>
                     </div>
                   ) : searching && !searchResults ? (
-                    <div className="p-6 flex items-center justify-center gap-2 text-xs text-[#0F2942]">
-                      <Loader2 className="w-4 h-4 text-[#0F2942] animate-spin" />
+                    <div className="p-6 flex items-center justify-center gap-2 text-xs text-navy">
+                      <Loader2 className="w-4 h-4 text-navy animate-spin" />
                       {t('dash.searchingRepo')}
                     </div>
                   ) : searchResults && searchResults.counts.total === 0 ? (
                     <div className="p-8 text-center space-y-1.5">
-                      <div className="text-sm font-semibold text-[#0F2942]">
+                      <div className="text-sm font-semibold text-navy">
                         {t('dash.noMatchesFor', {q: searchResults.query})}
                       </div>
                       <p className="text-xs text-slate-500">
@@ -749,7 +762,7 @@ export function DashboardView({
                       {/* Summary Header */}
                       <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono tabular-nums">
-                          <span className="font-semibold text-[#0F2942]">
+                          <span className="font-semibold text-navy">
                             {t('dash.resultsCount', {count: searchResults.counts.total.toLocaleString()})}
                           </span>
                           {searchResults.counts.patients > 0 && (
@@ -776,7 +789,7 @@ export function DashboardView({
                               setResultsOpen(false);
                               onOpenTemplates('ALL', searchQuery.trim());
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B66] hover:text-[#0F2942] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-teal-clinical hover:text-navy hover:underline cursor-pointer"
                           >
                             {t('dash.allInLibrary')}
                             <ArrowRight className="w-3 h-3 rtl:rotate-180" />
@@ -806,22 +819,22 @@ export function DashboardView({
                                     onOpenTemplates(dept.code);
                                   }}
                                   className={`px-4 py-2.5 flex items-center gap-2.5 text-left cursor-pointer ${
-                                    active ? 'bg-[#0F2942] text-white' : 'bg-white hover:bg-slate-50'
+                                    active ? 'bg-navy text-white' : 'bg-white hover:bg-slate-50'
                                   }`}
                                 >
                                   <DepartmentIcon
                                     code={dept.code}
-                                    className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                                    className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-navy'}`}
                                   />
                                   <div className="min-w-0 flex-1">
-                                    <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                    <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                       <HighlightText text={translateDepartmentName(dept.name, lang)} query={searchQuery} inverted={active} />
                                     </div>
                                     <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
                                       <HighlightText text={dept.code} query={searchQuery} inverted={active} /> · {dept.floorWing}
                                     </div>
                                   </div>
-                                  <span className={`text-xs font-mono font-semibold tabular-nums shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                  <span className={`text-xs font-mono font-semibold tabular-nums shrink-0 ${active ? 'text-white' : 'text-navy'}`}>
                                     {dept.templateCount ?? 0}
                                   </span>
                                 </button>
@@ -857,13 +870,13 @@ export function DashboardView({
                                     }
                                   }}
                                   className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer ${
-                                    active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                    active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <Users className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+                                    <Users className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-navy'}`} />
                                     <div className="min-w-0">
-                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                         <HighlightText text={pat.fullName} query={searchQuery} inverted={active} />
                                       </div>
                                       <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -908,16 +921,16 @@ export function DashboardView({
                                     onOpenDocumentEditor(doc.id);
                                   }}
                                   className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer ${
-                                    active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                    active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <DocumentTypeIcon
                                       type={doc.documentType}
-                                      className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                                      className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-navy'}`}
                                     />
                                     <div className="min-w-0">
-                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                         <HighlightText text={translateFormTitle(doc.title, lang)} query={searchQuery} inverted={active} />
                                       </div>
                                       <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -929,7 +942,7 @@ export function DashboardView({
                                       </div>
                                     </div>
                                   </div>
-                                  <span className={`text-xs font-medium whitespace-nowrap shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                  <span className={`text-xs font-medium whitespace-nowrap shrink-0 ${active ? 'text-white' : 'text-navy'}`}>
                                     {STATUS_LABELS[doc.status] ?? doc.status}
                                   </span>
                                 </button>
@@ -961,13 +974,13 @@ export function DashboardView({
                                     onOpenVault?.();
                                   }}
                                   className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer ${
-                                    active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                    active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <FileArchive className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#0F2942]'}`} />
+                                    <FileArchive className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-navy'}`} />
                                     <div className="min-w-0">
-                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                         <HighlightText text={vf.title} query={searchQuery} inverted={active} />
                                       </div>
                                       <div className={`text-xs truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -1006,7 +1019,7 @@ export function DashboardView({
                                   data-hit-index={idx}
                                   onMouseEnter={() => setActiveHitIndex(idx)}
                                   className={`px-4 py-2.5 flex items-center justify-between gap-3 ${
-                                    active ? 'bg-[#0F2942] text-white' : 'hover:bg-slate-50'
+                                    active ? 'bg-navy text-white' : 'hover:bg-slate-50'
                                   }`}
                                 >
                                   <button
@@ -1016,14 +1029,14 @@ export function DashboardView({
                                       setResultsOpen(false);
                                       onOpenTemplateEditor(tpl, 'fill');
                                     }}
-                                    className="flex items-start gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                                    className="flex items-start gap-2.5 min-w-0 flex-1 text-start cursor-pointer"
                                   >
                                     <DocumentTypeIcon
                                       type={tpl.documentType}
-                                      className={`w-4 h-4 shrink-0 mt-0.5 ${active ? 'text-white' : 'text-[#0F2942]'}`}
+                                      className={`w-4 h-4 shrink-0 mt-0.5 ${active ? 'text-white' : 'text-navy'}`}
                                     />
                                     <div className="min-w-0">
-                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-[#0F2942]'}`}>
+                                      <div className={`text-xs font-semibold truncate ${active ? 'text-white' : 'text-navy'}`}>
                                         <HighlightText text={translateFormTitle(tpl.title, lang)} query={searchQuery} inverted={active} />
                                       </div>
                                       <div className={`text-xs truncate tabular-nums ${active ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -1044,10 +1057,10 @@ export function DashboardView({
                                       }}
                                       title="Preview form"
                                       aria-label={`Preview ${tpl.title}`}
-                                      className={`p-1.5 rounded-sm cursor-pointer transition-colors ${
+                                      className={`min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 rounded-sm cursor-pointer transition-colors ${
                                         active
                                           ? 'bg-white/15 text-white hover:bg-white/25'
-                                          : 'border border-slate-200 bg-white text-blue-600 hover:border-[#0F2942] hover:bg-slate-50'
+                                          : 'border border-slate-200 bg-white text-blue-600 hover:border-navy hover:bg-slate-50'
                                       }`}
                                     >
                                       <Eye className="w-3.5 h-3.5" />
@@ -1062,10 +1075,10 @@ export function DashboardView({
                                         }}
                                         title="Download blank PDF"
                                         aria-label={`Download PDF ${tpl.title}`}
-                                        className={`p-1.5 rounded-sm cursor-pointer transition-colors ${
+                                        className={`min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 rounded-sm cursor-pointer transition-colors ${
                                           active
                                             ? 'bg-white/15 text-white hover:bg-white/25'
-                                            : 'border border-slate-200 bg-white text-teal-600 hover:border-[#0F2942] hover:bg-slate-50'
+                                            : 'border border-slate-200 bg-white text-teal-600 hover:border-navy hover:bg-slate-50'
                                         }`}
                                       >
                                         <Download className="w-3.5 h-3.5" />
@@ -1080,10 +1093,10 @@ export function DashboardView({
                                       }}
                                       title="Open blank print sheet"
                                       aria-label={`Blank print ${tpl.title}`}
-                                      className={`p-1.5 rounded-sm cursor-pointer transition-colors ${
+                                      className={`min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 rounded-sm cursor-pointer transition-colors ${
                                         active
                                           ? 'bg-white/15 text-white hover:bg-white/25'
-                                          : 'border border-slate-200 bg-white text-slate-700 hover:border-[#0F2942] hover:bg-slate-50'
+                                          : 'border border-slate-200 bg-white text-slate-700 hover:border-navy hover:bg-slate-50'
                                       }`}
                                     >
                                       <Printer className="w-3.5 h-3.5" />
@@ -1137,13 +1150,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onOpenTemplates('ALL')}
-          className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+          className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
             <FilePlus2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
             <span className="truncate">{t('dash.masterTemplates')}</span>
           </div>
-          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
             {totalTemplates.toLocaleString()}
           </div>
           <div className="mt-0.5 text-xs text-slate-500 tabular-nums truncate">
@@ -1154,13 +1167,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={onOpenNotes}
-          className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+          className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
             <Stethoscope className="w-3.5 h-3.5 text-teal-600 shrink-0" />
             <span className="truncate">{t('dash.doctorsNotes')}</span>
           </div>
-          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
             {notesCount.toLocaleString()}
           </div>
           <div className="mt-0.5 text-xs text-slate-500 truncate">{t('dash.notesSub')}</div>
@@ -1169,13 +1182,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onOpenTemplates('HR')}
-          className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+          className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
             <Building2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span className="truncate">{t('dash.adminHr')}</span>
           </div>
-          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
             {adminTemplatesCount.toLocaleString()}
           </div>
           <div className="mt-0.5 text-xs text-slate-500 truncate">
@@ -1186,13 +1199,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onOpenRecords('FINALIZED')}
-          className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-[#0F2942] transition-colors cursor-pointer"
+          className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span className="truncate">{t('dash.finalized')}</span>
           </div>
-          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0F2942]">
+          <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
             {finalizedCount}
           </div>
           <div className="mt-0.5 text-xs text-slate-500 truncate">
@@ -1250,7 +1263,7 @@ export function DashboardView({
           <section className="bg-white border border-slate-200 rounded-md overflow-hidden">
             <div className="px-4 sm:px-5 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-[#0F2942]">
+                <h2 className="text-sm font-semibold text-navy">
                   {t('dash.himChecklist')}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
@@ -1261,7 +1274,7 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={() => onOpenVault?.()}
-                  className="font-medium text-slate-600 hover:text-[#0F2942] hover:underline whitespace-nowrap cursor-pointer"
+                  className="font-medium text-slate-600 hover:text-navy hover:underline whitespace-nowrap cursor-pointer"
                 >
                   {t('dash.scopeVault')}
                 </button>
@@ -1269,7 +1282,7 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={() => onOpenEnterpriseDms('deficiencies')}
-                  className="font-semibold text-[#0F2942] hover:underline whitespace-nowrap cursor-pointer"
+                  className="font-semibold text-navy hover:underline whitespace-nowrap cursor-pointer"
                 >
                   {t('ws.navHimGovernance')}
                 </button>
@@ -1286,9 +1299,9 @@ export function DashboardView({
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       {isClear ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#0D8A72] mt-0.5 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-teal-clinical mt-0.5 shrink-0" />
                       ) : (
-                        <span className="font-mono text-xs font-semibold text-[#0F2942] mt-0.5 w-5 shrink-0 tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-navy mt-0.5 w-5 shrink-0 tabular-nums">
                           {item.step}.
                         </span>
                       )}
@@ -1303,8 +1316,8 @@ export function DashboardView({
                               item.overdue > 0
                                 ? 'text-red-700'
                                 : isClear
-                                  ? 'text-[#0D8A72]'
-                                  : 'text-[#0F2942]'
+                                  ? 'text-teal-clinical'
+                                  : 'text-navy'
                             }`}
                           >
                             {isClear ? '0' : `${item.count}`}
@@ -1318,12 +1331,12 @@ export function DashboardView({
                       onClick={item.onAction}
                       className={`self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                         isClear
-                          ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#0F2942]'
-                          : 'bg-[#0F2942] text-white hover:bg-[#173A5C]'
+                          ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy'
+                          : 'bg-navy text-white hover:bg-navy-hover'
                       }`}
                     >
                       {item.cta}
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
                     </button>
                   </div>
                 );
@@ -1336,13 +1349,13 @@ export function DashboardView({
       {/* Two-Column Operational Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Recent Clinical Records */}
-        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-md overflow-hidden">
+        <section className="min-w-0 lg:col-span-7 bg-white border border-slate-200 rounded-md overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#0F2942]">{t('dash.recentRecords')}</h2>
+            <h2 className="text-sm font-bold text-navy">{t('dash.recentRecords')}</h2>
             <button
               type="button"
               onClick={() => onOpenRecords('ALL')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B66] hover:text-[#0F2942] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-clinical hover:text-navy hover:underline cursor-pointer"
             >
               {t('dash.viewAll')}
               <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -1374,7 +1387,7 @@ export function DashboardView({
                       </div>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <div className="text-xs font-medium text-slate-700">
                       {STATUS_LABELS[doc.status] ?? doc.status}
                     </div>
@@ -1389,13 +1402,13 @@ export function DashboardView({
         </section>
 
         {/* Frequently Used Templates */}
-        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-md overflow-hidden">
+        <section className="min-w-0 lg:col-span-5 bg-white border border-slate-200 rounded-md overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#0F2942]">{t('dash.quickStartForms')}</h2>
+            <h2 className="text-sm font-bold text-navy">{t('dash.quickStartForms')}</h2>
             <button
               type="button"
               onClick={() => onOpenTemplates('ALL')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B66] hover:text-[#0F2942] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-clinical hover:text-navy hover:underline cursor-pointer"
             >
               {t('dash.browseAll')}
               <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -1416,10 +1429,10 @@ export function DashboardView({
                   >
                     <DocumentTypeIcon type={tpl.documentType} className={`w-4 h-4 shrink-0 mt-0.5 ${getDocumentTypeIconColor(tpl.documentType)}`} />
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold text-slate-900 truncate group-hover:text-[#0F2942] group-hover:underline">
+                      <div className="text-xs font-semibold text-slate-900 truncate group-hover:text-navy group-hover:underline">
                         {translateFormTitle(tpl.title, lang)}
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                      <div className="text-xs text-slate-500 mt-0.5 tabular-nums truncate">
                         <span dir="ltr" className="font-mono">{tpl.code}</span> · {translateFormTitle(DOCUMENT_TYPE_LABELS[tpl.documentType], lang)} · {t('dash.fieldsCount', {count})}
                       </div>
                     </div>
@@ -1429,7 +1442,7 @@ export function DashboardView({
                       type="button"
                       onClick={() => onPreviewTemplate(tpl)}
                       title="Preview form"
-                      className="p-1.5 border border-slate-200 bg-white text-blue-600 hover:border-[#0F2942] hover:bg-slate-50 rounded-sm cursor-pointer transition-colors"
+                      className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 border border-slate-200 bg-white text-blue-600 hover:border-navy hover:bg-slate-50 rounded-sm cursor-pointer transition-colors"
                       aria-label={`Preview ${tpl.title}`}
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -1438,7 +1451,7 @@ export function DashboardView({
                       type="button"
                       onClick={() => onOpenTemplateEditor(tpl, 'blank')}
                       title="Print Blank Copy"
-                      className="p-1.5 border border-slate-200 bg-white text-slate-700 hover:border-[#0F2942] hover:bg-slate-50 rounded-sm cursor-pointer transition-colors"
+                      className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 border border-slate-200 bg-white text-slate-700 hover:border-navy hover:bg-slate-50 rounded-sm cursor-pointer transition-colors"
                       aria-label={`Print blank ${tpl.title}`}
                     >
                       <Printer className="w-3.5 h-3.5" />
@@ -1456,7 +1469,7 @@ export function DashboardView({
         <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-[#0F2942]">
+              <h2 className="text-sm font-bold text-navy">
                 {t('dash.adminSectionTitle')}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1473,7 +1486,7 @@ export function DashboardView({
                 key={dept.code}
                 type="button"
                 onClick={() => onOpenTemplates(dept.code)}
-                className="group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-[#0F2942] transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
+                className="min-w-0 w-full group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
               >
                 <DepartmentIcon
                   code={dept.code}
@@ -1481,10 +1494,10 @@ export function DashboardView({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-1.5">
-                    <span className="text-xs sm:text-sm font-semibold text-[#0F2942] leading-snug line-clamp-2 sm:line-clamp-1">
+                    <span className="text-xs sm:text-sm font-semibold text-navy leading-snug line-clamp-2 sm:line-clamp-1">
                       {translateDepartmentName(dept.name, lang)}
                     </span>
-                    <span dir="ltr" className="text-xs sm:text-xs font-mono tabular-nums text-[#0F6B66] font-semibold shrink-0">
+                    <span dir="ltr" className="text-xs sm:text-xs font-mono tabular-nums text-teal-clinical font-semibold shrink-0">
                       {dept.templateCount ?? 0}
                     </span>
                   </div>
@@ -1501,7 +1514,7 @@ export function DashboardView({
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-[#0F2942]">{t('dash.clinicalSectionTitle')}</h2>
+            <h2 className="text-sm font-bold text-navy">{t('dash.clinicalSectionTitle')}</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {t('dash.clinicalSectionSub')}
             </p>
@@ -1516,7 +1529,7 @@ export function DashboardView({
               key={dept.code}
               type="button"
               onClick={() => onOpenTemplates(dept.code)}
-              className="group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-[#0F2942] transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
+              className="min-w-0 w-full group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
             >
               <DepartmentIcon
                 code={dept.code}
@@ -1524,10 +1537,10 @@ export function DashboardView({
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-1.5">
-                  <span className="text-xs sm:text-sm font-semibold text-[#0F2942] leading-snug line-clamp-2 sm:line-clamp-1">
+                  <span className="text-xs sm:text-sm font-semibold text-navy leading-snug line-clamp-2 sm:line-clamp-1">
                     {translateDepartmentName(dept.name, lang)}
                   </span>
-                  <span dir="ltr" className="text-xs sm:text-xs font-mono tabular-nums text-[#0F6B66] font-semibold shrink-0">
+                  <span dir="ltr" className="text-xs sm:text-xs font-mono tabular-nums text-teal-clinical font-semibold shrink-0">
                     {dept.templateCount ?? 0}
                   </span>
                 </div>

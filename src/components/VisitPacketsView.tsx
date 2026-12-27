@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {
   ArrowDown,
@@ -119,6 +120,7 @@ export function VisitPacketsView({
   initialPatientId,
   onToast,
 }: VisitPacketsViewProps) {
+  const {t} = useLanguage();
   const [packetTitle, setPacketTitle] = useState('Patient Visit Packet');
   const [encounterNumber, setEncounterNumber] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState(initialPatientId ?? '');
@@ -322,12 +324,12 @@ export function VisitPacketsView({
   const deptNameMap = new Map(departments.map((d) => [d.code, d.name]));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2942] tracking-tight">
-            Multi-Template Visit Packet Builder
+          <h1 className="text-2xl font-bold text-navy tracking-tight">
+            {t('wsx.packetsTitle')}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
             Bundle multiple hospital forms, consents, checklists, and certificates into one combined print-ready PDF with an automatic Table of Contents cover sheet.
@@ -337,7 +339,7 @@ export function VisitPacketsView({
           type="button"
           disabled={generating || selectedTemplates.length === 0}
           onClick={() => void handleGenerate()}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-45 cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-45 cursor-pointer whitespace-nowrap shrink-0"
         >
           {generating ? (
             <Loader2 className="w-4 h-4 text-white animate-spin" />
@@ -353,24 +355,24 @@ export function VisitPacketsView({
       {/* Quick Presets */}
       <section className="space-y-2.5">
         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          One-Click Hospital Packet Presets
+          {t('wsx.packetsPresets')}
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
           {PACKET_PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
               disabled={loadingPresetId !== null}
               onClick={() => void applyPreset(preset)}
-              className="text-left p-4 bg-white border border-slate-200 rounded-md hover:border-[#0F2942] transition-colors cursor-pointer disabled:opacity-50"
+              className="text-left p-4 bg-white border border-slate-200 rounded-md hover:border-navy transition-colors cursor-pointer disabled:opacity-50"
             >
               <div className="flex items-center gap-2">
                 {loadingPresetId === preset.id ? (
-                  <Loader2 className="w-4 h-4 text-[#0F2942] animate-spin shrink-0" />
+                  <Loader2 className="w-4 h-4 text-navy animate-spin shrink-0" />
                 ) : (
-                  <FileStack className="w-4 h-4 text-[#0F2942] shrink-0" />
+                  <FileStack className="w-4 h-4 text-navy shrink-0" />
                 )}
-                <span className="text-sm font-bold text-[#0F2942]">{preset.label}</span>
+                <span className="text-sm font-bold text-navy">{preset.label}</span>
               </div>
               <p className="text-xs text-slate-600 mt-1.5 leading-snug">{preset.description}</p>
             </button>
@@ -379,7 +381,7 @@ export function VisitPacketsView({
       </section>
 
       {error && (
-        <div className="rounded-sm border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+        <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
           {error}
         </div>
       )}
@@ -390,7 +392,7 @@ export function VisitPacketsView({
         <section className="lg:col-span-7 bg-white border border-slate-200 rounded-md overflow-hidden">
           <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#0F2942] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-navy absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
@@ -402,16 +404,16 @@ export function VisitPacketsView({
                 }}
                 placeholder="Search templates to add (title, code, category)…"
                 autoComplete="off"
-                className="w-full rounded-sm border border-slate-300 bg-white pl-9 pr-14 py-2 text-xs text-slate-900 focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-14 py-2 text-xs text-slate-900 focus:border-navy focus:outline-none"
               />
               <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {loadingCatalog && <Loader2 className="w-3.5 h-3.5 text-[#0F2942] animate-spin" />}
+                {loadingCatalog && <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />}
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear packet template search"
-                    className="p-0.5 rounded-sm text-slate-400 hover:bg-slate-100 hover:text-[#0F2942] cursor-pointer"
+                    className="p-0.5 rounded-md text-slate-400 hover:bg-slate-100 hover:text-navy cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -421,7 +423,7 @@ export function VisitPacketsView({
             <select
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              className="rounded-sm border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#0F2942] focus:outline-none"
+              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none"
             >
               <option value="ALL">All Departments</option>
               {departments.map((d) => (
@@ -450,7 +452,7 @@ export function VisitPacketsView({
                     <div className="flex items-start gap-2.5 min-w-0">
                       <DocumentTypeIcon
                         type={tpl.documentType}
-                        className="w-4 h-4 text-[#0F2942] shrink-0 mt-0.5"
+                        className="w-4 h-4 text-navy shrink-0 mt-0.5"
                       />
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-slate-900 truncate">
@@ -466,7 +468,7 @@ export function VisitPacketsView({
                       type="button"
                       disabled={alreadyAdded}
                       onClick={() => addTemplate(tpl)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] disabled:opacity-40 cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5 text-white" />
                       {alreadyAdded ? 'Added' : 'Add'}
@@ -481,7 +483,7 @@ export function VisitPacketsView({
         {/* Right: Packet Settings & Ordered Bundle */}
         <section className="lg:col-span-5 space-y-4">
           <div className="bg-white border border-slate-200 rounded-md p-5 space-y-4">
-            <h2 className="text-sm font-bold text-[#0F2942]">Packet Configuration</h2>
+            <h2 className="text-sm font-bold text-navy">{t('wsx.packetsConfig')}</h2>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -492,7 +494,7 @@ export function VisitPacketsView({
                 value={packetTitle}
                 onChange={(e) => setPacketTitle(e.target.value)}
                 placeholder="e.g., Inpatient Admission Packet"
-                className="w-full rounded-sm border border-slate-300 px-3 py-2 text-xs focus:border-[#0F2942] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs focus:border-navy focus:outline-none"
               />
             </div>
 
@@ -501,7 +503,7 @@ export function VisitPacketsView({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Output Mode
                 </label>
-                <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 rounded-sm">
+                <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 rounded-md">
                   {(
                     [
                       {id: 'fill', label: 'Pre-Filled'},
@@ -512,8 +514,8 @@ export function VisitPacketsView({
                       key={item.id}
                       type="button"
                       onClick={() => setMode(item.id)}
-                      className={`py-1.5 text-xs font-semibold rounded-sm cursor-pointer ${
-                        mode === item.id ? 'bg-[#0F2942] text-white' : 'text-[#0F2942]'
+                      className={`py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
+                        mode === item.id ? 'bg-navy text-white' : 'text-navy'
                       }`}
                     >
                       {item.label}
@@ -529,7 +531,7 @@ export function VisitPacketsView({
                 <select
                   value={copyLabel}
                   onChange={(e) => setCopyLabel(e.target.value)}
-                  className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#0F2942] focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-navy focus:outline-none"
                 >
                   {COPY_LABEL_OPTIONS.map((opt) => (
                     <option key={opt.value || 'none'} value={opt.value}>
@@ -543,15 +545,15 @@ export function VisitPacketsView({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Paper Size
                 </label>
-                <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 rounded-sm">
+                <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 rounded-md">
                   {PAPER_SIZE_LIST.map((sz) => (
                     <button
                       key={sz}
                       type="button"
                       title={PAPER_SIZE_SPECS[sz].label}
                       onClick={() => setPaperSize(sz)}
-                      className={`py-1.5 px-1 text-xs font-semibold rounded-sm cursor-pointer whitespace-nowrap ${
-                        paperSize === sz ? 'bg-[#0F2942] text-white' : 'text-[#0F2942]'
+                      className={`py-1.5 px-1 text-xs font-semibold rounded-md cursor-pointer whitespace-nowrap ${
+                        paperSize === sz ? 'bg-navy text-white' : 'text-navy'
                       }`}
                     >
                       {PAPER_SIZE_SPECS[sz].shortLabel}
@@ -570,7 +572,7 @@ export function VisitPacketsView({
                   <select
                     value={selectedPatientId}
                     onChange={(e) => setSelectedPatientId(e.target.value)}
-                    className="w-full rounded-sm border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#0F2942] focus:outline-none"
+                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none"
                   >
                     <option value="">No patient pre-selected</option>
                     {patients.map((p) => (
@@ -590,7 +592,7 @@ export function VisitPacketsView({
                     value={encounterNumber}
                     onChange={(e) => setEncounterNumber(e.target.value)}
                     placeholder="e.g., ENC-2026-0419"
-                    className="w-full rounded-sm border border-slate-300 px-3 py-2 text-xs font-mono focus:border-[#0F2942] focus:outline-none"
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs font-mono focus:border-navy focus:outline-none"
                   />
                 </div>
               </div>
@@ -602,7 +604,7 @@ export function VisitPacketsView({
                   type="checkbox"
                   checked={includeCoverSheet}
                   onChange={(e) => setIncludeCoverSheet(e.target.checked)}
-                  className="w-4 h-4 accent-[#0F2942]"
+                  className="w-4 h-4 accent-navy"
                 />
                 <span>Include cover sheet with Table of Contents &amp; QR code</span>
               </label>
@@ -612,12 +614,12 @@ export function VisitPacketsView({
                     type="checkbox"
                     checked={includeClinician}
                     onChange={(e) => setIncludeClinician(e.target.checked)}
-                    className="w-4 h-4 accent-[#0F2942]"
+                    className="w-4 h-4 accent-navy"
                   />
                   <span>Auto-fill my clinician credentials &amp; saved signature</span>
                 </label>
               )}
-              <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#0F2942]">
+              <label className="flex items-center gap-2 cursor-pointer font-semibold text-navy">
                 <input
                   type="checkbox"
                   checked={referralMode}
@@ -626,16 +628,16 @@ export function VisitPacketsView({
                     setReferralMode(checked);
                     if (checked) setIncludeCoverSheet(true);
                   }}
-                  className="w-4 h-4 accent-[#0D8A72]"
+                  className="w-4 h-4 accent-teal-clinical"
                 />
-                <ShieldCheck className="w-3.5 h-3.5 text-[#0D8A72]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-teal-clinical" />
                 <span>Sign as External Referral &amp; Counter-Referral Packet</span>
               </label>
             </div>
 
             {referralMode && (
-              <div className="mt-3 p-3.5 rounded-sm border border-[#0D8A72]/40 bg-teal-50/40 space-y-3 text-xs">
-                <div className="font-bold text-[#0F2942]">
+              <div className="mt-3 p-3.5 rounded-md border border-teal-clinical/40 bg-teal-50/40 space-y-3 text-xs">
+                <div className="font-bold text-navy">
                   Referral Dispatch, SHA-256 Seal &amp; Attachments
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -648,7 +650,7 @@ export function VisitPacketsView({
                       value={receivingFacility}
                       onChange={(e) => setReceivingFacility(e.target.value)}
                       placeholder="e.g., Central Teaching Hospital"
-                      className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy focus:outline-none"
                     />
                   </div>
                   <div>
@@ -660,7 +662,7 @@ export function VisitPacketsView({
                       value={receivingDepartment}
                       onChange={(e) => setReceivingDepartment(e.target.value)}
                       placeholder="e.g., Cardiology / ICU"
-                      className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy focus:outline-none"
                     />
                   </div>
                 </div>
@@ -674,7 +676,7 @@ export function VisitPacketsView({
                       onChange={(e) =>
                         setReferralUrgency(e.target.value as 'ROUTINE' | 'URGENT' | 'EMERGENCY')
                       }
-                      className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                      className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy focus:outline-none"
                     >
                       <option value="ROUTINE">ROUTINE</option>
                       <option value="URGENT">URGENT</option>
@@ -686,7 +688,7 @@ export function VisitPacketsView({
                       type="checkbox"
                       checked={includeCounterReferralSlip}
                       onChange={(e) => setIncludeCounterReferralSlip(e.target.checked)}
-                      className="w-4 h-4 accent-[#0D8A72]"
+                      className="w-4 h-4 accent-teal-clinical"
                     />
                     <span>Include Counter-Referral Return Slip</span>
                   </label>
@@ -700,7 +702,7 @@ export function VisitPacketsView({
                     value={reasonForReferral}
                     onChange={(e) => setReasonForReferral(e.target.value)}
                     placeholder="Key diagnosis, vitals, stabilization treatment administered, and requested specialist workup…"
-                    className="w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0F2942] focus:outline-none"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy focus:outline-none"
                   />
                 </div>
               </div>
@@ -709,10 +711,10 @@ export function VisitPacketsView({
             <div className="pt-2 border-t border-slate-200 space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-                  <Paperclip className="w-3.5 h-3.5 text-[#0F2942]" />
+                  <Paperclip className="w-3.5 h-3.5 text-navy" />
                   External Lab / Imaging Attachments ({attachedFiles.length})
                 </span>
-                <label className="px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#0F2942] hover:bg-slate-50 cursor-pointer">
+                <label className="px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer">
                   Attach PDF / Image
                   <input
                     type="file"
@@ -728,9 +730,9 @@ export function VisitPacketsView({
                   {attachedFiles.map((file, idx) => (
                     <div
                       key={`${file.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm border border-slate-200 bg-slate-50 text-xs"
+                      className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs"
                     >
-                      <span className="truncate font-mono text-[#0F2942]">{file.name}</span>
+                      <span className="truncate font-mono text-navy">{file.name}</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -751,14 +753,14 @@ export function VisitPacketsView({
           {/* Ordered Packet Queue */}
           <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <span className="text-xs font-bold text-[#0F2942]">
+              <span className="text-xs font-bold text-navy">
                 Selected Forms ({selectedTemplates.length})
               </span>
               {selectedTemplates.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setSelectedTemplates([])}
-                  className="px-2 py-1 rounded-sm bg-[#0F2942] text-xs font-semibold text-white hover:bg-[#173A5C] cursor-pointer"
+                  className="px-2 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                 >
                   Clear All
                 </button>
@@ -777,7 +779,7 @@ export function VisitPacketsView({
                     className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono font-bold text-[#0F2942] w-4 text-right shrink-0">
+                      <span className="font-mono font-bold text-navy w-4 text-right shrink-0">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
@@ -791,7 +793,7 @@ export function VisitPacketsView({
                         disabled={idx === 0}
                         onClick={() => moveTemplate(idx, -1)}
                         aria-label={`Move ${tpl.code} up`}
-                        className="p-1 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] disabled:opacity-35 cursor-pointer"
+                        className="p-1 rounded-md bg-navy text-white hover:bg-navy-hover disabled:opacity-35 cursor-pointer"
                       >
                         <ArrowUp className="w-3 h-3 text-white" />
                       </button>
@@ -800,7 +802,7 @@ export function VisitPacketsView({
                         disabled={idx === selectedTemplates.length - 1}
                         onClick={() => moveTemplate(idx, 1)}
                         aria-label={`Move ${tpl.code} down`}
-                        className="p-1 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] disabled:opacity-35 cursor-pointer"
+                        className="p-1 rounded-md bg-navy text-white hover:bg-navy-hover disabled:opacity-35 cursor-pointer"
                       >
                         <ArrowDown className="w-3 h-3 text-white" />
                       </button>
@@ -808,7 +810,7 @@ export function VisitPacketsView({
                         type="button"
                         onClick={() => removeTemplate(tpl.code)}
                         aria-label={`Remove ${tpl.code}`}
-                        className="p-1 rounded-sm bg-[#0F2942] text-white hover:bg-[#173A5C] cursor-pointer"
+                        className="p-1 rounded-md bg-navy text-white hover:bg-navy-hover cursor-pointer"
                       >
                         <Trash2 className="w-3 h-3 text-white" />
                       </button>

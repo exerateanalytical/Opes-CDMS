@@ -153,8 +153,8 @@ export function BedsideVoiceBar({
           onClick={onToggleBedsideMode}
           className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-semibold cursor-pointer whitespace-nowrap ${
             bedsideMode
-              ? 'border-[#0F2942] bg-[#0F2942] text-white'
-              : 'border-slate-300 bg-white text-[#0F2942] hover:bg-slate-50'
+              ? 'border-navy bg-navy text-white'
+              : 'border-slate-300 bg-white text-navy hover:bg-slate-50'
           }`}
         >
           <Tablet className="w-3.5 h-3.5 shrink-0" />
@@ -168,7 +168,7 @@ export function BedsideVoiceBar({
           className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50 ${
             listening
               ? 'border-red-300 bg-red-50 text-red-800'
-              : 'border-slate-300 bg-white text-[#0F2942] hover:bg-slate-50'
+              : 'border-slate-300 bg-white text-navy hover:bg-slate-50'
           }`}
         >
           {listening ? <MicOff className="w-3.5 h-3.5 text-red-600 shrink-0" /> : <Mic className="w-3.5 h-3.5 text-blue-600 shrink-0" />}

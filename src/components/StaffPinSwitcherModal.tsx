@@ -1,3 +1,4 @@
+import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useState} from 'react';
 import {CheckCircle2, KeyRound, Lock, RefreshCw, UserCheck, X} from 'lucide-react';
 import {authFetch, setStaffSession} from '../lib/firebase.ts';
@@ -18,6 +19,7 @@ export function StaffPinSwitcherModal({
   onSwitched,
   onToast,
 }: StaffPinSwitcherModalProps) {
+  const {t} = useLanguage();
   const isFr = language === 'fr';
   const [mode, setMode] = useState<'switch' | 'set_pin'>('switch');
   const [identifier, setIdentifier] = useState('');
@@ -104,14 +106,14 @@ export function StaffPinSwitcherModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2942]/45 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/45 p-4">
       <div className="w-full max-w-md bg-white border border-slate-300 rounded-sm overflow-hidden">
-        <div className="px-5 py-3.5 bg-[#0F2942] text-white flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-navy text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-[#14B8A6]" />
             <div>
               <h2 className="text-sm font-bold">
-                {isFr ? 'Bascule Rapide Poste de Soins (PIN)' : 'Fast Ward Shift & PIN Switch'}
+                {isFr ? 'Bascule Rapide Poste de Soins (PIN)' : t('wsx.pinSwitchTitle')}
               </h2>
               <p className="text-xs text-slate-300">
                 {isFr
@@ -135,7 +137,7 @@ export function StaffPinSwitcherModal({
             }}
             className={`flex-1 py-2.5 flex items-center justify-center gap-1.5 cursor-pointer border-b-2 ${
               mode === 'switch'
-                ? 'border-[#0F2942] text-[#0F2942] bg-white'
+                ? 'border-navy text-navy bg-white'
                 : 'border-transparent text-slate-500'
             }`}
           >
@@ -151,7 +153,7 @@ export function StaffPinSwitcherModal({
             }}
             className={`flex-1 py-2.5 flex items-center justify-center gap-1.5 cursor-pointer border-b-2 ${
               mode === 'set_pin'
-                ? 'border-[#0F2942] text-[#0F2942] bg-white'
+                ? 'border-navy text-navy bg-white'
                 : 'border-transparent text-slate-500'
             }`}
           >
@@ -181,7 +183,7 @@ export function StaffPinSwitcherModal({
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="e.g., RN-104 or nurse@hospital.org"
-                className="w-full border border-slate-300 px-3 py-2 rounded-sm focus:border-[#0F2942] focus:outline-none"
+                className="w-full border border-slate-300 px-3 py-2 rounded-sm focus:border-navy focus:outline-none"
               />
             </div>
           ) : (
@@ -194,7 +196,7 @@ export function StaffPinSwitcherModal({
                 value={newStaffId}
                 onChange={(e) => setNewStaffId(e.target.value.toUpperCase())}
                 placeholder="e.g., MD-001"
-                className="w-full border border-slate-300 px-3 py-2 rounded-sm font-mono uppercase focus:border-[#0F2942] focus:outline-none"
+                className="w-full border border-slate-300 px-3 py-2 rounded-sm font-mono uppercase focus:border-navy focus:outline-none"
               />
             </div>
           )}
@@ -233,7 +235,7 @@ export function StaffPinSwitcherModal({
                   else if (key === '⌫') setPin((p) => p.slice(0, -1));
                   else handlePinDigit(key);
                 }}
-                className="py-2.5 border border-slate-300 bg-slate-50 hover:bg-slate-100 font-mono font-bold text-sm text-[#0F2942] rounded-sm cursor-pointer"
+                className="py-2.5 border border-slate-300 bg-slate-50 hover:bg-slate-100 font-mono font-bold text-sm text-navy rounded-sm cursor-pointer"
               >
                 {key}
               </button>
@@ -243,7 +245,7 @@ export function StaffPinSwitcherModal({
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 bg-[#0F2942] text-white font-bold text-xs rounded-sm hover:bg-[#173a5e] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 bg-navy text-white font-bold text-xs rounded-sm hover:bg-navy-hover disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             {mode === 'switch' ? <UserCheck className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
             {busy

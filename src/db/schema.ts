@@ -283,6 +283,9 @@ export const hospitalBranding = pgTable('hospital_branding', {
   signatureName: text('signature_name').notNull().default(''),
   signatureTitle: text('signature_title').notNull().default('Medical Director / Authorized Signatory'),
   stampDataUrl: text('stamp_data_url').notNull().default(''),
+  certificateLogoDataUrl: text('certificate_logo_data_url').notNull().default(''),
+  defaultCertificateBorderId: text('default_certificate_border_id').notNull().default(''),
+  certificateSealConfig: jsonb('certificate_seal_config').$type<Record<string, unknown> | null>().default(null),
   headerLayout: text('header_layout').notNull().default('CLASSIC'),
   defaultPaperSize: text('default_paper_size').notNull().default('A4'),
   footerDisclaimer: text('footer_disclaimer')
@@ -1325,6 +1328,18 @@ export const platformSettings = pgTable('platform_settings', {
   campusIsolationMode: text('campus_isolation_mode').notNull().default('STRICT_CAMPUS'), // STRICT_CAMPUS | SHARED_PATIENTS | INTAKE_ONLY
   onboardingMode: text('onboarding_mode').notNull().default('INSTANT'), // INSTANT | APPROVAL_REQUIRED | ADMIN_ONLY
   alertRecipientEmail: text('alert_recipient_email').notNull().default(''),
+  maintenanceMode: boolean('maintenance_mode').notNull().default(false),
+  maintenanceMessage: text('maintenance_message')
+    .notNull()
+    .default('Scheduled platform maintenance is in progress. Please check back shortly.'),
+  featureFlagsJson: jsonb('feature_flags_json').$type<Record<string, boolean>>().notNull().default({}),
+  backupScheduleEnabled: boolean('backup_schedule_enabled').notNull().default(false),
+  backupScheduleIntervalHours: integer('backup_schedule_interval_hours').notNull().default(24),
+  backupRetentionCount: integer('backup_retention_count').notNull().default(10),
+  faqContentJson: jsonb('faq_content_json').$type<Array<Record<string, unknown>>>().notNull().default([]),
+  howToContentJson: jsonb('how_to_content_json').$type<Array<Record<string, unknown>>>().notNull().default([]),
+  robotsTxtOverride: text('robots_txt_override').notNull().default(''),
+  llmsTxtOverride: text('llms_txt_override').notNull().default(''),
   updatedByEmail: text('updated_by_email').notNull().default(''),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -1342,6 +1357,14 @@ export const blogPosts = pgTable(
     authorEmail: text('author_email').notNull().default(''),
     coverImageUrl: text('cover_image_url').notNull().default(''),
     seoDescription: text('seo_description').notNull().default(''),
+    seoKeywords: text('seo_keywords').notNull().default(''),
+    readingMinutes: integer('reading_minutes').notNull().default(6),
+    relatedFormCodes: jsonb('related_form_codes').$type<string[]>().notNull().default([]),
+    versionNumber: integer('version_number').notNull().default(1),
+    contentHash: text('content_hash').notNull().default(''),
+    ratingSum: integer('rating_sum').notNull().default(0),
+    ratingCount: integer('rating_count').notNull().default(0),
+    featured: boolean('featured').notNull().default(false),
     status: text('status').notNull().default('DRAFT'), // DRAFT | PUBLISHED
     publishedAt: timestamp('published_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -1350,6 +1373,71 @@ export const blogPosts = pgTable(
   (table) => [
     index('idx_blog_posts_status').on(table.status),
     index('idx_blog_posts_category').on(table.category),
+    index('idx_blog_posts_featured').on(table.featured),
+  ],
+);
+
+export const blogPostRatings = pgTable(
+  'blog_post_ratings',
+  {
+    id: serial('id').primaryKey(),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => blogPosts.id, {onDelete: 'cascade'}),
+    voterKey: text('voter_key').notNull(),
+    voterName: text('voter_name').notNull().default(''),
+    rating: integer('rating').notNull(), // 1..5
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_blog_post_ratings_post_voter').on(table.postId, table.voterKey),
+    index('idx_blog_post_ratings_post').on(table.postId),
+  ],
+);
+
+export const blogPostComments = pgTable(
+  'blog_post_comments',
+  {
+    id: serial('id').primaryKey(),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => blogPosts.id, {onDelete: 'cascade'}),
+    authorName: text('author_name').notNull(),
+    authorRole: text('author_role').notNull().default(''),
+    authorEmail: text('author_email').notNull().default(''),
+    isVerifiedStaff: boolean('is_verified_staff').notNull().default(false),
+    body: text('body').notNull(),
+    status: text('status').notNull().default('VISIBLE'), // VISIBLE | HIDDEN
+    moderatedBy: text('moderated_by').notNull().default(''),
+    moderatedAt: timestamp('moderated_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_blog_post_comments_post_status').on(table.postId, table.status),
+  ],
+);
+
+export const blogPostRevisions = pgTable(
+  'blog_post_revisions',
+  {
+    id: serial('id').primaryKey(),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => blogPosts.id, {onDelete: 'cascade'}),
+    versionNumber: integer('version_number').notNull(),
+    title: text('title').notNull(),
+    summary: text('summary').notNull().default(''),
+    content: text('content').notNull().default(''),
+    contentHash: text('content_hash').notNull().default(''),
+    changeSummary: text('change_summary').notNull().default('Initial publication'),
+    editorName: text('editor_name').notNull().default('OPES Editorial Team'),
+    editorEmail: text('editor_email').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_blog_post_revisions_post_ver').on(table.postId, table.versionNumber),
+    index('idx_blog_post_revisions_post').on(table.postId),
   ],
 );
 
@@ -1461,94 +1549,6 @@ export const hospitalOnboardingRequests = pgTable(
   (table) => [index('idx_onboarding_status').on(table.status)],
 );
 
-export const wardBeds = pgTable(
-  'ward_beds',
-  {
-    id: serial('id').primaryKey(),
-    bedCode: text('bed_code').notNull().unique(),
-    wardName: text('ward_name').notNull(),
-    departmentCode: text('department_code').notNull().default('ER'),
-    tenantId: integer('tenant_id'),
-    status: text('status').notNull().default('AVAILABLE'), // AVAILABLE | OCCUPIED | CLEANING | ISOLATION | MAINTENANCE
-    patientMrn: text('patient_mrn').notNull().default(''),
-    patientName: text('patient_name').notNull().default(''),
-    attendingName: text('attending_name').notNull().default(''),
-    acuity: text('acuity').notNull().default('ROUTINE'), // ROUTINE | WATCH | URGENT | CRITICAL
-    admissionNotes: text('admission_notes').notNull().default(''),
-    admittedAt: timestamp('admitted_at'),
-    updatedByEmail: text('updated_by_email').notNull().default(''),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('idx_ward_beds_tenant').on(table.tenantId),
-    index('idx_ward_beds_ward').on(table.wardName),
-    index('idx_ward_beds_status').on(table.status),
-  ],
-);
-
-export const shiftHandoffs = pgTable(
-  'shift_handoffs',
-  {
-    id: serial('id').primaryKey(),
-    handoffCode: text('handoff_code').notNull().unique(),
-    tenantId: integer('tenant_id'),
-    wardName: text('ward_name').notNull(),
-    shiftType: text('shift_type').notNull().default('DAY'), // DAY | EVENING | NIGHT
-    bedCode: text('bed_code').notNull().default(''),
-    patientMrn: text('patient_mrn').notNull().default(''),
-    patientName: text('patient_name').notNull(),
-    acuity: text('acuity').notNull().default('ROUTINE'), // ROUTINE | WATCH | URGENT | CRITICAL
-    situation: text('situation').notNull().default(''),
-    background: text('background').notNull().default(''),
-    assessment: text('assessment').notNull().default(''),
-    recommendation: text('recommendation').notNull().default(''),
-    authorName: text('author_name').notNull().default(''),
-    authorEmail: text('author_email').notNull().default(''),
-    acknowledgedByName: text('acknowledged_by_name').notNull().default(''),
-    acknowledgedByEmail: text('acknowledged_by_email').notNull().default(''),
-    acknowledgedAt: timestamp('acknowledged_at'),
-    status: text('status').notNull().default('ACTIVE'), // ACTIVE | ACKNOWLEDGED | ARCHIVED
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('idx_shift_handoffs_tenant').on(table.tenantId),
-    index('idx_shift_handoffs_status').on(table.status),
-  ],
-);
-
-export const clinicalOrders = pgTable(
-  'clinical_orders',
-  {
-    id: serial('id').primaryKey(),
-    orderCode: text('order_code').notNull().unique(),
-    tenantId: integer('tenant_id'),
-    orderType: text('order_type').notNull().default('LAB'), // LAB | PHARMACY | IMAGING
-    patientMrn: text('patient_mrn').notNull().default(''),
-    patientName: text('patient_name').notNull(),
-    documentId: integer('document_id'),
-    departmentCode: text('department_code').notNull().default('LAB'),
-    itemName: text('item_name').notNull(),
-    dosageOrSpecimen: text('dosage_or_specimen').notNull().default(''),
-    clinicalIndication: text('clinical_indication').notNull().default(''),
-    priority: text('priority').notNull().default('ROUTINE'), // ROUTINE | URGENT | STAT
-    status: text('status').notNull().default('ORDERED'), // ORDERED | IN_PROGRESS | DISPENSED | RESULTED | CANCELLED
-    orderedByName: text('ordered_by_name').notNull().default(''),
-    orderedByEmail: text('ordered_by_email').notNull().default(''),
-    resultSummary: text('result_summary').notNull().default(''),
-    fulfilledByName: text('fulfilled_by_name').notNull().default(''),
-    fulfilledByEmail: text('fulfilled_by_email').notNull().default(''),
-    fulfilledAt: timestamp('fulfilled_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('idx_clinical_orders_tenant').on(table.tenantId),
-    index('idx_clinical_orders_type').on(table.orderType),
-    index('idx_clinical_orders_status').on(table.status),
-    index('idx_clinical_orders_mrn').on(table.patientMrn),
-  ],
-);
-
 export const departmentOverrides = pgTable(
   'department_overrides',
   {
@@ -1618,5 +1618,156 @@ export const healthNetworkSyncQueue = pgTable(
     index('idx_hn_sync_doc').on(table.documentId),
     index('idx_hn_sync_health_id').on(table.opesHealthId),
     index('idx_hn_sync_tenant').on(table.tenantId),
+  ],
+);
+
+export const formSuggestions = pgTable(
+  'form_suggestions',
+  {
+    id: serial('id').primaryKey(),
+    suggestionUid: text('suggestion_uid').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    suggestionType: text('suggestion_type').notNull().default('NEW_FORM'), // NEW_FORM | IMPROVE_EXISTING
+    targetTemplateCode: text('target_template_code').notNull().default(''),
+    targetTemplateTitle: text('target_template_title').notNull().default(''),
+    proposedTitle: text('proposed_title').notNull().default(''),
+    departmentCode: text('department_code').notNull().default('GEN'),
+    documentType: text('document_type').notNull().default('FORM'),
+    suggestedFieldsJson: jsonb('suggested_fields_json')
+      .$type<
+        Array<{
+          label: string;
+          fieldType: string;
+          section: string;
+          required: boolean;
+          notes: string;
+        }>
+      >()
+      .notNull()
+      .default([]),
+    rationale: text('rationale').notNull().default(''),
+    status: text('status').notNull().default('PENDING'), // PENDING | UNDER_REVIEW | APPROVED | IMPLEMENTED | DECLINED
+    reviewNote: text('review_note').notNull().default(''),
+    reviewedByName: text('reviewed_by_name').notNull().default(''),
+    reviewedByEmail: text('reviewed_by_email').notNull().default(''),
+    reviewedAt: timestamp('reviewed_at'),
+    submittedByEmail: text('submitted_by_email').notNull().default(''),
+    submittedByName: text('submitted_by_name').notNull().default(''),
+    submittedByRole: text('submitted_by_role').notNull().default(''),
+    upvotes: integer('upvotes').notNull().default(1),
+    upvotedByJson: jsonb('upvoted_by_json').$type<string[]>().notNull().default([]),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_form_suggestions_type').on(table.suggestionType),
+    index('idx_form_suggestions_status').on(table.status),
+    index('idx_form_suggestions_tpl').on(table.targetTemplateCode),
+    index('idx_form_suggestions_tenant').on(table.tenantId),
+  ],
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CPANEL SECURITY, SESSIONS, ERROR LOGS, SCHEDULED BACKUPS & WEBHOOK DELIVERY LOG
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const staffSessions = pgTable(
+  'staff_sessions',
+  {
+    id: serial('id').primaryKey(),
+    jti: text('jti').notNull().unique(),
+    userUid: text('user_uid').notNull(),
+    userEmail: text('user_email').notNull(),
+    userName: text('user_name').notNull().default(''),
+    userRole: text('user_role').notNull().default('PHYSICIAN'),
+    authType: text('auth_type').notNull().default('staff-password'), // staff-password | pin-switch | demo | mfa
+    ipAddress: text('ip_address').notNull().default(''),
+    userAgent: text('user_agent').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    lastSeenAt: timestamp('last_seen_at').defaultNow().notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+    revokedAt: timestamp('revoked_at'),
+    revokedByEmail: text('revoked_by_email').notNull().default(''),
+  },
+  (table) => [
+    index('idx_staff_sessions_email').on(table.userEmail),
+    index('idx_staff_sessions_revoked').on(table.revokedAt),
+    index('idx_staff_sessions_expires').on(table.expiresAt),
+  ],
+);
+
+export const authFailedAttempts = pgTable(
+  'auth_failed_attempts',
+  {
+    id: serial('id').primaryKey(),
+    identifier: text('identifier').notNull().default(''),
+    ipAddress: text('ip_address').notNull().default(''),
+    userAgent: text('user_agent').notNull().default(''),
+    authChannel: text('auth_channel').notNull().default('PASSWORD'), // PASSWORD | PIN | MFA
+    reason: text('reason').notNull().default('INVALID_CREDENTIALS'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_auth_failed_created').on(table.createdAt),
+    index('idx_auth_failed_identifier').on(table.identifier),
+  ],
+);
+
+export const serverErrorLogs = pgTable(
+  'server_error_logs',
+  {
+    id: serial('id').primaryKey(),
+    level: text('level').notNull().default('error'), // error | warn
+    requestId: text('request_id').notNull().default(''),
+    method: text('method').notNull().default(''),
+    route: text('route').notNull().default(''),
+    statusCode: integer('status_code').notNull().default(500),
+    message: text('message').notNull().default(''),
+    detailsJson: jsonb('details_json').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_server_error_logs_created').on(table.createdAt),
+    index('idx_server_error_logs_level').on(table.level),
+  ],
+);
+
+export const scheduledBackups = pgTable(
+  'scheduled_backups',
+  {
+    id: serial('id').primaryKey(),
+    backupCode: text('backup_code').notNull().unique(),
+    triggerType: text('trigger_type').notNull().default('MANUAL'), // MANUAL | SCHEDULED
+    status: text('status').notNull().default('COMPLETED'), // COMPLETED | FAILED
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    recordCountsJson: jsonb('record_counts_json').$type<Record<string, number>>().notNull().default({}),
+    snapshotJson: jsonb('snapshot_json').$type<Record<string, unknown>>().notNull().default({}),
+    createdByEmail: text('created_by_email').notNull().default('system'),
+    errorMessage: text('error_message').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_scheduled_backups_created').on(table.createdAt)],
+);
+
+export const webhookDeliveries = pgTable(
+  'webhook_deliveries',
+  {
+    id: serial('id').primaryKey(),
+    deliveryCode: text('delivery_code').notNull().unique(),
+    eventType: text('event_type').notNull().default('system.test'),
+    targetUrl: text('target_url').notNull(),
+    payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().notNull().default({}),
+    status: text('status').notNull().default('PENDING'), // PENDING | DELIVERED | FAILED
+    httpStatus: integer('http_status'),
+    attemptCount: integer('attempt_count').notNull().default(0),
+    lastError: text('last_error').notNull().default(''),
+    responsePreview: text('response_preview').notNull().default(''),
+    deliveredAt: timestamp('delivered_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_webhook_deliveries_status').on(table.status),
+    index('idx_webhook_deliveries_created').on(table.createdAt),
   ],
 );
