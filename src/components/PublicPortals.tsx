@@ -112,7 +112,7 @@ export function PublicSignEnvelopeView({token}: {token: string}) {
   };
 
   return (
-    <div dir={dir} className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div dir={dir} className="public-glass-shell min-h-screen bg-canvas flex items-center justify-center p-4">
       <div className="w-full max-w-xl bg-white border border-slate-200 rounded-md p-6 space-y-5">
         <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
           <FileSignature className="w-7 h-7 text-indigo-600 shrink-0" />
@@ -451,7 +451,7 @@ export function PublicRoiPortalView({
   }
 
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+    <div className="public-glass-shell min-h-screen bg-canvas flex items-center justify-center p-4">
       {card}
     </div>
   );

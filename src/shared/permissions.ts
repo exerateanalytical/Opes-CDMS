@@ -13,9 +13,28 @@ export const ROLE_OPTIONS = [
   'RADIOLOGIST',
   'CLINICIAN',
   'STAFF',
+  'PRINCIPAL_INVESTIGATOR',
+  'CRA_MONITOR',
+  'DATA_MANAGER',
+  'REGULATORY_INSPECTOR',
+  'API_DEVELOPER',
 ] as const;
 
 export type StaffRole = (typeof ROLE_OPTIONS)[number];
+
+export const ALL_DEMO_ROLES = [
+  'ADMIN',
+  'PHYSICIAN',
+  'NURSE',
+  'EXECUTIVE',
+  'PRINCIPAL_INVESTIGATOR',
+  'CRA_MONITOR',
+  'DATA_MANAGER',
+  'REGULATORY_INSPECTOR',
+  'API_DEVELOPER',
+] as const;
+
+export type DemoRoleName = (typeof ALL_DEMO_ROLES)[number];
 
 export const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Hospital Administrator',
@@ -32,6 +51,11 @@ export const ROLE_LABELS: Record<string, string> = {
   RADIOLOGIST: 'Radiologist',
   CLINICIAN: 'Clinician',
   STAFF: 'Administrative Staff',
+  PRINCIPAL_INVESTIGATOR: 'Principal Investigator (EDC / Trials)',
+  CRA_MONITOR: 'CRA Monitor & eTMF QA Lead',
+  DATA_MANAGER: 'Clinical Data Manager (EDC / CDISC)',
+  REGULATORY_INSPECTOR: 'Regulatory Inspector (Read-Only)',
+  API_DEVELOPER: 'EMR / IHIS API Integrator',
 };
 
 const ROLE_LABELS_FR: Record<string, string> = {
@@ -49,6 +73,11 @@ const ROLE_LABELS_FR: Record<string, string> = {
   RADIOLOGIST: 'Radiologue',
   CLINICIAN: 'Clinicien',
   STAFF: 'Personnel Administratif',
+  PRINCIPAL_INVESTIGATOR: 'Investigateur Principal (Essais / EDC)',
+  CRA_MONITOR: 'Moniteur ARC & QA eTMF',
+  DATA_MANAGER: 'Gestionnaire de Données Cliniques (EDC)',
+  REGULATORY_INSPECTOR: 'Inspecteur Réglementaire (Lecture Seule)',
+  API_DEVELOPER: 'Développeur API EMR / SIH',
 };
 
 export function normalizeRole(role?: string | null): string {
@@ -83,14 +112,21 @@ export function canFinalizeDocument(role?: string | null): boolean {
     r === 'PHARMACIST' ||
     r === 'FINANCE_OFFICER' ||
     r === 'HR_MANAGER' ||
-    r === 'PROCUREMENT_MANAGER'
+    r === 'PROCUREMENT_MANAGER' ||
+    r === 'PRINCIPAL_INVESTIGATOR'
   );
 }
 
 export function canCosignDocument(role?: string | null, isAuthor = false): boolean {
   if (isAuthor) return false;
   const r = normalizeRole(role);
-  return r === 'ADMIN' || r === 'EXECUTIVE' || r === 'PHYSICIAN' || r === 'SURGEON';
+  return (
+    r === 'ADMIN' ||
+    r === 'EXECUTIVE' ||
+    r === 'PHYSICIAN' ||
+    r === 'SURGEON' ||
+    r === 'PRINCIPAL_INVESTIGATOR'
+  );
 }
 
 export function canVoidDocument(role?: string | null): boolean {
@@ -99,18 +135,20 @@ export function canVoidDocument(role?: string | null): boolean {
 }
 
 export function canDeleteDraft(role?: string | null, isAuthor = false): boolean {
-  if (isAuthor) return true;
   const r = normalizeRole(role);
+  if (r === 'REGULATORY_INSPECTOR') return false;
+  if (isAuthor) return true;
   return r === 'ADMIN' || r === 'EXECUTIVE' || r === 'PHYSICIAN' || r === 'SURGEON';
 }
 
 export function canIssueAddendum(role?: string | null): boolean {
   const r = normalizeRole(role);
-  return r !== 'STAFF';
+  return r !== 'STAFF' && r !== 'REGULATORY_INSPECTOR';
 }
 
 export function canCloneTemplate(role?: string | null): boolean {
-  return Boolean(normalizeRole(role));
+  const r = normalizeRole(role);
+  return Boolean(r) && r !== 'REGULATORY_INSPECTOR';
 }
 
 export function canPublishTemplate(role?: string | null): boolean {
@@ -270,12 +308,43 @@ export function canSignPki(role?: string | null): boolean {
   );
 }
 
-export type RoleLandingRoute = 'dashboard' | 'ops-hub';
+export type RoleLandingRoute = 'dashboard' | 'ops-hub' | 'research-suite' | 'api';
+
+export function isResearchRole(role?: string | null): boolean {
+  const r = normalizeRole(role);
+  return (
+    r === 'PRINCIPAL_INVESTIGATOR' ||
+    r === 'CRA_MONITOR' ||
+    r === 'DATA_MANAGER' ||
+    r === 'REGULATORY_INSPECTOR'
+  );
+}
+
+export function isReadOnlyInspectorRole(role?: string | null): boolean {
+  return normalizeRole(role) === 'REGULATORY_INSPECTOR';
+}
+
+export function isApiDeveloperRole(role?: string | null): boolean {
+  return normalizeRole(role) === 'API_DEVELOPER';
+}
+
+export type ResearchDefaultTab = 'overview' | 'edc' | 'queries' | 'etmf' | 'gaps' | 'templates';
+
+export function getDefaultResearchTabForRole(role?: string | null): ResearchDefaultTab {
+  const r = normalizeRole(role);
+  if (r === 'CRA_MONITOR') return 'gaps';
+  if (r === 'DATA_MANAGER') return 'queries';
+  if (r === 'REGULATORY_INSPECTOR') return 'etmf';
+  return 'overview';
+}
 
 export function getDefaultRouteForRole(role?: string | null): RoleLandingRoute {
   const r = normalizeRole(role);
+  if (isResearchRole(r)) return 'research-suite';
+  if (r === 'API_DEVELOPER') return 'api';
   if (r === 'HR_MANAGER' || r === 'PROCUREMENT_MANAGER' || r === 'FINANCE_OFFICER') return 'ops-hub';
   return 'dashboard';
 }
+
 
 

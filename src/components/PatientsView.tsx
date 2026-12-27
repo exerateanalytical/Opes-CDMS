@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import {CsvImportModal} from './CsvImportModal.tsx';
+import {ThermalLabelModal} from './ThermalLabelModal.tsx';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {authFetch} from '../lib/firebase.ts';
 import {exportPatientBedsideCardPdf, exportPatientWristbandPdf} from '../lib/patient-qr-card.ts';
@@ -99,6 +100,7 @@ export function PatientsView({
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [selectedPatient, setSelectedPatient] = useState<PatientRecord | null>(null);
   const [printingCard, setPrintingCard] = useState<'card' | 'band' | null>(null);
+  const [thermalLabelOpen, setThermalLabelOpen] = useState(false);
   const [patientDossier, setPatientDossier] = useState<PatientChartDossier | null>(null);
   const [loadingDossier, setLoadingDossier] = useState(false);
   const [dossierFilter, setDossierFilter] = useState<'ALL' | PatientDossierEntryKind>('ALL');
@@ -1081,6 +1083,14 @@ export function PatientsView({
                       <QrCode className="w-3.5 h-3.5 text-navy" />
                       {printingCard === 'band' ? 'Generating…' : 'Wristband Strip (PDF)'}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setThermalLabelOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-teal-600/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50 cursor-pointer"
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+                      Zebra ZPL Labels
+                    </button>
                   </div>
                 </div>
 
@@ -1518,6 +1528,18 @@ export function PatientsView({
             void loadPatients(query);
             onToast(msg);
           }}
+        />
+      )}
+
+      {thermalLabelOpen && selectedPatient && (
+        <ThermalLabelModal
+          patientName={selectedPatient.fullName}
+          patientMrn={selectedPatient.mrn}
+          patientDob={selectedPatient.dateOfBirth}
+          patientSex={selectedPatient.sex}
+          wardRoom={[selectedPatient.wardUnit, selectedPatient.bedLabel].filter(Boolean).join(' / ')}
+          onClose={() => setThermalLabelOpen(false)}
+          onToast={onToast}
         />
       )}
     </div>

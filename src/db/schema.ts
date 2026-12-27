@@ -1771,3 +1771,541 @@ export const webhookDeliveries = pgTable(
     index('idx_webhook_deliveries_created').on(table.createdAt),
   ],
 );
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// INDUSTRY-LEADER PACK: TERMINOLOGY, CRITICAL CDS ALERTS, DICOM/PACS, KMS,
+// SSO PKCE RUNTIME, PATIENT PORTAL OTP, RCM BILLING/CLAIMS & DURABLE JOB QUEUE
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const terminologyCodes = pgTable(
+  'terminology_codes',
+  {
+    id: serial('id').primaryKey(),
+    system: text('system').notNull(), // ICD10 | LOINC | SNOMED | RXNORM
+    code: text('code').notNull(),
+    display: text('display').notNull(),
+    category: text('category').notNull().default('General'),
+    isNotifiableIdsr: boolean('is_notifiable_idsr').notNull().default(false),
+    defaultSeverity: text('default_severity').notNull().default('NORMAL'), // NORMAL | CAUTION | HIGH | CRITICAL
+    unit: text('unit').notNull().default(''),
+    refRange: text('ref_range').notNull().default(''),
+    synonyms: text('synonyms').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('idx_terminology_sys_code').on(table.system, table.code),
+    index('idx_terminology_system').on(table.system),
+    index('idx_terminology_idsr').on(table.isNotifiableIdsr),
+  ],
+);
+
+export const criticalValueAlerts = pgTable(
+  'critical_value_alerts',
+  {
+    id: serial('id').primaryKey(),
+    alertUid: text('alert_uid').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    documentId: integer('document_id'),
+    documentUid: text('document_uid').notNull().default(''),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull().default(''),
+    parameterName: text('parameter_name').notNull(),
+    observedValue: text('observed_value').notNull(),
+    unit: text('unit').notNull().default(''),
+    thresholdRule: text('threshold_rule').notNull().default(''),
+    severity: text('severity').notNull().default('CRITICAL'), // CRITICAL | HIGH
+    status: text('status').notNull().default('OPEN'), // OPEN | ACKNOWLEDGED | ESCALATED
+    detectedByEmail: text('detected_by_email').notNull().default(''),
+    escalatedToEmail: text('escalated_to_email').notNull().default(''),
+    acknowledgedByName: text('acknowledged_by_name').notNull().default(''),
+    acknowledgedByEmail: text('acknowledged_by_email').notNull().default(''),
+    readBackNote: text('read_back_note').notNull().default(''),
+    actionTaken: text('action_taken').notNull().default(''),
+    slaDueAt: timestamp('sla_due_at').notNull(),
+    acknowledgedAt: timestamp('acknowledged_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_crit_alerts_status').on(table.status),
+    index('idx_crit_alerts_tenant').on(table.tenantId),
+    index('idx_crit_alerts_mrn').on(table.patientMrn),
+  ],
+);
+
+export const dicomStudyLinks = pgTable(
+  'dicom_study_links',
+  {
+    id: serial('id').primaryKey(),
+    studyCode: text('study_code').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    documentId: integer('document_id'),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull().default(''),
+    modality: text('modality').notNull().default('CR'), // CR | CT | MR | US | DX | MG | XA
+    studyInstanceUid: text('study_instance_uid').notNull(),
+    accessionNumber: text('accession_number').notNull().default(''),
+    seriesCount: integer('series_count').notNull().default(1),
+    instanceCount: integer('instance_count').notNull().default(1),
+    dicomwebUrl: text('dicomweb_url').notNull().default(''),
+    viewerLaunchUrl: text('viewer_launch_url').notNull().default(''),
+    studyDescription: text('study_description').notNull().default(''),
+    radiologistFindings: text('radiologist_findings').notNull().default(''),
+    studyDate: text('study_date').notNull().default(''),
+    linkedByEmail: text('linked_by_email').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_dicom_doc_id').on(table.documentId),
+    index('idx_dicom_mrn').on(table.patientMrn),
+    index('idx_dicom_tenant').on(table.tenantId),
+  ],
+);
+
+export const tenantEncryptionKeys = pgTable(
+  'tenant_encryption_keys',
+  {
+    id: serial('id').primaryKey(),
+    keyId: text('key_id').notNull().unique(),
+    tenantId: integer('tenant_id').notNull().default(0),
+    keyVersion: integer('key_version').notNull().default(1),
+    wrappedDek: text('wrapped_dek').notNull(),
+    algorithm: text('algorithm').notNull().default('AES-256-GCM'),
+    status: text('status').notNull().default('ACTIVE'), // ACTIVE | ROTATED
+    rotatedByEmail: text('rotated_by_email').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    rotatedAt: timestamp('rotated_at'),
+  },
+  (table) => [
+    index('idx_tenant_dek_tenant_status').on(table.tenantId, table.status),
+  ],
+);
+
+export const ssoAuthStates = pgTable(
+  'sso_auth_states',
+  {
+    id: serial('id').primaryKey(),
+    state: text('state').notNull().unique(),
+    providerCode: text('provider_code').notNull(),
+    codeVerifier: text('code_verifier').notNull(),
+    nonce: text('nonce').notNull(),
+    redirectTo: text('redirect_to').notNull().default('/'),
+    expiresAt: timestamp('expires_at').notNull(),
+    consumedAt: timestamp('consumed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_sso_states_expires').on(table.expiresAt)],
+);
+
+export const patientOtpChallenges = pgTable(
+  'patient_otp_challenges',
+  {
+    id: serial('id').primaryKey(),
+    challengeUid: text('challenge_uid').notNull().unique(),
+    patientMrn: text('patient_mrn').notNull(),
+    opesHealthId: text('opes_health_id').notNull().default(''),
+    contactHint: text('contact_hint').notNull().default(''),
+    otpHash: text('otp_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at').notNull(),
+    verifiedAt: timestamp('verified_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_patient_otp_mrn').on(table.patientMrn)],
+);
+
+export const rcmInvoices = pgTable(
+  'rcm_invoices',
+  {
+    id: serial('id').primaryKey(),
+    invoiceNumber: text('invoice_number').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    documentId: integer('document_id'),
+    patientMrn: text('patient_mrn').notNull(),
+    patientName: text('patient_name').notNull(),
+    encounterNumber: text('encounter_number').notNull().default(''),
+    departmentCode: text('department_code').notNull().default('GEN'),
+    payerType: text('payer_type').notNull().default('CASH'), // CASH | CNPS | NHIS | MUTUELLE | PRIVATE_INSURANCE | MTN_MOMO
+    payerName: text('payer_name').notNull().default('Self-Pay'),
+    currency: text('currency').notNull().default('XAF'),
+    subtotalAmount: integer('subtotal_amount').notNull().default(0),
+    insuranceCoveredAmount: integer('insurance_covered_amount').notNull().default(0),
+    patientDueAmount: integer('patient_due_amount').notNull().default(0),
+    paidAmount: integer('paid_amount').notNull().default(0),
+    status: text('status').notNull().default('ISSUED'), // DRAFT | ISSUED | PARTIALLY_PAID | PAID | CLAIMED | VOID
+    lineItemsJson: jsonb('line_items_json')
+      .$type<Array<{code: string; description: string; qty: number; unitPrice: number; total: number}>>()
+      .notNull()
+      .default([]),
+    issuedByEmail: text('issued_by_email').notNull().default(''),
+    paidAt: timestamp('paid_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_rcm_inv_mrn').on(table.patientMrn),
+    index('idx_rcm_inv_status').on(table.status),
+    index('idx_rcm_inv_tenant').on(table.tenantId),
+  ],
+);
+
+export const rcmClaims = pgTable(
+  'rcm_claims',
+  {
+    id: serial('id').primaryKey(),
+    claimNumber: text('claim_number').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    invoiceId: integer('invoice_id').references(() => rcmInvoices.id, {onDelete: 'cascade'}),
+    invoiceNumber: text('invoice_number').notNull().default(''),
+    patientMrn: text('patient_mrn').notNull(),
+    patientName: text('patient_name').notNull(),
+    payerName: text('payer_name').notNull(),
+    memberNumber: text('member_number').notNull().default(''),
+    icd10CodesJson: jsonb('icd10_codes_json').$type<string[]>().notNull().default([]),
+    claimedAmount: integer('claimed_amount').notNull().default(0),
+    approvedAmount: integer('approved_amount').notNull().default(0),
+    currency: text('currency').notNull().default('XAF'),
+    status: text('status').notNull().default('SUBMITTED'), // SUBMITTED | IN_REVIEW | APPROVED | PARTIAL | REJECTED | SETTLED
+    denialReason: text('denial_reason').notNull().default(''),
+    submittedByEmail: text('submitted_by_email').notNull().default(''),
+    adjudicatedAt: timestamp('adjudicated_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_rcm_claim_status').on(table.status),
+    index('idx_rcm_claim_tenant').on(table.tenantId),
+  ],
+);
+
+export const backgroundJobs = pgTable(
+  'background_jobs',
+  {
+    id: serial('id').primaryKey(),
+    jobUid: text('job_uid').notNull().unique(),
+    jobType: text('job_type').notNull(),
+    dedupKey: text('dedup_key').notNull().default(''),
+    payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().notNull().default({}),
+    status: text('status').notNull().default('PENDING'), // PENDING | RUNNING | COMPLETED | FAILED
+    attempts: integer('attempts').notNull().default(0),
+    maxAttempts: integer('max_attempts').notNull().default(5),
+    runAt: timestamp('run_at').defaultNow().notNull(),
+    lockedBy: text('locked_by').notNull().default(''),
+    lockedAt: timestamp('locked_at'),
+    completedAt: timestamp('completed_at'),
+    lastError: text('last_error').notNull().default(''),
+    resultJson: jsonb('result_json').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_bg_jobs_status_run').on(table.status, table.runAt),
+    index('idx_bg_jobs_type').on(table.jobType),
+  ],
+);
+
+// ─── External EMR / IHIS Developer Forms API & Monetization Metering ─────────
+
+export const developerApiKeys = pgTable(
+  'developer_api_keys',
+  {
+    id: serial('id').primaryKey(),
+    keyPrefix: text('key_prefix').notNull().unique(), // e.g. opes_live_8f4a21c9
+    keyHash: text('key_hash').notNull().unique(), // SHA-256 hex of full secret
+    organizationName: text('organization_name').notNull(),
+    productName: text('product_name').notNull().default(''),
+    contactEmail: text('contact_email').notNull(),
+    planCode: text('plan_code').notNull().default('SANDBOX'), // SANDBOX | STARTER | GROWTH | ENTERPRISE_OEM
+    environment: text('environment').notNull().default('LIVE'), // TEST | LIVE
+    scopesJson: jsonb('scopes_json')
+      .$type<string[]>()
+      .notNull()
+      .default(['templates:read', 'blueprints:read', 'embed:create', 'submissions:write']),
+    allowedOriginsJson: jsonb('allowed_origins_json').$type<string[]>().notNull().default([]),
+    monthlyCallLimit: integer('monthly_call_limit').notNull().default(5000),
+    monthlyRenderLimit: integer('monthly_render_limit').notNull().default(100),
+    callsThisMonth: integer('calls_this_month').notNull().default(0),
+    rendersThisMonth: integer('renders_this_month').notNull().default(0),
+    overagePricePer1kCents: integer('overage_price_per_1k_cents').notNull().default(50),
+    whiteLabelEnabled: boolean('white_label_enabled').notNull().default(false),
+    webhookUrl: text('webhook_url').notNull().default(''),
+    webhookSecretHash: text('webhook_secret_hash').notNull().default(''),
+    status: text('status').notNull().default('ACTIVE'), // ACTIVE | SUSPENDED | REVOKED
+    tenantId: integer('tenant_id'),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    lastUsedAt: timestamp('last_used_at'),
+    revokedAt: timestamp('revoked_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_dev_api_keys_status').on(table.status),
+    index('idx_dev_api_keys_plan').on(table.planCode),
+    index('idx_dev_api_keys_email').on(table.contactEmail),
+  ],
+);
+
+export const developerApiUsageLogs = pgTable(
+  'developer_api_usage_logs',
+  {
+    id: serial('id').primaryKey(),
+    apiKeyId: integer('api_key_id').references(() => developerApiKeys.id, {onDelete: 'cascade'}),
+    keyPrefix: text('key_prefix').notNull().default(''),
+    organizationName: text('organization_name').notNull().default(''),
+    endpoint: text('endpoint').notNull(),
+    method: text('method').notNull().default('GET'),
+    templateCode: text('template_code').notNull().default(''),
+    actionType: text('action_type').notNull().default('CATALOG_READ'), // CATALOG_READ | BLUEPRINT_FETCH | HTML_RENDER | EMBED_CREATE | SUBMISSION_CREATE | FHIR_EXPORT
+    statusCode: integer('status_code').notNull().default(200),
+    latencyMs: integer('latency_ms').notNull().default(0),
+    billableUnits: integer('billable_units').notNull().default(1),
+    estimatedCostMicroUsd: integer('estimated_cost_micro_usd').notNull().default(0),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_dev_usage_key_created').on(table.apiKeyId, table.createdAt),
+    index('idx_dev_usage_action').on(table.actionType),
+  ],
+);
+
+export const developerEmbedSessions = pgTable(
+  'developer_embed_sessions',
+  {
+    id: serial('id').primaryKey(),
+    sessionToken: text('session_token').notNull().unique(),
+    apiKeyId: integer('api_key_id').references(() => developerApiKeys.id, {onDelete: 'cascade'}),
+    organizationName: text('organization_name').notNull().default(''),
+    templateCode: text('template_code').notNull(),
+    externalPatientRef: text('external_patient_ref').notNull().default(''),
+    externalPatientName: text('external_patient_name').notNull().default(''),
+    externalEncounterRef: text('external_encounter_ref').notNull().default(''),
+    primaryLang: text('primary_lang').notNull().default('en'),
+    secondaryLang: text('secondary_lang').notNull().default(''),
+    themeJson: jsonb('theme_json')
+      .$type<{
+        hospitalName?: string;
+        primaryColor?: string;
+        accentColor?: string;
+        logoUrl?: string;
+        hidePoweredBy?: boolean;
+        borderRadiusPx?: number;
+        fontFamily?: string;
+      }>()
+      .notNull()
+      .default({}),
+    prefillDataJson: jsonb('prefill_data_json').$type<Record<string, unknown>>().notNull().default({}),
+    callbackOrigin: text('callback_origin').notNull().default(''),
+    webhookUrl: text('webhook_url').notNull().default(''),
+    status: text('status').notNull().default('OPEN'), // OPEN | SUBMITTED | EXPIRED
+    submittedDocumentId: integer('submitted_document_id'),
+    submittedDocumentUid: text('submitted_document_uid').notNull().default(''),
+    expiresAt: timestamp('expires_at').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_dev_embed_token').on(table.sessionToken),
+    index('idx_dev_embed_expires').on(table.expiresAt),
+  ],
+);
+
+// ─── OPES Research & Trials Suite: Research CDMS (EDC) & eTMF (DIA v3.3.1) ──
+
+export const clinicalStudies = pgTable(
+  'clinical_studies',
+  {
+    id: serial('id').primaryKey(),
+    protocolId: text('protocol_id').notNull().unique(), // e.g. OPES-MAL-2026-01
+    title: text('title').notNull(),
+    shortTitle: text('short_title').notNull().default(''),
+    phase: text('phase').notNull().default('PHASE_III'), // PHASE_I | PHASE_II | PHASE_III | PHASE_IV | OBSERVATIONAL | OUTBREAK_COHORT
+    therapeuticArea: text('therapeutic_area').notNull().default('Infectious Disease'),
+    sponsorName: text('sponsor_name').notNull().default(''),
+    regulatoryFramework: text('regulatory_framework').notNull().default('ICH-GCP E6(R3) / 21 CFR Part 11'),
+    registryId: text('registry_id').notNull().default(''), // PACTR / NCT / WHO ICTRP
+    status: text('status').notNull().default('RECRUITING'), // SETUP | RECRUITING | ACTIVE | DATABASE_LOCKED | CLOSED
+    targetEnrollment: integer('target_enrollment').notNull().default(200),
+    armsJson: jsonb('arms_json').$type<string[]>().notNull().default(['Arm A · Standard of Care', 'Arm B · Investigational']),
+    visitScheduleJson: jsonb('visit_schedule_json')
+      .$type<
+        Array<{
+          visitCode: string;
+          visitLabel: string;
+          targetDay: number;
+          windowDays: number;
+          crfTemplateCodes: string[];
+        }>
+      >()
+      .notNull()
+      .default([]),
+    databaseLockedAt: timestamp('database_locked_at'),
+    databaseLockedBy: text('database_locked_by').notNull().default(''),
+    databaseLockHash: text('database_lock_hash').notNull().default(''),
+    tenantId: integer('tenant_id'),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_clinical_studies_status').on(table.status),
+    index('idx_clinical_studies_tenant').on(table.tenantId),
+  ],
+);
+
+export const clinicalStudySites = pgTable(
+  'clinical_study_sites',
+  {
+    id: serial('id').primaryKey(),
+    studyId: integer('study_id')
+      .notNull()
+      .references(() => clinicalStudies.id, {onDelete: 'cascade'}),
+    siteNumber: text('site_number').notNull(), // e.g. SITE-001
+    siteName: text('site_name').notNull(),
+    country: text('country').notNull().default('Cameroon'),
+    principalInvestigator: text('principal_investigator').notNull().default(''),
+    irbApprovalNumber: text('irb_approval_number').notNull().default(''),
+    irbExpiryDate: text('irb_expiry_date').notNull().default(''),
+    status: text('status').notNull().default('ENROLLING'), // FEASIBILITY | INITIATED | ENROLLING | CLOSED
+    enrollmentTarget: integer('enrollment_target').notNull().default(50),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('idx_study_site_unique').on(table.studyId, table.siteNumber),
+    index('idx_study_sites_study').on(table.studyId),
+  ],
+);
+
+export const studySubjects = pgTable(
+  'study_subjects',
+  {
+    id: serial('id').primaryKey(),
+    studyId: integer('study_id')
+      .notNull()
+      .references(() => clinicalStudies.id, {onDelete: 'cascade'}),
+    siteId: integer('site_id')
+      .notNull()
+      .references(() => clinicalStudySites.id, {onDelete: 'cascade'}),
+    subjectCode: text('subject_code').notNull(), // e.g. SUBJ-001-001
+    linkedPatientMrn: text('linked_patient_mrn').notNull().default(''), // eSource EHR-to-EDC bridge
+    initials: text('initials').notNull().default(''),
+    armName: text('arm_name').notNull().default(''),
+    randomizationCode: text('randomization_code').notNull().default(''),
+    screeningDate: text('screening_date').notNull().default(''),
+    consentVersion: text('consent_version').notNull().default('v1.0'),
+    consentSignedAt: timestamp('consent_signed_at'),
+    status: text('status').notNull().default('ENROLLED'), // SCREENED | ENROLLED | COMPLETED | WITHDRAWN | SCREEN_FAILURE
+    lockedAt: timestamp('locked_at'),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('idx_study_subject_unique').on(table.studyId, table.subjectCode),
+    index('idx_study_subjects_study').on(table.studyId),
+    index('idx_study_subjects_site').on(table.siteId),
+  ],
+);
+
+export const edcCrfRecords = pgTable(
+  'edc_crf_records',
+  {
+    id: serial('id').primaryKey(),
+    studyId: integer('study_id')
+      .notNull()
+      .references(() => clinicalStudies.id, {onDelete: 'cascade'}),
+    siteId: integer('site_id')
+      .notNull()
+      .references(() => clinicalStudySites.id, {onDelete: 'cascade'}),
+    subjectId: integer('subject_id')
+      .notNull()
+      .references(() => studySubjects.id, {onDelete: 'cascade'}),
+    visitCode: text('visit_code').notNull(),
+    visitLabel: text('visit_label').notNull().default(''),
+    templateCode: text('template_code').notNull(), // e.g. EDC-CRF-007
+    documentInstanceId: integer('document_instance_id'), // Optional link to full signed OPES document
+    formDataJson: jsonb('form_data_json').$type<Record<string, unknown>>().notNull().default({}),
+    status: text('status').notNull().default('IN_PROGRESS'), // NOT_STARTED | IN_PROGRESS | COMPLETED | SDV_VERIFIED | PI_SIGNED | LOCKED
+    sdvVerifiedBy: text('sdv_verified_by').notNull().default(''),
+    sdvVerifiedAt: timestamp('sdv_verified_at'),
+    piSignedBy: text('pi_signed_by').notNull().default(''),
+    piSignatureMeaning: text('pi_signature_meaning').notNull().default(''),
+    piSignedAt: timestamp('pi_signed_at'),
+    contentHash: text('content_hash').notNull().default(''),
+    lockedAt: timestamp('locked_at'),
+    updatedByEmail: text('updated_by_email').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('idx_edc_crf_unique').on(table.subjectId, table.visitCode, table.templateCode),
+    index('idx_edc_crf_study').on(table.studyId),
+    index('idx_edc_crf_status').on(table.status),
+  ],
+);
+
+export const edcDataQueries = pgTable(
+  'edc_data_queries',
+  {
+    id: serial('id').primaryKey(),
+    studyId: integer('study_id')
+      .notNull()
+      .references(() => clinicalStudies.id, {onDelete: 'cascade'}),
+    crfRecordId: integer('crf_record_id').references(() => edcCrfRecords.id, {onDelete: 'cascade'}),
+    subjectCode: text('subject_code').notNull().default(''),
+    visitCode: text('visit_code').notNull().default(''),
+    templateCode: text('template_code').notNull().default(''),
+    fieldKey: text('field_key').notNull().default(''),
+    queryType: text('query_type').notNull().default('MANUAL'), // MANUAL | AUTO_RANGE | MISSING_REQUIRED | PROTOCOL_DEVIATION
+    severity: text('severity').notNull().default('WARNING'), // INFO | WARNING | CRITICAL
+    status: text('status').notNull().default('OPEN'), // OPEN | ANSWERED | CLOSED
+    questionText: text('question_text').notNull(),
+    responseText: text('response_text').notNull().default(''),
+    openedBy: text('opened_by').notNull().default(''),
+    answeredBy: text('answered_by').notNull().default(''),
+    closedBy: text('closed_by').notNull().default(''),
+    openedAt: timestamp('opened_at').defaultNow().notNull(),
+    answeredAt: timestamp('answered_at'),
+    closedAt: timestamp('closed_at'),
+  },
+  (table) => [
+    index('idx_edc_queries_study_status').on(table.studyId, table.status),
+    index('idx_edc_queries_crf').on(table.crfRecordId),
+  ],
+);
+
+export const etmfArtifacts = pgTable(
+  'etmf_artifacts',
+  {
+    id: serial('id').primaryKey(),
+    studyId: integer('study_id')
+      .notNull()
+      .references(() => clinicalStudies.id, {onDelete: 'cascade'}),
+    siteId: integer('site_id').references(() => clinicalStudySites.id, {onDelete: 'set null'}),
+    zoneCode: text('zone_code').notNull(), // '01' .. '11'
+    sectionCode: text('section_code').notNull().default(''),
+    artifactCode: text('artifact_code').notNull(), // e.g. '04.01.02'
+    artifactName: text('artifact_name').notNull(),
+    level: text('level').notNull().default('TRIAL'), // TRIAL | COUNTRY | SITE
+    templateCode: text('template_code').notNull().default(''),
+    documentInstanceId: integer('document_instance_id'),
+    versionLabel: text('version_label').notNull().default('v1.0'),
+    status: text('status').notNull().default('EXPECTED'), // EXPECTED | DRAFT | IN_QC | APPROVED | SUPERSEDED | EXPIRED
+    effectiveDate: text('effective_date').notNull().default(''),
+    expiryDate: text('expiry_date').notNull().default(''),
+    fileReference: text('file_reference').notNull().default(''),
+    notes: text('notes').notNull().default(''),
+    contentHash: text('content_hash').notNull().default(''),
+    qcReviewerName: text('qc_reviewer_name').notNull().default(''),
+    qcReviewedAt: timestamp('qc_reviewed_at'),
+    signatureMeaning: text('signature_meaning').notNull().default(''),
+    signedByName: text('signed_by_name').notNull().default(''),
+    signedAt: timestamp('signed_at'),
+    inspectionCritical: boolean('inspection_critical').notNull().default(true),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_etmf_study_zone').on(table.studyId, table.zoneCode),
+    index('idx_etmf_status').on(table.status),
+  ],
+);
+
+
+

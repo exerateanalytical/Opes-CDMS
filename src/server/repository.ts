@@ -1485,10 +1485,17 @@ export async function toggleCommentResolved(commentId: number, resolved: boolean
 export async function verifyByCode(code: string) {
   try {
     const normalized = code.trim().toUpperCase();
+    if (!normalized) return null;
+
     const [doc] = await db
       .select()
       .from(documentInstances)
-      .where(eq(documentInstances.verificationCode, normalized));
+      .where(
+        normalized.startsWith('DOC-')
+          ? eq(documentInstances.uid, normalized)
+          : eq(documentInstances.verificationCode, normalized),
+      )
+      .limit(1);
 
     if (!doc) {
       return null;
@@ -1503,17 +1510,38 @@ export async function verifyByCode(code: string) {
       formData: doc.formData as Record<string, unknown>,
     });
 
+    const [previousStats] = await db
+      .select({
+        count: sql<number>`count(*)::int`,
+        lastAt: sql<Date | null>`max(${auditEvents.createdAt})`,
+      })
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.documentId, doc.id),
+          eq(auditEvents.action, 'VERIFIED'),
+        ),
+      );
+
+    const [brandRow] = await db.select().from(hospitalBranding).limit(1);
+    const verifiedNow = new Date();
+
     await appendChainedAuditEvent({
       documentId: doc.id,
       templateCode: doc.templateCode,
       action: 'VERIFIED',
       actorName: 'QR Verification Scanner',
       actorEmail: '',
-      details: {verificationCode: normalized, hashMatch: recomputed === doc.contentHash},
+      details: {
+        verificationCode: doc.verificationCode,
+        queriedCode: normalized,
+        hashMatch: recomputed === doc.contentHash,
+      },
     });
 
     return {
       valid: recomputed === doc.contentHash && doc.status !== 'VOID',
+      verificationCode: doc.verificationCode,
       documentUid: doc.uid,
       title: doc.title,
       templateCode: doc.templateCode,
@@ -1521,6 +1549,7 @@ export async function verifyByCode(code: string) {
       departmentCode: doc.departmentCode,
       documentType: doc.documentType,
       status: doc.status,
+      workflowStage: doc.workflowStage,
       versionNumber: doc.versionNumber,
       patientMasked: maskPatientName(doc.patientName),
       patientMrnMasked: maskMrn(doc.patientMrn),
@@ -1534,6 +1563,13 @@ export async function verifyByCode(code: string) {
       voidedAt: doc.voidedAt,
       contentHash: doc.contentHash,
       computedHashMatch: recomputed === doc.contentHash,
+      hasPkiSeal: Boolean(doc.pkiSignatureJson),
+      legalHold: Boolean(doc.legalHold),
+      hospitalName: brandRow?.hospitalName || DEFAULT_BRANDING.hospitalName,
+      hospitalLicense: brandRow?.licenseNumber || DEFAULT_BRANDING.licenseNumber,
+      verificationCount: (previousStats?.count ?? 0) + 1,
+      lastVerifiedAt: previousStats?.lastAt ? new Date(previousStats.lastAt).toISOString() : null,
+      verifiedAt: verifiedNow.toISOString(),
       printCount: doc.printCount,
       updatedAt: doc.updatedAt,
       createdAt: doc.createdAt,

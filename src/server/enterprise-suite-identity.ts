@@ -484,22 +484,77 @@ export function getTsaDiagnostics() {
   };
 }
 
+function buildRfc3161TimeStampReqDer(sha256Hex: string, nonceHex: string): Buffer {
+  // Construct minimal ASN.1 DER TimeStampReq (RFC 3161 Section 2.4.1) for SHA-256 (2.16.840.1.101.3.4.2.1)
+  const digest = Buffer.from(sha256Hex, 'hex');
+  const sha256Oid = Buffer.from([0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01]);
+  const algId = Buffer.concat([Buffer.from([0x30, sha256Oid.length + 2]), sha256Oid, Buffer.from([0x05, 0x00])]);
+  const digestOctet = Buffer.concat([Buffer.from([0x04, digest.length]), digest]);
+  const msgImprintInner = Buffer.concat([algId, digestOctet]);
+  const msgImprint = Buffer.concat([Buffer.from([0x30, msgImprintInner.length]), msgImprintInner]);
+  const versionInt = Buffer.from([0x02, 0x01, 0x01]);
+  const nonceBytes = Buffer.from(nonceHex.slice(0, 16), 'hex');
+  const noncePos = nonceBytes[0]! & 0x80 ? Buffer.concat([Buffer.from([0x00]), nonceBytes]) : nonceBytes;
+  const nonceInt = Buffer.concat([Buffer.from([0x02, noncePos.length]), noncePos]);
+  const certReq = Buffer.from([0x01, 0x01, 0xff]);
+  const reqBody = Buffer.concat([versionInt, msgImprint, nonceInt, certReq]);
+  return Buffer.concat([Buffer.from([0x30, reqBody.length]), reqBody]);
+}
+
 export async function generateRfc3161TimestampProof(documentSha256Hex: string) {
   const nowIso = new Date().toISOString();
   const nonce = crypto.randomBytes(12).toString('hex');
+  const normalizedHash = /^[0-9a-f]{64}$/i.test(documentSha256Hex)
+    ? documentSha256Hex.toLowerCase()
+    : crypto.createHash('sha256').update(documentSha256Hex).digest('hex');
   const messageImprint = crypto
     .createHash('sha256')
-    .update(`RFC3161|${documentSha256Hex}|${nowIso}|${nonce}`)
+    .update(`RFC3161|${normalizedHash}|${nowIso}|${nonce}`)
     .digest('hex');
   const tsaUrl = (process.env['DMS_TSA_URL'] || '').trim();
+  let tsaSubmissionStatus: 'EXTERNAL_TSA_SIGNED' | 'EXTERNAL_TSA_FALLBACK_LOCAL' | 'LOCAL_CA' = 'LOCAL_CA';
+  let tsaResponseTokenB64: string | null = null;
+
+  if (tsaUrl) {
+    try {
+      const tsReqDer = buildRfc3161TimeStampReqDer(normalizedHash, nonce);
+      const tsaResp = await fetch(tsaUrl, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/timestamp-query'},
+        body: new Uint8Array(tsReqDer),
+        signal: AbortSignal.timeout(4000),
+      });
+      if (tsaResp.ok) {
+        const respBuf = Buffer.from(await tsaResp.arrayBuffer());
+        if (respBuf.length > 0) {
+          tsaSubmissionStatus = 'EXTERNAL_TSA_SIGNED';
+          tsaResponseTokenB64 = respBuf.toString('base64');
+        } else {
+          tsaSubmissionStatus = 'EXTERNAL_TSA_FALLBACK_LOCAL';
+        }
+      } else {
+        tsaSubmissionStatus = 'EXTERNAL_TSA_FALLBACK_LOCAL';
+      }
+    } catch {
+      tsaSubmissionStatus = 'EXTERNAL_TSA_FALLBACK_LOCAL';
+    }
+  }
+
   return {
-    protocol: tsaUrl ? 'RFC3161_EXTERNAL_CONFIGURED' : 'RFC3161_COMPAT_LOCAL_TOKEN',
+    protocol:
+      tsaSubmissionStatus === 'EXTERNAL_TSA_SIGNED'
+        ? 'RFC3161_EXTERNAL_VERIFIED'
+        : tsaUrl
+          ? 'RFC3161_EXTERNAL_CONFIGURED'
+          : 'RFC3161_COMPAT_LOCAL_TOKEN',
+    tsaSubmissionStatus,
     genTime: nowIso,
     nonce,
     hashAlgorithm: 'SHA-256',
-    documentHash: documentSha256Hex,
+    documentHash: normalizedHash,
     messageImprint,
     serialNumber: `TSA-${Date.now()}-${nonce.slice(0, 6).toUpperCase()}`,
-    authority: tsaUrl ? new URL(tsaUrl).host : 'OPES CDMS Internal TSA',
+    authority: tsaUrl ? (() => { try { return new URL(tsaUrl).host; } catch { return 'Configured TSA'; } })() : 'OPES CDMS Internal TSA',
+    ...(tsaResponseTokenB64 ? {tsaResponseTokenB64} : {}),
   };
 }

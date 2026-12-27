@@ -35,7 +35,7 @@ export interface CatalogSummaryCache {
 
 export interface OfflineQueuedAction {
   id: string;
-  kind: 'DOCUMENT_SAVE' | 'PATIENT_SAVE';
+  kind: 'DOCUMENT_SAVE' | 'PATIENT_SAVE' | 'ATTACHMENT_QUEUE';
   label: string;
   url: string;
   method: 'POST' | 'PATCH' | 'PUT';
@@ -350,6 +350,76 @@ export async function flushOfflineQueue(
   };
 }
 
+export interface OfflineFieldDiff {
+  key: string;
+  localValue: unknown;
+  serverValue: unknown;
+  localDisplay: string;
+  serverDisplay: string;
+}
+
+function formatDiffVal(v: unknown): string {
+  if (v === undefined || v === null || v === '') return '—';
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  try {
+    return JSON.stringify(v);
+  } catch {
+    return String(v);
+  }
+}
+
+export function computeOfflineFieldDiffs(
+  localFormData: Record<string, unknown> = {},
+  serverFormData: Record<string, unknown> = {},
+): OfflineFieldDiff[] {
+  const allKeys = Array.from(
+    new Set([...Object.keys(localFormData), ...Object.keys(serverFormData)]),
+  ).filter((k) => !k.startsWith('_'));
+
+  const diffs: OfflineFieldDiff[] = [];
+  for (const key of allKeys) {
+    const lv = localFormData[key];
+    const sv = serverFormData[key];
+    const lDisp = formatDiffVal(lv);
+    const sDisp = formatDiffVal(sv);
+    if (lDisp !== sDisp) {
+      diffs.push({
+        key,
+        localValue: lv,
+        serverValue: sv,
+        localDisplay: lDisp,
+        serverDisplay: sDisp,
+      });
+    }
+  }
+  return diffs;
+}
+
+export function mergeFormDataBySelections(
+  localFormData: Record<string, unknown> = {},
+  serverFormData: Record<string, unknown> = {},
+  selections: Record<string, 'local' | 'server'>,
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = {...serverFormData, ...localFormData};
+  const diffs = computeOfflineFieldDiffs(localFormData, serverFormData);
+  for (const diff of diffs) {
+    const choice = selections[diff.key] ?? 'local';
+    if (choice === 'server') {
+      if (diff.serverValue === undefined) {
+        delete merged[diff.key];
+      } else {
+        merged[diff.key] = diff.serverValue;
+      }
+    } else if (diff.localValue === undefined) {
+      delete merged[diff.key];
+    } else {
+      merged[diff.key] = diff.localValue;
+    }
+  }
+  return merged;
+}
+
 export async function resolveOfflineConflictKeepMine(
   conflictId: string,
   sendRequest: (url: string, init: RequestInit) => Promise<Response>,
@@ -365,6 +435,38 @@ export async function resolveOfflineConflictKeepMine(
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as {error?: string};
     return {ok: false, error: err.error || `Server rejected forced save (HTTP ${res.status})`};
+  }
+  removeOfflineConflict(conflictId);
+  return {ok: true};
+}
+
+export async function resolveOfflineConflictWithFieldMerge(
+  conflictId: string,
+  selections: Record<string, 'local' | 'server'>,
+  sendRequest: (url: string, init: RequestInit) => Promise<Response>,
+): Promise<{ok: boolean; error?: string}> {
+  const conflict = readOfflineConflicts().find((c) => c.id === conflictId);
+  if (!conflict) return {ok: false, error: 'Conflict entry not found.'};
+  const localForm =
+    typeof conflict.action.body['formData'] === 'object' && conflict.action.body['formData'] !== null
+      ? (conflict.action.body['formData'] as Record<string, unknown>)
+      : {};
+  const serverForm = conflict.serverDocument?.formData ?? {};
+  const mergedFormData = mergeFormDataBySelections(localForm, serverForm, selections);
+
+  const nextBody: Record<string, unknown> = {
+    ...conflict.action.body,
+    formData: mergedFormData,
+  };
+  delete nextBody['expectedUpdatedAt'];
+
+  const res = await sendRequest(conflict.action.url, {
+    method: conflict.action.method,
+    body: JSON.stringify(nextBody),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as {error?: string};
+    return {ok: false, error: err.error || `Server rejected merged save (HTTP ${res.status})`};
   }
   removeOfflineConflict(conflictId);
   return {ok: true};

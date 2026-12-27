@@ -188,55 +188,59 @@ export function RegisterReportsModal({
         </div>
       </div>
 
-      <table className="w-full border-collapse border border-slate-500 text-xs">
-        <thead>
-          <tr className="bg-slate-200 text-slate-900">
-            <th className="border border-slate-500 px-2 py-1 text-left">Sex &amp; Age Bands</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">M</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">F</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">&lt; 5 yrs</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">5–14 yrs</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">15+ yrs</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">Pregnant</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className="font-mono text-center">
-            <td className="border border-slate-400 px-2 py-1 text-left font-sans font-semibold">Count</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.maleCount}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.femaleCount}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.ageUnder5}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.age5To14}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.age15Plus}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.pregnantCount}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[460px] border-collapse border border-slate-500 text-xs">
+          <thead>
+            <tr className="bg-slate-200 text-slate-900">
+              <th className="border border-slate-500 px-2 py-1 text-left">Sex &amp; Age Bands</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">M</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">F</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">&lt; 5 yrs</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">5–14 yrs</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">15+ yrs</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">Pregnant</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="font-mono text-center">
+              <td className="border border-slate-400 px-2 py-1 text-left font-sans font-semibold">Count</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.maleCount}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.femaleCount}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.ageUnder5}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.age5To14}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.age15Plus}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.pregnantCount}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-      <table className="w-full border-collapse border border-slate-500 text-xs">
-        <thead>
-          <tr className="bg-slate-200 text-slate-900">
-            <th className="border border-slate-500 px-2 py-1 text-left">Outcomes (Col 22)</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">Cured</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">Referred</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">Counter-Ref.</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">DAMA</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">Run Away</th>
-            <th className="border border-slate-500 px-2 py-1 text-center">Died</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className="font-mono text-center">
-            <td className="border border-slate-400 px-2 py-1 text-left font-sans font-semibold">Count</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.curedCount}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.referredCount}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.counterReferredCount}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.damaCount}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.runAwayCount}</td>
-            <td className="border border-slate-400 px-2 py-1">{totals.diedCount}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[460px] border-collapse border border-slate-500 text-xs">
+          <thead>
+            <tr className="bg-slate-200 text-slate-900">
+              <th className="border border-slate-500 px-2 py-1 text-left">Outcomes (Col 22)</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">Cured</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">Referred</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">Counter-Ref.</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">DAMA</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">Run Away</th>
+              <th className="border border-slate-500 px-2 py-1 text-center">Died</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="font-mono text-center">
+              <td className="border border-slate-400 px-2 py-1 text-left font-sans font-semibold">Count</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.curedCount}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.referredCount}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.counterReferredCount}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.damaCount}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.runAwayCount}</td>
+              <td className="border border-slate-400 px-2 py-1">{totals.diedCount}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 
@@ -394,28 +398,30 @@ export function RegisterReportsModal({
                     No diagnoses recorded in saved register volumes for {reportMonth}.
                   </div>
                 ) : (
-                  <table className="w-full border-collapse border border-slate-500 text-xs">
-                    <thead>
-                      <tr className="bg-slate-100 text-left">
-                        <th className="border border-slate-500 px-2.5 py-1.5">Diagnosis / ICD-10</th>
-                        <th className="border border-slate-500 px-2.5 py-1.5 w-24 text-right">Cases</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {activeTotals.topDiagnoses.map((dx) => (
-                        <tr key={dx.diagnosis}>
-                          <td className="border border-slate-400 px-2.5 py-1">{dx.diagnosis}</td>
-                          <td className="border border-slate-400 px-2.5 py-1 text-right font-mono font-semibold">
-                            {dx.count}
-                          </td>
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse border border-slate-500 text-xs">
+                      <thead>
+                        <tr className="bg-slate-100 text-left">
+                          <th className="border border-slate-500 px-2.5 py-1.5">Diagnosis / ICD-10</th>
+                          <th className="border border-slate-500 px-2.5 py-1.5 w-24 text-right">Cases</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {activeTotals.topDiagnoses.map((dx) => (
+                          <tr key={dx.diagnosis}>
+                            <td className="border border-slate-400 px-2.5 py-1">{dx.diagnosis}</td>
+                            <td className="border border-slate-400 px-2.5 py-1 text-right font-mono font-semibold">
+                              {dx.count}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
 
-              <div className="pt-3 grid grid-cols-3 gap-6 text-xs text-slate-700">
+              <div className="pt-3 grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-slate-700">
                 <div>
                   Ward Charge (Major):
                   <div className="mt-7 border-b border-slate-500" />

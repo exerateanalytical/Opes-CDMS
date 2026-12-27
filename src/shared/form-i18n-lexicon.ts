@@ -4,7 +4,7 @@ type LangMap = Partial<Record<FormLanguageCode, string>>;
 
 /**
  * Thorough 20-language clinical & administrative phrase/word lexicon covering
- * the core vocabulary of all 1,323 OPES CDMS form titles, sections, field labels,
+ * the core vocabulary of all 1,446 OPES CDMS form titles, sections, field labels,
  * options, placeholders, categories, and descriptions.
  */
 export const CLINICAL_LEXICON_A: Record<string, LangMap> = {

@@ -5,6 +5,7 @@ export type PublicFaqCategory =
   | 'Compliance'
   | 'Interoperability'
   | 'EnterpriseDMS'
+  | 'ResearchTrials'
   | 'OfflinePrint'
   | 'Deployment';
 
@@ -24,6 +25,7 @@ export const FAQ_CATEGORY_META: ReadonlyArray<{id: PublicFaqCategory; label: str
   {id: 'Compliance', label: 'Compliance & Security'},
   {id: 'Interoperability', label: 'HL7, FHIR & APIs'},
   {id: 'EnterpriseDMS', label: 'Enterprise DMS & OCR'},
+  {id: 'ResearchTrials', label: 'Research Suite (EDC & eTMF)'},
   {id: 'OfflinePrint', label: 'Offline, Print & Languages'},
   {id: 'Deployment', label: 'Rollout & Multi-Tenant'},
 ];
@@ -35,7 +37,7 @@ export const PUBLIC_FAQS: PublicFaqItem[] = [
     category: 'Forms',
     question: 'What clinical and hospital forms are included in OPES CDMS?',
     answer:
-      'OPES CDMS includes 1,323+ structured, print-ready templates spanning 29+ hospital departments — including Emergency triage forms, informed surgical consents, doctors’ progress notes, nursing care plans, medication orders, laboratory requisitions, operative reports, obstetric records, discharge summaries, certificates, prescriptions, HR/procurement forms, and wide-format HMIS registers.',
+      'OPES CDMS includes 1,445+ structured, print-ready templates spanning 37+ hospital departments — including Emergency triage forms, informed surgical consents, doctors’ progress notes, nursing care plans, medication orders, laboratory requisitions, operative reports, obstetric records, discharge summaries, certificates, prescriptions, HR/procurement forms, wide-format HMIS registers, plus 88 optional Research & Clinical Trials templates (40 EDC eCRFs and 48 DIA v3.3.1 eTMF regulatory templates).',
     relatedPath: '/directory',
     relatedLabel: 'Browse Clinical Forms Directory',
   },
@@ -472,9 +474,83 @@ export const PUBLIC_FAQS: PublicFaqItem[] = [
     category: 'Deployment',
     question: 'How do we launch a new hospital workspace or explore plans?',
     answer:
-      'Click Launch Hospital (/get-started) to configure your hospital campus workspace immediately, or review Community Free and Multi-Campus Pro options on the Pricing page.',
+      'Click Launch Hospital (/get-started) to configure your hospital campus workspace immediately, or review Community Free, Multi-Campus Pro, EMR Forms API, and optional Research & Trials Suite plans on the Pricing page.',
     relatedPath: '/get-started',
     relatedLabel: 'Launch Hospital Workspace',
+  },
+
+  // ── Research Suite: EDC, eTMF & Automated Gap Scanner (8) ──────────────────
+  {
+    id: 'f49',
+    category: 'ResearchTrials',
+    question: 'What is the OPES Research & Trials Suite (EDC + eTMF)?',
+    answer:
+      'The OPES Research & Trials Suite is an optional enterprise extension built natively on top of OPES CDMS for teaching hospitals, academic medical centers, NGO outbreak cohorts, and regional CROs. It combines a Clinical Data Management System / Electronic Data Capture (EDC) workbench with a complete DIA TMF Reference Model v3.3.1 electronic Trial Master File (eTMF) and an automated inspection Gap Scanner.',
+    relatedPath: '/research-suite',
+    relatedLabel: 'Explore Research & Trials Suite',
+  },
+  {
+    id: 'f50',
+    category: 'ResearchTrials',
+    question: 'Does adding EDC and eTMF clutter the workspace for standard clinics that do not run clinical trials?',
+    answer:
+      'No. Everyday Hospital CDMS remains the clean, uncluttered default front door for clinics, diagnostics, and general hospitals. The Research & Trials Suite is an opt-in module tucked neatly under Enterprise & Research so standard hospital buyers never face trial complexity unless they activate a clinical study.',
+    relatedPath: '/what-is-opes-cdms',
+    relatedLabel: 'Read Platform Architecture Guide',
+  },
+  {
+    id: 'f51',
+    category: 'ResearchTrials',
+    question: 'How does the Hospital CDMS to EDC eSource bridge prevent double data entry?',
+    answer:
+      'When enrolling a hospital patient into a clinical study, coordinators link the subject directly to their existing OPES Master Patient Index (MRN). Baseline demographics, sex, date of birth, and source references automatically populate into Subject × Visit eCRFs while preserving pseudonymized Subject IDs for sponsor reporting and blinding.',
+    relatedPath: '/docs/research-edc-etmf',
+    relatedLabel: 'Read Research Suite Documentation',
+  },
+  {
+    id: 'f52',
+    category: 'ResearchTrials',
+    question: 'How many pre-built EDC eCRF and DIA eTMF templates are included?',
+    answer:
+      'The suite ships with 88 gap-audited trial templates ready on Day 1: 40 CDISC-aligned EDC eCRFs (screening, consent, pediatric/LAR assent, re-consent, screen failure, eligibility, randomization, emergency unblinding, vitals, labs with Hy’s Law ULN ratios, biobank/PGx custody, diagnostics/microbiology, intercurrent illness/procedures, dose modification/re-challenge, AE/SAE/SUSAR 24h reports, malaria/outbreak endpoints, protocol deviations, PI Part 11 sign-off, and DB hard-lock) plus 48 DIA TMF v3.3.1 regulatory templates spanning Zones 01 through 11.',
+    relatedPath: '/directory',
+    relatedLabel: 'Browse All 88 Trial Templates',
+  },
+  {
+    id: 'f53',
+    category: 'ResearchTrials',
+    question: 'How does the Automated Study Gap Scanner catch missing forms, documents, and fields?',
+    answer:
+      'Inside the Research & Trials Console, the live Gap Scanner continuously audits every active study across five inspection dimensions: (1) missing, unapproved, or unsigned DIA Zones 01–11 eTMF documents at Trial, Country, and per-Site levels; (2) missing scheduled Subject × Visit eCRFs; (3) blank required fields and pending SDV or PI signatures inside saved eCRFs; (4) expired or ≤90-day expiring IRB approvals, medical licenses, GCP certificates, and trial insurance; and (5) full 72-template catalog schema integrity—with 1-click remediation buttons and formula-safe CSV audit export.',
+    relatedPath: '/docs/research-edc-etmf',
+    relatedLabel: 'Gap Scanner API & Playbook',
+  },
+  {
+    id: 'f54',
+    category: 'ResearchTrials',
+    question: 'How does OPES support 21 CFR Part 11 signatures, CRA Source Data Verification (SDV), and Regulatory Inspector Mode?',
+    answer:
+      'Every eCRF and eTMF record supports password-reauthenticated electronic signatures with explicit regulatory meaning (Author, CRA SDV, Principal Investigator Approval, QC Approval), immutable SHA-256 hash-chained audit trails with mandatory reason-for-change capture, and a dedicated Read-Only Inspector Mode for FDA, EMA, WHO, or Ministry of Health auditors.',
+    relatedPath: '/research-suite',
+    relatedLabel: 'View ICH-GCP & Part 11 Controls',
+  },
+  {
+    id: 'f55',
+    category: 'ResearchTrials',
+    question: 'Can biostatisticians export CDISC ODM XML and SDTM datasets and enforce Database Hard-Lock?',
+    answer:
+      'Yes. Studies export one-click CDISC ODM 1.3.2 XML snapshots and formula-safe SDTM CSV datasets (DM, AE, VS, LB, EX, DS) sealed with SHA-256 dataset checksums. Study Database Hard-Lock programmatically verifies zero open data queries before sealing the trial database read-only.',
+    relatedPath: '/docs/research-edc-etmf',
+    relatedLabel: 'CDISC & Hard-Lock Specs',
+  },
+  {
+    id: 'f56',
+    category: 'ResearchTrials',
+    question: 'How much does the OPES Research & Trials Suite cost compared to Medidata or Veeva Vault eTMF?',
+    answer:
+      'Legacy enterprise EDC and eTMF vendors routinely cost $1,500–$10,000+ per month with six-figure annual contracts. OPES Research & Trials Suite plans start at $299/month (179,000 XAF) for Academic Pilot, $799/month (479,000 XAF) for Multi-Site Trial Pro, and $1,799/month (1,079,000 XAF) for CRO & Ministry Enterprise—delivering 3×+ cost savings with offline PWA and 20-language clinical support included.',
+    relatedPath: '/pricing',
+    relatedLabel: 'Compare Research Suite Pricing',
   },
 ];
 

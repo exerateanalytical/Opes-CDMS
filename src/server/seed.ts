@@ -68,7 +68,7 @@ async function runSeed(): Promise<void> {
   const migrationRes = await db
     .select({count: sql<number>`count(*)::int`})
     .from(auditEvents)
-    .where(sql`${auditEvents.action} = 'CATALOG_MIGRATION' AND ${auditEvents.templateCode} = 'CATALOG-OPS-V8-FACILITY-PACKS'`);
+    .where(sql`${auditEvents.action} = 'CATALOG_MIGRATION' AND ${auditEvents.templateCode} = 'CATALOG-OPS-V12-RESEARCH-88-FULL-GAP-CLOSED'`);
   const needsCompletenessUpgrade = (migrationRes[0]?.count ?? 0) === 0;
 
   if (existingCount < SEED_TEMPLATES.length || needsCompletenessUpgrade) {
@@ -108,13 +108,13 @@ async function runSeed(): Promise<void> {
 
     if (needsCompletenessUpgrade) {
       await db.insert(auditEvents).values({
-        templateCode: 'CATALOG-OPS-V8-FACILITY-PACKS',
+        templateCode: 'CATALOG-OPS-V12-RESEARCH-88-FULL-GAP-CLOSED',
         action: 'CATALOG_MIGRATION',
         actorName: 'System Catalog Sync',
         actorEmail: '',
         details: {
           templatesUpdated: SEED_TEMPLATES.length,
-          version: 'CATALOG-OPS-V8-FACILITY-PACKS',
+          version: 'CATALOG-OPS-V12-RESEARCH-88-FULL-GAP-CLOSED',
         },
       });
     }

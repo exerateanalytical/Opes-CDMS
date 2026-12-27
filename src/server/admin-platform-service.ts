@@ -45,7 +45,7 @@ export const DEFAULT_BILLING_PLANS: BillingPlanConfig[] = [
     name: 'Community Hospital (Free)',
     monthlyUsdCents: 0,
     monthlyXaf: 0,
-    description: 'Full access to all 1,323+ bilingual clinical forms, QR verification, and core DMS.',
+    description: 'Full access to all 1,358+ bilingual hospital clinical forms (1,446 total with Research Suite), QR verification, and core DMS.',
     features: ['All 29 hospital departments', '20-language clinical forms & PDF export', 'Patient QR pre-check-in intake', 'Hash-chained audit trail'],
   },
   {
@@ -72,7 +72,7 @@ const STARTER_BLOG_POSTS = [
     title: 'Standardizing Bilingual Clinical Forms Across 29 Hospital Departments',
     category: 'Clinical Governance',
     summary: 'How structured, multilingual clinical documentation reduces charting errors, speeds triage handoffs, and keeps paper-and-digital hospital teams aligned.',
-    seoDescription: 'Learn how OPES CDMS standardizes 1,323+ clinical forms across 29 hospital departments in 20 languages with bilingual PDF export and QR verification.',
+    seoDescription: 'Learn how OPES CDMS standardizes 1,446 governed clinical and research forms across 35+ departments in 20 languages with bilingual PDF export and QR verification.',
     authorName: 'Dr. Samuel Okafor',
     authorEmail: 'admin@opeshealth.demo',
     status: 'PUBLISHED',
@@ -138,6 +138,7 @@ let defaultsEnsured = false;
 export async function ensurePlatformDefaultsSeeded(): Promise<void> {
   if (defaultsEnsured) return;
   try {
+    const allDefaultDemoRoles = DEMO_ACCOUNT_SPECS.map((s) => s.role);
     await db
       .insert(platformSettings)
       .values({
@@ -145,7 +146,7 @@ export async function ensurePlatformDefaultsSeeded(): Promise<void> {
         billingEnabled: false,
         freeTierNotice:
           'OPES CDMS is currently running 100% free for all hospital departments and clinics. Future paid upgrades via PayPal and MTN MoMo are pre-wired and ready whenever enabled by an Administrator.',
-        enabledDemoRoles: ['ADMIN', 'PHYSICIAN', 'NURSE', 'EXECUTIVE'],
+        enabledDemoRoles: allDefaultDemoRoles,
         deletedDemoEmails: [],
         paypalMode: process.env['PAYPAL_MODE'] === 'live' ? 'live' : 'sandbox',
         mtnMomoEnvironment: (process.env['MTN_MOMO_ENV'] || 'sandbox').trim() || 'sandbox',
@@ -153,6 +154,34 @@ export async function ensurePlatformDefaultsSeeded(): Promise<void> {
         updatedByEmail: 'system',
       })
       .onConflictDoNothing({target: platformSettings.slug});
+
+    // One-time safe upgrade for existing deployments that only had the original 4 hospital demo roles
+    const [existingSettings] = await db
+      .select({
+        enabledDemoRoles: platformSettings.enabledDemoRoles,
+        deletedDemoEmails: platformSettings.deletedDemoEmails,
+      })
+      .from(platformSettings)
+      .where(eq(platformSettings.slug, 'default'))
+      .limit(1);
+    if (existingSettings) {
+      const currentEnabled = Array.isArray(existingSettings.enabledDemoRoles)
+        ? (existingSettings.enabledDemoRoles as string[]).map((r) => String(r).toUpperCase())
+        : [];
+      const currentDeleted = Array.isArray(existingSettings.deletedDemoEmails)
+        ? (existingSettings.deletedDemoEmails as string[]).map((e) => String(e).toLowerCase())
+        : [];
+      const newServiceSpecs = DEMO_ACCOUNT_SPECS.filter((s) => s.category === 'RESEARCH_AND_API');
+      const hasAnyNewServiceRole = newServiceSpecs.some((s) => currentEnabled.includes(s.role));
+      const anyNewServiceDeleted = newServiceSpecs.some((s) => currentDeleted.includes(s.email.toLowerCase()));
+      if (!hasAnyNewServiceRole && !anyNewServiceDeleted) {
+        const mergedRoles = Array.from(new Set([...currentEnabled, ...newServiceSpecs.map((s) => s.role)]));
+        await db
+          .update(platformSettings)
+          .set({enabledDemoRoles: mergedRoles, updatedAt: new Date()})
+          .where(eq(platformSettings.slug, 'default'));
+      }
+    }
 
     const existingTenants = await db.select({id: tenants.id}).from(tenants).limit(1);
     if (existingTenants.length === 0) {
@@ -329,7 +358,7 @@ export async function getPlatformSettings() {
       slug: 'default',
       billingEnabled: false,
       freeTierNotice: 'OPES CDMS is currently running 100% free.',
-      enabledDemoRoles: ['ADMIN', 'PHYSICIAN', 'NURSE', 'EXECUTIVE'],
+      enabledDemoRoles: DEMO_ACCOUNT_SPECS.map((s) => s.role),
       deletedDemoEmails: [] as string[],
       paypalMode: 'sandbox',
       mtnMomoEnvironment: 'sandbox',
@@ -378,6 +407,8 @@ export async function getPublicAuthConfig() {
         staffId: spec.staffId,
         displayName: spec.displayName,
         jobTitle: spec.jobTitle,
+        category: spec.category,
+        dashboardLabel: spec.dashboardLabel,
       }))
     : [];
   return {
@@ -405,9 +436,10 @@ export async function updatePlatformSettings(input: {
 }) {
   await ensurePlatformDefaultsSeeded();
   const current = await getPlatformSettings();
+  const allowedDemoRoleSet = new Set<string>(DEMO_ACCOUNT_SPECS.map((s) => s.role));
   const nextEnabledDemoRoles = input.enabledDemoRoles
     ? Array.from(new Set(input.enabledDemoRoles.map((r) => r.toUpperCase()))).filter((r) =>
-        ['ADMIN', 'PHYSICIAN', 'NURSE', 'EXECUTIVE'].includes(r),
+        allowedDemoRoleSet.has(r),
       )
     : current.enabledDemoRoles;
 

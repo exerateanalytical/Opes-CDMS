@@ -1,5 +1,6 @@
 import {GoogleGenAI} from '@google/genai';
 import type {DocumentTemplate, FieldSuggestionItem} from '../shared/types.ts';
+import {extractLocalDocumentOcr} from './local-ocr.ts';
 
 function getClient(): GoogleGenAI {
   const apiKey = process.env['GEMINI_API_KEY'];
@@ -131,94 +132,101 @@ export async function extractDocumentOcr(params: {
   mimeType: string;
   fileName: string;
 }): Promise<import('../shared/types.ts').OcrExtractionResult> {
-  const ai = getClient();
-  const isPdf = params.mimeType === 'application/pdf';
-  const mediaPart = isPdf
-    ? {
-        type: 'document' as const,
-        mime_type: 'application/pdf',
-        data: params.base64Data,
-      }
-    : {
-        type: 'image' as const,
-        mime_type: params.mimeType,
-        data: params.base64Data,
-      };
+  if (!process.env['GEMINI_API_KEY']?.trim()) {
+    return extractLocalDocumentOcr(params);
+  }
+  try {
+    const ai = getClient();
+    const isPdf = params.mimeType === 'application/pdf';
+    const mediaPart = isPdf
+      ? {
+          type: 'document' as const,
+          mime_type: 'application/pdf',
+          data: params.base64Data,
+        }
+      : {
+          type: 'image' as const,
+          mime_type: params.mimeType,
+          data: params.base64Data,
+        };
 
-  const interaction = await ai.interactions.create({
-    model: 'gemini-helium',
-    system_instruction:
-      'You are an enterprise healthcare document OCR & indexing engine for OPES CDMS. Transcribe all legible text faithfully without fabricating missing data, write a 1-2 sentence clinical/administrative summary, classify the document category, detect any patient name, patient MRN, or vendor name if explicitly present in the file, and suggest 3-6 concise lowercase search tags.',
-    input: [
-      mediaPart,
-      {
-        type: 'text',
-        text: `Perform complete OCR extraction and document metadata indexing on "${params.fileName}". Return strictly valid JSON matching the schema. If a field such as patient name, MRN, or vendor is not present in the document, return an empty string "".`,
-      },
-    ],
-    generation_config: {thinking_level: 'low'},
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          ocrText: {type: 'string', description: 'Complete verbatim extracted text from the document'},
-          summary: {type: 'string', description: 'Concise 1-2 sentence summary of the document'},
-          suggestedCategory: {
-            type: 'string',
-            enum: [
-              'SCANNED_CONSENT',
-              'LAB_FAX',
-              'REFERRAL',
-              'INSURANCE_CARD',
-              'VENDOR_CONTRACT',
-              'ACCREDITATION',
-              'OTHER',
-            ],
-          },
-          detectedPatientName: {type: 'string'},
-          detectedPatientMrn: {type: 'string'},
-          detectedVendorName: {type: 'string'},
-          suggestedTags: {
-            type: 'array',
-            items: {type: 'string'},
-          },
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      system_instruction:
+        'You are an enterprise healthcare document OCR & indexing engine for OPES CDMS. Transcribe all legible text faithfully without fabricating missing data, write a 1-2 sentence clinical/administrative summary, classify the document category, detect any patient name, patient MRN, or vendor name if explicitly present in the file, and suggest 3-6 concise lowercase search tags.',
+      input: [
+        mediaPart,
+        {
+          type: 'text',
+          text: `Perform complete OCR extraction and document metadata indexing on "${params.fileName}". Return strictly valid JSON matching the schema. If a field such as patient name, MRN, or vendor is not present in the document, return an empty string "".`,
         },
-        required: [
-          'ocrText',
-          'summary',
-          'suggestedCategory',
-          'detectedPatientName',
-          'detectedPatientMrn',
-          'detectedVendorName',
-          'suggestedTags',
-        ],
+      ],
+      generation_config: {thinking_level: 'low'},
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            ocrText: {type: 'string', description: 'Complete verbatim extracted text from the document'},
+            summary: {type: 'string', description: 'Concise 1-2 sentence summary of the document'},
+            suggestedCategory: {
+              type: 'string',
+              enum: [
+                'SCANNED_CONSENT',
+                'LAB_FAX',
+                'REFERRAL',
+                'INSURANCE_CARD',
+                'VENDOR_CONTRACT',
+                'ACCREDITATION',
+                'OTHER',
+              ],
+            },
+            detectedPatientName: {type: 'string'},
+            detectedPatientMrn: {type: 'string'},
+            detectedVendorName: {type: 'string'},
+            suggestedTags: {
+              type: 'array',
+              items: {type: 'string'},
+            },
+          },
+          required: [
+            'ocrText',
+            'summary',
+            'suggestedCategory',
+            'detectedPatientName',
+            'detectedPatientMrn',
+            'detectedVendorName',
+            'suggestedTags',
+          ],
+        },
       },
-    },
-  });
+    });
 
-  const rawText = interaction.output_text?.trim() || '{}';
-  const parsed = JSON.parse(rawText) as Record<string, unknown>;
-  const cat = String(parsed.suggestedCategory || 'OTHER').toUpperCase();
-  const tags = Array.isArray(parsed.suggestedTags)
-    ? parsed.suggestedTags
-        .map((t) => String(t).trim().toLowerCase())
-        .filter((t) => t.length > 0)
-        .slice(0, 8)
-    : [];
+    const rawText = interaction.output_text?.trim() || '{}';
+    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    const cat = String(parsed.suggestedCategory || 'OTHER').toUpperCase();
+    const tags = Array.isArray(parsed.suggestedTags)
+      ? parsed.suggestedTags
+          .map((t) => String(t).trim().toLowerCase())
+          .filter((t) => t.length > 0)
+          .slice(0, 8)
+      : [];
 
-  return {
-    ocrText: String(parsed.ocrText || '').trim(),
-    summary: String(parsed.summary || '').trim(),
-    suggestedCategory: (ALLOWED_OCR_CATEGORIES.has(cat)
-      ? cat
-      : 'OTHER') as import('../shared/types.ts').VaultFileCategory,
-    detectedPatientName: String(parsed.detectedPatientName || '').trim(),
-    detectedPatientMrn: String(parsed.detectedPatientMrn || '').trim(),
-    detectedVendorName: String(parsed.detectedVendorName || '').trim(),
-    suggestedTags: tags,
-  };
+    return {
+      ocrText: String(parsed.ocrText || '').trim(),
+      summary: String(parsed.summary || '').trim(),
+      suggestedCategory: (ALLOWED_OCR_CATEGORIES.has(cat)
+        ? cat
+        : 'OTHER') as import('../shared/types.ts').VaultFileCategory,
+      detectedPatientName: String(parsed.detectedPatientName || '').trim(),
+      detectedPatientMrn: String(parsed.detectedPatientMrn || '').trim(),
+      detectedVendorName: String(parsed.detectedVendorName || '').trim(),
+      suggestedTags: tags,
+    };
+  } catch {
+    return extractLocalDocumentOcr(params);
+  }
 }
 

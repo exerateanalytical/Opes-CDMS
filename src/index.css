@@ -10,7 +10,7 @@
   --color-teal-clinical: #0F6B66;
   --color-teal-clinical-hover: #0B524E;
   --color-canvas: #FFFFFF;
-  --color-border-hairline: #E4ECF4;
+  --color-border-hairline: #DCE7F3;
   /* Comfortable enterprise clinical type scale — default 19px body (zero eye strain) */
   --text-xs: 0.90625rem;
   --text-xs--line-height: 1.45;
@@ -67,64 +67,98 @@
   }
 
   /*
-   * Clean White Opaque Porcelain-Glass Workspace Theme
-   * Eliminates ash/slate-gray backgrounds across the entire dashboard & documents workspace
-   * while giving every card, bar, sidebar, and document sheet a crisp opaque glassy sheen.
+   * Luminous Opaque White Liquid-Glass Design System
+   * Bright, pure white porcelain depth across both the clinical workspace and public portal
+   * with crisp specular hairline edges and zero gray muddiness or unreadable transparency.
    */
   .workspace-glass-shell,
+  .public-glass-shell,
   .glass-modal-surface {
     --color-canvas: #FFFFFF;
-    --color-slate-50: #FFFFFF;
-    --color-slate-100: #F6FAFF;
-    --color-slate-200: #E3ECF5;
+    --color-slate-50: #FBFDFF;
+    --color-slate-100: #F3F8FD;
+    --color-slate-200: #DCE7F3;
     background-color: #FFFFFF;
     background-image:
-      radial-gradient(ellipse 90% 42% at 50% -14%, rgba(219, 238, 255, 0.28) 0%, rgba(255, 255, 255, 0) 68%),
-      linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 100%);
+      radial-gradient(ellipse 92% 38% at 18% -10%, rgba(212, 234, 255, 0.34) 0%, rgba(255, 255, 255, 0) 64%),
+      radial-gradient(ellipse 75% 34% at 86% -12%, rgba(204, 243, 240, 0.24) 0%, rgba(255, 255, 255, 0) 60%),
+      linear-gradient(180deg, #FFFFFF 0%, #FDFEFF 100%);
   }
 
   .glass-chrome {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.985) 0%, rgba(252, 254, 255, 0.965) 100%);
-    backdrop-filter: blur(20px) saturate(165%);
-    -webkit-backdrop-filter: blur(20px) saturate(165%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.992) 0%, rgba(250, 253, 255, 0.978) 100%);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
     border-color: rgba(15, 41, 66, 0.085);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 1),
-      0 1px 3px rgba(15, 41, 66, 0.035),
-      0 6px 20px -12px rgba(15, 41, 66, 0.07);
+      inset 0 -1px 0 rgba(220, 234, 248, 0.65),
+      0 1px 3px rgba(15, 41, 66, 0.03),
+      0 8px 24px -14px rgba(15, 41, 66, 0.08);
   }
 
-  /* Opaque glassy porcelain elevation on workspace cards, toolbars, forms, and tables */
-  .workspace-glass-shell :is(section, form, aside, div).bg-white[class*="border-slate-"],
+  /* Opaque white liquid-glass elevation on cards, sections, forms, sidebars, and panels */
+  .liquid-glass-card,
+  .workspace-glass-shell :is(section, form, aside, article, header, div).bg-white[class*="border-slate-"],
+  .public-glass-shell :is(section, form, aside, article, header, div).bg-white[class*="border-slate-"],
   .workspace-glass-shell button.bg-white[class*="border-slate-"].rounded-md,
-  .glass-modal-surface :is(section, form, div).bg-white[class*="border-slate-"] {
+  .public-glass-shell button.bg-white[class*="border-slate-"].rounded-md,
+  .glass-modal-surface :is(section, form, article, div).bg-white[class*="border-slate-"] {
     background-color: #FFFFFF;
-    background-image: linear-gradient(180deg, #FFFFFF 0%, #FCFDFE 100%);
+    background-image: linear-gradient(168deg, #FFFFFF 0%, #FFFFFF 64%, #F9FCFF 100%);
     border-color: rgba(15, 41, 66, 0.095);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 1),
-      0 1px 2px rgba(15, 41, 66, 0.03),
-      0 8px 22px -14px rgba(15, 41, 66, 0.08);
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.8),
+      0 1px 3px rgba(15, 41, 66, 0.03),
+      0 12px 30px -18px rgba(15, 41, 66, 0.095);
   }
 
-  /* Prevent form controls or flex children from ever overflowing or cramping containers */
+  .public-glass-shell button.bg-white[class*="border-slate-"].rounded-md:hover,
+  .workspace-glass-shell button.bg-white[class*="border-slate-"].rounded-md:hover {
+    border-color: rgba(15, 107, 102, 0.24);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      0 2px 6px rgba(15, 41, 66, 0.045),
+      0 14px 32px -18px rgba(15, 41, 66, 0.14);
+  }
+
+  /* Crisp ice-white inner wells (never dull gray) */
+  .liquid-glass-well,
+  .public-glass-shell :is(div, section, aside).bg-slate-50[class*="border-slate-"],
+  .workspace-glass-shell :is(div, section, aside).bg-slate-50[class*="border-slate-"] {
+    background-color: #F9FCFF;
+    background-image: linear-gradient(180deg, #FBFDFF 0%, #F4F9FE 100%);
+    border-color: rgba(15, 41, 66, 0.085);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  /* Tactile white-glass inputs across both workspace and public pages */
   .workspace-glass-shell input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
   .workspace-glass-shell select,
   .workspace-glass-shell textarea,
+  .public-glass-shell input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  .public-glass-shell select,
+  .public-glass-shell textarea,
   .glass-modal-surface input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
   .glass-modal-surface select,
   .glass-modal-surface textarea {
     max-width: 100%;
     min-width: 0;
+    background-color: #FFFFFF;
+    box-shadow: inset 0 1px 2px rgba(15, 41, 66, 0.03), 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
   /* Keep table cells crisp and readable without distortion */
-  .workspace-glass-shell table {
+  .workspace-glass-shell table,
+  .public-glass-shell table {
     border-collapse: collapse;
   }
 
   .workspace-glass-shell th,
-  .workspace-glass-shell td {
+  .workspace-glass-shell td,
+  .public-glass-shell th,
+  .public-glass-shell td {
     vertical-align: middle;
   }
 

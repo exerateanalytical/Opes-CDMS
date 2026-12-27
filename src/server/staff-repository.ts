@@ -312,12 +312,23 @@ export async function authenticateStaffPinSwitch(input: {
 }
 
 export interface DemoAccountSpec {
-  role: 'ADMIN' | 'PHYSICIAN' | 'NURSE' | 'EXECUTIVE';
+  role:
+    | 'ADMIN'
+    | 'PHYSICIAN'
+    | 'NURSE'
+    | 'EXECUTIVE'
+    | 'PRINCIPAL_INVESTIGATOR'
+    | 'CRA_MONITOR'
+    | 'DATA_MANAGER'
+    | 'REGULATORY_INSPECTOR'
+    | 'API_DEVELOPER';
   staffId: string;
   email: string;
   displayName: string;
   jobTitle: string;
   departmentCode: string | null;
+  category: 'HOSPITAL_CDMS' | 'RESEARCH_AND_API';
+  dashboardLabel: string;
 }
 
 export const DEMO_ACCOUNT_SPECS: DemoAccountSpec[] = [
@@ -328,6 +339,8 @@ export const DEMO_ACCOUNT_SPECS: DemoAccountSpec[] = [
     displayName: 'Dr. Samuel Okafor',
     jobTitle: 'Hospital Administrator',
     departmentCode: 'ADMIN',
+    category: 'HOSPITAL_CDMS',
+    dashboardLabel: 'Full CDMS + Admin Console',
   },
   {
     role: 'PHYSICIAN',
@@ -336,6 +349,8 @@ export const DEMO_ACCOUNT_SPECS: DemoAccountSpec[] = [
     displayName: 'Dr. Amara Mensah',
     jobTitle: 'Attending Physician',
     departmentCode: 'IM',
+    category: 'HOSPITAL_CDMS',
+    dashboardLabel: 'Clinical Charting & Co-Sign',
   },
   {
     role: 'NURSE',
@@ -344,6 +359,8 @@ export const DEMO_ACCOUNT_SPECS: DemoAccountSpec[] = [
     displayName: 'Adaeze Nwosu',
     jobTitle: 'Ward Charge Nurse',
     departmentCode: 'NURS',
+    category: 'HOSPITAL_CDMS',
+    dashboardLabel: 'Nursing Flowsheets & Ward PIN',
   },
   {
     role: 'EXECUTIVE',
@@ -352,8 +369,62 @@ export const DEMO_ACCOUNT_SPECS: DemoAccountSpec[] = [
     displayName: 'Dr. David Boateng',
     jobTitle: 'Medical Director / HIM Lead',
     departmentCode: 'ADMIN',
+    category: 'HOSPITAL_CDMS',
+    dashboardLabel: 'Executive Compliance & HIM',
+  },
+  {
+    role: 'PRINCIPAL_INVESTIGATOR',
+    staffId: 'RES-301',
+    email: 'pi@opeshealth.demo',
+    displayName: 'Prof. Dr. Samuel Okafor, PI',
+    jobTitle: 'Principal Investigator (EDC / Trials)',
+    departmentCode: 'EDC',
+    category: 'RESEARCH_AND_API',
+    dashboardLabel: 'PI Trial Command & Part 11 Sign-Off',
+  },
+  {
+    role: 'CRA_MONITOR',
+    staffId: 'RES-302',
+    email: 'cra@opeshealth.demo',
+    displayName: 'Claire Mbarga, CRA',
+    jobTitle: 'Senior CRA Monitor & eTMF QA',
+    departmentCode: 'ETMF',
+    category: 'RESEARCH_AND_API',
+    dashboardLabel: 'CRA SDV, eTMF QC & Gap Audit',
+  },
+  {
+    role: 'DATA_MANAGER',
+    staffId: 'RES-303',
+    email: 'dm@opeshealth.demo',
+    displayName: 'Dr. Jean-Luc Tchoua',
+    jobTitle: 'Clinical Data Manager (EDC / CDISC)',
+    departmentCode: 'EDC',
+    category: 'RESEARCH_AND_API',
+    dashboardLabel: 'EDC Edit Checks, CDISC & DB Lock',
+  },
+  {
+    role: 'REGULATORY_INSPECTOR',
+    staffId: 'INS-401',
+    email: 'inspector@opeshealth.demo',
+    displayName: 'Dr. Fatima Bello',
+    jobTitle: 'Regulatory Inspector (Read-Only)',
+    departmentCode: 'ETMF',
+    category: 'RESEARCH_AND_API',
+    dashboardLabel: 'Read-Only FDA / EMA / WHO Audit',
+  },
+  {
+    role: 'API_DEVELOPER',
+    staffId: 'DEV-501',
+    email: 'developer@opeshealth.demo',
+    displayName: 'Kofi Mensah',
+    jobTitle: 'EMR / IHIS API Lead Engineer',
+    departmentCode: 'ADMIN',
+    category: 'RESEARCH_AND_API',
+    dashboardLabel: 'EMR / IHIS Clinical Forms API Console',
   },
 ];
+
+const ALL_DEMO_ROLE_LIST = DEMO_ACCOUNT_SPECS.map((s) => s.role);
 
 async function getDemoPolicy(): Promise<{enabledRoles: string[]; deletedEmails: string[]}> {
   try {
@@ -367,20 +438,20 @@ async function getDemoPolicy(): Promise<{enabledRoles: string[]; deletedEmails: 
       .limit(1);
     if (!row) {
       return {
-        enabledRoles: ['ADMIN', 'PHYSICIAN', 'NURSE', 'EXECUTIVE'],
+        enabledRoles: [...ALL_DEMO_ROLE_LIST],
         deletedEmails: [],
       };
     }
     const enabledRoles = Array.isArray(row.enabledDemoRoles)
       ? (row.enabledDemoRoles as string[]).map((r) => String(r).toUpperCase())
-      : ['ADMIN', 'PHYSICIAN', 'NURSE', 'EXECUTIVE'];
+      : [...ALL_DEMO_ROLE_LIST];
     const deletedEmails = Array.isArray(row.deletedDemoEmails)
       ? (row.deletedDemoEmails as string[]).map((e) => String(e).toLowerCase())
       : [];
     return {enabledRoles, deletedEmails};
   } catch {
     return {
-      enabledRoles: ['ADMIN', 'PHYSICIAN', 'NURSE', 'EXECUTIVE'],
+      enabledRoles: [...ALL_DEMO_ROLE_LIST],
       deletedEmails: [],
     };
   }

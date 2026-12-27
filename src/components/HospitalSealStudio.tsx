@@ -179,10 +179,13 @@ export function HospitalSealStudio({
                   : 'border-slate-200 hover:border-slate-400'
               }`}
             >
-              <div
-                className="w-20 h-20 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:object-contain"
-                dangerouslySetInnerHTML={{__html: previewSvg}}
-              />
+              <div className="w-20 h-20 flex items-center justify-center">
+                <img
+                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(previewSvg)}`}
+                  alt={`${preset.name} seal preview`}
+                  className="w-full h-full object-contain"
+                />
+              </div>
               <div className="text-center w-full">
                 <div className="text-[11px] font-bold text-slate-900 leading-tight truncate">
                   {preset.name}
@@ -200,10 +203,13 @@ export function HospitalSealStudio({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pt-2 border-t border-slate-200">
         {/* Live Preview Column */}
         <div className="lg:col-span-5 flex flex-col items-center justify-center rounded-md border border-slate-200 bg-white p-5 space-y-4">
-          <div
-            className="w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-full"
-            dangerouslySetInnerHTML={{__html: liveSvg}}
-          />
+          <div className="w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center">
+            <img
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(liveSvg)}`}
+              alt="Live customized official hospital seal preview"
+              className="max-w-full max-h-full object-contain"
+            />
+          </div>
           <div className="w-full space-y-2">
             <button
               type="button"

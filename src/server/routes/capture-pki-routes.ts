@@ -2,6 +2,7 @@
  * @module server/routes/capture-pki-routes — Batch Capture, Vault Versioning, PDF Studio, Redaction, Disposition, Routing, Views, ACLs & X.509 PKI
  */
 import express from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -323,7 +324,13 @@ router.post('/api/v1/dms/capture/watch-scan', withSeed, requireAuth, async (req:
 router.post('/api/v1/dms/capture/ingest-webhook', withSeed, async (req, res) => {
   const configuredToken = (process.env['DMS_INGEST_TOKEN'] || '').trim();
   const providedToken = String(req.header('x-dms-ingest-token') || '').trim();
-  if (!configuredToken || !providedToken || providedToken !== configuredToken) {
+  const expectedBuf = Buffer.from(configuredToken, 'utf8');
+  const providedBuf = Buffer.from(providedToken, 'utf8');
+  const tokenValid =
+    configuredToken.length > 0 &&
+    expectedBuf.length === providedBuf.length &&
+    crypto.timingSafeEqual(expectedBuf, providedBuf);
+  if (!tokenValid) {
     res.status(401).json({error: 'Invalid or unconfigured DMS ingest webhook token.'});
     return;
   }

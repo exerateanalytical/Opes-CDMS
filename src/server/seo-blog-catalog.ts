@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import {AFRICA_GUIDE_CATEGORY, AFRICA_HOSPITAL_LAUNCH_ARTICLES} from './africa-hospital-guides.ts';
+import {CONTENT_GAP_CATEGORY, CONTENT_GAP_SEO_ARTICLES} from './seo-content-gap-articles.ts';
 
 export interface SeoBlogArticleSeed {
   slug: string;
@@ -35,6 +36,8 @@ interface RawTopicSpec {
 }
 
 export const BLOG_PILLAR_CATEGORIES = [
+  CONTENT_GAP_CATEGORY,
+  'Clinical Trials & eTMF',
   'Clinical Forms & Templates',
   'CDMS & Clinical Architecture',
   'HL7, FHIR & Interoperability',
@@ -2078,6 +2081,92 @@ const RAW_100_TOPICS: RawTopicSpec[] = [
     interopTip: 'Clean schema-driven records today become immediately ready for clinical quality analytics and HIE exchange tomorrow.',
     metricOutcome: 'Hospitals modernizing onto structured CDMS architecture position themselves as top-tier accredited regional leaders.',
   },
+
+  // ── PILLAR 11: Clinical Trials, Research EDC, DIA eTMF & Gap Auditing (4) ─
+  {
+    slug: 'hospital-cdms-vs-clinical-trial-edc-vs-etmf-complete-guide',
+    title: 'Hospital CDMS vs. Clinical Trial EDC vs. eTMF (DIA v3.3.1): How Unified eSource Eliminates Double Data Entry',
+    category: 'Clinical Trials & eTMF',
+    authorName: 'OPES Clinical Research & Regulatory Board',
+    seoKeywords: 'hospital CDMS vs EDC vs eTMF, DIA TMF reference model v3.3.1, eSource hospital MRN clinical trials, clinical data management system Africa',
+    relatedFormCodes: ['EDC-CRF-001', 'EDC-CRF-003', 'ETMF-Z01-001', 'ETMF-Z05-003'],
+    featured: true,
+    problem: 'Teaching hospitals and regional research sites routinely buy three disconnected tools—a hospital records system, a standalone EDC for trial eCRFs, and a separate eTMF binder—forcing study nurses to manually transcribe patient charts twice while budgets bleed $3,000–$10,000/month.',
+    solution: 'A modular architecture keeps Hospital CDMS uncluttered for everyday clinics while enabling an opt-in Research & Trials Suite where Hospital MRNs pre-populate eSource-linked EDC eCRFs and feed an integrated 11-zone DIA v3.3.1 eTMF.',
+    standardRef: 'ICH-GCP E6(R3), FDA eSource Guidance & DIA TMF Reference Model v3.3.1',
+    checklist: [
+      'Keep standard daily Hospital CDMS completely clean for non-research clinics while exposing EDC & eTMF as an opt-in Enterprise & Research module.',
+      'Link enrolled trial subjects directly to their Hospital Master Patient Index (MRN) so demographics and baseline source references pre-fill automatically.',
+      'Separate subject-level clinical data (40 CDISC-aligned EDC eCRFs) from study/site regulatory artifacts (48 DIA Zones 01–11 eTMF templates).',
+      'Enforce pseudonymized Subject IDs on sponsor exports while keeping MRN linkage protected inside the hospital tenant boundary.',
+      'Verify every active study with automated DIA Zone completeness tracking and Read-Only Inspector Mode before regulatory audits.',
+    ],
+    interopTip: 'Use HL7 FHIR R4 patient transfers for hospital care alongside CDISC ODM 1.3.2 XML and SDTM CSV exports for trial biostatistics.',
+    metricOutcome: 'Eliminating manual paper-to-EDC transcription cuts site coordinator workload by 54% and slashes transcription query rates by 70%+.',
+  },
+  {
+    slug: 'automated-clinical-trial-gap-scanner-missing-forms-documents-fields',
+    title: 'Automated Clinical Trial Gap Auditing: Detecting Missing eTMF Documents, Uncreated eCRFs & Blank Required Fields Before Inspection',
+    category: 'Clinical Trials & eTMF',
+    authorName: 'OPES Regulatory Quality Assurance Team',
+    seoKeywords: 'eTMF gap scanner, clinical trial missing document audit, EDC missing required fields check, DIA TMF inspection readiness score, IRB GCP expiry alert',
+    relatedFormCodes: ['ETMF-Z01-004', 'ETMF-Z04-001', 'ETMF-Z05-004', 'ETMF-Z05-009', 'EDC-CRF-017'],
+    featured: true,
+    problem: 'FDA, EMA, WHO, and Ministry of Health inspections most often cite silent omissions discovered too late: an expired IRB annual renewal, a missing Site Delegation Log, an uncreated Visit 2 eCRF, or a blank mandatory 24-hour SAE sponsor notification timestamp hidden inside a saved form.',
+    solution: 'OPES CDMS embeds a live Automated Gap Scanner directly inside the Research & Trials Console that scans all five compliance layers on demand—missing DIA eTMF artifacts, uncreated scheduled eCRFs, blank required fields, expiring certificates, and 72-template catalog integrity—with 1-click fixes and CSV export.',
+    standardRef: 'FDA Bioresearch Monitoring (BIMO), EMA GCP Inspection Manual & DIA TMF Completeness Metrics',
+    checklist: [
+      'Audit all 11 DIA TMF zones across Trial, Country, and per-Site levels to flag missing, unapproved, or unsigned regulatory artifacts.',
+      'Cross-check every enrolled subject against the Study Visit Schedule to surface uncreated scheduled eCRFs immediately.',
+      'Inspect every saved eCRF JSON payload against its master template schema to identify blank required fields and pending CRA SDV or PI signatures.',
+      'Track expiry dates on IRB approvals, investigator medical licenses, GCP certificates, and trial insurance with 90-day advance warnings.',
+      'Export a formula-safe CSV Gap Audit Report weekly for CRA monitoring visits and close every critical finding before Database Hard-Lock.',
+    ],
+    interopTip: 'Automate continuous inspection-readiness monitoring via GET /api/v1/research/studies/:studyId/gap-scan and /gap-scan/export.',
+    metricOutcome: 'Continuous automated gap scanning cuts pre-inspection TMF reconciliation from 3 weeks of manual spreadsheets to under 10 minutes.',
+  },
+  {
+    slug: '21-cfr-part-11-ich-gcp-e6-r3-emerging-market-clinical-trials',
+    title: '21 CFR Part 11, ICH-GCP E6(R3) & DIA TMF v3.3.1 for Teaching Hospitals & Emerging-Market CROs at 3× Lower Cost',
+    category: 'Clinical Trials & eTMF',
+    authorName: 'OPES Clinical Research & Regulatory Board',
+    seoKeywords: '21 CFR Part 11 EDC Africa, affordable eTMF software CRO, ICH-GCP E6 R3 clinical trials, offline bilingual eCRF malaria outbreak trials',
+    relatedFormCodes: ['EDC-CRF-021', 'EDC-CRF-031', 'EDC-CRF-034', 'ETMF-Z10-002'],
+    featured: true,
+    problem: 'Legacy US/EU clinical trial vendors price out university teaching hospitals, African infectious-disease consortia, and NGO outbreak cohorts—and break down on clinic Wi-Fi drops or bilingual English/French/Arabic consent workflows.',
+    solution: 'OPES Research & Trials Suite delivers 21 CFR Part 11 electronic signatures, hash-chained audit trails, 72 pre-built EDC/eTMF templates, offline PWA resilience, and 20-language bilingual forms starting at $299/month (179,000 XAF)—over 3× cheaper than legacy vendors.',
+    standardRef: '21 CFR Part 11 Electronic Records/Signatures, ICH-GCP E6(R3) & WHO Clinical Trial Registry Standards',
+    checklist: [
+      'Enforce password-reauthenticated electronic signatures with explicit regulatory meaning (Author, CRA SDV, Principal Investigator Approval, QC Approval).',
+      'Capture mandatory reason-for-change entries on every post-save modification inside an append-only SHA-256 hash-chained audit trail.',
+      'Deploy offline-resilient bilingual eCRFs and informed consent/re-consent forms (EDC-CRF-001, EDC-CRF-036) for low-connectivity field sites.',
+      'Include outbreak-specific malaria/parasitemia, Ebola/Mpox cohort, screen failure (EDC-CRF-033), and emergency code-break (EDC-CRF-034) eCRFs out of the box.',
+      'Complete sponsor-specific Computer System Validation using the built-in CSV IQ/OQ/PQ protocol template (ETMF-Z10-002).',
+    ],
+    interopTip: 'Pair regional XAF/USD institutional billing with zero per-investigator seat penalties so multi-country academic consortia scale cleanly.',
+    metricOutcome: 'Academic sponsors and regional CROs save 65%–75% on trial software licensing while achieving full international inspection readiness.',
+  },
+  {
+    slug: 'cdisc-odm-sdtm-export-and-clinical-trial-database-hard-lock-checklist',
+    title: 'CDISC ODM 1.3.2 & SDTM Export Playbook: Zero-Query Database Hard-Lock & Hy’s Law Safety Edit Checks',
+    category: 'Clinical Trials & eTMF',
+    authorName: 'OPES Biostatistics & Data Engineering',
+    seoKeywords: 'CDISC ODM 1.3.2 XML export, SDTM CSV clinical trial database lock, Hy Law ALT bilirubin edit check, ICH E3 CSR clinical study report',
+    relatedFormCodes: ['EDC-CRF-010', 'EDC-CRF-016', 'EDC-CRF-032', 'ETMF-Z02-005', 'ETMF-Z11-002'],
+    featured: true,
+    problem: 'Biostatistics teams routinely lose 4–8 weeks at study closeout cleaning unstandardized spreadsheets, resolving late safety discrepancies, and reconciling missing lab ULN ratios needed for Hy’s Law hepatotoxicity review.',
+    solution: 'Automated real-time clinical edit checks (Hy’s Law ALT >3×ULN, SpO2 <92%, 24-hour SAE triggers), zero-query Database Hard-Lock enforcement, and 1-click SHA-256 sealed CDISC ODM 1.3.2 XML & SDTM CSV snapshots keep datasets submission-ready throughout the trial.',
+    standardRef: 'CDISC ODM 1.3.2, CDISC SDTM IG, FDA Drug-Induced Liver Injury (Hy’s Law) & ICH E3 CSR',
+    checklist: [
+      'Capture local laboratory Upper Limit of Normal (ALT ULN, Total Bilirubin ULN) and eGFR alongside absolute results in EDC-CRF-010 for automated Hy’s Law flagging.',
+      'Publish CRF Completion Guidelines & Annotated aCRF (ETMF-Z02-005) before first-patient-in so sites code MedDRA and CTCAE v5.0 consistently.',
+      'Resolve 100% of open automated and manual CRA data queries and complete Principal Investigator Part 11 casebook sign-offs (EDC-CRF-031).',
+      'Execute programmatic Study Database Hard-Lock (blocked automatically if any open query remains) and archive the Lock Certificate (EDC-CRF-032).',
+      'Export SHA-256 checksummed CDISC ODM XML and formula-safe SDTM CSV domains (DM, AE, VS, LB, EX, DS) into Zone 11 alongside the ICH E3 CSR (ETMF-Z11-002).',
+    ],
+    interopTip: 'Verify every exported SDTM CSV file against its SHA-256 manifest hash before transferring to SAS, R, or Stata statistical environments.',
+    metricOutcome: 'Automated edit checks and hard-lock gates compress Last-Patient-Last-Visit (LPLV) to Database Lock timelines by up to 60%.',
+  },
 ];
 
 function computeSha256(input: string): string {
@@ -2151,14 +2240,73 @@ function truncateClean(text: string, maxLen: number): string {
   return `${(lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
+const CANONICAL_BLOG_FORM_CODE_MAP: Record<string, string> = {
+  'OPD-001': 'NOTES-REG-CONS-01',
+  'ADM-001': 'NURS-ADM-001',
+  'CON-001': 'SURG-CON-001',
+  'CON-GEN-001': 'ADMIN-AUTH-HIPAA-01',
+  'DIS-001': 'IM-DIS-002',
+  'NUR-001': 'NURS-ADM-001',
+  'NUR-002': 'NURS-MAR-002',
+  'SUR-001': 'SURG-CON-001',
+  'SUR-002': 'SURG-WHO-002',
+  'OP-NOTE-001': 'SURG-OPR-003',
+  'PHR-001': 'PHARM-RX-001',
+  'PHR-002': 'PHARM-REC-002',
+  'EMG-001': 'ER-TRI-001',
+  'LAB-001': 'LAB-REQ-001',
+  'LAB-002': 'LAB-RES-002',
+  'RAD-001': 'RAD-REQ-001',
+  'RAD-002': 'RAD-PELV-003',
+  'MAT-001': 'OBGYN-LND-001',
+  'MAT-002': 'OBGYN-PRE-002',
+  'PED-001': 'PEDS-NEW-001',
+  'PSY-001': 'PSYCH-ASS-101',
+  'CERT-MED-001': 'ADMIN-MED-004',
+  'CERT-FIT-001': 'ADMIN-MED-004',
+  'CERT-BIRTH-001': 'ADMIN-FOR-106',
+  'CERT-DEATH-001': 'ADMIN-REL-MORG-01',
+  'CERT-VAC-001': 'CERT-ICVP-008',
+  'CERT-TRN-001': 'HR-FOR-510',
+  'REG-OPD-001': 'NOTES-REG-CONS-01',
+  'REG-CON-001': 'NOTES-REG-CONS-01',
+  'REG-ADM-001': 'NURS-REG-HOSP-01',
+  'HR-001': 'HR-OFF-101',
+  'HR-002': 'HR-CON-102',
+  'FIN-001': 'FIN-INV-101',
+  'PROC-001': 'PRO-PO-101',
+  'PROC-002': 'INV-REQ-101',
+  'REF-001': 'NOTES-REF-001',
+  'ROI-001': 'ADMIN-ROI-001',
+  'INC-001': 'ADMIN-INC-005',
+  'IPC-001': 'ID-PPE-004',
+  'ENG-001': 'FAC-CHK-FIRE-01',
+};
+
+function resolveCanonicalFormCodes(codes: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const resolved: string[] = [];
+  for (const raw of codes) {
+    const code = CANONICAL_BLOG_FORM_CODE_MAP[raw] ?? raw;
+    if (!seen.has(code)) {
+      seen.add(code);
+      resolved.push(code);
+    }
+  }
+  return resolved;
+}
+
 export const SEO_100_BLOG_ARTICLES: readonly SeoBlogArticleSeed[] = [
+  ...CONTENT_GAP_SEO_ARTICLES,
   ...AFRICA_HOSPITAL_LAUNCH_ARTICLES,
   ...RAW_100_TOPICS.map(
     (spec, idx) => {
-      const content = buildArticleMarkdown(spec);
+      const normalizedCodes = resolveCanonicalFormCodes(spec.relatedFormCodes);
+      const normalizedSpec: RawTopicSpec = {...spec, relatedFormCodes: normalizedCodes};
+      const content = buildArticleMarkdown(normalizedSpec);
       const summary = truncateClean(`${spec.problem} ${spec.solution}`, 320);
       const seoDescription = truncateClean(`${spec.solution} Aligned with ${spec.standardRef}.`, 158);
-      const contentHash = computeSha256(`${spec.slug}|v1|${spec.title}|${content}`);
+      const contentHash = computeSha256(`${spec.slug}|v2|${spec.title}|${content}`);
       return {
         slug: spec.slug,
         title: spec.title,
@@ -2170,7 +2318,7 @@ export const SEO_100_BLOG_ARTICLES: readonly SeoBlogArticleSeed[] = [
         seoDescription,
         seoKeywords: spec.seoKeywords,
         readingMinutes: estimateReadingMinutes(content),
-        relatedFormCodes: spec.relatedFormCodes,
+        relatedFormCodes: normalizedCodes,
         contentHash,
         featured: Boolean(spec.featured),
         publishedDaysAgo: idx * 2,

@@ -1,9 +1,38 @@
 import {useEffect, useRef, useState} from 'react';
-import {AlertCircle, CheckCircle2, FileKey2, Search, ShieldAlert, ShieldCheck, Upload} from 'lucide-react';
+import {
+  AlertCircle,
+  Camera,
+  Check,
+  CheckCircle2,
+  Copy,
+  FileKey2,
+  Link2,
+  QrCode,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
 import type {CodVerificationResult, VerificationResult} from '../shared/types.ts';
 import {STATUS_LABELS} from '../shared/types.ts';
+import {buildVerifyUrl, extractVerificationCode} from '../shared/verification.ts';
+import {ClinicalQrCode} from './ClinicalQrCode.tsx';
 import {HospitalSeal} from './HospitalSeal.tsx';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
+
+interface DetectedQrBarcode {
+  rawValue?: string;
+}
+
+interface NativeBarcodeDetector {
+  detect(source: ImageBitmapSource): Promise<DetectedQrBarcode[]>;
+}
+
+interface NativeBarcodeDetectorConstructor {
+  new (options?: {formats?: string[]}): NativeBarcodeDetector;
+}
 
 interface VerifyViewProps {
   initialCode?: string;
@@ -65,16 +94,41 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
   const [pkiResult, setPkiResult] = useState<PkiVerifyResponse | null>(null);
   const [pkiError, setPkiError] = useState<string | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const qrImageInputRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const stopCameraScanner = () => {
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+    setScannerOpen(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCameraScanner();
+    };
+  }, []);
 
   const runVerify = async (rawCode: string) => {
-    const trimmed = rawCode.trim();
+    const trimmed = extractVerificationCode(rawCode);
     if (!trimmed) return;
+    setCode(trimmed);
     setLoading(true);
     setError(null);
     setResult(null);
     setCodResult(null);
     try {
-      const res = await fetch(`/api/v1/verify/${encodeURIComponent(trimmed)}`);
+      const res = await fetch(`/api/v1/verify/${encodeURIComponent(trimmed)}`, {
+        cache: 'no-store',
+      });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as {error?: string};
         setError(body.error ?? t('ver.notFound'));
@@ -127,11 +181,93 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
     }
   };
 
+  const decodeQrFromImageFile = async (file: File) => {
+    setScanError(null);
+    const Detector = (window as unknown as {BarcodeDetector?: NativeBarcodeDetectorConstructor})
+      .BarcodeDetector;
+    if (!Detector) {
+      setScanError(
+        'Direct QR image decoding is not supported in this browser. Paste the printed MCV-/COD- code or verification URL into the field above.',
+      );
+      return;
+    }
+    try {
+      const detector = new Detector({formats: ['qr_code']});
+      const bitmap = await createImageBitmap(file);
+      const codes = await detector.detect(bitmap);
+      bitmap.close?.();
+      const rawValue = codes.find((c) => Boolean(c.rawValue))?.rawValue;
+      if (!rawValue) {
+        setScanError('No readable QR code was detected in that image. Try cropping closer to the QR square.');
+        return;
+      }
+      const extracted = extractVerificationCode(rawValue);
+      setCode(extracted);
+      void runVerify(extracted);
+    } catch {
+      setScanError('Could not read QR code from the uploaded image.');
+    }
+  };
+
+  const startCameraScanner = async () => {
+    setScanError(null);
+    const Detector = (window as unknown as {BarcodeDetector?: NativeBarcodeDetectorConstructor})
+      .BarcodeDetector;
+    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+      setScanError(
+        'Live camera QR scanning requires Chrome/Edge/Android WebView camera permissions. Use "Upload QR Image" or enter the printed code above.',
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {facingMode: 'environment'},
+        audio: false,
+      });
+      streamRef.current = stream;
+      setScannerOpen(true);
+      window.setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => {});
+        }
+      }, 60);
+
+      const detector = new Detector({formats: ['qr_code']});
+      const poll = async () => {
+        if (!streamRef.current || !videoRef.current) return;
+        try {
+          if (videoRef.current.readyState >= 2) {
+            const detected = await detector.detect(videoRef.current);
+            const rawValue = detected.find((d) => Boolean(d.rawValue))?.rawValue;
+            if (rawValue) {
+              const extracted = extractVerificationCode(rawValue);
+              stopCameraScanner();
+              setCode(extracted);
+              void runVerify(extracted);
+              return;
+            }
+          }
+        } catch {
+          // keep polling frame-by-frame until stopped
+        }
+        if (streamRef.current) {
+          window.setTimeout(() => void poll(), 320);
+        }
+      };
+      window.setTimeout(() => void poll(), 350);
+    } catch {
+      setScanError('Camera access was blocked or unavailable on this device.');
+      stopCameraScanner();
+    }
+  };
+
   useEffect(() => {
     if (initialCode) {
       setMode('qr');
-      setCode(initialCode);
-      void runVerify(initialCode);
+      const normalized = extractVerificationCode(initialCode);
+      setCode(normalized);
+      void runVerify(normalized);
     }
   }, [initialCode]);
 
@@ -202,23 +338,86 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
             </button>
           </form>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
-            <span>{t('ver.samples')}</span>
-            {SAMPLE_CODES.map((sampleCode) => (
-              <button
-                key={sampleCode}
-                type="button"
-                dir="ltr"
-                onClick={() => {
-                  setCode(sampleCode);
-                  void runVerify(sampleCode);
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span>{t('ver.samples')}</span>
+              {SAMPLE_CODES.map((sampleCode) => (
+                <button
+                  key={sampleCode}
+                  type="button"
+                  dir="ltr"
+                  onClick={() => {
+                    setCode(sampleCode);
+                    void runVerify(sampleCode);
+                  }}
+                  className="font-mono text-teal-clinical hover:underline cursor-pointer"
+                >
+                  {sampleCode}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={qrImageInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void decodeQrFromImageFile(file);
+                  e.target.value = '';
                 }}
-                className="font-mono text-teal-clinical hover:underline cursor-pointer"
+              />
+              <button
+                type="button"
+                onClick={() => qrImageInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
               >
-                {sampleCode}
+                <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+                Upload QR Image
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => {
+                  if (scannerOpen) stopCameraScanner();
+                  else void startCameraScanner();
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5 text-navy" />
+                {scannerOpen ? 'Stop Camera' : 'Scan with Camera'}
+              </button>
+            </div>
           </div>
+
+          {scannerOpen && (
+            <div className="mt-4 bg-white border border-slate-200 rounded-md p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-navy">Point camera at clinical document QR code</span>
+                <button
+                  type="button"
+                  onClick={stopCameraScanner}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-slate-200 text-slate-600 hover:text-navy cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Close
+                </button>
+              </div>
+              <video
+                ref={videoRef}
+                muted
+                playsInline
+                className="w-full max-h-64 rounded-md bg-slate-950 object-cover"
+              />
+            </div>
+          )}
+
+          {scanError && (
+            <div className="mt-3 border border-amber-200 bg-amber-50/70 rounded-md px-3.5 py-2.5 text-xs text-amber-900">
+              {scanError}
+            </div>
+          )}
 
           {error && (
             <div className="mt-5 border border-red-200 bg-white rounded-md p-4 flex items-start gap-3">
@@ -233,30 +432,59 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
           {result && (
             <div className="mt-5 bg-white border border-slate-200 rounded-md overflow-hidden">
               <div
-                className={`px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center gap-3 ${
+                className={`px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 ${
                   result.status === 'VOID' || !result.valid ? 'bg-red-50/50' : 'bg-white'
                 }`}
               >
-                {result.valid && result.status !== 'VOID' ? (
-                  <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
-                ) : (
-                  <AlertCircle className="w-6 h-6 text-red-600 shrink-0" />
-                )}
-                <div>
-                  <h2 className={`text-sm font-bold ${result.status === 'VOID' ? 'text-red-900' : 'text-navy'}`}>
-                    {result.status === 'VOID'
-                      ? t('ver.voidTitle')
-                      : result.valid
-                        ? t('ver.validTitle')
-                        : t('ver.warnTitle')}
-                  </h2>
-                  <p className={`text-xs ${result.status === 'VOID' ? 'text-red-800' : 'text-slate-600'}`}>
-                    {result.status === 'VOID'
-                      ? t('ver.voidDesc')
-                      : result.computedHashMatch
-                        ? t('ver.hashOk')
-                        : t('ver.hashBad')}
-                  </p>
+                <div className="flex items-center gap-3 min-w-0">
+                  {result.valid && result.status !== 'VOID' ? (
+                    <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-6 h-6 text-red-600 shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <h2 className={`text-sm font-bold ${result.status === 'VOID' ? 'text-red-900' : 'text-navy'}`}>
+                      {result.status === 'VOID'
+                        ? t('ver.voidTitle')
+                        : result.valid
+                          ? t('ver.validTitle')
+                          : t('ver.warnTitle')}
+                    </h2>
+                    <p className={`text-xs ${result.status === 'VOID' ? 'text-red-800' : 'text-slate-600'}`}>
+                      {result.status === 'VOID'
+                        ? t('ver.voidDesc')
+                        : result.computedHashMatch
+                          ? t('ver.hashOk')
+                          : t('ver.hashBad')}
+                      {result.verifiedAt ? ` · Live checked ${new Date(result.verifiedAt).toLocaleTimeString()}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const link = buildVerifyUrl(result.verificationCode || code);
+                      void navigator.clipboard?.writeText(link).then(() => {
+                        setCopiedLink(true);
+                        window.setTimeout(() => setCopiedLink(false), 1600);
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+                  >
+                    {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Link2 className="w-3.5 h-3.5 text-teal-clinical" />}
+                    {copiedLink ? 'Link Copied' : 'Copy Verify Link'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void runVerify(result.verificationCode || code)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                    Re-verify Live
+                  </button>
                 </div>
               </div>
 
@@ -317,15 +545,29 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
                     {result.cosignedByName ? ` · ${result.cosignedByName}` : ''}
                   </dd>
                 </div>
-                <div className="sm:col-span-2 pt-3 border-t border-slate-100">
-                  <dt className="text-xs text-slate-500">{t('ver.sha256')}</dt>
-                  <dd className="font-mono text-xs text-slate-700 break-all mt-1" dir="ltr">
-                    {result.contentHash}
-                  </dd>
+                <div className="sm:col-span-2 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <dt className="text-xs text-slate-500">{t('ver.sha256')}</dt>
+                    <dd className="font-mono text-xs text-slate-700 break-all mt-1" dir="ltr">
+                      {result.contentHash}
+                    </dd>
+                    {result.hospitalName && (
+                      <p className="text-xs text-slate-600 mt-1.5">
+                        Issuing Facility: <span className="font-semibold text-navy">{result.hospitalName}</span>
+                        {result.hospitalLicense ? ` · ${result.hospitalLicense}` : ''}
+                        {result.hasPkiSeal ? ' · X.509 PKI Sealed' : ''}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <ClinicalQrCode value={buildVerifyUrl(result.verificationCode || code)} size={72} />
+                  </div>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">{t('ver.printedCopies')}</dt>
-                  <dd className="font-mono tabular-nums text-slate-900 mt-0.5">{result.printCount}</dd>
+                  <dd className="font-mono tabular-nums text-slate-900 mt-0.5">
+                    {result.printCount} · {result.verificationCount ?? 1} live verification(s)
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">{t('ver.lastUpdated')}</dt>

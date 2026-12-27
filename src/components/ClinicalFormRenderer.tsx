@@ -58,6 +58,7 @@ import {
 import {translateUi} from '../shared/i18n/index.ts';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {MinsanteCoverSheet} from './MinsanteCoverSheet.tsx';
+import {buildVerifyUrl} from '../shared/verification.ts';
 
 interface ClinicalFormRendererProps {
   template: DocumentTemplate;
@@ -78,6 +79,7 @@ interface ClinicalFormRendererProps {
   presentation?: 'edit' | 'document';
   primaryLang?: FormLanguageCode;
   secondaryLang?: FormLanguageCode | null;
+  onOpenQrModal?: () => void;
 }
 
 function hasFilledValue(val: unknown): boolean {
@@ -159,6 +161,7 @@ export function ClinicalFormRenderer({
   presentation,
   primaryLang: primaryLangProp,
   secondaryLang: secondaryLangProp,
+  onOpenQrModal,
 }: ClinicalFormRendererProps) {
   const {primaryLang: ctxPrimaryLang, secondaryLang: ctxSecondaryLang} = useLanguage();
   const [signatureFieldKey, setSignatureFieldKey] = useState<string | null>(null);
@@ -242,7 +245,9 @@ export function ClinicalFormRenderer({
   const watermarkOpacity = Math.min(Math.max((branding.watermarkOpacity ?? 7) / 100, 0.01), 0.25);
 
   const verificationCode = doc?.verificationCode ?? `TPL-${template.code}-V${template.currentVersion}`;
-  const verifyUrl = `${window.location.origin}/?verify=${encodeURIComponent(verificationCode)}`;
+  const verifyUrl = doc?.verificationCode
+    ? buildVerifyUrl(doc.verificationCode)
+    : `${window.location.origin}/forms/${encodeURIComponent(template.code)}`;
 
   // Dynamic per-document custom fields and extra handwriting lines (stored in formData)
   const customFields: CustomFieldDef[] = Array.isArray(formData[CUSTOM_FIELDS_KEY])
@@ -1511,7 +1516,7 @@ export function ClinicalFormRenderer({
                   {verificationCode}
                 </div>
               </div>
-              <ClinicalQrCode value={verifyUrl} size={40} />
+              <ClinicalQrCode value={verifyUrl} size={40} onClick={onOpenQrModal} />
             </div>
           </header>
         ) : branding.headerLayout === 'CENTERED' ? (
@@ -1588,7 +1593,7 @@ export function ClinicalFormRenderer({
                     {verificationCode}
                   </div>
                 </div>
-                <ClinicalQrCode value={verifyUrl} size={isA5 ? 48 : 58} />
+                <ClinicalQrCode value={verifyUrl} size={isA5 ? 48 : 58} onClick={onOpenQrModal} />
               </div>
             </div>
           </header>
@@ -1635,7 +1640,7 @@ export function ClinicalFormRenderer({
                     {verificationCode}
                   </div>
                 </div>
-                <ClinicalQrCode value={verifyUrl} size={isA5 ? 46 : 54} />
+                <ClinicalQrCode value={verifyUrl} size={isA5 ? 46 : 54} onClick={onOpenQrModal} />
               </div>
             </div>
 
@@ -1694,7 +1699,7 @@ export function ClinicalFormRenderer({
               </div>
 
               <div className="flex @sm:flex-col print:flex-col items-center @sm:items-end print:items-end gap-2 shrink-0 pt-2 border-t border-slate-100 @sm:pt-0 @sm:border-t-0 print:pt-0 print:border-t-0">
-                <ClinicalQrCode value={verifyUrl} size={isA5 ? 52 : 66} />
+                <ClinicalQrCode value={verifyUrl} size={isA5 ? 52 : 66} onClick={onOpenQrModal} />
                 <div className="text-start @sm:text-end print:text-end">
                   <div className="text-[9.5px] font-semibold text-slate-500 uppercase tracking-wide">
                     {tui('form.scanToVerify')}

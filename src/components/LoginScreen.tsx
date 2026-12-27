@@ -1,11 +1,36 @@
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useState} from 'react';
-import {AlertCircle, ArrowLeft, ArrowRight, HeartPulse, KeyRound, Lock, ServerCog, ShieldCheck, Stethoscope, UserCog} from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  ClipboardCheck,
+  Code2,
+  Database,
+  Eye,
+  FlaskConical,
+  HeartPulse,
+  KeyRound,
+  Lock,
+  ServerCog,
+  ShieldCheck,
+  Stethoscope,
+  UserCog,
+} from 'lucide-react';
 import {DEFAULT_BRANDING, type HospitalBranding} from '../shared/types.ts';
 import {HospitalSeal} from './HospitalSeal.tsx';
 import {OpesBrandLockup, OpesOfficialSeal} from './OpesBrandMark.tsx';
 
-export type DemoRoleKey = 'ADMIN' | 'PHYSICIAN' | 'NURSE' | 'EXECUTIVE';
+export type DemoRoleKey =
+  | 'ADMIN'
+  | 'PHYSICIAN'
+  | 'NURSE'
+  | 'EXECUTIVE'
+  | 'PRINCIPAL_INVESTIGATOR'
+  | 'CRA_MONITOR'
+  | 'DATA_MANAGER'
+  | 'REGULATORY_INSPECTOR'
+  | 'API_DEVELOPER';
 
 export interface MfaChallengeState {
   challengeToken: string;
@@ -21,6 +46,7 @@ interface LoginScreenProps {
   onOpenHospitalBook?: () => void;
   onBackHome?: () => void;
   onOpenRoiPortal?: () => void;
+  onOpenPatientPortal?: () => void;
   authError?: string | null;
   branding?: HospitalBranding;
   totalTemplates?: number;
@@ -31,13 +57,19 @@ const DEMO_CARDS: Array<{
   role: DemoRoleKey;
   label: string;
   sub: string;
+  category: 'HOSPITAL_CDMS' | 'RESEARCH_AND_API';
   icon: typeof ShieldCheck;
   color: string;
 }> = [
-  {role: 'ADMIN', label: 'Hospital Admin', sub: 'STF-101 · Full Access', icon: ShieldCheck, color: 'text-indigo-600'},
-  {role: 'PHYSICIAN', label: 'Doctor', sub: 'STF-104 · Clinical', icon: Stethoscope, color: 'text-blue-600'},
-  {role: 'NURSE', label: 'Ward Nurse', sub: 'STF-208 · Bedside', icon: HeartPulse, color: 'text-rose-600'},
-  {role: 'EXECUTIVE', label: 'Medical Director', sub: 'STF-102 · HIM Lead', icon: UserCog, color: 'text-teal-600'},
+  {role: 'ADMIN', label: 'Hospital Admin', sub: 'STF-101 · Full CDMS', category: 'HOSPITAL_CDMS', icon: ShieldCheck, color: 'text-indigo-600'},
+  {role: 'PHYSICIAN', label: 'Doctor', sub: 'STF-104 · Clinical', category: 'HOSPITAL_CDMS', icon: Stethoscope, color: 'text-blue-600'},
+  {role: 'NURSE', label: 'Ward Nurse', sub: 'STF-208 · Bedside', category: 'HOSPITAL_CDMS', icon: HeartPulse, color: 'text-rose-600'},
+  {role: 'EXECUTIVE', label: 'Medical Director', sub: 'STF-102 · HIM Lead', category: 'HOSPITAL_CDMS', icon: UserCog, color: 'text-teal-600'},
+  {role: 'PRINCIPAL_INVESTIGATOR', label: 'Principal Investigator', sub: 'RES-301 · EDC & Sign-Off', category: 'RESEARCH_AND_API', icon: FlaskConical, color: 'text-teal-700'},
+  {role: 'CRA_MONITOR', label: 'CRA / eTMF QA Monitor', sub: 'RES-302 · Gap Audit', category: 'RESEARCH_AND_API', icon: ClipboardCheck, color: 'text-emerald-700'},
+  {role: 'DATA_MANAGER', label: 'Clinical Data Manager', sub: 'RES-303 · EDC & CDISC', category: 'RESEARCH_AND_API', icon: Database, color: 'text-blue-700'},
+  {role: 'REGULATORY_INSPECTOR', label: 'Regulatory Inspector', sub: 'INS-401 · Read-Only Audit', category: 'RESEARCH_AND_API', icon: Eye, color: 'text-amber-700'},
+  {role: 'API_DEVELOPER', label: 'EMR / IHIS API Dev', sub: 'DEV-501 · Forms API', category: 'RESEARCH_AND_API', icon: Code2, color: 'text-navy'},
 ];
 
 export function LoginScreen({
@@ -48,6 +80,7 @@ export function LoginScreen({
   onOpenVerify,
   onBackHome,
   onOpenRoiPortal,
+  onOpenPatientPortal,
   authError,
   branding = DEFAULT_BRANDING,
 }: LoginScreenProps) {
@@ -65,7 +98,13 @@ export function LoginScreen({
     'PHYSICIAN',
     'NURSE',
     'EXECUTIVE',
+    'PRINCIPAL_INVESTIGATOR',
+    'CRA_MONITOR',
+    'DATA_MANAGER',
+    'REGULATORY_INSPECTOR',
+    'API_DEVELOPER',
   ]);
+  const [ssoProviders, setSsoProviders] = useState<Array<{code: string; name: string; protocol: string}>>([]);
   const [localError, setLocalError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -78,6 +117,14 @@ export function LoginScreen({
           setEnabledDemoRoles([]);
         } else if (Array.isArray(data.enabledDemoAccounts)) {
           setEnabledDemoRoles(data.enabledDemoAccounts.map((a) => a.role));
+        }
+      })
+      .catch(() => {});
+    fetch('/api/v1/auth/sso/providers/public')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {providers?: Array<{code: string; name: string; protocol: string}>} | null) => {
+        if (active && Array.isArray(data?.providers)) {
+          setSsoProviders(data.providers);
         }
       })
       .catch(() => {});
@@ -165,9 +212,9 @@ export function LoginScreen({
   const visibleDemoCards = DEMO_CARDS.filter((d) => enabledDemoRoles.includes(d.role));
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col">
+    <div className="public-glass-shell min-h-screen bg-canvas flex flex-col">
       {/* Minimal Single-Row Header */}
-      <header className="h-14 md:h-16 px-4 sm:px-8 flex items-center justify-between border-b border-slate-200 bg-white">
+      <header className="h-14 md:h-16 px-4 sm:px-8 flex items-center justify-between border-b glass-chrome">
         <button
           type="button"
           onClick={onBackHome}
@@ -198,7 +245,7 @@ export function LoginScreen({
 
       {/* Calm, Simple Centered Staff Sign-In Card */}
       <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
-        <div className="w-full max-w-[420px] bg-white border border-slate-200 rounded-md p-5 sm:p-8 space-y-5 sm:space-y-6">
+        <div className="w-full max-w-[500px] bg-white border border-slate-200 rounded-md p-5 sm:p-8 space-y-5 sm:space-y-6">
           <div className="text-center space-y-2.5">
             <div className="flex justify-center">
               {branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl ? (
@@ -387,11 +434,45 @@ export function LoginScreen({
                 </form>
               )}
 
+              {ssoProviders.length > 0 && (
+                <div className="pt-4 border-t border-slate-100 space-y-2">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Enterprise SSO (OIDC / SAML 2.0)
+                  </div>
+                  <div className="space-y-1.5">
+                    {ssoProviders.map((idp) => (
+                      <button
+                        key={idp.code}
+                        type="button"
+                        onClick={async () => {
+                          setLocalError(null);
+                          try {
+                            const res = await fetch(`/api/v1/auth/sso/${encodeURIComponent(idp.code)}/start`);
+                            const data = (await res.json()) as {authorizationUrl?: string; error?: string};
+                            if (!res.ok || !data.authorizationUrl) {
+                              setLocalError(data.error || 'Unable to launch SSO sign-in.');
+                              return;
+                            }
+                            window.location.assign(data.authorizationUrl);
+                          } catch {
+                            setLocalError('Failed to contact hospital SSO provider.');
+                          }
+                        }}
+                        className="w-full h-10 rounded-md border border-slate-300 bg-white hover:border-navy px-3 flex items-center justify-between text-xs font-semibold text-navy cursor-pointer"
+                      >
+                        <span>Continue with {idp.name}</span>
+                        <span className="font-mono text-[11px] text-slate-500">{idp.protocol}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {onDemoSignIn && visibleDemoCards.length > 0 && (
-                <div className="pt-4 border-t border-slate-100 space-y-2.5">
+                <div className="pt-4 border-t border-slate-100 space-y-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Quick Demo Login
+                      Quick Demo Login ({visibleDemoCards.length} Dashboards)
                     </span>
                     <span className="text-xs text-slate-400">One tap</span>
                   </div>
@@ -416,31 +497,76 @@ export function LoginScreen({
                       <ArrowRight className="w-3.5 h-3.5 shrink-0 text-navy" />
                     </button>
                   )}
-                  <div className="grid grid-cols-2 gap-2">
-                    {visibleDemoCards.map((demo) => {
-                      const Icon = demo.icon;
-                      const busy = demoBusyRole === demo.role;
-                      return (
-                        <button
-                          key={demo.role}
-                          type="button"
-                          disabled={signingIn || demoBusyRole !== null}
-                          onClick={() => void handleDemoClick(demo.role)}
-                          className="bg-white border border-slate-200 hover:border-navy rounded-md px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors disabled:opacity-50 cursor-pointer"
-                        >
-                          <Icon className={`w-4 h-4 shrink-0 ${demo.color}`} />
-                          <span className="min-w-0">
-                            <span className="block text-xs font-semibold text-navy truncate">
-                              {busy ? 'Signing in…' : demo.label}
-                            </span>
-                            <span className="block text-xs font-mono text-slate-500 truncate">
-                              {demo.sub}
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+
+                  {visibleDemoCards.some((d) => d.category === 'HOSPITAL_CDMS') && (
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Hospital CDMS Dashboards
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {visibleDemoCards
+                          .filter((d) => d.category === 'HOSPITAL_CDMS')
+                          .map((demo) => {
+                            const Icon = demo.icon;
+                            const busy = demoBusyRole === demo.role;
+                            return (
+                              <button
+                                key={demo.role}
+                                type="button"
+                                disabled={signingIn || demoBusyRole !== null}
+                                onClick={() => void handleDemoClick(demo.role)}
+                                className="bg-white border border-slate-200 hover:border-navy rounded-md px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors disabled:opacity-50 cursor-pointer"
+                              >
+                                <Icon className={`w-4 h-4 shrink-0 ${demo.color}`} />
+                                <span className="min-w-0">
+                                  <span className="block text-xs font-semibold text-navy truncate">
+                                    {busy ? 'Signing in…' : demo.label}
+                                  </span>
+                                  <span className="block text-[11px] font-mono text-slate-500 truncate">
+                                    {demo.sub}
+                                  </span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+
+                  {visibleDemoCards.some((d) => d.category === 'RESEARCH_AND_API') && (
+                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-teal-800">
+                        Research EDC, eTMF &amp; EMR API Dashboards
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {visibleDemoCards
+                          .filter((d) => d.category === 'RESEARCH_AND_API')
+                          .map((demo) => {
+                            const Icon = demo.icon;
+                            const busy = demoBusyRole === demo.role;
+                            return (
+                              <button
+                                key={demo.role}
+                                type="button"
+                                disabled={signingIn || demoBusyRole !== null}
+                                onClick={() => void handleDemoClick(demo.role)}
+                                className="bg-white border border-slate-200 hover:border-teal-700 rounded-md px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors disabled:opacity-50 cursor-pointer"
+                              >
+                                <Icon className={`w-4 h-4 shrink-0 ${demo.color}`} />
+                                <span className="min-w-0">
+                                  <span className="block text-xs font-semibold text-navy truncate">
+                                    {busy ? 'Signing in…' : demo.label}
+                                  </span>
+                                  <span className="block text-[11px] font-mono text-slate-500 truncate">
+                                    {demo.sub}
+                                  </span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </>
@@ -454,6 +580,18 @@ export function LoginScreen({
             >
               Verify printed document
             </button>
+            {onOpenPatientPortal && (
+              <>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <button
+                  type="button"
+                  onClick={onOpenPatientPortal}
+                  className="hover:text-navy hover:underline cursor-pointer"
+                >
+                  Patient Health Portal
+                </button>
+              </>
+            )}
             {onOpenRoiPortal && (
               <>
                 <span aria-hidden="true" className="text-slate-300">·</span>

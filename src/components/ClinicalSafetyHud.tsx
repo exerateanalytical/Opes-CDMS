@@ -1,10 +1,17 @@
-import {useLanguage} from '../contexts/LanguageContext.tsx';
+import {useState} from 'react';
 import {Activity, AlertTriangle, CheckCircle2, ClipboardPlus, ShieldAlert} from 'lucide-react';
-import {analyzeClinicalSafety, type ClinicalSeverity} from '../shared/clinical-scoring.ts';
+import {authFetch} from '../lib/firebase.ts';
+import {evaluateFullClinicalCds} from '../shared/clinical-cds.ts';
+import type {ClinicalSeverity} from '../shared/clinical-scoring.ts';
 
 interface ClinicalSafetyHudProps {
   formData: Record<string, unknown>;
   linkedPatientAllergies?: string;
+  patientDob?: string;
+  documentId?: number;
+  documentUid?: string;
+  patientMrn?: string;
+  patientName?: string;
   onInsertSummary?: (summaryText: string) => void;
 }
 
@@ -21,44 +28,186 @@ const SEVERITY_STYLES: Record<
 export function ClinicalSafetyHud({
   formData,
   linkedPatientAllergies = '',
+  patientDob = '',
+  documentId,
+  documentUid = '',
+  patientMrn = '',
+  patientName = '',
   onInsertSummary,
 }: ClinicalSafetyHudProps) {
-  const {t} = useLanguage();
-  const analysis = analyzeClinicalSafety(formData, linkedPatientAllergies);
+  const cds = evaluateFullClinicalCds({
+    formData,
+    linkedPatientAllergies,
+    patientDob,
+  });
+  const analysis = cds.safety;
 
-  if (analysis.scores.length === 0 && analysis.allergyConflicts.length === 0) {
+  const [ackPanelOpen, setAckPanelOpen] = useState(false);
+  const [readBackNote, setReadBackNote] = useState('');
+  const [actionTaken, setActionTaken] = useState('');
+  const [ackBusy, setAckBusy] = useState(false);
+  const [ackMessage, setAckMessage] = useState<string | null>(null);
+
+  if (
+    analysis.scores.length === 0 &&
+    analysis.allergyConflicts.length === 0 &&
+    cds.criticalValues.length === 0 &&
+    cds.dosingAlerts.length === 0
+  ) {
     return null;
   }
+
+  const handleLogAndAcknowledgeCritical = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!documentId || !documentUid) {
+      setAckMessage('Save the clinical draft first to persist formal critical read-back to the audit trail.');
+      return;
+    }
+    setAckBusy(true);
+    setAckMessage(null);
+    try {
+      const scanRes = await authFetch('/api/v1/cds/critical-alerts', {
+        method: 'POST',
+        body: JSON.stringify({
+          documentId,
+          documentUid,
+          patientMrn,
+          patientName,
+          patientDob,
+          allergies: linkedPatientAllergies,
+          formData,
+        }),
+      });
+      if (scanRes.ok) {
+        const listRes = await authFetch('/api/v1/cds/critical-alerts?status=OPEN');
+        if (listRes.ok) {
+          const listData = (await listRes.json()) as {alerts?: Array<{id: number; documentUid: string}>};
+          const matching = (listData.alerts ?? []).filter((a) => a.documentUid === documentUid);
+          for (const a of matching) {
+            await authFetch(`/api/v1/cds/critical-alerts/${a.id}/acknowledge`, {
+              method: 'POST',
+              body: JSON.stringify({readBackNote, actionTaken}),
+            });
+          }
+          setAckMessage(`Read-back acknowledged and sealed for ${matching.length || cds.criticalValues.length} critical alert(s).`);
+          setAckPanelOpen(false);
+        }
+      }
+    } catch {
+      setAckMessage('Unable to record critical read-back.');
+    } finally {
+      setAckBusy(false);
+    }
+  };
 
   return (
     <div
       className="no-print bg-white border border-slate-200 rounded-md p-3.5 space-y-3"
       role="region"
-      aria-label="Live {t('wsx.safetyHudTitle')} and Auto-Scoring HUD"
+      aria-label="Clinical Auto-Scoring and Safety Check HUD"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2 text-xs font-bold text-navy">
           <Activity className="w-4 h-4 text-blue-600 shrink-0" />
-          <span>Clinical Auto-Scoring &amp; Safety Check</span>
+          <span>Clinical Decision Support (CDS) &amp; Auto-Scoring</span>
+          {cds.patientContext.isPediatric && (
+            <span className="text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded">
+              Pediatric Safety Mode
+            </span>
+          )}
+          {cds.patientContext.egfrMlMin !== null && (
+            <span className="text-[11px] font-mono font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+              eGFR ~{cds.patientContext.egfrMlMin} mL/min
+            </span>
+          )}
         </div>
-        {onInsertSummary && analysis.summaryText && (
-          <button
-            type="button"
-            onClick={() => onInsertSummary(analysis.summaryText)}
-            className="h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <ClipboardPlus className="w-3.5 h-3.5 text-blue-600" />
-            <span>Insert Clinical Summary</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {cds.criticalValues.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setAckPanelOpen((p) => !p)}
+              className="h-8 px-2.5 rounded-md border border-red-300 bg-red-50 text-xs font-semibold text-red-900 hover:bg-red-100 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
+              <span>Critical Read-Back ({cds.criticalValues.length})</span>
+            </button>
+          )}
+          {onInsertSummary && analysis.summaryText && (
+            <button
+              type="button"
+              onClick={() => onInsertSummary(analysis.summaryText)}
+              className="h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ClipboardPlus className="w-3.5 h-3.5 text-blue-600" />
+              <span>Insert Clinical Summary</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {analysis.allergyConflicts.length > 0 && (
-        <div className="rounded-md border border-red-300 bg-red-50 px-3.5 py-2.5 space-y-1">
-          {analysis.allergyConflicts.map((conflict, idx) => (
+      {ackMessage && (
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-900">
+          {ackMessage}
+        </div>
+      )}
+
+      {cds.criticalValues.length > 0 && (
+        <div className="rounded-md border border-red-300 bg-red-50 px-3.5 py-2.5 space-y-1.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-red-900">
+            Panic / Critical Value Escalation Required
+          </div>
+          {cds.criticalValues.map((cv, idx) => (
             <div key={idx} className="flex items-start gap-2 text-xs text-red-900 font-semibold">
               <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <span>
+                {cv.parameterName}: <span className="font-mono">{cv.observedValue} {cv.unit}</span> — {cv.thresholdRule}
+              </span>
+            </div>
+          ))}
+          {ackPanelOpen && (
+            <form onSubmit={(e) => void handleLogAndAcknowledgeCritical(e)} className="pt-2 mt-2 border-t border-red-200 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                required
+                value={readBackNote}
+                onChange={(e) => setReadBackNote(e.target.value)}
+                placeholder="Clinician read-back confirmation note..."
+                className="h-8 rounded border border-red-300 bg-white px-2.5 text-xs text-slate-900"
+              />
+              <input
+                type="text"
+                required
+                value={actionTaken}
+                onChange={(e) => setActionTaken(e.target.value)}
+                placeholder="Immediate clinical action taken..."
+                className="h-8 rounded border border-red-300 bg-white px-2.5 text-xs text-slate-900"
+              />
+              <button
+                type="submit"
+                disabled={ackBusy}
+                className="h-8 px-3 rounded bg-red-700 text-white text-xs font-semibold hover:bg-red-800 disabled:opacity-60 cursor-pointer"
+              >
+                {ackBusy ? 'Recording…' : 'Sign Read-Back & Escalate'}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {(analysis.allergyConflicts.length > 0 || cds.dosingAlerts.length > 0) && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2.5 space-y-1.5">
+          {analysis.allergyConflicts.map((conflict, idx) => (
+            <div key={`allergy-${idx}`} className="flex items-start gap-2 text-xs text-red-900 font-semibold">
+              <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <span>{conflict.message}</span>
+            </div>
+          ))}
+          {cds.dosingAlerts.map((alert) => (
+            <div key={alert.id} className="flex items-start gap-2 text-xs text-amber-950 font-semibold">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <span>
+                {alert.message} <span className="font-normal text-amber-900">{alert.recommendation}</span>
+              </span>
             </div>
           ))}
         </div>

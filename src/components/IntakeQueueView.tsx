@@ -233,7 +233,7 @@ export function IntakeQueueView({
               type="search"
               value={templateSearch}
               onChange={(e) => setTemplateSearch(e.target.value)}
-              placeholder="Filter 1,323 clinical forms..."
+              placeholder="Filter 1,446 clinical & research forms..."
               className="w-full h-10 pl-9 pr-3 rounded-md border border-slate-300 text-xs"
             />
           </div>

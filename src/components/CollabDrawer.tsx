@@ -50,7 +50,8 @@ import {
   canSignPki,
   getRequiredApproverHint,
 } from '../shared/permissions.ts';
-import {ClinicalQrCode} from './ClinicalQrCode.tsx';
+import {ClinicalQrCode, generateQrDataUrl} from './ClinicalQrCode.tsx';
+import {buildVerifyUrl} from '../shared/verification.ts';
 
 interface ApprovalMetaInfo {
   estimatedAmount?: number;
@@ -543,7 +544,7 @@ export function CollabDrawer({
     ['PRO-PO-101', 'PHARM-ORD-101', 'INV-REQ-101'].includes(template.code) ||
     template.documentType === 'ORDER';
 
-  const verifyUrl = `${window.location.origin}/?verify=${encodeURIComponent(doc.verificationCode)}`;
+  const verifyUrl = buildVerifyUrl(doc.verificationCode);
 
   const handleCopy = async (text: string) => {
     try {
@@ -1123,13 +1124,34 @@ export function CollabDrawer({
             )}
 
             <div className="flex flex-col items-center py-3 border-b border-slate-200">
-              <ClinicalQrCode value={verifyUrl} size={132} />
+              <ClinicalQrCode
+                value={verifyUrl}
+                size={132}
+                onClick={() => onOpenVerify(doc.verificationCode)}
+                title="Open live verification check"
+              />
               <div className="mt-2 flex items-center gap-2">
                 <span className="font-mono text-xs font-semibold text-navy tabular-nums">
                   {doc.verificationCode}
                 </span>
                 <button type="button" onClick={() => void handleCopy(doc.verificationCode)} className="text-navy cursor-pointer" aria-label="Copy verification code">
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void generateQrDataUrl(verifyUrl, 512).then((url) => {
+                      const a = window.document.createElement('a');
+                      a.href = url;
+                      a.download = `${doc.verificationCode}-qr.png`;
+                      a.click();
+                    });
+                  }}
+                  className="text-teal-clinical hover:text-navy cursor-pointer"
+                  aria-label="Download QR image"
+                  title="Download QR PNG"
+                >
+                  <Download className="w-3.5 h-3.5" />
                 </button>
               </div>
               <button

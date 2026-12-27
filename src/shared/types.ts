@@ -480,6 +480,7 @@ export interface CollaboratorPresence {
 
 export interface VerificationResult {
   valid: boolean;
+  verificationCode?: string;
   documentUid: string;
   title: string;
   templateCode: string;
@@ -487,6 +488,7 @@ export interface VerificationResult {
   departmentCode: string;
   documentType: string;
   status: DocumentStatus;
+  workflowStage?: WorkflowStage;
   versionNumber: number;
   patientMasked: string;
   patientMrnMasked: string;
@@ -500,6 +502,13 @@ export interface VerificationResult {
   voidedAt?: string | null;
   contentHash: string;
   computedHashMatch: boolean;
+  hasPkiSeal?: boolean;
+  legalHold?: boolean;
+  hospitalName?: string;
+  hospitalLicense?: string;
+  verificationCount?: number;
+  lastVerifiedAt?: string | null;
+  verifiedAt?: string;
   printCount: number;
   updatedAt: string;
   createdAt: string;

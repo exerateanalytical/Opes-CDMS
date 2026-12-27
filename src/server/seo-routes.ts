@@ -550,13 +550,19 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
       {loc: '/docs/form-studio-schema', priority: '0.86', changefreq: 'monthly'},
       {loc: '/docs/print-paper-registers', priority: '0.86', changefreq: 'monthly'},
       {loc: '/docs/deployment-troubleshooting', priority: '0.86', changefreq: 'monthly'},
+      {loc: '/docs/research-edc-etmf', priority: '0.9', changefreq: 'monthly'},
       {loc: '/how-to', priority: '0.92', changefreq: 'weekly'},
       ...HOW_TO_GUIDES.map((g) => ({
         loc: `/how-to/${g.slug}`,
         priority: '0.88',
         changefreq: 'monthly',
       })),
+      {loc: '/what-is-opes-cdms', priority: '0.96', changefreq: 'weekly'},
+      {loc: '/research-suite', priority: '0.94', changefreq: 'weekly'},
+      {loc: '/developers', priority: '0.95', changefreq: 'weekly'},
       {loc: '/blog', priority: '0.9', changefreq: 'daily'},
+      {loc: '/color-coding', priority: '0.88', changefreq: 'monthly'},
+      {loc: '/lab-ranges', priority: '0.9', changefreq: 'monthly'},
       {loc: '/pricing', priority: '0.85', changefreq: 'weekly'},
       {loc: '/get-started', priority: '0.85', changefreq: 'weekly'},
       {loc: '/about', priority: '0.7', changefreq: 'monthly'},
@@ -1051,11 +1057,11 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
         extraJsonLd = `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`;
       }
     } else if (!requestedLang && cleanPath === '/directory') {
-      title = 'Clinical Forms Directory — 1,323+ Hospital Templates | OPES CDMS';
-      description = 'Search and browse 1,323+ structured clinical forms, consent forms, nursing notes, lab orders, prescriptions, and hospital SOP templates in 20 languages.';
+      title = 'Clinical Forms Directory — 1,446 Hospital & Research Templates | OPES CDMS';
+      description = 'Search and browse 1,446 structured hospital CDMS, EDC eCRF, and DIA eTMF templates, consent forms, nursing notes, lab orders, and SOPs in 20 languages.';
     } else if (!requestedLang && cleanPath === '/departments') {
-      title = 'Hospital Departments Directory (29) | OPES CDMS';
-      description = 'Explore clinical forms, consents, assessments, and documentation templates across all 29 hospital departments.';
+      title = 'Hospital & Research Departments Directory (35+) | OPES CDMS';
+      description = 'Explore 1,446 clinical forms, consents, assessments, EDC eCRFs, and eTMF templates across 35+ hospital and clinical research departments.';
     } else if (!requestedLang && cleanPath === '/about') {
       title = 'About OPES CDMS — Healthcare Document Management';
       description = 'Learn how OPES CDMS helps hospitals standardize clinical forms in 20 languages, protect records integrity, and streamline medical records workflows worldwide.';
@@ -1085,6 +1091,14 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
     } else if (!requestedLang && cleanPath === '/terms') {
       title = 'Terms of Service — OPES CDMS';
       description = 'Terms governing use of the OPES CDMS public clinical forms directory, verification service, and institutional workspace.';
+    } else if (!requestedLang && cleanPath === '/color-coding') {
+      title = 'Clinical Color Coding & Hospital Safety Signals | OPES CDMS';
+      description =
+        'Hospital visual safety palette: Crimson Red critical panic/allergy alerts, Telemetry Amber precautions, Sky Blue vitals, Cyan lab panels, Emerald Rx/normal, 5-level ED triage, vacutainer tube tops, and biohazard bins.';
+    } else if (!requestedLang && cleanPath === '/lab-ranges') {
+      title = 'Proposed Hospital Laboratory Reference Ranges & Critical Values | OPES CDMS';
+      description =
+        'Harmonized Adult, Female, Pediatric, and Pregnancy reference intervals (Conventional & SI units), tube top pairings, and Red critical panic callback limits across 31 core hospital lab analytes.';
     } else if (cleanPath === '/how-to' || cleanPath.startsWith('/how-to/')) {
       const slug = cleanPath.startsWith('/how-to/')
         ? decodeURIComponent(cleanPath.slice('/how-to/'.length)).toLowerCase()
@@ -1194,6 +1208,14 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
         }
         extraJsonLd = `<script type="application/ld+json">${JSON.stringify(blogJsonLd).replace(/</g, '\\u003c')}</script>`;
       }
+    } else if (!requestedLang && (cleanPath === '/what-is-opes-cdms' || cleanPath === '/what-is-opes')) {
+      title = 'What Is OPES CDMS? Complete Platform Guide, Features & Boundaries';
+      description = 'Definitive guide to OPES CDMS: 1,358+ governed clinical forms, QR authenticity verification, clinical color coding, EMR Forms API, what it solves, and what it is not.';
+      keywords = 'what is OPES CDMS, hospital clinical documentation management system, CDMS vs EMR, clinical forms API, Medicuria EMR, OPES Health Network';
+    } else if (!requestedLang && (cleanPath === '/developers' || cleanPath === '/api-portal' || cleanPath === '/api-docs')) {
+      title = 'EMR / IHIS Clinical Forms API, Embed SDK & Pricing | OPES CDMS';
+      description = 'Import 1,358+ styled clinical forms, CSS tokens, JSON Schema, FHIR R4 outputs, and white-label embedded forms directly into your EMR or IHIS via metered API.';
+      keywords = 'clinical forms API, EMR form builder API, IHIS clinical templates API, FHIR Questionnaire API, embeddable hospital forms SDK, white label clinical forms pricing';
     } else if (!requestedLang && cleanPath === '/blog') {
       title = 'Clinical Forms, CDMS & Interoperability Guides (100+ Articles) | OPES CDMS';
       description = 'Explore 100+ peer-reviewed hospital guides covering clinical forms standardization, hospital seals & certificates, HL7 FHIR interoperability, HIPAA/JCI compliance, and OCR digitization.';

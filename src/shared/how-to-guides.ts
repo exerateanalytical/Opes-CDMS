@@ -239,7 +239,7 @@ export const HOW_TO_GUIDES: readonly HowToGuide[] = [
       {
         title: 'Review Automatic Duplicate Detection Matches',
         instruction:
-          'As you type a proposed form title, the duplicate engine scans all 1,323+ active templates in real time. If an equivalent template already exists, new-form submission is blocked and direct buttons let you Open Existing Form or Switch to Field Improvement.',
+          'As you type a proposed form title, the duplicate engine scans all 1,446 active templates in real time. If an equivalent template already exists, new-form submission is blocked and direct buttons let you Open Existing Form or Switch to Field Improvement.',
       },
       {
         title: 'Specify Clinical Justification, Department & Proposed Fields',
@@ -301,7 +301,7 @@ export const HOW_TO_GUIDES: readonly HowToGuide[] = [
     estimatedMinutes: 5,
     difficulty: 'Quick Start',
     summary:
-      'Apply your institution’s identity—logo crest, dedicated certificate logo, customizable Hospital Seal Studio stamp, primary and accent colors, address block, and security watermark—automatically across all 1,323+ forms and certificates.',
+      'Apply your institution’s identity—logo crest, dedicated certificate logo, customizable Hospital Seal Studio stamp, primary and accent colors, address block, and security watermark—automatically across all 1,446 forms and certificates.',
     prerequisites: [
       'Hospital Admin or Super Admin role',
       'High-resolution PNG/SVG hospital logo and optional custom crest artwork',

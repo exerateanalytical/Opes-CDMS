@@ -6,6 +6,7 @@ import type {
   TemplateField,
 } from '../shared/types.ts';
 import {CUSTOM_FIELDS_KEY} from '../shared/types.ts';
+import {matchStandardCodingForField} from '../shared/terminology-seed.ts';
 
 function flattenTemplateFields(
   template: DocumentTemplate,
@@ -158,6 +159,7 @@ export function buildFhirBundle(
           ? {valueQuantity: {value: numVal, unit: field.unit ?? undefined}}
           : {valueString: stringifyValue(val)};
 
+      const stdCoding = matchStandardCodingForField(field.label, field.key);
       return {
         fullUrl: `urn:uuid:${obsId}`,
         resource: {
@@ -178,6 +180,7 @@ export function buildFhirBundle(
           code: {
             text: field.label,
             coding: [
+              ...(stdCoding ? [stdCoding] : []),
               {
                 system: 'https://opeshealthsystems.org/fhir/form-fields',
                 code: `${template.code}.${field.key}`,

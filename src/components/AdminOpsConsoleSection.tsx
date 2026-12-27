@@ -101,6 +101,18 @@ interface DepartmentOverrideRow {
   updatedAt: string;
 }
 
+interface BackgroundJobRow {
+  id: number;
+  jobUid: string;
+  jobType: 'WATCHED_FOLDER_INGEST' | 'SLA_ESCALATION_SWEEP' | 'SCHEDULED_BACKUP' | 'DHIS2_SYNC';
+  status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+  attempts: number;
+  maxAttempts: number;
+  lastError: string;
+  runAt: string;
+  completedAt: string | null;
+}
+
 function formatUptime(totalSec: number): string {
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
@@ -128,6 +140,8 @@ export function AdminOpsConsoleSection({
   const [requests, setRequests] = useState<OnboardingRequestRow[]>([]);
   const [metrics, setMetrics] = useState<MonitoringMetrics | null>(null);
   const [overrides, setOverrides] = useState<DepartmentOverrideRow[]>([]);
+  const [bgJobs, setBgJobs] = useState<BackgroundJobRow[]>([]);
+  const [jobBusy, setJobBusy] = useState(false);
 
   // Action busy states
   const [actionBusyId, setActionBusyId] = useState<number | null>(null);
@@ -158,11 +172,12 @@ export function AdminOpsConsoleSection({
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [overviewRes, reqRes, monRes, ovRes] = await Promise.all([
+      const [overviewRes, reqRes, monRes, ovRes, jobsRes] = await Promise.all([
         apiFetch<{settings: Partial<OpsSettings>}>('/api/v1/admin/overview'),
         apiFetch<{requests: OnboardingRequestRow[]}>('/api/v1/admin/onboarding-requests'),
         apiFetch<MonitoringMetrics>('/api/v1/admin/monitoring'),
         apiFetch<{overrides: DepartmentOverrideRow[]}>('/api/v1/department-overrides'),
+        apiFetch<{jobs: BackgroundJobRow[]}>('/api/v1/admin/jobs').catch(() => ({jobs: []})),
       ]);
       setOpsSettings({
         campusIsolationMode:
@@ -173,6 +188,7 @@ export function AdminOpsConsoleSection({
       setRequests(reqRes.requests ?? []);
       setMetrics(monRes);
       setOverrides(ovRes.overrides ?? []);
+      setBgJobs(jobsRes.jobs ?? []);
     } catch (err) {
       onNotice('err', err instanceof Error ? err.message : 'Unable to load operations console.');
     } finally {
@@ -927,6 +943,104 @@ export function AdminOpsConsoleSection({
       </section>
 
       <HealthNetworkAdminSection />
+
+      {/* ── 4.5 Durable PostgreSQL Job Queue (FOR UPDATE SKIP LOCKED) ────────── */}
+      <section className="bg-white border border-slate-200 rounded-md p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-navy">Durable Background Job Queue (PostgreSQL Worker)</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Crash-safe background tasks processed with transactional <span className="font-mono">FOR UPDATE SKIP LOCKED</span> worker locking and exponential backoff.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                {id: 'WATCHED_FOLDER_INGEST', label: 'Scan Folder Ingest'},
+                {id: 'SLA_ESCALATION_SWEEP', label: 'SLA Escalation'},
+                {id: 'SCHEDULED_BACKUP', label: 'Snapshot Backup'},
+                {id: 'DHIS2_SYNC', label: 'DHIS2 IDSR Sync'},
+              ] as const
+            ).map((jt) => (
+              <button
+                key={jt.id}
+                type="button"
+                disabled={jobBusy}
+                onClick={async () => {
+                  setJobBusy(true);
+                  try {
+                    const res = await apiFetch<{enqueued: boolean; job?: BackgroundJobRow}>('/api/v1/admin/jobs/trigger', {
+                      method: 'POST',
+                      body: JSON.stringify({jobType: jt.id, runImmediately: true}),
+                    });
+                    onNotice('ok', `Executed ${jt.label}${res.job ? ` (${res.job.jobUid})` : ''}.`);
+                    await loadAll();
+                  } catch (err) {
+                    onNotice('err', err instanceof Error ? err.message : 'Job trigger failed.');
+                  } finally {
+                    setJobBusy(false);
+                  }
+                }}
+                className="h-9 px-3 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy disabled:opacity-50 cursor-pointer"
+              >
+                Run {jt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="divide-y divide-slate-100 border border-slate-200 rounded-md text-xs">
+          {bgJobs.length === 0 ? (
+            <div className="p-4 text-center text-slate-500">No background worker runs recorded yet. Trigger a worker job above to execute immediately.</div>
+          ) : (
+            bgJobs.slice(0, 12).map((job) => (
+              <div key={job.id} className="p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-navy">{job.jobUid}</span>
+                    <span className="font-semibold text-slate-800">{job.jobType}</span>
+                    <span
+                      className={`font-mono font-bold ${
+                        job.status === 'COMPLETED'
+                          ? 'text-teal-clinical'
+                          : job.status === 'FAILED'
+                            ? 'text-red-700'
+                            : 'text-amber-700'
+                      }`}
+                    >
+                      {job.status}
+                    </span>
+                  </div>
+                  <div className="text-slate-500 tabular-nums mt-0.5">
+                    Attempts: {job.attempts}/{job.maxAttempts} · Scheduled: {new Date(job.runAt).toLocaleString()}
+                    {job.lastError ? ` · Error: ${job.lastError}` : ''}
+                  </div>
+                </div>
+                {job.status === 'FAILED' && (
+                  <button
+                    type="button"
+                    disabled={jobBusy}
+                    onClick={async () => {
+                      setJobBusy(true);
+                      try {
+                        await apiFetch(`/api/v1/admin/jobs/${job.id}/retry`, {method: 'POST'});
+                        onNotice('ok', `Re-queued job ${job.jobUid}.`);
+                        await loadAll();
+                      } catch (err) {
+                        onNotice('err', err instanceof Error ? err.message : 'Unable to retry job.');
+                      } finally {
+                        setJobBusy(false);
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded border border-red-300 text-red-700 font-semibold cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </section>
 
       {/* ── 5. SEO, Discovery & Health Endpoints Directory ──────────────────── */}
       <section className="bg-white border border-slate-200 rounded-md p-5 space-y-3">

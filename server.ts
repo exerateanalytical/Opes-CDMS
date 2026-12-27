@@ -41,6 +41,10 @@ import {createCorePlatformRouter} from './src/server/routes/core-platform-routes
 import {createDmsVaultRouter} from './src/server/routes/dms-vault-routes.ts';
 import {createDocumentsOpsRouter} from './src/server/routes/documents-ops-routes.ts';
 import {createFormSuggestionsRouter} from './src/server/routes/form-suggestions-routes.ts';
+import {createIndustryLeaderRouter} from './src/server/routes/industry-leader-routes.ts';
+import {createDeveloperApiRouter} from './src/server/routes/developer-api-routes.ts';
+import {createResearchSuiteRouter} from './src/server/routes/research-suite-routes.ts';
+import {enqueueBackgroundJob, processPendingJobBatch} from './src/server/job-queue.ts';
 import {
   dmsSchedulerStatus,
   publicVerifyLimiter,
@@ -65,6 +69,7 @@ app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   next();
 });
 
@@ -80,6 +85,29 @@ const tenantContextMiddleware = createTenantContextMiddleware(async (): Promise<
   }
 });
 app.use('/api', optionalAuth, tenantContextMiddleware);
+
+// Global read-only enforcement for Regulatory Inspector accounts across every mutating API route
+app.use('/api', (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const method = req.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    next();
+    return;
+  }
+  const pathOnly = req.originalUrl.split('?')[0] || '';
+  if (pathOnly.startsWith('/api/v1/auth/')) {
+    next();
+    return;
+  }
+  const role = String((req as {user?: {role?: string}}).user?.role || '').toUpperCase();
+  if (role === 'REGULATORY_INSPECTOR') {
+    res.status(403).json({
+      error: 'Read-only access enforced: Regulatory Inspector accounts cannot create, modify, or delete platform records.',
+      code: 'READ_ONLY_INSPECTOR',
+    });
+    return;
+  }
+  next();
+});
 
 // Maintenance mode guard — always permits health probes, auth, public status, and ADMIN accounts
 app.use('/api', async (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -124,6 +152,9 @@ app.use(createCpanelOpsRouter(withSeed));
 app.use(createClinicalOpsRouter(withSeed, publicVerifyLimiter));
 app.use(createDoctorHealthRouter(withSeed));
 app.use(createEnterpriseSuiteRouter(withSeed));
+app.use(createIndustryLeaderRouter(withSeed));
+app.use(createDeveloperApiRouter(withSeed));
+app.use(createResearchSuiteRouter(withSeed));
 app.use(createSeoAndPublicRouter(withSeed));
 
 const httpServer = http.createServer(app);
@@ -271,15 +302,38 @@ async function start(): Promise<void> {
     };
 
     watchedPollTimer = setInterval(() => {
+      void enqueueBackgroundJob({
+        jobType: 'WATCHED_FOLDER_INGEST',
+        dedupKey: `watch:${Math.floor(Date.now() / (dmsSchedulerStatus.watchedFolderIntervalSec * 1000))}`,
+      }).catch(() => {});
       void runWatchedPoll();
     }, dmsSchedulerStatus.watchedFolderIntervalSec * 1000);
     watchedPollTimer.unref();
 
     slaSweepTimer = setInterval(() => {
+      void enqueueBackgroundJob({
+        jobType: 'SLA_ESCALATION_SWEEP',
+        dedupKey: `sla:${Math.floor(Date.now() / (dmsSchedulerStatus.slaSweepIntervalSec * 1000))}`,
+      }).catch(() => {});
       void runSlaSweep();
     }, dmsSchedulerStatus.slaSweepIntervalSec * 1000);
     slaSweepTimer.unref();
   }
+
+  // Durable PostgreSQL SKIP LOCKED Job Queue Worker (runs queued tasks & retries cleanly)
+  let queueWorkerBusy = false;
+  const queueWorkerTimer = setInterval(() => {
+    if (queueWorkerBusy) return;
+    queueWorkerBusy = true;
+    void processPendingJobBatch(`node-${process.pid}`, 5)
+      .catch((err) => {
+        logger.warn('bg_job_worker_error', {error: err});
+      })
+      .finally(() => {
+        queueWorkerBusy = false;
+      });
+  }, 45_000);
+  queueWorkerTimer.unref();
 
   // Scheduled platform backup daemon (checks every 15 min if enabled in cPanel)
   let lastScheduledBackupMs = 0;
@@ -312,6 +366,7 @@ async function start(): Promise<void> {
     logger.info('server_shutdown_initiated', {signal});
     if (watchedPollTimer) clearInterval(watchedPollTimer);
     if (slaSweepTimer) clearInterval(slaSweepTimer);
+    clearInterval(queueWorkerTimer);
     clearInterval(backupTimer);
     for (const client of collabWss.clients) {
       client.close(1001, 'Server shutting down');

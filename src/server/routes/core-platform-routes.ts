@@ -413,7 +413,17 @@ router.post('/api/v1/auth/staff-pin-login', staffAuthLimiter, withSeed, async (r
 router.post('/api/v1/auth/demo-login', staffAuthLimiter, withSeed, async (req, res) => {
   const parsed = z
     .object({
-      role: z.enum(['ADMIN', 'PHYSICIAN', 'NURSE', 'EXECUTIVE']),
+      role: z.enum([
+        'ADMIN',
+        'PHYSICIAN',
+        'NURSE',
+        'EXECUTIVE',
+        'PRINCIPAL_INVESTIGATOR',
+        'CRA_MONITOR',
+        'DATA_MANAGER',
+        'REGULATORY_INSPECTOR',
+        'API_DEVELOPER',
+      ]),
     })
     .safeParse(req.body);
   if (!parsed.success) {

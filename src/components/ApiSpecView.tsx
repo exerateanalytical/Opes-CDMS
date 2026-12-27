@@ -2,6 +2,8 @@ import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useState} from 'react';
 import {Download, Play} from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
+import type {UserProfile} from '../shared/types.ts';
+import {DeveloperPortalView} from './DeveloperPortalView.tsx';
 
 interface OpenApiSpec {
   openapi: string;
@@ -16,13 +18,17 @@ interface ArchitectureData {
   springBootControllerExample: string;
 }
 
-export function ApiSpecView() {
+interface ApiSpecViewProps {
+  currentUser?: UserProfile | null;
+}
+
+export function ApiSpecView({currentUser}: ApiSpecViewProps) {
   const {t} = useLanguage();
   const [spec, setSpec] = useState<OpenApiSpec | null>(null);
   const [arch, setArch] = useState<ArchitectureData | null>(null);
   const [testOutput, setTestOutput] = useState<{path: string; status: number; body: string} | null>(null);
   const [testingPath, setTestingPath] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'openapi' | 'springboot'>('openapi');
+  const [activeTab, setActiveTab] = useState<'forms-api' | 'openapi' | 'springboot'>('forms-api');
 
   useEffect(() => {
     void Promise.all([
@@ -67,19 +73,30 @@ export function ApiSpecView() {
     }
   };
 
+  const isApiDev = String(currentUser?.role || '').toUpperCase() === 'API_DEVELOPER';
+
   return (
     <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
           <h1 className="text-2xl font-bold text-navy tracking-tight">
-            {t('wsx.apiTitle')}
+            {isApiDev ? 'EMR / IHIS Clinical Forms API & Webhook Console' : t('wsx.apiTitle')}
           </h1>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Every clinical template, versioned record, collaboration comment, audit event, and QR verification check is exposed as a versioned REST API contract ready for web, mobile, and EHR integration.
+            Embed OPES clinical forms, styling, color-coding, and FHIR R4 output into any external EMR or IHIS—plus full OpenAPI 3.1 contracts and API monetization console.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-md">
+            <button
+              type="button"
+              onClick={() => setActiveTab('forms-api')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-sm transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'forms-api' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
+              }`}
+            >
+              EMR Forms API &amp; Pricing
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab('openapi')}
@@ -111,7 +128,46 @@ export function ApiSpecView() {
         </div>
       </div>
 
-      {activeTab === 'openapi' ? (
+      {isApiDev && (
+        <div className="mt-5 bg-white border border-slate-200 rounded-md p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-teal-800">
+              EMR / IHIS Developer Integration Workspace
+            </div>
+            <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="font-semibold text-navy">{currentUser?.displayName}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono">{currentUser?.staffId || 'DEV-501'}</span>
+              <span aria-hidden="true">·</span>
+              <span>400+ Hospital CDMS Forms + 88 EDC/eTMF Trial Schemas</span>
+              <span aria-hidden="true">·</span>
+              <span>JSON Blueprint + Print CSS + Drop-In Embed SDK + FHIR R4 + Webhooks</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('forms-api')}
+              className="h-8 px-3 rounded-md bg-navy text-white text-xs font-semibold hover:bg-navy-hover cursor-pointer whitespace-nowrap"
+            >
+              API Keys &amp; Live Tester
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('openapi')}
+              className="h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer whitespace-nowrap"
+            >
+              OpenAPI Endpoints
+            </button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'forms-api' ? (
+        <div className="mt-6">
+          <DeveloperPortalView isAuthenticated embeddedInWorkspace />
+        </div>
+      ) : activeTab === 'openapi' ? (
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 border border-slate-200 bg-white rounded-md overflow-x-auto">
             <table className="w-full text-left border-collapse">

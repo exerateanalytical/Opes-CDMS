@@ -1,6 +1,6 @@
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useRef, useState} from 'react';
-import {Check, Download, FileCode2, FilePenLine, Link2, Loader2, Printer, UserCheck, X} from 'lucide-react';
+import {Check, Download, FileCode2, FilePenLine, Link2, Loader2, Printer, QrCode, UserCheck, X} from 'lucide-react';
 import {downloadClinicalHtmlSnapshot} from '../lib/clinical-html.ts';
 import {buildFormPath, buildFormUrl, copyTextToClipboard} from '../lib/form-urls.ts';
 import {applyPrintPageSize} from '../lib/print-utils.ts';
@@ -44,6 +44,7 @@ import {
 } from '../shared/form-languages.ts';
 import {LANG_CHANGE_EVENT, emitLanguageChange} from '../shared/seo-i18n.ts';
 import {ClinicalFormRenderer} from './ClinicalFormRenderer.tsx';
+import {DocumentQrVerifyModal} from './DocumentQrVerifyModal.tsx';
 import {DocumentTypeIcon} from './DocumentTypeIcon.tsx';
 import {LanguagePairPicker} from './LanguagePairPicker.tsx';
 
@@ -64,6 +65,11 @@ interface FormPreviewModalProps {
   onSwitchFormCode?: (code: string) => void;
   onDownloaded?: (message: string) => void;
   onDownloadRecorded?: (code: string) => void;
+  onSaveToRegistry?: (
+    tpl: DocumentTemplate,
+    formData: Record<string, unknown>,
+  ) => Promise<DocumentInstance | null>;
+  onOpenVerifyPortal?: (code: string) => void;
 }
 
 export function FormPreviewModal({
@@ -78,9 +84,13 @@ export function FormPreviewModal({
   onSwitchFormCode,
   onDownloaded,
   onDownloadRecorded,
+  onSaveToRegistry,
+  onOpenVerifyPortal,
 }: FormPreviewModalProps) {
   const {t} = useLanguage();
   const [mode, setMode] = useState<'fill' | 'blank'>(initialMode);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [savedPreviewDoc, setSavedPreviewDoc] = useState<DocumentInstance | null>(null);
   const [langPrefs, setLangPrefs] = useState(() => getSavedFormLanguagePrefs());
   useEffect(() => {
     const onLangEvent = (ev: Event) => {
@@ -442,6 +452,16 @@ export function FormPreviewModal({
 
             <button
               type="button"
+              onClick={() => setQrModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-teal-600/40 bg-white text-xs font-semibold text-teal-800 hover:bg-teal-50 whitespace-nowrap cursor-pointer"
+              title="Generate instant QR code & verify live document authenticity"
+            >
+              <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+              {savedPreviewDoc?.verificationCode ? `QR · ${savedPreviewDoc.verificationCode}` : 'QR & Verify'}
+            </button>
+
+            <button
+              type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownloadPdf()}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-teal-clinical text-xs font-semibold text-white hover:bg-[#0A705C] disabled:opacity-60 whitespace-nowrap cursor-pointer"
@@ -556,6 +576,7 @@ export function FormPreviewModal({
         >
           <ClinicalFormRenderer
             template={template}
+            document={savedPreviewDoc}
             formData={mode === 'fill' || hasRegisterTable ? previewFormData : {}}
             mode={mode}
             presentation={mode === 'fill' ? 'document' : 'edit'}
@@ -566,6 +587,7 @@ export function FormPreviewModal({
             readOnly={mode === 'blank'}
             patients={patients}
             documents={documents}
+            onOpenQrModal={() => setQrModalOpen(true)}
             onFieldChange={(key, val) =>
               setPreviewFormData((prev) => ({
                 ...prev,
@@ -575,6 +597,36 @@ export function FormPreviewModal({
           />
         </div>
       </div>
+
+      {qrModalOpen && (
+        <DocumentQrVerifyModal
+          template={template}
+          document={savedPreviewDoc}
+          branding={branding}
+          onSaveAndMintQr={
+            onSaveToRegistry
+              ? async () => {
+                  const created = await onSaveToRegistry(
+                    template,
+                    mode === 'fill' ? previewFormData : {},
+                  );
+                  if (created) setSavedPreviewDoc(created);
+                  return created;
+                }
+              : undefined
+          }
+          onOpenFullVerifier={
+            onOpenVerifyPortal
+              ? (code) => {
+                  setQrModalOpen(false);
+                  onClose();
+                  onOpenVerifyPortal(code);
+                }
+              : undefined
+          }
+          onClose={() => setQrModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

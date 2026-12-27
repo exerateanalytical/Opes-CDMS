@@ -66,7 +66,8 @@ import {
   updatePlatformSettings,
 } from './admin-platform-service.ts';
 import {getSmtpConfigSummary, sendTestSmtpEmail} from './enterprise-suite-automation.ts';
-import {upsertUser} from './repository.ts';
+import {runLivePlatformAudit} from './platform-audit-engine.ts';
+import {logAuditEvent, upsertUser} from './repository.ts';
 import {completeStaffMfaLogin, provisionStaffCredential} from './staff-repository.ts';
 
 function isAdminRole(role: string | undefined): boolean {
@@ -572,12 +573,65 @@ export function createAdminPlatformRouter(
     }
   });
 
+  router.get('/api/v1/admin/platform-audit', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const report = await runLivePlatformAudit();
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(report);
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Failed to execute live platform audit'});
+    }
+  });
+
+  router.post('/api/v1/admin/platform-audit/run', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const actor = await requireAdminActor(req, res);
+      if (!actor) return;
+      const report = await runLivePlatformAudit();
+      await logAuditEvent({
+        action: 'PLATFORM_AUDIT_RUN',
+        actorName: actor.displayName || actor.email,
+        actorEmail: actor.email,
+        details: {
+          overallScore: report.overallScore,
+          overallStatus: report.overallStatus,
+          passed: report.summary.passed,
+          warnings: report.summary.warnings,
+          failed: report.summary.failed,
+          templates: report.metrics.templates,
+          fields: report.metrics.fields,
+          blogPosts: report.metrics.blogPosts,
+        },
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(report);
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Failed to execute live platform audit'});
+    }
+  });
+
   router.put('/api/v1/admin/settings', withSeed, requireAuth, async (req: AuthRequest, res) => {
     const parsed = z
       .object({
         billingEnabled: z.boolean().optional(),
         freeTierNotice: z.string().max(400).optional(),
-        enabledDemoRoles: z.array(z.enum(['ADMIN', 'PHYSICIAN', 'NURSE', 'EXECUTIVE'])).optional(),
+        enabledDemoRoles: z
+          .array(
+            z.enum([
+              'ADMIN',
+              'PHYSICIAN',
+              'NURSE',
+              'EXECUTIVE',
+              'PRINCIPAL_INVESTIGATOR',
+              'CRA_MONITOR',
+              'DATA_MANAGER',
+              'REGULATORY_INSPECTOR',
+              'API_DEVELOPER',
+            ]),
+          )
+          .optional(),
         paypalMode: z.enum(['sandbox', 'live']).optional(),
         mtnMomoEnvironment: z.string().min(2).max(40).optional(),
         campusIsolationMode: z.enum(['STRICT_CAMPUS', 'SHARED_PATIENTS', 'INTAKE_ONLY']).optional(),

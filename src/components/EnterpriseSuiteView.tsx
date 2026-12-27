@@ -72,6 +72,25 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
   const [btgTargetRef, setBtgTargetRef] = useState('');
   const [btgReason, setBtgReason] = useState('');
   const [diagnostics, setDiagnostics] = useState<{rfc3161Configured: boolean; tsaMode: string; s3ObjectLockMode: string; smtpConfigured: boolean} | null>(null);
+  const [kmsDiag, setKmsDiag] = useState<{
+    masterKeyConfigured: boolean;
+    masterKeySource: string;
+    algorithm: string;
+    activeKeysCount: number;
+    rlsEnabledTables: string[];
+    rlsPolicyCount: number;
+    keys: Array<{id: number; keyId: string; tenantId: number; keyVersion: number; algorithm: string; status: string; createdAt: string}>;
+  } | null>(null);
+  const [rotatingDek, setRotatingDek] = useState(false);
+  const [dhis2Report, setDhis2Report] = useState<{
+    dataSet: string;
+    period: string;
+    orgUnit: string;
+    facilityName: string;
+    dhis2Configured: boolean;
+    dataValues: Array<{dataElement: string; icd10Code: string; label: string; value: string}>;
+  } | null>(null);
+  const [dhis2Period, setDhis2Period] = useState('');
 
   // 2. Physical Records
   const [locations, setLocations] = useState<Array<{id: number; code: string; facility: string; room: string; aisle: string; rackShelf: string; storageType: string; capacity: number; usedCount: number}>>([]);
@@ -139,16 +158,18 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
     setLoading(true);
     try {
       if (activeTab === 'identity') {
-        const [mRes, bRes, dRes, sRes] = await Promise.all([
+        const [mRes, bRes, dRes, sRes, kRes] = await Promise.all([
           authFetch('/api/v1/enterprise/mfa/status'),
           authFetch('/api/v1/enterprise/break-the-glass'),
           authFetch('/api/v1/enterprise/diagnostics'),
           admin ? authFetch('/api/v1/enterprise/sso/providers') : Promise.resolve(null),
+          admin ? authFetch('/api/v1/enterprise/kms/diagnostics') : Promise.resolve(null),
         ]);
         if (mRes.ok) setMfaStatus(((await mRes.json()) as {mfa: typeof mfaStatus}).mfa);
         if (bRes.ok) setBtgGrants(((await bRes.json()) as {grants: typeof btgGrants}).grants);
         if (dRes.ok) setDiagnostics(((await dRes.json()) as {diagnostics: typeof diagnostics}).diagnostics);
         if (sRes && sRes.ok) setSsoProviders(((await sRes.json()) as {providers: typeof ssoProviders}).providers);
+        if (kRes && kRes.ok) setKmsDiag((await kRes.json()) as typeof kmsDiag);
       } else if (activeTab === 'physical') {
         const [lRes, rRes] = await Promise.all([
           authFetch('/api/v1/enterprise/physical/locations'),
@@ -179,9 +200,10 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
         if (mRes.ok) setMatters(((await mRes.json()) as {matters: typeof matters}).matters);
         if (rRes.ok) setRetRules(((await rRes.json()) as {rules: typeof retRules}).rules);
       } else if (activeTab === 'empi') {
-        const [eRes, iRes] = await Promise.all([
+        const [eRes, iRes, idsrRes] = await Promise.all([
           authFetch('/api/v1/enterprise/empi/duplicates'),
           authFetch('/api/v1/enterprise/interop/messages'),
+          authFetch('/api/v1/idsr/dhis2-aggregate'),
         ]);
         if (eRes.ok) {
           const d = (await eRes.json()) as {candidates: typeof empiCandidates; merges: typeof empiMerges};
@@ -189,6 +211,11 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
           setEmpiMerges(d.merges);
         }
         if (iRes.ok) setInteropMsgs(((await iRes.json()) as {messages: typeof interopMsgs}).messages);
+        if (idsrRes.ok) {
+          const rep = (await idsrRes.json()) as NonNullable<typeof dhis2Report>;
+          setDhis2Report(rep);
+          if (!dhis2Period) setDhis2Period(rep.period);
+        }
       } else if (activeTab === 'portals') {
         const [eRes, rRes, tRes] = await Promise.all([
           authFetch('/api/v1/enterprise/envelopes'),
@@ -512,6 +539,79 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* PHI Envelope Encryption (AES-256-GCM KMS) & PostgreSQL RLS */}
+          {admin && (
+            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
+                  <Lock className="w-4 h-4 text-teal-clinical shrink-0" />
+                  Tenant PHI Envelope Encryption (AES-256-GCM KMS) &amp; PostgreSQL RLS
+                </h2>
+                <button
+                  type="button"
+                  disabled={rotatingDek}
+                  onClick={async () => {
+                    setRotatingDek(true);
+                    try {
+                      const res = await authFetch('/api/v1/enterprise/kms/rotate', {method: 'POST'});
+                      if (res.ok) {
+                        const d = (await res.json()) as {rotated?: {keyId: string; keyVersion: number}};
+                        onToast(`Rotated active DEK to ${d.rotated?.keyId || 'new version'} (v${d.rotated?.keyVersion ?? ''}).`);
+                        void loadTabData('identity');
+                      } else {
+                        onToast('DEK rotation failed.');
+                      }
+                    } finally {
+                      setRotatingDek(false);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-md bg-navy text-white text-xs font-semibold hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
+                >
+                  {rotatingDek ? 'Rotating Key…' : 'Rotate Tenant DEK'}
+                </button>
+              </div>
+              {kmsDiag && (
+                <div className="space-y-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
+                      <div className="text-slate-500">Master Key (KEK)</div>
+                      <div className="font-mono font-bold text-navy mt-0.5">
+                        {kmsDiag.masterKeyConfigured ? 'PHI_ENCRYPTION_MASTER_KEY (Env)' : `Fallback (${kmsDiag.masterKeySource})`}
+                      </div>
+                    </div>
+                    <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
+                      <div className="text-slate-500">Cipher &amp; Active DEKs</div>
+                      <div className="font-mono font-bold text-teal-clinical mt-0.5 tabular-nums">
+                        {kmsDiag.algorithm} · {kmsDiag.activeKeysCount} active
+                      </div>
+                    </div>
+                    <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
+                      <div className="text-slate-500">PostgreSQL Row-Level Security</div>
+                      <div className="font-mono font-bold text-navy mt-0.5 tabular-nums">
+                        {kmsDiag.rlsPolicyCount} RLS-enforced tables
+                      </div>
+                    </div>
+                  </div>
+                  {kmsDiag.keys.length > 0 && (
+                    <div className="divide-y divide-slate-100 border border-slate-200 rounded-md px-3">
+                      {kmsDiag.keys.slice(0, 6).map((k) => (
+                        <div key={k.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono font-semibold text-navy">{k.keyId}</span>
+                          <span className="text-slate-500 tabular-nums">
+                            Tenant #{k.tenantId} · v{k.keyVersion} ·{' '}
+                            <strong className={k.status === 'ACTIVE' ? 'text-teal-clinical' : 'text-slate-500'}>
+                              {k.status}
+                            </strong>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -977,6 +1077,81 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* DHIS2 / WHO IDSR Surveillance Weekly Aggregate Export */}
+          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-md p-4 space-y-3 text-xs min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-navy">
+                  WHO IDSR &amp; DHIS2 Weekly Epidemiological Surveillance Aggregate
+                </h2>
+                <p className="text-slate-500 mt-0.5">
+                  Aggregates notifiable cases (Malaria, Ebola/VHF, Mpox, Yellow Fever, Cholera, Viral Hepatitis, Meningitis, Lassa) into DHIS2 dataValueSets JSON.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={dhis2Period}
+                  onChange={(e) => setDhis2Period(e.target.value)}
+                  placeholder="2026W52"
+                  className="w-24 border border-slate-300 rounded-md px-2.5 py-1.5 font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const qs = dhis2Period.trim() ? `?period=${encodeURIComponent(dhis2Period.trim())}` : '';
+                    const res = await authFetch(`/api/v1/idsr/dhis2-aggregate${qs}`);
+                    if (res.ok) {
+                      setDhis2Report((await res.json()) as typeof dhis2Report);
+                      onToast('Refreshed DHIS2 IDSR surveillance counts.');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-md border border-slate-300 bg-white text-navy font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Refresh Period
+                </button>
+                {dhis2Report && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([JSON.stringify(dhis2Report, null, 2)], {type: 'application/json'});
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `dhis2-idsr-${dhis2Report.period}.json`;
+                      a.click();
+                      setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      onToast(`Exported DHIS2 payload (${dhis2Report.period}).`);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy text-white font-semibold hover:bg-navy-hover cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Export DHIS2 JSON
+                  </button>
+                )}
+              </div>
+            </div>
+            {dhis2Report && (
+              <div className="space-y-2">
+                <div className="text-slate-600 font-mono">
+                  OrgUnit: <strong>{dhis2Report.orgUnit}</strong> · Period: <strong>{dhis2Report.period}</strong> · Target:{' '}
+                  <span>{dhis2Report.dhis2Configured ? 'Live DHIS2 Endpoint' : 'Local Export Mode'}</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {dhis2Report.dataValues.map((dv) => (
+                    <div key={dv.dataElement} className="border border-slate-200 rounded-md px-3 py-2 bg-slate-50 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-navy truncate">{dv.label}</div>
+                        <div className="font-mono text-[11px] text-slate-500">{dv.icd10Code} · {dv.dataElement}</div>
+                      </div>
+                      <span className="font-mono text-base font-bold text-navy tabular-nums shrink-0">{dv.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

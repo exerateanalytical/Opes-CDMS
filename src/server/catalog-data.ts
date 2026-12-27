@@ -8,6 +8,8 @@ import {EXTENDED_DEPARTMENTS, generateExtendedCatalog} from './catalog-factory.t
 import {CATALOG_PART_1} from './catalog-part-1.ts';
 import {CATALOG_PART_2} from './catalog-part-2.ts';
 import {FACILITY_PACK_TEMPLATES} from './facility-pack-templates.ts';
+import {INFECTIOUS_PACK_TEMPLATES} from './infectious-pack-templates.ts';
+import {RESEARCH_DEPARTMENTS, RESEARCH_SUITE_TEMPLATES} from './research-suite-templates.ts';
 
 export interface SeedDepartment {
   code: string;
@@ -39,6 +41,8 @@ const existingCodes = new Set([
   ...RICH_OPS_TEMPLATES.map((t) => t.code),
   ...AUDIT_MISSING_FORMS.map((t) => t.code),
   ...FACILITY_PACK_TEMPLATES.map((t) => t.code),
+  ...INFECTIOUS_PACK_TEMPLATES.map((t) => t.code),
+  ...RESEARCH_SUITE_TEMPLATES.map((t) => t.code),
 ]);
 const clinicalTemplates = enrichAllTemplates([
   ...baseTemplates,
@@ -49,6 +53,7 @@ const adminTemplates = generateAdminCatalog(existingCodes);
 export const SEED_DEPARTMENTS: SeedDepartment[] = [
   ...EXTENDED_DEPARTMENTS,
   ...ADMIN_DEPARTMENTS,
+  ...RESEARCH_DEPARTMENTS,
 ];
 function patchAuditMissingFields(templates: SeedTemplate[]): SeedTemplate[] {
   return templates.map((tpl) => {
@@ -152,6 +157,8 @@ export const SEED_TEMPLATES: SeedTemplate[] = patchAuditMissingFields([
   ...RICH_OPS_TEMPLATES,
   ...AUDIT_MISSING_FORMS,
   ...FACILITY_PACK_TEMPLATES,
+  ...INFECTIOUS_PACK_TEMPLATES,
+  ...RESEARCH_SUITE_TEMPLATES,
   ...clinicalTemplates,
   ...adminTemplates,
 ]);

@@ -183,7 +183,10 @@ export function PublicHowToView({
       onOpenHospitalBook={onOpenHospitalBook}
       onOpenRoiPortal={onOpenRoiPortal}
     >
-      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: jsonLd}} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{__html: jsonLd.replace(/</g, '\\u003c')}}
+      />
 
       <div className="bg-white min-h-[calc(100vh-4rem)]">
         {/* ═══════════════ DETAIL PLAYBOOK VIEW ═══════════════ */}

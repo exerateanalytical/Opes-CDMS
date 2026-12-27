@@ -22,7 +22,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'en_US',
     title: 'OPES CDMS — Clinical Forms & Hospital Document System',
     description:
-      'Access 1,323+ structured, print-ready clinical and hospital administrative forms across 29 departments in 20 languages with QR verification and PDF export.',
+      'Access 1,446+ structured, print-ready clinical and hospital administrative forms across 29 departments in 20 languages with QR verification and PDF export.',
     keywords:
       'OPES CDMS, clinical forms, hospital forms, medical consent form, discharge summary template, nursing care plan, printable medical forms, QR verified certificate, HL7 FHIR',
   },
@@ -31,7 +31,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'zh_CN',
     title: 'OPES CDMS — 临床表单与医院文档管理系统',
     description:
-      '获取29个科室1,323+份标准化可打印临床与医院管理表单，支持20种语言双语填写、二维码防伪核验、电子签名及PDF导出。',
+      '获取29个科室1,446+份标准化可打印临床与医院管理表单，支持20种语言双语填写、二维码防伪核验、电子签名及PDF导出。',
     keywords:
       'OPES CDMS, 临床表单, 医院表格, 知情同意书, 出院小结模板, 护理记录, 可打印医疗表单, 二维码核验, 病历管理',
   },
@@ -40,7 +40,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'hi_IN',
     title: 'OPES CDMS — क्लिनिकल फ़ॉर्म और अस्पताल दस्तावेज़ प्रणाली',
     description:
-      '29 विभागों में 20 भाषाओं में 1,323+ प्रिंट-रेडी क्लिनिकल और अस्पताल प्रशासनिक फ़ॉर्म देखें। QR सत्यापन, ई-हस्ताक्षर और द्विभाषी PDF डाउनलोड उपलब्ध।',
+      '29 विभागों में 20 भाषाओं में 1,446+ प्रिंट-रेडी क्लिनिकल और अस्पताल प्रशासनिक फ़ॉर्म देखें। QR सत्यापन, ई-हस्ताक्षर और द्विभाषी PDF डाउनलोड उपलब्ध।',
     keywords:
       'OPES CDMS, क्लिनिकल फ़ॉर्म, अस्पताल फ़ॉर्म, सहमति पत्र, डिस्चार्ज समरी, नर्सिंग नोट्स, मेडिकल रिकॉर्ड, QR सत्यापन',
   },
@@ -49,7 +49,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'es_ES',
     title: 'OPES CDMS — Formularios Clínicos y Gestión Documental',
     description:
-      'Accede a más de 1,323 formularios clínicos y administrativos hospitalarios en 29 departamentos y 20 idiomas, listos para imprimir con verificación QR y PDF bilingüe.',
+      'Accede a más de 1,446 formularios clínicos y administrativos hospitalarios en 29 departamentos y 20 idiomas, listos para imprimir con verificación QR y PDF bilingüe.',
     keywords:
       'OPES CDMS, formularios clínicos, formularios hospitalarios, consentimiento informado, resumen de alta, notas de enfermería, registros médicos, verificación QR',
   },
@@ -58,7 +58,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'ar_AR',
     title: 'OPES CDMS — النماذج السريرية ونظام إدارة المستندات الطبية',
     description:
-      'تصفّح أكثر من 1,323 نموذجاً سريرياً وإدارياً للمستشفيات عبر 29 قسماً و20 لغة مع طباعة جاهزة، تحقق برمز QR، وتصدير PDF ثنائي اللغة.',
+      'تصفّح أكثر من 1,446 نموذجاً سريرياً وإدارياً للمستشفيات عبر 29 قسماً و20 لغة مع طباعة جاهزة، تحقق برمز QR، وتصدير PDF ثنائي اللغة.',
     keywords:
       'OPES CDMS, نماذج سريرية, نماذج مستشفيات, نموذج موافقة طبية, ملخص خروج, سجلات طبية, تحقق QR, توثيق طبي',
   },
@@ -103,7 +103,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'ur_PK',
     title: 'OPES CDMS — کلینیکل فارمز اور ہسپتال دستاویزاتی نظام',
     description:
-      '29 شعبوں کے لیے 20 زبانوں میں 1,323+ پرنٹ کے قابل کلینیکل اور ہسپتال انتظامی فارمز، QR تصدیق اور دو لسانی PDF ایکسپورٹ کے ساتھ۔',
+      '29 شعبوں کے لیے 20 زبانوں میں 1,446+ پرنٹ کے قابل کلینیکل اور ہسپتال انتظامی فارمز، QR تصدیق اور دو لسانی PDF ایکسپورٹ کے ساتھ۔',
     keywords:
       'OPES CDMS, کلینیکل فارمز, ہسپتال فارمز, رضامندی فارم, ڈسچارج سمری, میڈیکل ریکارڈ, QR تصدیق',
   },
@@ -130,7 +130,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'ja_JP',
     title: 'OPES CDMS — 臨床フォーム・病院文書管理システム',
     description:
-      '29診療科・20言語に対応した1,323種類以上の印刷対応臨床・病院管理フォーム。QR真贋検証、電子署名、バイリンガルPDF出力に対応。',
+      '29診療科・20言語に対応した1,446種類以上の印刷対応臨床・病院管理フォーム。QR真贋検証、電子署名、バイリンガルPDF出力に対応。',
     keywords:
       'OPES CDMS, 臨床フォーム, 病院帳票, 同意書, 退院サマリー, 診療記録, QR検証',
   },
@@ -139,7 +139,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'en_NG',
     title: 'OPES CDMS — Hospital Forms & Medical Records System',
     description:
-      'Get 1,323+ ready-to-print hospital and doctor forms for 29 departments in 20 languages, with QR check, e-signature, and clean PDF download.',
+      'Get 1,446+ ready-to-print hospital and doctor forms for 29 departments in 20 languages, with QR check, e-signature, and clean PDF download.',
     keywords:
       'OPES CDMS, hospital forms, clinic forms, doctor note, consent form, medical record, QR verify, Nigeria hospital forms',
   },
@@ -148,7 +148,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'ar_EG',
     title: 'OPES CDMS — نماذج المستشفيات والملفات الطبية',
     description:
-      'أكتر من 1,323 نموذج طبي وإداري جاهز للطباعة لـ29 قسم بـ20 لغة مع التحقق بكود QR وتصدير PDF ثنائي اللغة.',
+      'أكتر من 1,446 نموذج طبي وإداري جاهز للطباعة لـ29 قسم بـ20 لغة مع التحقق بكود QR وتصدير PDF ثنائي اللغة.',
     keywords:
       'OPES CDMS, نماذج طبية, ورق مستشفيات, موافقة طبية, ملفات مرضى, تحقق QR',
   },
@@ -175,7 +175,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'te_IN',
     title: 'OPES CDMS — క్లినికల్ ఫారమ్‌లు & ఆసుపత్రి పత్రాల వ్యవస్థ',
     description:
-      '29 విభాగాల కోసం 20 భాషలలో 1,323+ ప్రింట్-రెడీ క్లినికల్ మరియు ఆసుపత్రి పరిపాలనా ఫారమ్‌లు. QR ధృవీకరణ మరియు ద్విభాషా PDF ఎగుమతి.',
+      '29 విభాగాల కోసం 20 భాషలలో 1,446+ ప్రింట్-రెడీ క్లినికల్ మరియు ఆసుపత్రి పరిపాలనా ఫారమ్‌లు. QR ధృవీకరణ మరియు ద్విభాషా PDF ఎగుమతి.',
     keywords:
       'OPES CDMS, క్లినికల్ ఫారమ్‌లు, ఆసుపత్రి ఫారమ్‌లు, సమ్మతి పత్రం, డిశ్చార్జ్ సమ్మరీ, వైద్య రికార్డులు, QR ధృవీకరణ',
   },
@@ -184,7 +184,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'sw_KE',
     title: 'OPES CDMS — Fomu za Kliniki na Usimamizi wa Nyaraka',
     description:
-      'Pata fomu 1,323+ za kliniki na utawala wa hospitali katika idara 29 na lugha 20, tayari kuchapishwa na uthibitisho wa QR na PDF ya lugha mbili.',
+      'Pata fomu 1,446+ za kliniki na utawala wa hospitali katika idara 29 na lugha 20, tayari kuchapishwa na uthibitisho wa QR na PDF ya lugha mbili.',
     keywords:
       'OPES CDMS, fomu za kliniki, fomu za hospitali, fomu ya idhini, muhtasari wa kutoka, kumbukumbu za matibabu, uthibitisho wa QR',
   },
@@ -193,7 +193,7 @@ export const SEO_BY_LANG: Record<FormLanguageCode, LocalizedSeoEntry> = {
     ogLocale: 'ha_NG',
     title: 'OPES CDMS — Fom ɗin Asibiti da Tsarin Takardun Lafiya',
     description:
-      'Samu fom 1,323+ na asibiti da kula da marasa lafiya ga sassa 29 cikin harsuna 20, tare da tantancewar QR da fitar da PDF a harshe biyu.',
+      'Samu fom 1,446+ na asibiti da kula da marasa lafiya ga sassa 29 cikin harsuna 20, tare da tantancewar QR da fitar da PDF a harshe biyu.',
     keywords:
       'OPES CDMS, fom din asibiti, takardun lafiya, fom din yarda, bayanin sallama, tantancewar QR',
   },

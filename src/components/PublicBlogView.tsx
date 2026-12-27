@@ -9,13 +9,18 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Code2,
   Copy,
   Eye,
   EyeOff,
   FileText,
+  FlaskConical,
+  HelpCircle,
   History,
+  Info,
   Mail,
   MessageSquare,
+  Palette,
   Printer,
   QrCode,
   Search,
@@ -755,7 +760,10 @@ export function PublicBlogView({
       )}
 
       {articleJsonLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{__html: articleJsonLd}} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{__html: articleJsonLd.replace(/</g, '\\u003c')}}
+        />
       )}
 
       <div className="bg-white min-h-[calc(100vh-4rem)]">
@@ -796,9 +804,9 @@ export function PublicBlogView({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] gap-10 items-start">
-                {/* Main Editorial Monograph Column */}
-                <article className="min-w-0">
+              <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-8 items-start">
+                {/* Main Editorial Monograph Column (rendered 2nd on desktop so sidebar sits cleanly on the left) */}
+                <article className="min-w-0 order-1 lg:order-2">
                   <header className="pb-6 border-b border-slate-200 space-y-4">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-slate-500 tabular-nums">
                       <span className="font-semibold uppercase tracking-wider text-teal-800">
@@ -1186,8 +1194,8 @@ export function PublicBlogView({
                   )}
                 </article>
 
-                {/* Right Sticky Utility Rail (TOC + Embedded Article QR + Version & Edit History) */}
-                <aside className="no-print lg:sticky lg:top-20 space-y-5">
+                {/* Left Sticky Sidebar (TOC + Embedded Article QR + Version & Edit History + Reference Links) */}
+                <aside className="no-print order-2 lg:order-1 lg:sticky lg:top-20 space-y-5">
                   {/* Embedded Article QR Code Card */}
                   <div className="rounded-md border border-slate-200 bg-white p-4 space-y-3">
                     <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider font-semibold text-navy">
@@ -1297,15 +1305,33 @@ export function PublicBlogView({
                     )}
                   </div>
 
-                  {/* Quick Share Summary */}
-                  <div className="rounded-md border border-slate-200 bg-white p-4 space-y-2">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold text-slate-500">
-                      <Share2 className="w-3.5 h-3.5" />
-                      Clinical Authority
+                  {/* Quick Platform Cross-Links */}
+                  <div className="rounded-md border border-slate-200 bg-white p-4 space-y-2.5">
+                    <div className="text-xs font-semibold text-slate-500">
+                      Platform Reference
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Every OPES CDMS guide is version-controlled, cryptographically hashed, and mapped directly to live hospital templates.
-                    </p>
+                    <div className="space-y-1 text-xs">
+                      {[
+                        {label: 'What Is OPES CDMS?', path: '/what-is-opes-cdms', icon: Info, color: 'text-sky-700'},
+                        {label: 'EMR / IHIS Forms API', path: '/developers', icon: Code2, color: 'text-cyan-700'},
+                        {label: 'Clinical Color Coding', path: '/color-coding', icon: Palette, color: 'text-red-600'},
+                        {label: 'Proposed Lab Ranges', path: '/lab-ranges', icon: FlaskConical, color: 'text-cyan-700'},
+                        {label: 'FAQ Answer Hub', path: '/faq', icon: HelpCircle, color: 'text-indigo-600'},
+                      ].map((link) => {
+                        const Icon = link.icon;
+                        return (
+                          <button
+                            key={link.path}
+                            type="button"
+                            onClick={() => onNavigate(link.path)}
+                            className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-start font-medium text-slate-700 hover:bg-slate-50 hover:text-navy cursor-pointer"
+                          >
+                            <Icon className={`w-3.5 h-3.5 shrink-0 ${link.color}`} />
+                            <span className="truncate">{link.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                     <button
                       type="button"
                       onClick={() => onNavigate('/get-started')}
@@ -1319,88 +1345,148 @@ export function PublicBlogView({
             )}
           </div>
         ) : (
-          /* ── BLOG INDEX (100+ SEO ARTICLES ACROSS 10 STRATEGIC PILLARS) ─── */
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10 space-y-8">
-            <header className="pb-6 border-b border-slate-200 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-              <div className="space-y-2 max-w-3xl">
-                <div className="text-xs font-mono uppercase tracking-wider text-teal-800 font-semibold">
-                  OPES CDMS Knowledge Authority · {totalPosts || 100} Peer-Reviewed Guides
+          /* ── BLOG INDEX (LEFT SIDEBAR + 100+ SEO ARTICLES) ─── */
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10">
+            <div className="grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)] gap-8 items-start">
+              {/* Left Sticky Sidebar */}
+              <aside className="no-print lg:sticky lg:top-20 space-y-5">
+                {/* Search Box */}
+                <div className="rounded-md border border-slate-200 bg-white p-4 space-y-3">
+                  <div className="text-xs font-semibold text-slate-500">
+                    Search Knowledge Hub
+                  </div>
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search FHIR, Malaria, API, QR..."
+                      className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
+                    />
+                    {search && (
+                      <button
+                        type="button"
+                        onClick={() => setSearch('')}
+                        aria-label="Clear blog search"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="text-xs font-mono tabular-nums text-slate-500">
+                    Showing {posts.length} of {totalPosts} guides · Page {page}/{totalPages}
+                  </div>
                 </div>
-                <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-                  Clinical Forms, CDMS &amp; Healthcare Interoperability Library
-                </h1>
-                <p className="text-base text-slate-600 leading-relaxed">
-                  Deep implementation playbooks covering clinical forms standardization, ISO 216 certificate security, HL7 FHIR R4, HIPAA/JCI accreditation, OCR digitization, and 20-language bedside operations.
-                </p>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/docs')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-                >
-                  <BookOpen className="w-3.5 h-3.5 text-teal-700" />
-                  Documentation Portal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/directory')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-teal-300" />
-                  Browse Clinical Forms
-                </button>
-              </div>
-            </header>
-
-            {/* Search + 10-Pillar Category Filter */}
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative flex-1 max-w-lg">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search 100+ guides (e.g., FHIR, birth certificate, HIPAA, OCR, discharge)..."
-                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
-                  />
+                {/* Vertical Category Pillars */}
+                <div className="rounded-md border border-slate-200 bg-white p-4 space-y-2.5">
+                  <div className="text-xs font-semibold text-slate-500 px-1">
+                    Topic Pillars
+                  </div>
+                  <nav aria-label="Blog topic pillars" className="space-y-0.5 max-h-[420px] overflow-y-auto">
+                    <button
+                      type="button"
+                      onClick={() => setCategory('ALL')}
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-start text-xs transition-colors cursor-pointer ${
+                        category === 'ALL'
+                          ? 'bg-navy text-white font-semibold'
+                          : 'text-slate-700 hover:bg-slate-100 hover:text-navy font-medium'
+                      }`}
+                    >
+                      <span className="truncate">All Pillars</span>
+                      <span className={`font-mono tabular-nums text-[11px] ${category === 'ALL' ? 'text-teal-200' : 'text-slate-400'}`}>
+                        {categories.reduce((acc, c) => acc + c.count, 0) || totalPosts}
+                      </span>
+                    </button>
+                    {categories.map((cat) => {
+                      const active = category === cat.category;
+                      return (
+                        <button
+                          key={cat.category}
+                          type="button"
+                          onClick={() => setCategory(cat.category)}
+                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-start text-xs transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-navy text-white font-semibold'
+                              : 'text-slate-700 hover:bg-slate-100 hover:text-navy font-medium'
+                          }`}
+                        >
+                          <span className="truncate">{cat.category}</span>
+                          <span className={`font-mono tabular-nums text-[11px] ${active ? 'text-teal-200' : 'text-slate-400'}`}>
+                            {cat.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </nav>
                 </div>
-                <div className="text-xs font-mono tabular-nums text-slate-500">
-                  Showing {posts.length} of {totalPosts} guides · Page {page} of {totalPages}
-                </div>
-              </div>
 
-              {/* Clean unboxed horizontal pillar tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setCategory('ALL')}
-                  className={`px-3 py-2 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-                    category === 'ALL'
-                      ? 'border-navy text-navy'
-                      : 'border-transparent text-slate-600 hover:text-navy'
-                  }`}
-                >
-                  All Pillars ({categories.reduce((acc, c) => acc + c.count, 0) || totalPosts})
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.category}
-                    type="button"
-                    onClick={() => setCategory(cat.category)}
-                    className={`px-3 py-2 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-                      category === cat.category
-                        ? 'border-navy text-navy'
-                        : 'border-transparent text-slate-600 hover:text-navy'
-                    }`}
-                  >
-                    {cat.category} ({cat.count})
-                  </button>
-                ))}
-              </div>
-            </div>
+                {/* Platform Reference Links */}
+                <div className="rounded-md border border-slate-200 bg-white p-4 space-y-2">
+                  <div className="text-xs font-semibold text-slate-500 px-1">
+                    Essential Platform Guides
+                  </div>
+                  <div className="space-y-1 text-xs">
+                    {[
+                      {label: 'What Is OPES CDMS?', path: '/what-is-opes-cdms', icon: Info, color: 'text-sky-700'},
+                      {label: 'EMR / IHIS Forms API', path: '/developers', icon: Code2, color: 'text-cyan-700'},
+                      {label: 'Clinical Color Coding', path: '/color-coding', icon: Palette, color: 'text-red-600'},
+                      {label: 'Proposed Lab Ranges', path: '/lab-ranges', icon: FlaskConical, color: 'text-cyan-700'},
+                      {label: 'FAQ Answer Hub', path: '/faq', icon: HelpCircle, color: 'text-indigo-600'},
+                    ].map((link) => {
+                      const Icon = link.icon;
+                      return (
+                        <button
+                          key={link.path}
+                          type="button"
+                          onClick={() => onNavigate(link.path)}
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-start font-medium text-slate-700 hover:bg-slate-50 hover:text-navy cursor-pointer"
+                        >
+                          <Icon className={`w-3.5 h-3.5 shrink-0 ${link.color}`} />
+                          <span className="truncate">{link.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </aside>
+
+              {/* Main Articles Stream */}
+              <div className="min-w-0 space-y-7">
+                <header className="pb-6 border-b border-slate-200 flex flex-col xl:flex-row xl:items-end justify-between gap-5">
+                  <div className="space-y-2 max-w-3xl">
+                    <div className="text-xs font-mono tabular-nums text-teal-800 font-semibold">
+                      OPES CDMS Knowledge Authority · {totalPosts || 100} Peer-Reviewed Guides
+                    </div>
+                    <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+                      Clinical Forms, CDMS &amp; Healthcare Interoperability Library
+                    </h1>
+                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                      Deep implementation playbooks covering CDMS vs. EMR architecture, clinical forms APIs, WHO IDSR outbreak forms, ISO 216 certificate QR security, HL7 FHIR R4, HIPAA/JCI accreditation, and 20-language bedside operations.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/what-is-opes-cdms')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                    >
+                      <Info className="w-3.5 h-3.5 text-sky-700" />
+                      What Is OPES CDMS?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/directory')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-teal-300" />
+                      Browse Clinical Forms
+                    </button>
+                  </div>
+                </header>
 
             {loading ? (
               <div className="py-16 text-center text-sm text-slate-500">Loading knowledge library…</div>
@@ -1541,6 +1627,8 @@ export function PublicBlogView({
                 )}
               </div>
             )}
+              </div>
+            </div>
           </div>
         )}
       </div>

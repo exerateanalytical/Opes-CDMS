@@ -1230,12 +1230,15 @@ router.patch('/api/v1/comments/:commentId', withSeed, requireAuth, async (req: A
   }
 });
 
-// Public Verification & Audit (Supports both MCV-* Clinical Registry Codes & COD-* 4-Eyes Certificates of Destruction)
+// Public Verification & Audit (Supports MCV-* QR Codes, DOC-* Registry UIDs & COD-* 4-Eyes Certificates of Destruction)
 router.get('/api/v1/verify/:code', publicVerifyLimiter, withSeed, async (req, res) => {
   try {
-    const rawCode = (req.params['code'] ?? '').trim();
-    if (rawCode.toUpperCase().startsWith('COD-')) {
-      const cert = await verifyCertificateOfDestruction(rawCode);
+    const rawParam = (req.params['code'] ?? '').trim();
+    const match = rawParam.match(/\b(MCV-[A-Z0-9-]+|COD-[A-Z0-9-]+|DOC-\d{4}-[A-Z0-9]+)\b/i);
+    const cleanCode = (match?.[1] ?? rawParam).toUpperCase();
+    res.setHeader('Cache-Control', 'no-store');
+    if (cleanCode.startsWith('COD-')) {
+      const cert = await verifyCertificateOfDestruction(cleanCode);
       if (!cert) {
         res.status(404).json({error: 'Certificate of Destruction code not found in hospital disposition ledger.'});
         return;
@@ -1243,7 +1246,7 @@ router.get('/api/v1/verify/:code', publicVerifyLimiter, withSeed, async (req, re
       res.json({verificationType: 'CERTIFICATE_OF_DESTRUCTION', certificate: cert});
       return;
     }
-    const result = await verifyByCode(rawCode);
+    const result = await verifyByCode(cleanCode);
     if (!result) {
       res.status(404).json({error: 'Verification code not found in hospital registry.'});
       return;

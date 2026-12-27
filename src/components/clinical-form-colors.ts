@@ -128,19 +128,19 @@ export const TONE_STYLES: Record<SemanticTone, ToneStyle> = {
 };
 
 const CRITICAL_RE =
-  /\b(allerg|anaphylax|red[\s_-]?flag|critical|panic|code[\s_-]?status|dnr|resuscitat|hemorrhag|bleed|blood[\s_-]?(type|group)|rh[\s_-]?factor|adverse[\s_-]?(event|reaction|drug)|emergency|stat\b|suicid|self[\s_-]?harm|sepsis|mortality|death|autopsy|callback|transfusion[\s_-]?reaction|priority)\b/i;
+  /\b(allerg\w*|anaphylax\w*|red[\s_-]?flag\w*|critical|panic|code[\s_-]?status|dnr|resuscitat\w*|hemorrhag\w*|bleed\w*|blood[\s_-]?(type|group)|rh[\s_-]?factor|adverse[\s_-]?(event|reaction|drug)|emergency|stat\b|suicid\w*|self[\s_-]?harm|sepsis|mortality|death|autopsy|callback|transfusion[\s_-]?reaction|priority|vhf\b|red[\s_-]?alert|danger[\s_-]?sign\w*|outbreak[\s_-]?alert|category[\s_-]?iii|plan[\s_-]?c|petechi\w*|dehydrat\w*|meningit\w*|rabies[\s_-]?category|severe[\s_-]?malaria|decompensation)/i;
 
 const WARNING_RE =
-  /\b(precaution|isolation|warning|contraindicat|npo\b|fall[\s_-]?risk|infection[\s_-]?control|ipc\b|cold[\s_-]?chain|temperature[\s_-]?log|radiation[\s_-]?dose|contrast[\s_-]?safety|safety[\s_-]?check|timeout|fasting|high[\s_-]?risk|hazard|biohazard|quarantine|steril|allergen)\b/i;
+  /\b(precaution|isolation|warning|contraindicat|npo\b|fall[\s_-]?risk|infection[\s_-]?control|ipc\b|cold[\s_-]?chain|temperature[\s_-]?log|radiation[\s_-]?dose|contrast[\s_-]?safety|safety[\s_-]?check|timeout|fasting|high[\s_-]?risk|hazard|biohazard|quarantine|steril|allergen|ppe\b|donning|doffing|exposure|contact[\s_-]?trac|decontaminat|triple[\s_-]?packag|biosafety|mtct)\b/i;
 
 const VITALS_RE =
   /\b(vital|triage|anthropometr|apgar|gcs\b|glasgow|pain[\s_-]?score|oxygen|spo2|pulse|blood[\s_-]?pressure|heart[\s_-]?rate|respiratory[\s_-]?rate|bmi\b|fluid[\s_-]?balance|intake|output|monitoring)\b/i;
 
 const LAB_RE =
-  /\b(lab|laboratory|analyte|pathology|hematology|cbc\b|fbc\b|chemistry|metabolic|renal|liver|lipid|hba1c|glucose|microbiology|culture|antibiogram|sensitivity|serology|hiv\b|hepatitis|vdrl|syphilis|malaria|smear|rdt\b|urinalysis|urine|stool|parasit|sputum|afb\b|genexpert|semen|cytology|biopsy|radiology|imaging|ultrasound|doppler|echo|x[\s_-]?ray|ct\b|mri\b|dexa|mammograph|opg\b|cbct|findings|impression|specimen|microscopy|dipstick|diagnostic|screening|result|flag|reference[\s_-]?range)\b/i;
+  /\b(lab|laboratory|analyte|pathology|hematology|cbc\b|fbc\b|chemistry|metabolic|renal|liver|lipid|hba1c|glucose|microbiology|culture|antibiogram|sensitivity|serology|hiv\b|hepatitis|vdrl|syphilis|malaria|smear|rdt\b|urinalysis|urine|stool|parasit|sputum|afb\b|genexpert|semen|cytology|biopsy|radiology|imaging|ultrasound|doppler|echo|x[\s_-]?ray|ct\b|mri\b|dexa|mammograph|opg\b|cbct|findings|impression|specimen|microscopy|dipstick|diagnostic|screening|result|flag|reference[\s_-]?range|pcr\b|elisa|igm\b|igg\b|hbsag|hbeag|viral[\s_-]?load|fibrosis|apri|fib[\s_-]?4|csf\b|gram[\s_-]?stain|swab|parasitemia|lesion)\b/i;
 
 const MED_RE =
-  /\b(medication|prescription|drug|pharmacy|dispens|antibiotic|vaccine|immuniz|dosage|dose|infusion|analges|anesthe|treatment[\s_-]?plan|therapy|rx\b|order|prophyla|regimen|discharge[\s_-]?med|iv[\s_-]?fluid)\b/i;
+  /\b(medication|prescription|drug|pharmacy|dispens|antibiotic|vaccine|immuniz|dosage|dose|infusion|analges|anesthe|treatment[\s_-]?plan|therapy|rx\b|order|prophyla|regimen|discharge[\s_-]?med|iv[\s_-]?fluid|artesunate|antiviral|tenofovir|rehydration|ors\b|ringer|ceftriaxone|dexamethasone|rig\b|pep\b|icvp)\b/i;
 
 const CONSENT_RE =
   /\b(consent|authoriz|signature|sign[\s_-]?off|witness|attestation|legal|confidential|disclosure|release|verif|approval|certif|declaration|acknowledg|seal)\b/i;
@@ -176,7 +176,7 @@ export function getSemanticFieldTone(
 }
 
 const RESULT_FIELD_HINT_RE =
-  /\b(result|flag|status|impression|conclusion|interpretation|outcome|finding|serology|rdt|smear|afb|vdrl|hiv|hbv|hcv|antigen|antibody|culture|sensitivity|fit|fitness|dipstick|microscopy|grade|severity|priority|reaction)\b/i;
+  /\b(result|flag|status|impression|conclusion|interpretation|outcome|finding|serology|rdt|smear|afb|vdrl|hiv|hbv|hcv|hbsag|hbeag|antigen|antibody|culture|sensitivity|fit|fitness|dipstick|microscopy|grade|severity|priority|reaction|pcr|igm|elisa|csf|classification|dehydration|category|clearance|breach|bleeding|exemption|contraindication)\b/i;
 
 const EXACT_ABNORMAL_TOKENS = new Set([
   'H', 'L', 'HH', 'LL', 'CRIT', 'CRITICAL', 'PANIC', 'POS', 'POSITIVE', 'ABN', 'ABNORMAL',
@@ -202,7 +202,7 @@ export function detectResultFlagTone(
   if (EXACT_NORMAL_TOKENS.has(upper)) return 'normal';
 
   if (
-    /\b(positive|reactive|detected|critical|panic|abnormal|elevated|malignant|suspicious|unfit|resistant|hemorrhage|anaphylaxis|stat\s*\(critical\))\b/i.test(
+    /\b(positive|reactive|detected|critical|panic|abnormal|elevated|malignant|suspicious|unfit|resistant|hemorrhage|anaphylaxis|stat\s*\(critical\)|confirmed\s*case|suspected\s*case|plan\s*c\b|category\s*iii|breach\s*occurred|grave)\b/i.test(
       str,
     ) &&
     !/\b(non[\s-]?reactive|not\s+detected|negative|no\s+malignant|no\s+abnormal)\b/i.test(str)
@@ -213,14 +213,14 @@ export function detectResultFlagTone(
     return 'abnormal';
   }
   if (
-    /\b(pending|equivocal|indeterminate|borderline|in\s+progress|restricted|conditionally\s+fit|repeat)\b/i.test(
+    /\b(pending|equivocal|indeterminate|borderline|in\s+progress|restricted|conditionally\s+fit|repeat|probable\s*case|plan\s*b\b|category\s*ii|medical\s+exemption)\b/i.test(
       str,
     )
   ) {
     return 'pending';
   }
   if (
-    /\b(negative|non[\s-]?reactive|not\s+detected|within\s+(normal\s+)?range|normal|wnl|clear|absent|benign|unremarkable|fit\s+for\s+(duty|work|travel)|sensitive|susceptible)\b/i.test(
+    /\b(negative|non[\s-]?reactive|not\s+detected|within\s+(normal\s+)?range|normal|wnl|clear|cleared|absent|benign|unremarkable|fit\s+for\s+(duty|work|travel)|sensitive|susceptible|ruled\s+out|plan\s*a\b|category\s*i\b|clean\s+doffing|compensated)\b/i.test(
       str,
     )
   ) {

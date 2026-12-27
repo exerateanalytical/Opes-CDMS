@@ -9,18 +9,33 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  Clock,
+  Code2,
   Compass,
+  Database,
   Download,
+  ExternalLink,
   Eye,
+  FileCheck2,
   FilePenLine,
   FileText,
+  FlaskConical,
+  Globe,
+  Info,
   Loader2,
   Lock,
   Mail,
+  MapPin,
+  Network,
+  Newspaper,
+  Palette,
+  Phone,
   Printer,
   QrCode,
   RotateCcw,
+  Scale,
   Search,
+  Server,
   ShieldCheck,
   SlidersHorizontal,
   Users,
@@ -51,6 +66,7 @@ import {
   type FormLanguageCode,
 } from '../shared/form-languages.ts';
 import {ClinicalFormRenderer} from './ClinicalFormRenderer.tsx';
+import {DocumentQrVerifyModal} from './DocumentQrVerifyModal.tsx';
 import {AllTypesIcon, DocumentTypeIcon, getDocumentTypeIconColor} from './DocumentTypeIcon.tsx';
 import {LanguagePairPicker} from './LanguagePairPicker.tsx';
 import {PublicChrome, type PublicShellActiveKey} from './PublicChrome.tsx';
@@ -233,6 +249,7 @@ export function PublicSite({
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailModalMode, setDetailModalMode] = useState<'blank' | 'fill' | null>(null);
+  const [detailQrModalOpen, setDetailQrModalOpen] = useState(false);
   const [publicFormData, setPublicFormData] = useState<Record<string, unknown>>({});
   const publicSheetRef = useRef<HTMLDivElement | null>(null);
   const {
@@ -296,6 +313,8 @@ export function PublicSite({
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactOrg, setContactOrg] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactFacilityType, setContactFacilityType] = useState('General Hospital / Clinic');
   const [contactTopic, setContactTopic] = useState<
     'GENERAL' | 'DEMO' | 'FORMS_CATALOG' | 'SECURITY_COMPLIANCE' | 'SUPPORT'
   >('GENERAL');
@@ -839,6 +858,12 @@ export function PublicSite({
     setContactBusy(true);
     setContactError(null);
     setContactRef(null);
+    const metaLines: string[] = [];
+    if (contactFacilityType.trim()) metaLines.push(`Facility Type: ${contactFacilityType.trim()}`);
+    if (contactPhone.trim()) metaLines.push(`Phone/WhatsApp: ${contactPhone.trim()}`);
+    const composedMessage = metaLines.length > 0
+      ? `[${metaLines.join(' | ')}]\n${contactMessage.trim()}`
+      : contactMessage.trim();
     try {
       const res = await fetch('/api/v1/public/contact', {
         method: 'POST',
@@ -848,7 +873,7 @@ export function PublicSite({
           email: contactEmail,
           organization: contactOrg,
           topic: contactTopic,
-          message: contactMessage,
+          message: composedMessage.slice(0, 2000),
           website: contactWebsite,
         }),
       });
@@ -861,6 +886,7 @@ export function PublicSite({
       setContactName('');
       setContactEmail('');
       setContactOrg('');
+      setContactPhone('');
       setContactMessage('');
     } catch {
       setContactError(t('copy.networkError'));
@@ -884,7 +910,7 @@ export function PublicSite({
         <div className="space-y-6 sm:space-y-10 pb-10">
           {/* Animated 4-Slide Mobile-App Hero Carousel */}
           <section
-            className="bg-white border-b border-slate-200 overflow-x-clip"
+            className="glass-chrome border-b overflow-x-clip"
             onMouseEnter={() => setHeroPaused(true)}
             onMouseLeave={() => setHeroPaused(false)}
             onTouchStart={(e) => {
@@ -2195,6 +2221,15 @@ export function PublicSite({
                       )}
                       <button
                         type="button"
+                        onClick={() => setDetailQrModalOpen(true)}
+                        className="h-8 px-2.5 rounded-md border border-teal-600/40 bg-white text-xs font-semibold text-teal-800 hover:bg-teal-50 inline-flex items-center gap-1.5 cursor-pointer"
+                        title="Generate instant QR badge & verification link"
+                      >
+                        <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+                        <span>{ui('Instant QR')}</span>
+                      </button>
+                      <button
+                        type="button"
                         disabled={detailDownloading}
                         onClick={() => void handlePublicDownloadPdf(detailModalMode)}
                         className="h-8 px-3 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60 inline-flex items-center gap-1.5 cursor-pointer"
@@ -2208,14 +2243,17 @@ export function PublicSite({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setDetailModalMode(null)}
+                        onClick={() => {
+                          setDetailQrModalOpen(false);
+                          setDetailModalMode(null);
+                        }}
                         aria-label={t('copy.closePreview')}
                         className="w-8 h-8 rounded-md border border-slate-200 bg-white inline-flex items-center justify-center text-slate-600 hover:text-navy hover:border-navy cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
-                </div>
+                  </div>
                 <div className="p-3 sm:p-6 overflow-y-auto bg-slate-50 flex-1">
                   <div ref={publicSheetRef} className="max-w-[820px] mx-auto bg-white border border-slate-200">
                     <ClinicalFormRenderer
@@ -2226,6 +2264,7 @@ export function PublicSite({
                       paperSize={normalizePaperSize(detail.pageSize)}
                       primaryLang={langPrefs.primaryLang}
                       secondaryLang={langPrefs.secondaryLang}
+                      onOpenQrModal={() => setDetailQrModalOpen(true)}
                       onFieldChange={(key, value) => {
                         setPublicFormData((prev) => ({...prev, [key]: value}));
                       }}
@@ -2248,6 +2287,20 @@ export function PublicSite({
                 </div>
               </div>
             </div>
+          )}
+
+          {detail && detailQrModalOpen && (
+            <DocumentQrVerifyModal
+              template={buildPublicTemplate(detail)}
+              document={null}
+              branding={branding}
+              onOpenFullVerifier={() => {
+                setDetailQrModalOpen(false);
+                setDetailModalMode(null);
+                onOpenVerify();
+              }}
+              onClose={() => setDetailQrModalOpen(false)}
+            />
           )}
           </section>
         );
@@ -2340,22 +2393,42 @@ export function PublicSite({
 
       {/* ═══════════════ ABOUT PAGE ═══════════════ */}
       {page === 'about' && (
-        <section dir={dir} className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-10">
-          <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-teal-clinical">{t('copy.aboutEyebrow')}</p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
-                {t('copy.aboutHeroTitle')}
-              </h1>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                {t('copy.aboutP1', {hospital: branding.hospitalName})}
-              </p>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {t('copy.aboutP2', {n: totalTemplates.toLocaleString(), d: totalDepartments})}
-              </p>
+        <section dir={dir} className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-10">
+          {/* Hero Split Card */}
+          <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <p className="text-xs font-semibold text-teal-clinical">{t('copy.aboutEyebrow')}</p>
+                <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-navy leading-tight">
+                  {t('copy.aboutHeroTitle')}
+                </h1>
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                  {t('copy.aboutP1', {hospital: branding.hospitalName})}
+                </p>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {t('copy.aboutP2', {n: totalTemplates.toLocaleString(), d: totalDepartments})} Built for frontline physicians, ward nurses, laboratories, imaging centers, pharmacies, and health information officers—combining paper-grade print precision with cryptographic digital verification.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/get-started')}
+                  className="px-4 py-2.5 rounded-md bg-navy text-xs sm:text-sm font-semibold text-white hover:bg-navy-hover inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                >
+                  <span>Launch Free Hospital Workspace</span>
+                  <ArrowRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/directory')}
+                  className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
+                >
+                  Browse {totalTemplates.toLocaleString()}+ Clinical Forms
+                </button>
+              </div>
             </div>
             <div className="lg:col-span-6">
-              <div className="rounded-md overflow-hidden border border-slate-200 bg-slate-100 aspect-[4/3]">
+              <div className="rounded-md overflow-hidden border border-slate-200 bg-slate-100 h-full min-h-[260px] lg:min-h-[340px]">
                 <img
                   src={aboutDoctorsTeamImg}
                   alt={t('copy.aboutHeroTitle')}
@@ -2365,177 +2438,418 @@ export function PublicSite({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* 4-Column Quantified Scale Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              {icon: FileText, iconColor: 'text-blue-600', title: t('copy.ab1Title'), text: t('copy.ab1Body')},
-              {icon: ShieldCheck, iconColor: 'text-emerald-600', title: t('copy.ab2Title'), text: t('copy.ab2Body')},
-              {icon: Users, iconColor: 'text-indigo-600', title: t('copy.ab3Title'), text: t('copy.ab3Body')},
-            ].map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <div key={pillar.title} className="bg-white border border-slate-200 rounded-md p-5 space-y-2.5">
-                  <Icon className={`w-6 h-6 ${pillar.iconColor}`} />
-                  <h2 className="text-sm font-semibold text-navy">{pillar.title}</h2>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{pillar.text}</p>
-                </div>
-              );
-            })}
+              {value: `${totalTemplates.toLocaleString()}+`, label: 'Standardized Templates', detail: 'Pre-designed A4, A5, and Letter layouts'},
+              {value: `${totalDepartments}`, label: 'Hospital Departments', detail: 'ER, ICU, OBGYN, Lab, Imaging, Pharmacy & Admin'},
+              {value: '20', label: 'Clinical Languages', detail: 'Dual-language print & RTL clinical support'},
+              {value: 'SHA-256', label: 'Cryptographic Custody', detail: 'Immutable hash-chained records & QR verify'},
+            ].map((stat) => (
+              <div key={stat.label} className="bg-white border border-slate-200 rounded-md p-5 space-y-1.5">
+                <div className="font-display text-2xl sm:text-3xl font-bold text-navy tabular-nums">{stat.value}</div>
+                <div className="text-sm font-semibold text-slate-900">{stat.label}</div>
+                <p className="text-xs text-slate-600 leading-relaxed">{stat.detail}</p>
+              </div>
+            ))}
           </div>
 
+          {/* Architectural Pillars & OPES Health Network + Medicuria Synergy */}
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-navy">Architecture Built for Real Clinical Workflows</h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  Zero manual template engineering—designed for standalone clinics, diagnostic laboratories, and multi-campus hospital networks.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('/docs')}
+                className="text-xs font-semibold text-teal-clinical hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Read 13-Chapter Documentation</span>
+                <ArrowRight className={`w-3.5 h-3.5 ${isRtl ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-white border border-slate-200 rounded-md p-6 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <FileText className="w-6 h-6 text-blue-600" />
+                  <span className="font-mono text-xs text-slate-500 tabular-nums">01</span>
+                </div>
+                <h3 className="text-base font-bold text-navy">{t('copy.ab1Title')}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {t('copy.ab1Body')} Critical allergy warnings, abnormal laboratory alerts, drug interactions, and signed consent blocks carry semantic color-coded clinical highlights.
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-md p-6 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Network className="w-6 h-6 text-teal-600" />
+                  <span className="font-mono text-xs text-slate-500 tabular-nums">02</span>
+                </div>
+                <h3 className="text-base font-bold text-navy">OPES Health Network, EMR Forms API &amp; Medicuria Interoperability</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Member facilities connect natively into the <strong>OPES Health Network</strong> using HL7 FHIR R4 patient transfers, QR referral packets, and our embeddable Clinical Forms API for external EMR/IHIS teams. For full inpatient, laboratory, billing, and ward order management, deploy{' '}
+                  <a href="https://medicuria.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-clinical hover:underline inline-flex items-center gap-0.5">
+                    Medicuria EMR <ExternalLink className="w-3 h-3" />
+                  </a>{' '}
+                  (live sandbox at{' '}
+                  <a href="https://demo.medicuria.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-navy hover:underline">
+                    demo.medicuria.com
+                  </a>
+                  ).
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-md p-6 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <ShieldCheck className="w-6 h-6 text-emerald-600" />
+                  <span className="font-mono text-xs text-slate-500 tabular-nums">03</span>
+                </div>
+                <h3 className="text-base font-bold text-navy">{t('copy.ab2Title')}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {t('copy.ab2Body')} Every finalized form, lab report, and medical certificate embeds a tamper-evident QR verification ledger compliant with ISO 15489, HIPAA, 21 CFR Part 11, and national health ministry audits.
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-md p-6 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Globe className="w-6 h-6 text-indigo-600" />
+                  <span className="font-mono text-xs text-slate-500 tabular-nums">04</span>
+                </div>
+                <h3 className="text-base font-bold text-navy">{t('copy.ab3Title')}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {t('copy.ab3Body')} Supporting hospitals across Africa (including Cameroon MINSANTE/DGS compliance packs and 54-country launch kits) and worldwide with offline-resilient draft saving and bilingual printing.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 3-Pillar Platform Ecosystem: Hospital CDMS + EMR Forms API + Optional Research & Trials Suite */}
+          <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-semibold text-teal-800">Unified Clinical Infrastructure</div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-navy">
+                  One Platform Across Hospital Care, EMR Integration &amp; Clinical Trials
+                </h2>
+                <p className="text-sm text-slate-600 max-w-3xl">
+                  Everyday clinics stay clean and simple on Hospital CDMS. Software teams embed our forms via API. Teaching hospitals, NGOs, and CROs activate the optional Research &amp; Trials Suite whenever they launch a study.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/what-is-opes-cdms')}
+                  className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
+                >
+                  What Is OPES CDMS?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/research-suite')}
+                  className="px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+                >
+                  Explore Research Suite
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-slate-100">
+              <div className="border border-slate-200 rounded-md p-5 space-y-2">
+                <div className="font-mono text-xs font-semibold text-teal-800">PILLAR 01 · CORE DEFAULT</div>
+                <h3 className="text-sm font-bold text-navy">Hospital CDMS</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  1,358+ hospital forms across 35+ departments, ISO A4/A5 printing, 10-preset Hospital Seal Studio, SHA-256 QR verification, clinical color coding, and proposed SI/Conventional lab panic ranges.
+                </p>
+              </div>
+              <div className="border border-slate-200 rounded-md p-5 space-y-2">
+                <div className="font-mono text-xs font-semibold text-teal-800">PILLAR 02 · SOFTWARE OEM</div>
+                <h3 className="text-sm font-bold text-navy">EMR / IHIS Clinical Forms API</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Import styled Blueprint JSON, CSS stylesheets, JSON Schema 2020-12, HL7 FHIR R4 payloads, or our zero-dependency Embed SDK directly into any EMR, IHIS, or telehealth platform at 2× lower cost.
+                </p>
+              </div>
+              <div className="border border-slate-200 rounded-md p-5 space-y-2">
+                <div className="font-mono text-xs font-semibold text-teal-800">PILLAR 03 · OPTIONAL EXTENSION</div>
+                <h3 className="text-sm font-bold text-navy">Research &amp; Trials Suite (EDC + eTMF + Gap Scanner)</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  88 pre-built EDC eCRFs &amp; DIA TMF v3.3.1 (Zones 01–11) templates, dedicated PI/CRA/DM/Inspector dashboards, MRN eSource pre-fill, 21 CFR Part 11 signatures, CDISC ODM/SDTM export, and a live Automated Gap Scanner detecting missing forms, documents, required fields, and expiring certificates.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 4-Step Hospital Lifecycle */}
+          <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-5">
+            <div className="space-y-1">
+              <h2 className="font-display text-xl font-bold text-navy">From Registration to Accredited Operations in Four Steps</h2>
+              <p className="text-sm text-slate-600">Standard rollout sequence used by hospitals, clinics, laboratories, and imaging centers.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-2 border-t border-slate-100">
+              {[
+                {step: '01. Provision & Brand', desc: 'Create your tenant workspace, select your facility type, and apply hospital logo, ink seal, and A4/A5 paper profile.'},
+                {step: '02. Assign Staff & PINs', desc: 'Configure least-privilege roles and 4-digit Ward PINs so clinicians switch shifts safely on shared terminals.'},
+                {step: '03. Document & Co-Sign', desc: 'Complete color-coded forms, collect dual electronic signatures, print engraved certificates, or deliver digitally.'},
+                {step: '04. Verify & Archive', desc: 'Allow employers, embassies, and insurers to verify documents via QR while locking records under retention & legal hold rules.'},
+              ].map((item) => (
+                <div key={item.step} className="space-y-1.5">
+                  <h3 className="text-sm font-bold text-navy">{item.step}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Leadership & Field Deployment */}
           <div className="space-y-4">
             <h2 className="font-display text-xl font-bold text-navy">{t('copy.leadSectionTitle')}</h2>
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
               <div className="md:col-span-5 bg-white border border-slate-200 rounded-md overflow-hidden flex flex-col">
-                <div className="aspect-[4/4] max-h-[340px] bg-slate-100 overflow-hidden">
+                <div className="aspect-[4/3] max-h-[300px] bg-slate-100 overflow-hidden">
                   <img
                     src={JUDE_PORTRAIT_URL}
                     alt="Jude Nshome"
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
-                <div className="p-5 space-y-1">
-                  <h3 className="text-base font-bold text-navy">Jude Nshome</h3>
-                  <p className="text-xs font-semibold text-teal-clinical">{t('copy.founderRole')}</p>
-                  <p className="pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {t('copy.founderBio')}
-                  </p>
+                <div className="p-6 space-y-2 flex-1 flex flex-col justify-between">
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-bold text-navy">Jude Nshome</h3>
+                    <p className="text-xs font-semibold text-teal-clinical">{t('copy.founderRole')}</p>
+                    <p className="pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {t('copy.founderBio')}
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    Focus: Clinical Standardization · Pan-African Digital Health · Forensic Record Integrity
+                  </div>
                 </div>
               </div>
 
               <div className="md:col-span-7 bg-white border border-slate-200 rounded-md overflow-hidden flex flex-col">
-                <div className="aspect-[16/10] max-h-[340px] bg-slate-100 overflow-hidden">
+                <div className="aspect-[16/10] max-h-[300px] bg-slate-100 overflow-hidden">
                   <img
                     src={FIELD_TEAM_PHOTO_URL}
                     alt={t('copy.deployTitle')}
                     className="w-full h-full object-cover object-center"
                   />
                 </div>
-                <div className="p-5 space-y-1">
-                  <h3 className="text-base font-bold text-navy">{t('copy.deployTitle')}</h3>
-                  <p className="text-xs font-semibold text-teal-clinical">{t('copy.deployRole')}</p>
-                  <p className="pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {t('copy.deployBio')}
-                  </p>
+                <div className="p-6 space-y-2 flex-1 flex flex-col justify-between">
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-bold text-navy">{t('copy.deployTitle')}</h3>
+                    <p className="text-xs font-semibold text-teal-clinical">{t('copy.deployRole')}</p>
+                    <p className="pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {t('copy.deployBio')} Our regional implementation specialists assist medical directors, laboratory heads, and health information officers with custom Ministry of Health form mapping and Medicuria EMR bridging.
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-500">Coverage: Central, West, East, North &amp; Southern Africa + Global Telehealth</span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/contact')}
+                      className="font-semibold text-navy hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Schedule an Implementation Call</span>
+                      <ArrowRight className={`w-3.5 h-3.5 ${isRtl ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Institutional CTA Footer Band */}
+          <div className="bg-slate-50 border border-slate-200 rounded-md p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-navy">Ready to standardize clinical records across your facility?</h2>
+              <p className="text-sm text-slate-600">
+                Inspect our full security governance posture, browse 56 African country hospital launch guides, or contact our team directly.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate('/security')}
+                className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
+              >
+                Security &amp; Compliance
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/contact')}
+                className="px-4 py-2.5 rounded-md bg-navy text-xs sm:text-sm font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+              >
+                Contact Implementation Team
+              </button>
             </div>
           </div>
         </section>
       )}
 
-      {/* ═══════════════ FAQ / AEO ANSWER HUB (48 Q&As) ═══════════════ */}
+      {/* ═══════════════ FAQ / AEO ANSWER HUB (48 Q&As WITH LEFT SIDEBAR) ═══════════════ */}
       {page === 'faq' && (
-        <section dir={dir} className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-8 space-y-5">
-            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-              <div className="space-y-2 max-w-2xl">
-                <div className="text-xs font-mono uppercase tracking-wider font-semibold text-teal-800">
-                  Clinical &amp; Technical Answer Hub · {allFaqs.length} Verified Q&amp;As across {FAQ_CATEGORY_META.length} Domains
+        <section dir={dir} className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10">
+          <div className="grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)] gap-8 items-start">
+            {/* Sticky Left Sidebar */}
+            <aside className="no-print lg:sticky lg:top-20 space-y-5">
+              <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
+                <div className="text-xs font-semibold text-slate-500">
+                  Search {allFaqs.length} Answers
                 </div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
-                  {t('site.faqTitle')}
-                </h1>
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                  {t('site.faqSubtitle')}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={faqSearch}
+                    onChange={(e) => setFaqSearch(e.target.value)}
+                    placeholder="QR code, API, offline, FHIR..."
+                    className="w-full pl-9 pr-8 py-2 rounded-md border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
+                  />
+                  {faqSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setFaqSearch('')}
+                      aria-label="Clear FAQ search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
                 <button
                   type="button"
-                  onClick={() => onNavigate('/how-to')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+                  onClick={() => {
+                    const next = !faqExpandAll;
+                    setFaqExpandAll(next);
+                    if (!next) {
+                      setOpenFaqIds({f1: true, f2: true});
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-md border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 hover:border-navy hover:text-navy cursor-pointer"
                 >
-                  <Compass className="w-3.5 h-3.5" />
-                  How-To Playbooks
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/docs')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy hover:text-navy whitespace-nowrap cursor-pointer"
-                >
-                  <BookOpen className="w-3.5 h-3.5 text-teal-700" />
-                  Documentation
+                  {faqExpandAll ? 'Collapse All Answers' : 'Expand All Answers'}
                 </button>
               </div>
-            </div>
 
-            {/* Search + Expand Controls */}
-            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="search"
-                  value={faqSearch}
-                  onChange={(e) => setFaqSearch(e.target.value)}
-                  placeholder="Search questions (e.g., QR code, hospital seals, offline, HL7, FHIR, clone, legal hold)..."
-                  className="w-full pl-10 pr-9 py-2.5 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
-                />
-                {faqSearch && (
+              <div className="bg-white border border-slate-200 rounded-md p-4 space-y-2.5">
+                <div className="text-xs font-semibold text-slate-500 px-1">
+                  FAQ Domains
+                </div>
+                <nav aria-label="FAQ categories" className="space-y-0.5">
                   <button
                     type="button"
-                    onClick={() => setFaqSearch('')}
-                    aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !faqExpandAll;
-                  setFaqExpandAll(next);
-                  if (!next) {
-                    setOpenFaqIds({f1: true, f2: true});
-                  }
-                }}
-                className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy hover:text-navy whitespace-nowrap cursor-pointer"
-              >
-                {faqExpandAll ? 'Collapse All Answers' : 'Expand All Answers'}
-              </button>
-            </div>
-
-            {/* 8-Domain Category Tabs */}
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setFaqCategory('ALL')}
-                className={`px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
-                  faqCategory === 'ALL'
-                    ? 'bg-navy border-navy text-white'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-navy'
-                }`}
-              >
-                {t('copy.faqAllTopics')} ({faqCategoryCounts.ALL ?? 0})
-              </button>
-              {FAQ_CATEGORY_META.map((cat) => {
-                const active = faqCategory === cat.id;
-                const count = faqCategoryCounts[cat.id] ?? 0;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setFaqCategory(cat.id)}
-                    className={`px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
-                      active
-                        ? 'bg-navy border-navy text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-navy'
+                    onClick={() => setFaqCategory('ALL')}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-start text-xs transition-colors cursor-pointer ${
+                      faqCategory === 'ALL'
+                        ? 'bg-navy text-white font-semibold'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-navy font-medium'
                     }`}
                   >
-                    {cat.label} ({count})
+                    <span className="truncate">{t('copy.faqAllTopics')}</span>
+                    <span className={`font-mono tabular-nums text-[11px] ${faqCategory === 'ALL' ? 'text-teal-200' : 'text-slate-400'}`}>
+                      {faqCategoryCounts.ALL ?? 0}
+                    </span>
                   </button>
-                );
-              })}
-            </div>
-          </div>
+                  {FAQ_CATEGORY_META.map((cat) => {
+                    const active = faqCategory === cat.id;
+                    const count = faqCategoryCounts[cat.id] ?? 0;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setFaqCategory(cat.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-start text-xs transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-navy text-white font-semibold'
+                            : 'text-slate-700 hover:bg-slate-100 hover:text-navy font-medium'
+                        }`}
+                      >
+                        <span className="truncate">{cat.label}</span>
+                        <span className={`font-mono tabular-nums text-[11px] ${active ? 'text-teal-200' : 'text-slate-400'}`}>
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
 
-          {/* Results Summary Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
-            <span className="tabular-nums font-medium">
-              Showing <strong className="text-slate-900">{filteredFaqs.length}</strong> of {allFaqs.length} questions
-              {faqSearch.trim() ? ` matching “${faqSearch.trim()}”` : ''}
-            </span>
+              <div className="bg-white border border-slate-200 rounded-md p-4 space-y-2">
+                <div className="text-xs font-semibold text-slate-500 px-1">
+                  Related Guides &amp; Tools
+                </div>
+                <div className="space-y-1 text-xs">
+                  {[
+                    {label: 'What Is OPES CDMS?', path: '/what-is-opes-cdms', icon: Info, color: 'text-sky-700'},
+                    {label: 'EMR / IHIS Forms API', path: '/developers', icon: Code2, color: 'text-cyan-700'},
+                    {label: 'Clinical Color Coding', path: '/color-coding', icon: Palette, color: 'text-red-600'},
+                    {label: 'Proposed Lab Ranges', path: '/lab-ranges', icon: FlaskConical, color: 'text-cyan-700'},
+                    {label: 'Knowledge Library (Blog)', path: '/blog', icon: Newspaper, color: 'text-amber-600'},
+                    {label: 'Documentation (12 Ch.)', path: '/docs', icon: BookOpen, color: 'text-teal-700'},
+                  ].map((link) => {
+                    const Icon = link.icon;
+                    return (
+                      <button
+                        key={link.path}
+                        type="button"
+                        onClick={() => onNavigate(link.path)}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-start font-medium text-slate-700 hover:bg-slate-50 hover:text-navy cursor-pointer"
+                      >
+                        <Icon className={`w-3.5 h-3.5 shrink-0 ${link.color}`} />
+                        <span className="truncate">{link.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </aside>
+
+            {/* Main FAQ Column */}
+            <div className="min-w-0 space-y-6">
+              <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-8 space-y-4">
+                <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+                  <div className="space-y-2 max-w-2xl">
+                    <div className="text-xs font-mono tabular-nums font-semibold text-teal-800">
+                      Clinical &amp; Technical Answer Hub · {allFaqs.length} Verified Q&amp;As across {FAQ_CATEGORY_META.length} Domains
+                    </div>
+                    <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
+                      {t('site.faqTitle')}
+                    </h1>
+                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                      {t('site.faqSubtitle')}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/what-is-opes-cdms')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+                    >
+                      <Info className="w-3.5 h-3.5" />
+                      What Is OPES CDMS?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/docs')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy hover:text-navy whitespace-nowrap cursor-pointer"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                      Documentation
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Results Summary Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+                <span className="tabular-nums font-medium">
+                  Showing <strong className="text-slate-900">{filteredFaqs.length}</strong> of {allFaqs.length} questions
+                  {faqSearch.trim() ? ` matching “${faqSearch.trim()}”` : ''}
+                </span>
             {(faqCategory !== 'ALL' || faqSearch.trim()) && (
               <button
                 type="button"
@@ -2672,55 +2986,150 @@ export function PublicSite({
               </button>
             </div>
           </div>
+            </div>
+          </div>
         </section>
       )}
 
       {/* ═══════════════ CONTACT PAGE ═══════════════ */}
       {page === 'contact' && (
-        <section dir={dir} className="max-w-[1040px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 space-y-4">
+        <section dir={dir} className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-7">
+          {/* Header Banner */}
+          <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-xs font-semibold text-teal-clinical">Hospital Partnerships, Clinical Catalog &amp; Support</p>
+              <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-navy">
+                {t('copy.contactHeading')}
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                {t('copy.contactLead')} Never send identifiable patient health records through public web contact forms—use our encrypted Staff Workspace or the Patient Records ROI Portal instead.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 shrink-0 text-xs">
+              <div className="bg-slate-50 border border-slate-200 rounded-md px-4 py-3 flex items-center gap-3">
+                <Clock className="w-4 h-4 text-teal-clinical shrink-0" />
+                <div>
+                  <div className="font-semibold text-navy">Onboarding &amp; Demos</div>
+                  <div className="text-slate-600 tabular-nums">Response within 24 business hours</div>
+                </div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-md px-4 py-3 flex items-center gap-3">
+                <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+                <div>
+                  <div className="font-semibold text-navy">Compliance &amp; Privacy</div>
+                  <div className="text-slate-600">Dedicated DPO &amp; Audit Desk</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Routing & Self-Service Column */}
+            <div className="lg:col-span-5 space-y-5">
               <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-6 space-y-4">
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
-                  {t('copy.contactHeading')}
-                </h1>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  {t('copy.contactLead')}
-                </p>
-                <div className="pt-3 border-t border-slate-100 space-y-3.5 text-sm">
-                  <div className="flex items-start gap-3">
-                    <Mail className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-                    <div>
-                      <div className="font-semibold text-navy">{t('copy.generalInquiries')}</div>
-                      <div className="text-xs text-slate-600" dir="ltr">{branding.email || 'info@opescdms.org'}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <QrCode className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
-                    <div>
-                      <div className="font-semibold text-navy">{t('copy.verifyPrintedDoc')}</div>
-                      <button
-                        type="button"
-                        onClick={onOpenVerify}
-                        className="text-xs text-teal-clinical font-semibold hover:underline cursor-pointer"
-                      >
-                        {t('copy.openQrVerify')}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <ClipboardCheck className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                    <div>
-                      <div className="font-semibold text-navy">{t('copy.patientRecords')}</div>
-                      <button
-                        type="button"
-                        onClick={onOpenRoiPortal}
-                        className="text-xs text-teal-clinical font-semibold hover:underline cursor-pointer"
-                      >
-                        {t('copy.openRoiPortal')}
-                      </button>
-                    </div>
-                  </div>
+                <h2 className="font-display text-base font-bold text-navy">Direct Routing Desks</h2>
+                <div className="divide-y divide-slate-100 text-sm">
+                  {[
+                    {
+                      icon: Mail,
+                      iconColor: 'text-blue-600',
+                      title: t('copy.generalInquiries'),
+                      sub: branding.email || 'info@opescdms.org',
+                      topic: 'GENERAL' as const,
+                      actionLabel: 'Select General Desk',
+                    },
+                    {
+                      icon: Building2,
+                      iconColor: 'text-teal-600',
+                      title: 'Hospital Launch & Medicuria EMR Demo',
+                      sub: 'Campus rollouts, HL7 FHIR & OPES Health Network onboarding',
+                      topic: 'DEMO' as const,
+                      actionLabel: 'Request Demo',
+                    },
+                    {
+                      icon: FileText,
+                      iconColor: 'text-indigo-600',
+                      title: 'Custom Clinical Forms & Language Packs',
+                      sub: 'Ministry of Health templates, lab panels & 20-language mapping',
+                      topic: 'FORMS_CATALOG' as const,
+                      actionLabel: 'Request Forms',
+                    },
+                    {
+                      icon: Lock,
+                      iconColor: 'text-emerald-600',
+                      title: 'Data Protection & Security Compliance',
+                      sub: 'DPA, HIPAA/GDPR documentation & security questionnaires',
+                      topic: 'SECURITY_COMPLIANCE' as const,
+                      actionLabel: 'Contact DPO',
+                    },
+                  ].map((desk) => {
+                    const Icon = desk.icon;
+                    const selected = contactTopic === desk.topic;
+                    return (
+                      <div key={desk.title} className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <Icon className={`w-4 h-4 mt-1 shrink-0 ${desk.iconColor}`} />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-navy text-xs sm:text-sm">{desk.title}</div>
+                            <div className="text-xs text-slate-600 break-words">{desk.sub}</div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setContactTopic(desk.topic);
+                            setContactRef(null);
+                          }}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-navy text-white'
+                              : 'bg-slate-50 border border-slate-200 text-navy hover:border-navy'
+                          }`}
+                        >
+                          {selected ? 'Active' : desk.actionLabel}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-md p-5 sm:p-6 space-y-3">
+                <h2 className="font-display text-base font-bold text-navy">Instant Self-Service Portals</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={onOpenVerify}
+                    className="w-full p-3 rounded-md border border-slate-200 bg-white flex items-center justify-between gap-3 text-start hover:border-navy cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <QrCode className="w-4 h-4 text-teal-600 shrink-0" />
+                      <span className="font-semibold text-navy truncate">{t('copy.verifyPrintedDoc')}</span>
+                    </span>
+                    <ArrowRight className={`w-3.5 h-3.5 text-slate-400 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenRoiPortal}
+                    className="w-full p-3 rounded-md border border-slate-200 bg-white flex items-center justify-between gap-3 text-start hover:border-navy cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <ClipboardCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span className="font-semibold text-navy truncate">{t('copy.patientRecords')}</span>
+                    </span>
+                    <ArrowRight className={`w-3.5 h-3.5 text-slate-400 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/get-started')}
+                    className="w-full p-3 rounded-md border border-slate-200 bg-white flex items-center justify-between gap-3 text-start hover:border-navy cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span className="font-semibold text-navy truncate">Launch a New Hospital Workspace Free</span>
+                    </span>
+                    <ArrowRight className={`w-3.5 h-3.5 text-slate-400 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
+                  </button>
                 </div>
               </div>
 
@@ -2730,33 +3139,74 @@ export function PublicSite({
                   alt={t('copy.deployTitle')}
                   className="w-full h-44 object-cover object-center"
                 />
+                <div className="p-4 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div className="font-semibold text-navy">{t('copy.deployTitle')}</div>
+                    <div className="text-slate-600">Pan-African &amp; Global Hospital Implementation</div>
+                  </div>
+                  <a
+                    href="https://demo.medicuria.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-teal-clinical hover:underline whitespace-nowrap inline-flex items-center gap-1"
+                  >
+                    <span>Medicuria Demo</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
               </div>
             </div>
 
+            {/* Right Interactive Inquiry Form */}
             <div className="lg:col-span-7">
               {contactRef ? (
-                <div className="bg-white border border-slate-200 rounded-md p-8 space-y-3">
-                  <CheckCircle2 className="w-7 h-7 text-teal-clinical" />
-                  <h2 className="font-display text-xl font-bold text-navy">{t('copy.msgReceived')}</h2>
-                  <p className="text-sm text-slate-600">
+                <div className="bg-white border border-slate-200 rounded-md p-7 sm:p-10 space-y-4">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-emerald-50 border border-emerald-200">
+                    <CheckCircle2 className="w-6 h-6 text-emerald-700" />
+                  </div>
+                  <h2 className="font-display text-2xl font-bold text-navy">{t('copy.msgReceived')}</h2>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                     {t('copy.msgReceivedBody', {hospital: branding.hospitalName})}{' '}
-                    <span className="font-mono font-semibold text-navy" dir="ltr">{contactRef}</span>.
+                    Your tracking reference is{' '}
+                    <span className="font-mono font-bold text-navy" dir="ltr">{contactRef}</span>.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setContactRef(null)}
-                    className="mt-2 px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy cursor-pointer"
-                  >
-                    {t('copy.sendAnother')}
-                  </button>
+                  <div className="bg-slate-50 border border-slate-200 rounded-md p-4 text-xs text-slate-600 space-y-1">
+                    <div>
+                      <strong className="text-navy">Routing Desk:</strong> {contactTopic.replace(/_/g, ' ')}
+                    </div>
+                    <div>
+                      <strong className="text-navy">Target SLA:</strong> Within 24 business hours (urgent operational requests prioritized)
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setContactRef(null)}
+                      className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+                    >
+                      {t('copy.sendAnother')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/faq')}
+                      className="px-4 py-2.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                    >
+                      Browse FAQ Hub
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form
                   onSubmit={(e) => void handleContactSubmit(e)}
-                  className="bg-white border border-slate-200 rounded-md p-5 sm:p-7 space-y-4"
+                  className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-5"
                 >
+                  <div className="space-y-1 pb-3 border-b border-slate-100">
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-navy">Send an Institutional Inquiry</h2>
+                    <p className="text-xs text-slate-600">Select an inquiry category and provide your facility details for direct routing.</p>
+                  </div>
+
                   {contactError && (
-                    <div className="p-3 rounded-md border border-red-200 bg-red-50 text-xs text-red-800">
+                    <div className="p-3.5 rounded-md border border-red-200 bg-red-50 text-xs font-medium text-red-800">
                       {contactError}
                     </div>
                   )}
@@ -2769,72 +3219,148 @@ export function PublicSite({
                     tabIndex={-1}
                     autoComplete="off"
                   />
+
+                  {/* Interactive Topic Selector */}
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-700">{t('copy.topicLabel')}</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          {id: 'GENERAL', label: t('copy.topicGeneral')},
+                          {id: 'DEMO', label: t('copy.topicDemo')},
+                          {id: 'FORMS_CATALOG', label: t('copy.topicCatalog')},
+                          {id: 'SECURITY_COMPLIANCE', label: t('copy.topicSecurity')},
+                          {id: 'SUPPORT', label: t('copy.topicSupport')},
+                        ] as const
+                      ).map((opt) => {
+                        const active = contactTopic === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setContactTopic(opt.id)}
+                            className={`px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                              active
+                                ? 'bg-navy border-navy text-white'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-navy'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">{t('copy.fullName')}</label>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">{t('copy.fullName')} *</label>
                       <input
                         type="text"
                         required
+                        minLength={2}
+                        placeholder="Dr. Aline Nguema"
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
                         className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">{t('copy.workEmail')}</label>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">{t('copy.workEmail')} *</label>
                       <input
                         type="email"
                         dir="ltr"
                         required
+                        placeholder="director@hospital.org"
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
                         className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none text-start"
                       />
                     </div>
                   </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">{t('copy.orgLabel')}</label>
                       <input
                         type="text"
+                        placeholder="Hospital / Diagnostic Center / Ministry"
                         value={contactOrg}
                         onChange={(e) => setContactOrg(e.target.value)}
                         className="w-full h-10 px-3 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">{t('copy.topicLabel')}</label>
-                      <select
-                        value={contactTopic}
-                        onChange={(e) => setContactTopic(e.target.value as typeof contactTopic)}
-                        className="w-full h-10 px-3 rounded-md border border-slate-300 bg-white text-sm focus:border-navy focus:outline-none"
-                      >
-                        <option value="GENERAL">{t('copy.topicGeneral')}</option>
-                        <option value="DEMO">{t('copy.topicDemo')}</option>
-                        <option value="FORMS_CATALOG">{t('copy.topicCatalog')}</option>
-                        <option value="SECURITY_COMPLIANCE">{t('copy.topicSecurity')}</option>
-                        <option value="SUPPORT">{t('copy.topicSupport')}</option>
-                      </select>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Phone / WhatsApp (Optional)</label>
+                      <div className="relative">
+                        <Phone className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="tel"
+                          dir="ltr"
+                          placeholder="+237 6xx xxx xxx"
+                          value={contactPhone}
+                          onChange={(e) => setContactPhone(e.target.value)}
+                          className="w-full h-10 ps-8 pe-3 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none text-start"
+                        />
+                      </div>
                     </div>
                   </div>
+
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">{t('copy.messageLabel')}</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Facility Profile</label>
+                    <select
+                      value={contactFacilityType}
+                      onChange={(e) => setContactFacilityType(e.target.value)}
+                      className="w-full h-10 px-3 rounded-md border border-slate-300 bg-white text-sm focus:border-navy focus:outline-none"
+                    >
+                      <option value="General Hospital / Clinic">General Hospital / Teaching Hospital</option>
+                      <option value="Outpatient Clinic / Health Center">Outpatient Clinic / Polyclinic / Health Center (CSI / CMA)</option>
+                      <option value="Medical Laboratory / Pathology">Medical Laboratory / Pathology Center</option>
+                      <option value="Imaging & Radiology Center">Imaging &amp; Radiology Center</option>
+                      <option value="Diagnostic Center (Lab & Imaging)">Multi-Modality Diagnostic Center</option>
+                      <option value="Pharmacy / Dispensary">Pharmacy / Cold-Chain Dispensary</option>
+                      <option value="Ministry / Health Network">Ministry of Health / Multi-Site Network</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700">{t('copy.messageLabel')} *</label>
+                      <span className="font-mono text-xs text-slate-400 tabular-nums">{contactMessage.length}/1900</span>
+                    </div>
                     <textarea
                       required
                       minLength={10}
+                      maxLength={1900}
                       rows={5}
+                      placeholder="Describe your facility deployment, number of beds or departments, custom form requirements, or Medicuria EMR integration needs..."
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
                       className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:border-navy focus:outline-none"
                     />
                   </div>
-                  <button
-                    type="submit"
-                    disabled={contactBusy}
-                    className="px-5 py-2.5 rounded-md bg-navy text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-60 cursor-pointer"
-                  >
-                    {contactBusy ? t('copy.sending') : t('copy.sendMessage')}
-                  </button>
+
+                  <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs text-slate-500">
+                      Protected under our{' '}
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('/privacy')}
+                        className="font-semibold text-navy hover:underline cursor-pointer"
+                      >
+                        Privacy Policy
+                      </button>
+                      . Inquiries are never shared with third parties.
+                    </p>
+                    <button
+                      type="submit"
+                      disabled={contactBusy}
+                      className="px-6 py-2.5 rounded-md bg-navy text-sm font-semibold text-white hover:bg-navy-hover disabled:opacity-60 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {contactBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                      <span>{contactBusy ? t('copy.sending') : t('copy.sendMessage')}</span>
+                    </button>
+                  </div>
                 </form>
               )}
             </div>
@@ -2844,98 +3370,455 @@ export function PublicSite({
 
       {/* ═══════════════ SECURITY & COMPLIANCE ═══════════════ */}
       {page === 'security' && (
-        <section dir={dir} className="max-w-[960px] mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-3">
-            <ShieldCheck className="w-8 h-8 text-emerald-600" />
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
-              {t('site.securityTitle')}
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              {t('copy.secLead')}
-            </p>
+        <section dir={dir} className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-6">
+          <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                <ShieldCheck className="w-4 h-4" />
+                <span>Clinical Data Governance &amp; Cryptographic Custody</span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-navy">
+                {t('site.securityTitle')}
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                {t('copy.secLead')}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate('/privacy')}
+                className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/terms')}
+                className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+              >
+                Terms of Service
+              </button>
+              <button
+                type="button"
+                onClick={onOpenVerify}
+                className="px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+              >
+                Test QR Verification
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
               {icon: Lock, iconColor: 'text-indigo-600', title: t('copy.sec1Title'), text: t('copy.sec1Body')},
               {icon: ShieldCheck, iconColor: 'text-emerald-600', title: t('copy.sec2Title'), text: t('copy.sec2Body')},
               {icon: QrCode, iconColor: 'text-teal-600', title: t('copy.sec3Title'), text: t('copy.sec3Body')},
               {icon: FileText, iconColor: 'text-blue-600', title: t('copy.sec4Title'), text: t('copy.sec4Body')},
+              {icon: Database, iconColor: 'text-sky-600', title: 'Strict Multi-Tenant Boundary', text: 'Every query is bound to the authenticated hospital tenant ID from the server session—preventing cross-facility record leakage.'},
+              {icon: Server, iconColor: 'text-violet-600', title: 'Break-the-Glass Emergency Audit', text: 'Emergency cross-department overrides require documented clinical justification and trigger immediate compliance review entries.'},
             ].map((item) => {
               const Icon = item.icon;
               return (
                 <div key={item.title} className="bg-white border border-slate-200 rounded-md p-5 space-y-2">
                   <Icon className={`w-6 h-6 ${item.iconColor}`} />
-                  <h2 className="text-sm font-semibold text-navy">{item.title}</h2>
+                  <h2 className="text-sm font-bold text-navy">{item.title}</h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.text}</p>
                 </div>
               );
             })}
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-4">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-navy">Control Architecture &amp; Compliance Alignment</h2>
+            <div className="overflow-x-auto border border-slate-200 rounded-md">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-navy">
+                  <tr>
+                    <th className="py-2.5 px-4 font-semibold">Control Domain</th>
+                    <th className="py-2.5 px-4 font-semibold">Technical Implementation</th>
+                    <th className="py-2.5 px-4 font-semibold">Regulatory Alignment</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-slate-600">
+                  <tr>
+                    <td className="py-3 px-4 font-semibold text-navy">Record Tamper-Evidence</td>
+                    <td className="py-3 px-4">Sequential SHA-256 hash chaining, X.509 certificate verification, and immutable finalized snapshots</td>
+                    <td className="py-3 px-4">ISO 15489, 21 CFR Part 11 patterns, eIDAS audit integrity</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 font-semibold text-navy">Authentication &amp; Access</td>
+                    <td className="py-3 px-4">RBAC least privilege, 6-role separation, TOTP MFA, Ward PIN fast switching, auto-lock timers</td>
+                    <td className="py-3 px-4">HIPAA §164.312(a)(1), GDPR Art. 32</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 font-semibold text-navy">Zero-PHI Public Endpoints</td>
+                    <td className="py-3 px-4">Strict separation between public blank template directory and authenticated hospital tenant vaults</td>
+                    <td className="py-3 px-4">Cameroon Law No. 2010/012, AU Malabo Convention</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 font-semibold text-navy">Governance &amp; Retention</td>
+                    <td className="py-3 px-4">7–25+ year departmental schedules, legal-hold freeze locks, two-person dual-custody disposal approval</td>
+                    <td className="py-3 px-4">MINSANTE, JCI, WHO Medical Record Guidelines</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
       )}
 
       {/* ═══════════════ PRIVACY POLICY ═══════════════ */}
       {page === 'privacy' && (
-        <section dir={dir} className="max-w-[860px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
-          <article className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-6">
-            <header className="pb-4 border-b border-slate-200 space-y-1">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-navy">{t('site.privacyTitle')}</h1>
-              <p className="text-xs text-slate-500">{t('copy.effectiveDate', {year: new Date().getFullYear(), hospital: branding.hospitalName})}</p>
-            </header>
-            <div className="space-y-4 text-sm text-slate-600 leading-relaxed">
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.priv1T')}</h2>
-                <p>{t('copy.priv1B')}</p>
-              </section>
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.priv2T')}</h2>
-                <p>{t('copy.priv2B')}</p>
-              </section>
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.priv3T')}</h2>
-                <p>{t('copy.priv3B')}</p>
-              </section>
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.priv4T')}</h2>
-                <p>{t('copy.priv4B')}</p>
-              </section>
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.priv5T')}</h2>
-                <p>{t('copy.priv5B', {email: branding.email || 'info@opescdms.org'})}</p>
-              </section>
+        <section dir={dir} className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-6">
+          {/* Header Banner */}
+          <header className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-teal-clinical">
+                <Lock className="w-4 h-4" />
+                <span>Institutional Data Protection &amp; Healthcare Privacy Notice</span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-navy">{t('site.privacyTitle')}</h1>
+              <p className="text-xs sm:text-sm text-slate-500">
+                {t('copy.effectiveDate', {year: new Date().getFullYear(), hospital: branding.hospitalName})} · Document Version 2.4
+              </p>
             </div>
-          </article>
+            <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-teal-600" />
+                <span>Print Notice</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/terms')}
+                className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+              >
+                Terms of Service
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/contact')}
+                className="px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+              >
+                Contact DPO
+              </button>
+            </div>
+          </header>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Sticky Left Table of Contents */}
+            <aside className="lg:col-span-4 lg:sticky lg:top-20 bg-white border border-slate-200 rounded-md p-5 space-y-3 no-print">
+              <div className="text-xs font-semibold text-navy">Policy Sections (10)</div>
+              <nav aria-label="Privacy Policy Sections" className="space-y-1 text-xs">
+                {[
+                  {id: 'priv-1', label: `01. ${t('copy.priv1T').replace(/^\d+\.\s*/, '')}`},
+                  {id: 'priv-2', label: `02. ${t('copy.priv2T').replace(/^\d+\.\s*/, '')} & Data Matrix`},
+                  {id: 'priv-3', label: '03. Lawful Bases & Healthcare Compliance'},
+                  {id: 'priv-4', label: `04. ${t('copy.priv3T').replace(/^\d+\.\s*/, '')} & Multi-Tenancy`},
+                  {id: 'priv-5', label: '05. Zero-PHI QR Verification Architecture'},
+                  {id: 'priv-6', label: '06. OPES Health Network & Medicuria Sync'},
+                  {id: 'priv-7', label: `07. ${t('copy.priv4T').replace(/^\d+\.\s*/, '')} & Offline Drafts`},
+                  {id: 'priv-8', label: '08. Archival Retention & Legal Holds'},
+                  {id: 'priv-9', label: '09. Patient & Data Subject Rights (ROI)'},
+                  {id: 'priv-10', label: `10. ${t('copy.priv5T').replace(/^\d+\.\s*/, '')} & Incident Notice`},
+                ].map((s) => (
+                  <a
+                    key={s.id}
+                    href={`#${s.id}`}
+                    className="block px-2.5 py-1.5 rounded-md text-slate-600 hover:bg-slate-50 hover:text-navy transition-colors"
+                  >
+                    {s.label}
+                  </a>
+                ))}
+              </nav>
+            </aside>
+
+            {/* Main Legal Prose */}
+            <article className="lg:col-span-8 bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-7 text-sm text-slate-600 leading-relaxed">
+              <section id="priv-1" className="space-y-2 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">01. Scope, Roles &amp; Public Catalog Separation</h2>
+                <p>{t('copy.priv1B')}</p>
+                <p>
+                  For all authenticated hospital, clinic, laboratory, imaging center, and pharmacy workspaces, the deploying healthcare institution acts as the <strong>Data Controller</strong> (responsible for lawful patient consent, clinical appropriateness, and statutory retention), while {branding.hospitalName} acts strictly as the <strong>Data Processor / Custodian</strong> operating under documented institutional instructions.
+                </p>
+              </section>
+
+              <section id="priv-2" className="space-y-3 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">02. Categories of Information We Process</h2>
+                <p>{t('copy.priv2B')}</p>
+                <div className="overflow-x-auto border border-slate-200 rounded-md">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-navy">
+                      <tr>
+                        <th className="py-2.5 px-3.5 font-semibold">Context</th>
+                        <th className="py-2.5 px-3.5 font-semibold">Data Categories</th>
+                        <th className="py-2.5 px-3.5 font-semibold">Purpose &amp; Boundary</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      <tr>
+                        <td className="py-2.5 px-3.5 font-semibold text-navy">Public Catalog &amp; Docs</td>
+                        <td className="py-2.5 px-3.5">Blank form definitions, search keywords, UI language preference</td>
+                        <td className="py-2.5 px-3.5">Public education &amp; form discovery; zero PHI collected</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-3.5 font-semibold text-navy">Contact &amp; Onboarding</td>
+                        <td className="py-2.5 px-3.5">Name, work email, organization, facility profile, optional phone</td>
+                        <td className="py-2.5 px-3.5">Hospital deployment support &amp; workspace provisioning</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-3.5 font-semibold text-navy">Patient ROI Requests</td>
+                        <td className="py-2.5 px-3.5">Requester identity, MRN, date range, delivery preference</td>
+                        <td className="py-2.5 px-3.5">Verifying authority to release copies of medical records</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-3.5 font-semibold text-navy">Hospital Staff Workspace</td>
+                        <td className="py-2.5 px-3.5">Staff credentials, RBAC role, clinical encounters, MPI &amp; DMS files</td>
+                        <td className="py-2.5 px-3.5">Strictly isolated per hospital tenant; encrypted &amp; audited</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section id="priv-3" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">03. Lawful Bases &amp; Healthcare Regulatory Alignment</h2>
+                <p>
+                  Processing of special-category health data inside authenticated clinical workspaces relies on statutory healthcare delivery obligations, vital patient interests, medical diagnosis/preventive care under professional secrecy, and explicit institutional Data Processing Agreements (DPAs). Our technical safeguards are engineered to align with HIPAA Privacy &amp; Security Rules, EU GDPR Articles 6 and 9, Cameroon Law No. 2010/012 on Cybersecurity and Electronic Data &amp; MINSANTE clinical record standards, and the African Union Convention on Cyber Security and Personal Data Protection (Malabo Convention).
+                </p>
+              </section>
+
+              <section id="priv-4" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">04. Clinical Record Isolation &amp; Access Governance</h2>
+                <p>{t('copy.priv3B')}</p>
+                <p>
+                  Every patient chart, laboratory order, diagnostic report, and DMS vault document is partitioned by the facility’s server-resolved tenant identifier. Role-Based Access Control (RBAC), optional TOTP Multi-Factor Authentication, short-lived ward PIN switches, and mandatory justification logging for Break-the-Glass emergency views ensure full attribution of every read, edit, print, and export event.
+                </p>
+              </section>
+
+              <section id="priv-5" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">05. Cryptographic QR Verification &amp; Zero-PHI Disclosure</h2>
+                <p>
+                  Printed medical certificates, laboratory reports, and discharge documents carry a unique Verification Code and QR link pointing to <span dir="ltr" className="font-mono text-navy">/verify</span>. When an employer, insurer, embassy, or receiving clinic scans the code, the verifier displays only cryptographic status, issuance timestamp, issuing hospital seal metadata, and document integrity confirmation—never exposing clinical diagnoses, allergies, or sensitive history to unauthorized scanners.
+                </p>
+              </section>
+
+              <section id="priv-6" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">06. OPES Health Network &amp; Medicuria EMR Interoperability</h2>
+                <p>
+                  When enabled by an authorized hospital administrator, standardized patient referral packets and HL7 FHIR R4 bundles may be exchanged across connected member facilities in the OPES Health Network or synchronized with enterprise EMR deployments such as <strong>Medicuria</strong> (<span dir="ltr" className="font-mono text-navy">medicuria.com</span>). All cross-facility transfers are logged with sender/recipient facility identifiers, clinician sign-off, and patient/legal authorization markers.
+                </p>
+              </section>
+
+              <section id="priv-7" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">07. Cookies, Local Preferences &amp; Offline Draft Continuity</h2>
+                <p>{t('copy.priv4B')}</p>
+                <p>
+                  We do not sell personal data or deploy third-party behavioral advertising trackers. Browser <span dir="ltr" className="font-mono text-xs">localStorage</span> and essential HTTP cookies are restricted to authenticated session security, your selected interface/print language pair, accessibility typography scale, and temporary encrypted/local form drafts so clinicians never lose work during power or network interruptions.
+                </p>
+              </section>
+
+              <section id="priv-8" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">08. Retention Schedules, Archival Integrity &amp; Legal Holds</h2>
+                <p>
+                  Templates carry default retention baselines (7 to 25+ years depending on obstetrics, pediatric, surgical, or statutory certificate rules) configurable by each facility’s Health Information Management (HIM) lead. Finalized clinical records cannot be silently deleted: disposal requires expiration of retention windows, absence of active litigation/audit <strong>Legal Holds</strong>, and dual-custody sign-off recorded in the SHA-256 audit chain.
+                </p>
+              </section>
+
+              <section id="priv-9" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">09. Patient &amp; Data Subject Rights</h2>
+                <p>
+                  Patients and authorized representatives may request copies of their records, corrections/clinical addenda, or disclosure histories through the hospital’s HIM office or the dedicated <button type="button" onClick={onOpenRoiPortal} className="font-semibold text-teal-clinical hover:underline cursor-pointer">Patient Records (ROI) Portal</button>. Corrections to finalized medical documents append a signed, timestamped clinical addendum so the original forensic history remains preserved.
+                </p>
+              </section>
+
+              <section id="priv-10" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">10. Data Protection Officer &amp; Incident Notification</h2>
+                <p>{t('copy.priv5B', {email: branding.email || 'info@opescdms.org'})}</p>
+                <p>
+                  In the event of a confirmed security incident affecting tenant records, {branding.hospitalName} notifies designated Hospital Administrators without undue delay along with scope findings, affected document identifiers, and remediation logs to support statutory regulatory reporting.
+                </p>
+              </section>
+            </article>
+          </div>
         </section>
       )}
 
       {/* ═══════════════ TERMS OF SERVICE ═══════════════ */}
       {page === 'terms' && (
-        <section dir={dir} className="max-w-[860px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
-          <article className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-6">
-            <header className="pb-4 border-b border-slate-200 space-y-1">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-navy">{t('site.termsTitle')}</h1>
-              <p className="text-xs text-slate-500">{t('copy.effectiveDate', {year: new Date().getFullYear(), hospital: branding.hospitalName})}</p>
-            </header>
-            <div className="space-y-4 text-sm text-slate-600 leading-relaxed">
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.term1T')}</h2>
-                <p>{t('copy.term1B')}</p>
-              </section>
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.term2T')}</h2>
-                <p>{t('copy.term2B')}</p>
-              </section>
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.term3T')}</h2>
-                <p>{t('copy.term3B')}</p>
-              </section>
-              <section className="space-y-1.5">
-                <h2 className="text-base font-semibold text-navy">{t('copy.term4T')}</h2>
-                <p>{t('copy.term4B')}</p>
-              </section>
+        <section dir={dir} className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-6">
+          {/* Header Banner */}
+          <header className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-700">
+                <Scale className="w-4 h-4" />
+                <span>Institutional Platform Governance &amp; Clinical Service Terms</span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-navy">{t('site.termsTitle')}</h1>
+              <p className="text-xs sm:text-sm text-slate-500">
+                {t('copy.effectiveDate', {year: new Date().getFullYear(), hospital: branding.hospitalName})} · Governing Agreement Version 2.4
+              </p>
             </div>
-          </article>
+            <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-teal-600" />
+                <span>Print Terms</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/privacy')}
+                className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/security')}
+                className="px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+              >
+                Security Posture
+              </button>
+            </div>
+          </header>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Sticky Left Table of Contents */}
+            <aside className="lg:col-span-4 lg:sticky lg:top-20 bg-white border border-slate-200 rounded-md p-5 space-y-3 no-print">
+              <div className="text-xs font-semibold text-navy">Agreement Sections (10)</div>
+              <nav aria-label="Terms of Service Sections" className="space-y-1 text-xs">
+                {[
+                  {id: 'term-1', label: '01. Acceptance & Facility Eligibility'},
+                  {id: 'term-2', label: `02. ${t('copy.term1T').replace(/^\d+\.\s*/, '')}`},
+                  {id: 'term-3', label: `03. ${t('copy.term3T').replace(/^\d+\.\s*/, '')} & Shared Terminals`},
+                  {id: 'term-4', label: '04. Template Catalog & Institutional Branding'},
+                  {id: 'term-5', label: `05. ${t('copy.term2T').replace(/^\d+\.\s*/, '')} Integrity`},
+                  {id: 'term-6', label: '06. Acceptable Use & Prohibited Conduct'},
+                  {id: 'term-7', label: '07. Data Ownership, Portability & Network Sync'},
+                  {id: 'term-8', label: `08. ${t('copy.term4T').replace(/^\d+\.\s*/, '')} & Responsibility Matrix`},
+                  {id: 'term-9', label: '09. Availability, Free Tier & Subscriptions'},
+                  {id: 'term-10', label: '10. Liability, Indemnification & Amendments'},
+                ].map((s) => (
+                  <a
+                    key={s.id}
+                    href={`#${s.id}`}
+                    className="block px-2.5 py-1.5 rounded-md text-slate-600 hover:bg-slate-50 hover:text-navy transition-colors"
+                  >
+                    {s.label}
+                  </a>
+                ))}
+              </nav>
+            </aside>
+
+            {/* Main Terms Prose */}
+            <article className="lg:col-span-8 bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-7 text-sm text-slate-600 leading-relaxed">
+              <section id="term-1" className="space-y-2 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">01. Acceptance of Terms &amp; Institutional Authority</h2>
+                <p>
+                  By accessing the public directory, verification portal, or provisioning a hospital workspace on {branding.hospitalName}, you agree to be bound by these Terms of Service. If you onboard a clinic, hospital, diagnostic laboratory, imaging center, or pharmacy, you represent that you hold institutional authority to bind that organization and verify that the facility holds required operating licenses from its national health authority.
+                </p>
+              </section>
+
+              <section id="term-2" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">02. Clinical Judgment &amp; Medical Responsibility</h2>
+                <p>{t('copy.term1B')}</p>
+                <p>
+                  Color-coded safety alerts (such as vital-sign thresholds, allergy warnings, and critical lab field highlighting) and pre-built templates serve solely as clinical documentation aids and do not replace independent professional diagnosis, pharmacology verification, or bedside medical judgment by licensed practitioners.
+                </p>
+              </section>
+
+              <section id="term-3" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">03. Staff Account Stewardship &amp; Shared Ward Terminals</h2>
+                <p>{t('copy.term3B')}</p>
+                <p>
+                  Hospital Administrators are responsible for promptly revoking accounts when staff depart, enforcing least-privilege department scopes, rotating default Ward PINs immediately upon onboarding, and ensuring Break-the-Glass emergency overrides are periodically audited by the Health Information Management committee.
+                </p>
+              </section>
+
+              <section id="term-4" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">04. Clinical Template Catalog &amp; Institutional Branding</h2>
+                <p>
+                  Blank templates in the public directory may be previewed, filled locally, and printed for clinical standardization and educational evaluation. Deploying facilities retain full ownership of their custom uploaded logos, engraved hospital seals, facility headers, and custom localized form variations authored within their tenant workspace.
+                </p>
+              </section>
+
+              <section id="term-5" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">05. Public Verification Service Integrity</h2>
+                <p>{t('copy.term2B')}</p>
+                <p>
+                  Forging verification codes, altering cryptographic QR payloads, replicating engraved intaglio security borders for unissued certificates, or conducting automated enumeration attacks against <span dir="ltr" className="font-mono text-navy">/verify</span> is strictly prohibited and may result in immediate workspace suspension and reporting to relevant regulatory authorities.
+                </p>
+              </section>
+
+              <section id="term-6" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">06. Acceptable Use &amp; Platform Security</h2>
+                <p>
+                  Users must not attempt cross-tenant probing, inject malicious scripts, upload unpermitted malware to the DMS Vault, or submit real patient identifiers through public contact or unauthenticated feedback forms.
+                </p>
+              </section>
+
+              <section id="term-7" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">07. Data Ownership, Portability &amp; Interoperability</h2>
+                <p>
+                  The healthcare facility retains 100% ownership of all Patient Master Index (MPI) records, completed clinical documents, signatures, and DMS attachments created inside its tenant. Authorized administrators may export structured JSON, HL7 FHIR R4 bundles, audit ledgers, and archival PDFs at any time for backup, regulatory inspection, or transfer across the OPES Health Network and connected Medicuria EMR systems.
+                </p>
+              </section>
+
+              <section id="term-8" className="space-y-3 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">08. Institutional Governance &amp; Responsibility Matrix</h2>
+                <p>{t('copy.term4B')}</p>
+                <div className="overflow-x-auto border border-slate-200 rounded-md">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-navy">
+                      <tr>
+                        <th className="py-2.5 px-3.5 font-semibold">Operational Area</th>
+                        <th className="py-2.5 px-3.5 font-semibold">OPES CDMS Responsibility</th>
+                        <th className="py-2.5 px-3.5 font-semibold">Healthcare Facility Responsibility</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      <tr>
+                        <td className="py-2.5 px-3.5 font-semibold text-navy">Infrastructure &amp; Isolation</td>
+                        <td className="py-2.5 px-3.5">Tenant scoping, TLS encryption, immutable SHA-256 logs</td>
+                        <td className="py-2.5 px-3.5">Workstation security, staff offboarding, PIN hygiene</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-3.5 font-semibold text-navy">Clinical Content</td>
+                        <td className="py-2.5 px-3.5">Maintains {totalTemplates.toLocaleString()}+ baseline templates &amp; safety layout engine</td>
+                        <td className="py-2.5 px-3.5">Approves forms for local medical protocol &amp; ministry rules</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-3.5 font-semibold text-navy">Records &amp; Retention</td>
+                        <td className="py-2.5 px-3.5">Enforces retention locks, legal holds, and dual disposal workflow</td>
+                        <td className="py-2.5 px-3.5">Sets national retention years &amp; handles ROI authorizations</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section id="term-9" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">09. Service Availability, Free Facility Tier &amp; Enterprise Plans</h2>
+                <p>
+                  Public template browsing and core institutional onboarding workspaces remain accessible under our published Free Hospital Tier unless paid enterprise quotas, custom private deployments, or automated PayPal / MTN MoMo billing plans are activated in workspace settings. Planned maintenance windows are scheduled during low clinical volume hours where practicable.
+                </p>
+              </section>
+
+              <section id="term-10" className="space-y-2 pt-4 border-t border-slate-100 scroll-mt-24">
+                <h2 className="font-display text-lg font-bold text-navy">10. Limitation of Liability, Governing Governance &amp; Updates</h2>
+                <p>
+                  To the maximum extent permitted by applicable law, {branding.hospitalName} provides templates and software tooling on an “as-is” and “as-available” basis and shall not be liable for indirect clinical outcomes, unauthorized credential sharing, or failures resulting from unverified user edits. Material updates to these Terms will carry an updated effective year and revision number on this page. Questions regarding legal terms or Data Processing Agreements may be submitted via our <button type="button" onClick={() => onNavigate('/contact')} className="font-semibold text-teal-clinical hover:underline cursor-pointer">Contact Page</button>.
+                </p>
+              </section>
+            </article>
+          </div>
         </section>
       )}
     </PublicChrome>

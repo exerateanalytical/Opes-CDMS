@@ -3,6 +3,7 @@ import {CATALOG_EXTRA_DICT, DEPT_NAME_DICT, DOC_TYPE_DICT, CATEGORY_DICT} from '
 import {FULL_CLINICAL_LEXICON} from './form-i18n-lexicon.ts';
 import {PROCEDURES_AND_LABELS_DICT} from './form-i18n-procedures.ts';
 import {FACILITY_PACKS_I18N_DICT} from './form-i18n-facility-packs.ts';
+import {INFECTIOUS_PACK_I18N_DICT} from './form-i18n-infectious.ts';
 
 export type FormLanguageCode =
   | 'en'
@@ -584,6 +585,7 @@ const FULL_DICT: Record<string, Partial<LangDict>> = {
   ...EXTRA_CLINICAL_DICT,
   ...PROCEDURES_AND_LABELS_DICT,
   ...FACILITY_PACKS_I18N_DICT,
+  ...INFECTIOUS_PACK_I18N_DICT,
   ...DICT,
 };
 

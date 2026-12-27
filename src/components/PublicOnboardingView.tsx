@@ -39,9 +39,9 @@ const STARTER_DEPARTMENTS = [
 ];
 
 const FACILITY_PRESETS: Array<{value: string; label: string; labelKey?: string; depts: string[]}> = [
-  {value: 'General Hospital', label: 'General Hospital', labelKey: 'onb.facGeneral', depts: ['ER', 'IM', 'OBGYN', 'PEDS', 'SURG', 'ICU', 'NURS', 'LAB', 'RAD', 'PHARM', 'ADMIN']},
+  {value: 'General Hospital', label: 'General Hospital', labelKey: 'onb.facGeneral', depts: ['ER', 'IM', 'OBGYN', 'PEDS', 'SURG', 'ICU', 'NURS', 'LAB', 'RAD', 'PHARM', 'ID', 'ADMIN']},
   {value: 'District / Regional Hospital', label: 'District / Regional Hospital', labelKey: 'onb.facDistrict', depts: ['ER', 'IM', 'OBGYN', 'PEDS', 'SURG', 'NURS', 'LAB', 'RAD', 'PHARM', 'ID', 'ADMIN', 'FIN']},
-  {value: 'Teaching Hospital Network', label: 'Teaching Hospital Network', labelKey: 'onb.facTeaching', depts: ['ER', 'IM', 'OBGYN', 'PEDS', 'SURG', 'ICU', 'NURS', 'LAB', 'RAD', 'PHARM', 'CARD', 'ORTHO', 'ADMIN', 'HR', 'FAC']},
+  {value: 'Teaching Hospital Network', label: 'Teaching Hospital Network', labelKey: 'onb.facTeaching', depts: ['ER', 'IM', 'OBGYN', 'PEDS', 'SURG', 'ICU', 'NURS', 'LAB', 'RAD', 'PHARM', 'CARD', 'ORTHO', 'ID', 'ADMIN', 'HR', 'FAC']},
   {value: 'Health Center (CSI / CMA)', label: 'Health Center (CSI / CMA)', depts: ['ER', 'IM', 'OBGYN', 'PEDS', 'NURS', 'LAB', 'PHARM', 'ID', 'ADMIN']},
   {value: 'Outpatient Clinic', label: 'Outpatient Clinic', labelKey: 'onb.facClinic', depts: ['IM', 'PEDS', 'NURS', 'LAB', 'PHARM', 'ADMIN']},
   {value: 'Polyclinic', label: 'Polyclinic', depts: ['ER', 'IM', 'OBGYN', 'PEDS', 'CARD', 'ENT', 'LAB', 'RAD', 'PHARM', 'ADMIN']},

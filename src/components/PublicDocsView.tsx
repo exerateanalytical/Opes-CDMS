@@ -10,6 +10,7 @@ import {
   Eye,
   FileCheck2,
   FileCode2,
+  FlaskConical,
   Globe,
   HardDriveDownload,
   HelpCircle,
@@ -83,7 +84,7 @@ export const DOCS_CHAPTERS: readonly DocChapter[] = [
     shortTitle: 'Getting Started',
     category: 'Platform Onboarding',
     summary:
-      'Launch a governed hospital CDMS workspace in under 15 minutes with institutional branding, staff RBAC roles, Ward PINs, and 1,323+ ready-to-use templates.',
+      'Launch a governed hospital CDMS workspace in under 15 minutes with institutional branding, staff RBAC roles, Ward PINs, and 1,446 ready-to-use hospital & clinical research templates.',
     icon: BookOpen,
     relatedHowTo: {
       path: '/how-to/onboard-multi-tenant-hospital-campus',
@@ -640,6 +641,73 @@ curl -fsS https://your-hospital-domain/llms.txt | head -n 20`,
       },
     ],
   },
+  {
+    slug: 'research-edc-etmf',
+    title: 'Research & Trials Suite (EDC, eTMF & Gap Scanner)',
+    shortTitle: 'Research Suite (EDC/eTMF)',
+    category: 'Clinical Research & Regulatory',
+    summary:
+      'Optional ICH-GCP E6(R3) and 21 CFR Part 11 extension combining Clinical Data Management (EDC), DIA v3.3.1 eTMF (Zones 01–11), 72 pre-built trial templates, and the live Automated Study Gap Scanner.',
+    icon: FlaskConical,
+    sections: [
+      {
+        id: 'research-architecture',
+        heading: 'Hospital Care → eSource EDC → DIA eTMF Architecture',
+        paragraphs: [
+          'The OPES Research & Trials Suite activates as an optional enterprise module for teaching hospitals, academic investigators, outbreak cohorts, and regional CROs while leaving standard Hospital CDMS completely clean and uncluttered.',
+          'Enrolled subjects link directly to their Hospital Master Patient Index (MRN) so demographics, baseline vitals, and lab references pre-populate eCRFs without double transcription, while sponsor exports emit pseudonymized Subject IDs.',
+        ],
+        bullets: [
+          '40 CDISC-aligned EDC eCRFs (Screening, ICF, Pediatric/LAR Assent, Re-Consent, Screen Failure, Eligibility, Randomization, Emergency Unblinding, Vitals, Hy’s Law Chemistry/Renal Labs, Biobank/PGx Custody, Diagnostics/Microbiology, Intercurrent Illness/Procedures, Dose Modification/Re-Challenge, AE/SAE/SUSAR 24h, Malaria/Outbreak Endpoints, Protocol Deviations, PI Part 11 Sign-Off, Database Hard-Lock).',
+          '48 DIA TMF Reference Model v3.3.1 templates spanning Zones 01 through 11 at Trial, Country, and Site levels—including Trial Team Roster (01.01.05), CMP & SDV Strategy (01.03.01), Protocol Amendment Log (02.01.03), Annotated aCRF Guidelines (02.01.04), Annual Regulatory Renewal (03.02.01), IRB Continuing Review (04.01.03), Executed CTA/Budget (05.02.01), Site Staff Training Log (05.02.10), IP IWRS Spec (06.01.01), Safety CIOMS Sign-Off (07.02.02), Lab EQA Calibration (08.01.02), Vendor CAPA Oversight (09.02.01), Medical Coding & SAE Reconciliation (10.01.02), BDRM Minutes (11.01.02), and ICH E3 CSR (11.02.01).',
+          'Offline PWA drafting, dedicated role dashboards (PI, CRA Monitor, Data Manager, Read-Only Regulatory Inspector), and 20-language bilingual consent/eCRF rendering for emerging-market and multi-country clinical trials.',
+        ],
+      },
+      {
+        id: 'automated-gap-scanner',
+        heading: 'Automated Gap, Missing Document & Missing Field Scanner',
+        paragraphs: [
+          'Regulatory inspections fail most frequently on silent omissions: an unfiled IRB annual renewal, a missing Site Delegation Log, an uncreated Visit 2 eCRF, or a blank mandatory SAE notification timestamp hidden inside a saved form.',
+          'The built-in Gap Scanner audits any active study on demand across all five compliance layers, computes an Inspection Readiness Score (0–100%), exposes 1-click remediation buttons (including 1-click Auto-Provision Missing eTMF Docs) in the console, and exports formula-safe CSV audit checklists for CRAs and QA teams.',
+        ],
+        table: {
+          headers: ['Audit Dimension', 'What the Scanner Detects', '1-Click Remediation'],
+          rows: [
+            ['DIA eTMF Zones 01–11', 'Missing expected Trial/Country/Site artifacts, unapproved drafts, missing QC/PI signatures', 'Auto-Provision Missing Docs or QC Approve & Sign'],
+            ['Subject × Visit eCRFs', 'Enrolled subjects missing scheduled eCRF records for active study visits', 'Create & Fill Missing eCRF'],
+            ['Missing Required Fields', 'Blank required:true fields inside saved eCRF payloads + pending CRA SDV or PI signatures', 'Open eCRF & Fix Fields'],
+            ['Regulatory Expiries', 'Expired or ≤90-day expiring IRB approvals, medical licenses, GCP certificates, and trial insurance', 'Renewal alert + Zone 04/05 filing'],
+            ['88-Form Catalog Audit', 'Verifies all 40 EDC + 48 eTMF schemas have valid sections, unique field keys, and Part 11 sign-off blocks', 'Zero-gap catalog integrity badge'],
+          ],
+        },
+        codeBlock: {
+          label: 'Run Study Gap Scan & Export Audit CSV (Authenticated API)',
+          code: `curl -sS -H "Cookie: opes_session=..." \\
+  https://your-hospital-domain/api/v1/research/studies/1/gap-scan
+
+# Download formula-safe CSV report for CRA / QA binder
+curl -sS -H "Cookie: opes_session=..." \\
+  https://your-hospital-domain/api/v1/research/studies/1/gap-scan/export -o study-gap-audit.csv
+
+# Verify 88-template catalog schema integrity
+curl -sS -H "Cookie: opes_session=..." \\
+  https://your-hospital-domain/api/v1/research/catalog-gap-audit`,
+        },
+      },
+      {
+        id: 'part11-cdisc-lock',
+        heading: '21 CFR Part 11 Signatures, Automated Edit Checks & CDISC Exports',
+        paragraphs: [
+          'Saved eCRFs trigger automated clinical edit checks—raising open Data Queries on Hy’s Law hepatotoxicity (ALT >3×ULN with elevated bilirubin), hypoxia (SpO2 <92%), and 24-hour Serious Adverse Event triggers.',
+          'When all queries are resolved, CRA Source Data Verification (SDV) is completed, and the Principal Investigator applies a Part 11 signature, Data Managers trigger Study Database Hard-Lock and download SHA-256 checksummed CDISC ODM 1.3.2 XML and SDTM CSV datasets.',
+        ],
+        bullets: [
+          'Read-Only Inspector Mode isolates FDA, EMA, WHO, or MoH auditors with immediate access to DIA Zone completeness, expiry logs, and hash-chained audit history.',
+          'Built-in Computer System Validation (CSV IQ/OQ/PQ) template (ETMF-Z10-002) accelerates sponsor study-specific validation.',
+        ],
+      },
+    ],
+  },
 ];
 
 function escapeJsonLd(obj: unknown): string {
@@ -749,7 +817,10 @@ export function PublicDocsView({
       onOpenHospitalBook={onOpenHospitalBook}
       onOpenRoiPortal={onOpenRoiPortal}
     >
-      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: jsonLd}} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{__html: jsonLd.replace(/</g, '\\u003c')}}
+      />
 
       <div className="bg-white min-h-[calc(100vh-4rem)]">
         {/* Top Docs Bar */}
@@ -780,6 +851,14 @@ export function PublicDocsView({
               )}
               <button
                 type="button"
+                onClick={() => onNavigate('/developers')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-cyan-300 bg-cyan-50/60 text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
+              >
+                <Code2 className="w-3.5 h-3.5 text-cyan-700" />
+                EMR Forms API
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate('/how-to')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
               >
@@ -792,7 +871,7 @@ export function PublicDocsView({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
               >
                 <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
-                48 FAQs
+                56 FAQs
               </button>
               <button
                 type="button"
@@ -825,7 +904,7 @@ export function PublicDocsView({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search 12 doc chapters..."
+                placeholder={`Search ${DOCS_CHAPTERS.length} doc chapters...`}
                 className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
               />
               {searchResults.length > 0 && (

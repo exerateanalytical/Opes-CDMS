@@ -24,6 +24,7 @@ export function buildOpenApiSpec(baseUrl: string) {
       {name: 'Branding', description: 'Hospital letterhead, logo, watermark seal, and paper defaults'},
       {name: 'Account', description: 'Clinician profile, credentials, and work history'},
       {name: 'Interoperability', description: 'Canonical JSON, HL7 FHIR R4, CSV export & external ingestion'},
+      {name: 'EMR Forms API (CFaaS)', description: 'Metered clinical form blueprints, styling tokens, standalone CSS/HTML5, embed sessions & JS SDK for external EMRs and IHIS platforms'},
     ],
     components: {
       securitySchemes: {
@@ -32,6 +33,12 @@ export function buildOpenApiSpec(baseUrl: string) {
           scheme: 'bearer',
           bearerFormat: 'JWT',
           description: 'Firebase / OIDC Identity Bearer Token validated cryptographically on write operations.',
+        },
+        apiKeyAuth: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'X-API-Key',
+          description: 'Scoped OPES Developer API key (opes_live_... or opes_test_...) for external EMR/IHIS integrations.',
         },
       },
       schemas: {
@@ -298,6 +305,62 @@ export function buildOpenApiSpec(baseUrl: string) {
           summary: 'Render a crisp SVG/PNG QR code for any verification URL',
           parameters: [{name: 'data', in: 'query', required: true, schema: {type: 'string'}}],
           responses: {200: {description: 'SVG QR code'}},
+        },
+      },
+      '/api/v1/forms-api/v1/catalog': {
+        get: {
+          tags: ['EMR Forms API (CFaaS)'],
+          summary: 'Browse & search all 1,358+ clinical document templates from external EMRs/IHIS via X-API-Key',
+          security: [{apiKeyAuth: []}],
+          responses: {200: {description: 'Paginated template catalog with blueprint & HTML links'}},
+        },
+      },
+      '/api/v1/forms-api/v1/templates/{code}/blueprint': {
+        get: {
+          tags: ['EMR Forms API (CFaaS)'],
+          summary: 'Import complete clinical form blueprint: fields, semantic color-coding tokens, standalone CSS, JSON Schema 2020-12, 20-language labels, and LOINC mappings',
+          security: [{apiKeyAuth: []}],
+          parameters: [{name: 'code', in: 'path', required: true, schema: {type: 'string'}}],
+          responses: {200: {description: 'Complete OPES Form Blueprint v1'}},
+        },
+      },
+      '/api/v1/forms-api/v1/templates/{code}/html': {
+        get: {
+          tags: ['EMR Forms API (CFaaS)'],
+          summary: 'Render standalone self-contained HTML5 + CSS clinical form with custom EMR white-label colors',
+          security: [{apiKeyAuth: []}],
+          parameters: [{name: 'code', in: 'path', required: true, schema: {type: 'string'}}],
+          responses: {200: {description: 'Self-contained HTML5 clinical form document'}},
+        },
+      },
+      '/api/v1/forms-api/v1/embed-sessions': {
+        post: {
+          tags: ['EMR Forms API (CFaaS)'],
+          summary: 'Mint a short-lived iframe embed session URL with patient prefill, theming, and webhook callback',
+          security: [{apiKeyAuth: []}],
+          responses: {201: {description: 'Embed session token and iframe URL'}},
+        },
+      },
+      '/api/v1/forms-api/v1/submissions': {
+        post: {
+          tags: ['EMR Forms API (CFaaS)'],
+          summary: 'Submit filled clinical form JSON headlessly -> returns SHA-256 verified record, QR verification URL, CDS alerts, and HL7 FHIR R4 Bundle',
+          security: [{apiKeyAuth: []}],
+          responses: {201: {description: 'Verified clinical submission with FHIR R4 and CDS evaluation'}},
+        },
+      },
+      '/api/v1/developer/sdk.js': {
+        get: {
+          tags: ['EMR Forms API (CFaaS)'],
+          summary: 'Lightweight JavaScript Embed SDK (window.OpesForms.mount) for any web EMR or IHIS',
+          responses: {200: {description: 'JavaScript SDK bundle'}},
+        },
+      },
+      '/api/v1/developer/pricing': {
+        get: {
+          tags: ['EMR Forms API (CFaaS)'],
+          summary: 'Commercial API pricing tiers (USD & XAF), metered overage rates, and B2B monetization models',
+          responses: {200: {description: 'Developer API plans and monetization playbook'}},
         },
       },
     },

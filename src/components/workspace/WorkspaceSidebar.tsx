@@ -5,7 +5,7 @@
  * Renders hospital branding, grouped document-lifecycle navigation items,
  * PWA install prompt, staff profile shortcut, Ward PIN switch, and Sign Out.
  */
-import {BookOpen, ChevronDown, ChevronRight, Compass, KeyRound, LogOut} from 'lucide-react';
+import {BookOpen, ChevronDown, ChevronRight, Code2, Compass, KeyRound, LogOut} from 'lucide-react';
 import {useLanguage} from '../../contexts/LanguageContext.tsx';
 import {
   getInitials,
@@ -44,6 +44,7 @@ export interface WorkspaceSidebarProps {
   onExpandSidebar: () => void;
   onOpenDocs?: () => void;
   onOpenHowTo?: () => void;
+  onOpenApi?: () => void;
 }
 
 /** Desktop role-aware sidebar component extracted from App.tsx. */
@@ -68,6 +69,7 @@ export function WorkspaceSidebar({
   onExpandSidebar,
   onOpenDocs,
   onOpenHowTo,
+  onOpenApi,
 }: WorkspaceSidebarProps) {
   const {t} = useLanguage();
   const showDrillPanel = !sidebarCollapsed && catalogFilter.panel !== null;
@@ -212,8 +214,26 @@ export function WorkspaceSidebar({
       )}
 
       <div className="p-3 border-t border-slate-200 space-y-2 shrink-0">
-        {(onOpenDocs || onOpenHowTo) && (
+        {(onOpenDocs || onOpenHowTo || onOpenApi) && (
           <div className={`flex ${sidebarCollapsed ? 'flex-col gap-1.5' : 'items-center gap-1.5'}`}>
+            {onOpenApi && (
+              <button
+                type="button"
+                onClick={onOpenApi}
+                title="EMR / IHIS Clinical Forms API"
+                aria-label="EMR / IHIS Clinical Forms API"
+                className={`flex items-center justify-center rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                  route === 'api'
+                    ? 'border-navy bg-navy text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy'
+                } ${
+                  sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2 py-1.5 text-xs font-semibold'
+                }`}
+              >
+                <Code2 className={`w-3.5 h-3.5 shrink-0 ${route === 'api' ? 'text-white' : 'text-cyan-700'}`} />
+                {!sidebarCollapsed && <span className="truncate">API</span>}
+              </button>
+            )}
             {onOpenDocs && (
               <button
                 type="button"
@@ -221,7 +241,7 @@ export function WorkspaceSidebar({
                 title="Documentation Portal (12 Chapters)"
                 aria-label="Documentation Portal"
                 className={`flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy transition-colors whitespace-nowrap cursor-pointer ${
-                  sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2.5 py-1.5 text-xs font-semibold'
+                  sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2 py-1.5 text-xs font-semibold'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5 shrink-0 text-teal-700" />
@@ -235,7 +255,7 @@ export function WorkspaceSidebar({
                 title="How-To Playbooks (16 SOPs)"
                 aria-label="How-To Playbooks"
                 className={`flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy transition-colors whitespace-nowrap cursor-pointer ${
-                  sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2.5 py-1.5 text-xs font-semibold'
+                  sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2 py-1.5 text-xs font-semibold'
                 }`}
               >
                 <Compass className="w-3.5 h-3.5 shrink-0 text-sky-700" />

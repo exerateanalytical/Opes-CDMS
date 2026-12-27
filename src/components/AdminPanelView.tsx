@@ -44,6 +44,7 @@ import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {AdminOpsConsoleSection} from './AdminOpsConsoleSection.tsx';
 import {AdminCpanelDeepSection} from './AdminCpanelDeepSection.tsx';
 import {AdminContentCmsSection} from './AdminContentCmsSection.tsx';
+import {AdminPlatformAuditSection} from './AdminPlatformAuditSection.tsx';
 import {AdminBillingCharts, AdminOverviewCharts} from './AdminOverviewCharts.tsx';
 import {CsvImportModal} from './CsvImportModal.tsx';
 import {
@@ -73,6 +74,7 @@ type AdminSection =
   | 'audit'
   | 'branding'
   | 'security'
+  | 'platform-audit'
   | 'cpanel-deep'
   | 'content-cms'
   | 'ops';
@@ -222,6 +224,11 @@ const DEMO_ROLES = [
   {role: 'PHYSICIAN', label: 'Attending Physician', email: 'dr.mensah@opeshealth.demo', staffId: 'STF-104'},
   {role: 'NURSE', label: 'Ward Charge Nurse', email: 'nurse.ada@opeshealth.demo', staffId: 'STF-208'},
   {role: 'EXECUTIVE', label: 'Medical Director', email: 'director@opeshealth.demo', staffId: 'STF-102'},
+  {role: 'PRINCIPAL_INVESTIGATOR', label: 'Principal Investigator (EDC)', email: 'pi@opeshealth.demo', staffId: 'RES-301'},
+  {role: 'CRA_MONITOR', label: 'CRA Monitor & eTMF QA', email: 'cra@opeshealth.demo', staffId: 'RES-302'},
+  {role: 'DATA_MANAGER', label: 'Clinical Data Manager (EDC)', email: 'dm@opeshealth.demo', staffId: 'RES-303'},
+  {role: 'REGULATORY_INSPECTOR', label: 'Regulatory Inspector (Read-Only)', email: 'inspector@opeshealth.demo', staffId: 'INS-401'},
+  {role: 'API_DEVELOPER', label: 'EMR / IHIS API Developer', email: 'developer@opeshealth.demo', staffId: 'DEV-501'},
 ];
 
 async function downloadAuthenticatedCsv(url: string, fallbackName: string): Promise<void> {
@@ -921,6 +928,7 @@ export function AdminPanelView({
     {
       heading: 'System',
       items: [
+        {id: 'platform-audit', label: 'Platform Audit', icon: ShieldCheck, color: 'text-teal-700'},
         {id: 'content-cms', label: 'FAQ & How-To CMS', icon: BookOpen, color: 'text-emerald-700'},
         {id: 'cpanel-deep', label: 'Sessions, Flags & Logs', icon: KeyRound, color: 'text-rose-700'},
         {id: 'ops', label: t('adm.tabOps'), icon: Server, color: 'text-sky-600'},
@@ -3200,13 +3208,23 @@ export function AdminPanelView({
           </Suspense>
         )}
 
-        {/* ── 13. FAQ & HOW-TO CMS EDITORS ────────────────────────────────── */}
+        {/* ── 13. LIVE FULL-PLATFORM AUDIT & INTEGRITY CONSOLE ────────────── */}
+        {section === 'platform-audit' && (
+          <AdminPlatformAuditSection
+            onToast={(msg) => {
+              flash('ok', msg);
+              onToast?.(msg);
+            }}
+          />
+        )}
+
+        {/* ── 14. FAQ & HOW-TO CMS EDITORS ────────────────────────────────── */}
         {section === 'content-cms' && <AdminContentCmsSection onNotice={flash} />}
 
-        {/* ── 14. ACTIVE SESSIONS, FAILED LOGINS, MAINTENANCE, BACKUPS & WEBHOOKS */}
+        {/* ── 15. ACTIVE SESSIONS, FAILED LOGINS, MAINTENANCE, BACKUPS & WEBHOOKS */}
         {section === 'cpanel-deep' && <AdminCpanelDeepSection onNotice={flash} />}
 
-        {/* ── 15. OPS, BACKUPS/RESTORE, HEALTH MONITOR, ONBOARDING & SEO ──── */}
+        {/* ── 16. OPS, BACKUPS/RESTORE, HEALTH MONITOR, ONBOARDING & SEO ──── */}
         {section === 'ops' && (
           <AdminOpsConsoleSection
             departments={departments}

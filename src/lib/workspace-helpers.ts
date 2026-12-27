@@ -37,7 +37,9 @@ export type AppRoute =
   | 'api'
   | 'audit'
   | 'admin-panel'
-  | 'intake-queue';
+  | 'intake-queue'
+  | 'rcm-billing'
+  | 'research-suite';
 
 /** Single role-filtered navigation destination inside the workspace sidebar. */
 export interface LifecycleNavItem {

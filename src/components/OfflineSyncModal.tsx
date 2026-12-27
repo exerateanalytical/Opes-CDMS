@@ -14,6 +14,7 @@ import {authFetch} from '../lib/firebase.ts';
 import {getIndexedDbWorkspaceStats} from '../lib/indexeddb-store.ts';
 import {
   clearOfflineDraft,
+  computeOfflineFieldDiffs,
   flushOfflineQueue,
   readAllOfflineDrafts,
   readOfflineConflicts,
@@ -21,6 +22,7 @@ import {
   removeOfflineAction,
   removeOfflineConflict,
   resolveOfflineConflictKeepMine,
+  resolveOfflineConflictWithFieldMerge,
   type OfflineConflict,
   type OfflineDraft,
   type OfflineQueuedAction,
@@ -53,6 +55,7 @@ export function OfflineSyncModal({
   }>({available: true, cachedCollections: 0, drafts: 0, queuedMutations: 0, conflicts: 0});
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [fieldChoices, setFieldChoices] = useState<Record<string, Record<string, 'local' | 'server'>>>({});
 
   const reload = () => {
     setQueue(readOfflineQueue());
@@ -123,6 +126,31 @@ export function OfflineSyncModal({
         ? 'Version serveur conservée et conflit fermé.'
         : 'Server record retained and conflict dismissed.',
     );
+  };
+
+  const handleFieldMerge = async (conflictId: string) => {
+    setBusy(true);
+    setStatusMsg(null);
+    try {
+      const res = await resolveOfflineConflictWithFieldMerge(
+        conflictId,
+        fieldChoices[conflictId] ?? {},
+        authFetch,
+      );
+      if (!res.ok) {
+        setStatusMsg(res.error ?? 'Field-level merge failed.');
+      } else {
+        setStatusMsg(
+          isFr
+            ? 'Fusion champ par champ enregistrée sur le serveur.'
+            : 'Field-level merge committed to hospital server.',
+        );
+        onSyncCompleted?.();
+      }
+      reload();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -226,48 +254,133 @@ export function OfflineSyncModal({
                   ? 'Conflits de Version Serveur Détectés'
                   : 'Version Conflicts Detected'}
               </h3>
-              <div className="space-y-2.5">
-                {conflicts.map((cf) => (
-                  <div
-                    key={cf.id}
-                    className="border border-rose-300 bg-rose-50/70 p-3.5 rounded-sm space-y-2"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="text-xs font-bold text-navy">{cf.action.label}</div>
-                        <div className="text-xs text-rose-800 mt-0.5">{cf.message}</div>
-                        {cf.serverDocument && (
-                          <div className="text-xs text-slate-600 mt-1">
-                            {isFr ? 'Version serveur :' : 'Server snapshot:'}{' '}
-                            <span className="font-mono font-semibold">
-                              v{cf.serverDocument.versionNumber}
-                            </span>{' '}
-                            · {cf.serverDocument.patientName || cf.serverDocument.uid} (
-                            {new Date(cf.serverDocument.updatedAt).toLocaleString()})
-                          </div>
-                        )}
+              <div className="space-y-3">
+                {conflicts.map((cf) => {
+                  const localForm =
+                    typeof cf.action.body['formData'] === 'object' && cf.action.body['formData'] !== null
+                      ? (cf.action.body['formData'] as Record<string, unknown>)
+                      : {};
+                  const serverForm = cf.serverDocument?.formData ?? {};
+                  const diffs = computeOfflineFieldDiffs(localForm, serverForm);
+                  const currentChoices = fieldChoices[cf.id] ?? {};
+
+                  return (
+                    <div
+                      key={cf.id}
+                      className="border border-rose-300 bg-rose-50/60 p-3.5 rounded-sm space-y-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-bold text-navy">{cf.action.label}</div>
+                          <div className="text-xs text-rose-800 mt-0.5">{cf.message}</div>
+                          {cf.serverDocument && (
+                            <div className="text-xs text-slate-600 mt-1">
+                              {isFr ? 'Version serveur :' : 'Server snapshot:'}{' '}
+                              <span className="font-mono font-semibold">
+                                v{cf.serverDocument.versionNumber}
+                              </span>{' '}
+                              · {cf.serverDocument.patientName || cf.serverDocument.uid} (
+                              {new Date(cf.serverDocument.updatedAt).toLocaleString()})
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {diffs.length > 0 && (
+                            <button
+                              type="button"
+                              disabled={busy || !isOnline}
+                              onClick={() => void handleFieldMerge(cf.id)}
+                              className="px-2.5 py-1.5 text-xs font-bold bg-teal-clinical text-white hover:bg-[#0b7560] disabled:opacity-50 rounded-sm cursor-pointer"
+                            >
+                              {isFr ? 'Fusionner les champs' : 'Merge Selected Fields'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={busy || !isOnline}
+                            onClick={() => void handleKeepOffline(cf.id)}
+                            className="px-2.5 py-1.5 text-xs font-bold bg-navy text-white hover:bg-navy-hover disabled:opacity-50 rounded-sm cursor-pointer"
+                          >
+                            {isFr ? 'Forcer ma version' : 'Keep All Local'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleAcceptServer(cf.id)}
+                            className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-sm cursor-pointer"
+                          >
+                            {isFr ? 'Garder serveur' : 'Keep All Server'}
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busy || !isOnline}
-                          onClick={() => void handleKeepOffline(cf.id)}
-                          className="px-2.5 py-1.5 text-xs font-bold bg-navy text-white hover:bg-navy-hover disabled:opacity-50 rounded-sm"
-                        >
-                          {isFr ? 'Forcer ma version' : 'Keep Offline Version'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleAcceptServer(cf.id)}
-                          className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-sm"
-                        >
-                          {isFr ? 'Garder serveur' : 'Use Server Version'}
-                        </button>
-                      </div>
+
+                      {diffs.length > 0 && (
+                        <div className="border border-slate-200 bg-white rounded-sm overflow-x-auto">
+                          <table className="w-full text-xs text-left">
+                            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                              <tr>
+                                <th className="px-3 py-2 font-semibold">Field</th>
+                                <th className="px-3 py-2 font-semibold">Offline Local Value</th>
+                                <th className="px-3 py-2 font-semibold">Server Value</th>
+                                <th className="px-3 py-2 font-semibold text-right">Resolution</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {diffs.slice(0, 20).map((diff) => {
+                                const choice = currentChoices[diff.key] ?? 'local';
+                                return (
+                                  <tr key={diff.key}>
+                                    <td className="px-3 py-2 font-mono font-semibold text-navy whitespace-nowrap">
+                                      {diff.key}
+                                    </td>
+                                    <td className={`px-3 py-2 max-w-[200px] truncate ${choice === 'local' ? 'bg-emerald-50 text-emerald-950 font-medium' : 'text-slate-500'}`}>
+                                      {diff.localDisplay}
+                                    </td>
+                                    <td className={`px-3 py-2 max-w-[200px] truncate ${choice === 'server' ? 'bg-blue-50 text-blue-950 font-medium' : 'text-slate-500'}`}>
+                                      {diff.serverDisplay}
+                                    </td>
+                                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                                      <div className="inline-flex border border-slate-200 rounded overflow-hidden">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setFieldChoices((prev) => ({
+                                              ...prev,
+                                              [cf.id]: {...(prev[cf.id] ?? {}), [diff.key]: 'local'},
+                                            }))
+                                          }
+                                          className={`px-2 py-1 text-[11px] font-semibold cursor-pointer ${
+                                            choice === 'local' ? 'bg-navy text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                                          }`}
+                                        >
+                                          Local
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setFieldChoices((prev) => ({
+                                              ...prev,
+                                              [cf.id]: {...(prev[cf.id] ?? {}), [diff.key]: 'server'},
+                                            }))
+                                          }
+                                          className={`px-2 py-1 text-[11px] font-semibold border-l border-slate-200 cursor-pointer ${
+                                            choice === 'server' ? 'bg-navy text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                                          }`}
+                                        >
+                                          Server
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
