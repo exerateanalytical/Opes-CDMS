@@ -37,6 +37,7 @@ import type {
 } from '../shared/types.ts';
 import {DOCUMENT_TYPE_LABELS, normalizePaperSize} from '../shared/types.ts';
 import {ClinicalFormRenderer} from './ClinicalFormRenderer.tsx';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 
 interface TemplateStudioViewProps {
   departments: Department[];
@@ -600,12 +601,6 @@ export function TemplateStudioView({
               </div>
             ) : (
               templates.map((tpl) => {
-                const statusColor =
-                  tpl.status === 'ACTIVE'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : tpl.status === 'DRAFT'
-                      ? 'bg-amber-50 text-amber-800 border-amber-200'
-                      : 'bg-slate-100 text-slate-600 border-slate-200';
                 const editableDirectly = canEditTemplate(role, {
                   isCustom: tpl.isCustom,
                   status: tpl.status,
@@ -626,11 +621,11 @@ export function TemplateStudioView({
                           <span className="font-mono text-xs font-bold text-navy">
                             {tpl.code}
                           </span>
-                          <span
-                            className={`rounded border px-1.5 py-0.5 text-xs font-semibold uppercase ${statusColor}`}
-                          >
-                            {tpl.status}
-                          </span>
+                          <DocumentStatusBadge
+                            recordKey={tpl.code}
+                            status={tpl.status}
+                            label={tpl.status}
+                          />
                           {tpl.isCustom && (
                             <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy">
                               CUSTOM

@@ -238,7 +238,7 @@ export function WorkspaceSidebar({
               <button
                 type="button"
                 onClick={onOpenDocs}
-                title="Documentation Portal (12 Chapters)"
+                title="Documentation Portal (13 Chapters)"
                 aria-label="Documentation Portal"
                 className={`flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy transition-colors whitespace-nowrap cursor-pointer ${
                   sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2 py-1.5 text-xs font-semibold'

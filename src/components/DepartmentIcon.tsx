@@ -7,10 +7,12 @@ import {
   Briefcase,
   Building2,
   ClipboardCheck,
+  Database,
   DollarSign,
   Droplets,
   Ear,
   FlaskConical,
+  FolderCheck,
   HeartPulse,
   Laptop,
   Microscope,
@@ -63,6 +65,9 @@ const DEPT_ICON_MAP: Record<string, LucideIcon> = {
   FIN: DollarSign,
   FAC: Wrench,
   IT: Laptop,
+  // Clinical Research & Trials Departments
+  EDC: Database,
+  ETMF: FolderCheck,
 };
 
 export function getDepartmentIcon(code: string): LucideIcon {

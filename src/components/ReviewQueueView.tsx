@@ -17,7 +17,7 @@ import {
   getRoleLabel,
 } from '../shared/permissions.ts';
 import type {DocumentInstance, UserProfile} from '../shared/types.ts';
-import {STATUS_LABELS} from '../shared/types.ts';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 import {DocumentTypeIcon} from './DocumentTypeIcon.tsx';
 
 interface ReviewQueueResponse {
@@ -172,7 +172,7 @@ export function ReviewQueueView({
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-mono text-slate-500 tabular-nums">
                       <span>{doc.uid}</span>
                       <span>·</span>
-                      <span className="font-sans font-medium text-navy">{STATUS_LABELS[doc.status] ?? doc.status}</span>
+                      <DocumentStatusBadge recordKey={doc.id} status={doc.status} />
                     </div>
                   </div>
                 </button>
@@ -300,8 +300,8 @@ export function ReviewQueueView({
                         Author: {doc.authorName || '—'}
                       </div>
                     </td>
-                    <td className="py-3.5 px-3 font-medium text-slate-700 whitespace-nowrap">
-                      {STATUS_LABELS[doc.status] ?? doc.status}
+                    <td className="py-3.5 px-3 whitespace-nowrap">
+                      <DocumentStatusBadge recordKey={doc.id} status={doc.status} size="md" />
                     </td>
                     <td className="hidden xl:table-cell py-3.5 px-3 text-xs text-slate-600">
                       {doc.cosignedByName ? (

@@ -188,6 +188,7 @@ import {
   isValidFormLanguage,
   type FormLanguageCode,
 } from './shared/form-languages.ts';
+import {DocumentStatusBadge} from './components/DocumentStatusBadge.tsx';
 import {LANG_CHANGE_EVENT} from './shared/seo-i18n.ts';
 import {useLanguage} from './contexts/LanguageContext.tsx';
 import {
@@ -416,7 +417,7 @@ export default function App() {
   // Hospital Branding & Catalog Summary
   const [branding, setBranding] = useState<HospitalBranding>(() => readCachedBranding() ?? DEFAULT_BRANDING);
   const [catalogSummary, setCatalogSummary] = useState<CatalogSummaryCache>(
-    () => readCachedCatalogSummary() ?? {totalTemplates: 1299, byType: []},
+    () => readCachedCatalogSummary() ?? {totalTemplates: 1446, byType: []},
   );
 
   // Catalog & Records
@@ -3265,8 +3266,8 @@ export default function App() {
           }}
           authError={authError}
           branding={branding}
-          totalTemplates={catalogSummary.totalTemplates || 1299}
-          totalDepartments={departments.length || 29}
+          totalTemplates={catalogSummary.totalTemplates || 1446}
+          totalDepartments={departments.length || 31}
         />
       );
     }
@@ -3285,6 +3286,8 @@ export default function App() {
       publicPage = 'directory';
     } else if (cleanPath === '/departments') {
       publicPage = 'departments';
+    } else if (cleanPath === '/categories') {
+      publicPage = 'categories';
     } else if (cleanPath === '/about') {
       publicPage = 'about';
     } else if (cleanPath === '/faq') {
@@ -3305,8 +3308,8 @@ export default function App() {
         formCode={publicFormCode}
         initialType={publicInitialType}
         branding={branding}
-        totalTemplates={catalogSummary.totalTemplates || 1299}
-        totalDepartments={departments.length || 29}
+        totalTemplates={catalogSummary.totalTemplates || 1446}
+        totalDepartments={departments.length || 31}
         onNavigate={navigatePublic}
         onOpenLogin={() => navigatePublic('/login')}
         onOpenVerify={() => {
@@ -4331,7 +4334,7 @@ export default function App() {
                             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono text-slate-500 tabular-nums">
                               <span>{doc.uid}</span>
                               <span>·</span>
-                              <span className="font-sans font-medium text-navy">{STATUS_LABELS[doc.status] ?? doc.status}</span>
+                              <DocumentStatusBadge recordKey={doc.id} status={doc.status} />
                               <span>·</span>
                               <span>v{doc.versionNumber}</span>
                               <span>·</span>
@@ -4470,8 +4473,8 @@ export default function App() {
                               {doc.patientMrn || '—'}
                             </div>
                           </td>
-                          <td className="py-3.5 px-3 font-medium text-slate-700 whitespace-nowrap">
-                            {STATUS_LABELS[doc.status] ?? doc.status}
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <DocumentStatusBadge recordKey={doc.id} status={doc.status} size="md" />
                           </td>
                           <td className="hidden xl:table-cell py-3.5 px-3 font-mono tabular-nums text-right text-slate-600">
                             v{doc.versionNumber}
@@ -5130,7 +5133,7 @@ export default function App() {
         onClose={() => setCommandPaletteOpen(false)}
         patients={patientsList}
         documents={documents}
-        totalTemplates={catalogSummary.totalTemplates || 1299}
+        totalTemplates={catalogSummary.totalTemplates || 1446}
         onNavigate={(targetRoute) => {
           setRoute(targetRoute as AppRoute);
           setMobileMenuOpen(false);

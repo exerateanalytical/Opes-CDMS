@@ -42,6 +42,7 @@ import {
   canIssueAddendum,
   canVoidDocument,
 } from '../../shared/permissions.ts';
+import {DocumentStatusBadge} from '../DocumentStatusBadge.tsx';
 import {
   COPY_LABEL_OPTIONS,
   NON_PATIENT_DEPARTMENTS,
@@ -301,21 +302,30 @@ export function FormEditorWorkspace({
             Back
           </button>
           <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
-          <div className="text-xs font-semibold text-slate-900 truncate max-w-[280px] sm:max-w-[420px]">
-            {activeDocument?.uid ? `${activeDocument.uid} · ` : ''}{activeTemplate.code}
-            {isLocked
-              ? ' · Finalized'
-              : autoSaveStatus === 'saving'
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="text-xs font-semibold text-slate-900 truncate max-w-[240px] sm:max-w-[380px]">
+              {activeDocument?.uid ? `${activeDocument.uid} · ` : ''}{activeTemplate.code}
+              {!activeDocument && autoSaveStatus === 'saving'
                 ? ' · Auto-saving…'
-                : autoSaveStatus === 'saved' && autoSaveTime
-                  ? ` · Saved ${autoSaveTime}`
-                  : isDirty
-                    ? ' · Unsaved changes'
-                    : ''}
-            {typeof activeTemplate.downloadCount === 'number' && (
-              <span className="ml-2 font-mono font-normal text-slate-500 tabular-nums">
-                · {activeTemplate.downloadCount.toLocaleString()} DL
-              </span>
+                : activeDocument && autoSaveStatus === 'saving'
+                  ? ' · Auto-saving…'
+                  : autoSaveStatus === 'saved' && autoSaveTime
+                    ? ` · Saved ${autoSaveTime}`
+                    : isDirty && !isLocked
+                      ? ' · Unsaved changes'
+                      : ''}
+              {typeof activeTemplate.downloadCount === 'number' && (
+                <span className="ml-2 font-mono font-normal text-slate-500 tabular-nums">
+                  · {activeTemplate.downloadCount.toLocaleString()} DL
+                </span>
+              )}
+            </div>
+            {activeDocument && (
+              <DocumentStatusBadge
+                recordKey={activeDocument.id}
+                status={activeDocument.status}
+                size="sm"
+              />
             )}
           </div>
           <button

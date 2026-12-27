@@ -34,8 +34,8 @@ import {
   translateFormTitle,
 } from '../shared/form-languages.ts';
 import type {Department, DocumentInstance, DocumentTemplate} from '../shared/types.ts';
-import {STATUS_LABELS} from '../shared/types.ts';
 import {DepartmentIcon} from './DepartmentIcon.tsx';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 import {DocumentTypeIcon} from './DocumentTypeIcon.tsx';
 
 interface SearchPatientHit {
@@ -555,9 +555,7 @@ export function GlobalAjaxSearch({
                               </div>
                             </div>
                           </div>
-                          <span className={`text-xs shrink-0 ${active ? 'text-slate-100' : 'text-slate-500'}`}>
-                            {STATUS_LABELS[doc.status] ?? doc.status}
-                          </span>
+                          <DocumentStatusBadge recordKey={doc.id} status={doc.status} inverted={active} className="shrink-0" />
                         </button>
                       );
                     })}

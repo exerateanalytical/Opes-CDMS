@@ -2,7 +2,7 @@ import type {PublicFaqPart} from './public-faqs-base.ts';
 
 export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn' | 'pt' | 'id' | 'ur' | 'ru'> = {
   zh: {
-    f1: {question: 'OPES CDMS 包含哪些临床和医院表单？', answer: '涵盖 29+ 个科室的 1,299+ 份结构化可打印模板，包括急诊分诊、手术知情同意、病程记录、护理计划、医嘱、检验单、手术报告、产科记录、出院小结、证明、处方及行政 SOP。'},
+    f1: {question: 'OPES CDMS 包含哪些临床和医院表单？', answer: '涵盖 31 个医院、行政与临床研究科室的 1,446 份结构化可打印模板，包括急诊分诊、手术知情同意、病程记录、护理计划、医嘱、检验单、手术报告、产科记录、出院小结、证明、处方、EDC/eTMF 研究表及行政 SOP。'},
     f2: {question: '可以打印空白表单供纸质病区使用，也可在线填写吗？', answer: '可以。每份模板均可在带书写横线与勾选框的空白 A4/A5 打印页、交互式电子填写表和正式归档病历视图间自由切换。'},
     f3: {question: '保存或打印后，已填表单还会像网页输入框吗？', answer: '不会。定稿、锁定、共享和预览的病历会以基线文字、勾选印记、规范日期、多行病历叙述、表格行、手写电子签名及二维码呈现。'},
     f4: {question: '如何核验打印的临床表单或证明是否真实？', answer: '每份打印文档均附有唯一二维码与核验编号。扫码或在公开核验页输入编号即可实时查询状态（定稿、作废或补充）及防篡改哈希，不泄露患者隐私。'},
@@ -12,7 +12,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: '网络不稳定的诊所能否离线使用 OPES CDMS？', answer: '可以。作为 PWA 安装后，OPES CDMS 会本地缓存工作台，通过 IndexedDB 支持离线起草，并在网络恢复后自动同步。'},
   },
   hi: {
-    f1: {question: 'OPES CDMS में कौन-से क्लिनिकल और अस्पताल फ़ॉर्म शामिल हैं?', answer: 'इसमें 29+ विभागों के 1,299+ मुद्रण-योग्य टेम्पलेट शामिल हैं — आपातकालीन ट्राइएज, शल्य चिकित्सा सहमति, प्रगति नोट्स, नर्सिंग योजना, दवा आदेश, लैब अनुरोध, ऑपरेशन रिपोर्ट, प्रसूति रिकॉर्ड, डिस्चार्ज सारांश, प्रमाणपत्र, नुस्खे और SOP।'},
+    f1: {question: 'OPES CDMS में कौन-से क्लिनिकल और अस्पताल फ़ॉर्म शामिल हैं?', answer: 'इसमें 31 अस्पताल, प्रशासनिक और शोध विभागों के 1,446 मुद्रण-योग्य टेम्पलेट शामिल हैं — आपातकालीन ट्राइएज, शल्य चिकित्सा सहमति, प्रगति नोट्स, नर्सिंग योजना, दवा आदेश, लैब अनुरोध, ऑपरेशन रिपोर्ट, प्रसूति रिकॉर्ड, डिस्चार्ज सारांश, प्रमाणपत्र, नुस्खे, EDC/eTMF और SOP।'},
     f2: {question: 'क्या खाली फ़ॉर्म प्रिंट किए जा सकते हैं या डिजिटल रूप से भरे जा सकते हैं?', answer: 'हाँ। हर टेम्पलेट खाली A4/A5 प्रिंट शीट, डिजिटल फिल फ़ॉर्म और आधिकारिक हस्ताक्षरित रिकॉर्ड दृश्य के बीच बदलता है।'},
     f3: {question: 'क्या सहेजे या प्रिंट किए गए भरे हुए फ़ॉर्म कच्चे वेब इनपुट जैसे दिखते हैं?', answer: 'नहीं। अंतिम रूप से सहेजे गए फ़ॉर्म साफ़ रेखाओं, टिक चिह्नों, formatted तिथियों, स्याही हस्ताक्षरों और QR सत्यापन कोड के साथ आधिकारिक दस्तावेज़ की तरह दिखते हैं।'},
     f4: {question: 'मुद्रित फ़ॉर्म या प्रमाणपत्र की प्रामाणिकता कैसे जांचें?', answer: 'हर मुद्रित दस्तावेज़ पर एक अद्वितीय QR कोड होता है। इसे स्कैन करके या Verify पृष्ठ पर दर्ज करके गोपनीय जानकारी दिखाए बिना स्थिति और हैश जाँचा जा सकता है।'},
@@ -22,7 +22,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: 'क्या OPES CDMS अस्थिर इंटरनेट वाले क्लीनिकों में ऑफ़लाइन काम करता है?', answer: 'हाँ। PWA के रूप में यह ऑफ़लाइन ड्राफ्टिंग का समर्थन करता है और कनेक्टिविटी लौटते ही संपादन समन्वयित करता है।'},
   },
   es: {
-    f1: {question: '¿Qué formularios clínicos y hospitalarios incluye OPES CDMS?', answer: 'Incluye más de 1.299 plantillas imprimibles en 29+ departamentos: triaje de urgencias, consentimientos quirúrgicos, notas médicas, planes de enfermería, órdenes, laboratorio, reportes operatorios, obstetricia, altas, certificados, recetas y POE.'},
+    f1: {question: '¿Qué formularios clínicos y hospitalarios incluye OPES CDMS?', answer: 'Incluye 1.446 plantillas imprimibles en 31 departamentos hospitalarios, administrativos y de investigación (EDC/eTMF): triaje de urgencias, consentimientos quirúrgicos, notas médicas, planes de enfermería, órdenes, laboratorio, reportes operatorios, obstetricia, altas, certificados, recetas y POE.'},
     f2: {question: '¿Se pueden imprimir hojas en blanco o completarlas digitalmente?', answer: 'Sí. Cada plantilla alterna entre hoja en blanco A4/A5 para papel, formulario digital interactivo y vista de registro oficial firmado.'},
     f3: {question: '¿Los formularios guardados o impresos parecen campos web sin formato?', answer: 'No. Los documentos finalizados muestran texto limpio sobre líneas base, marcas impresas, fechas formateadas, firmas manuscritas y código QR.'},
     f4: {question: '¿Cómo se verifica si un certificado o formulario impreso es auténtico?', answer: 'Cada documento incluye un código QR único. Escanearlo o ingresarlo en Verificar comprueba el estado (Finalizado, Anulado o Adenda) y el hash SHA-256 sin exponer datos del paciente.'},
@@ -32,7 +32,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: '¿Funciona OPES CDMS sin conexión en clínicas con internet intermitente?', answer: 'Sí. Instalado como PWA, almacena en caché el espacio de trabajo, permite borradores offline con IndexedDB y sincroniza al reconectarse.'},
   },
   ar: {
-    f1: {question: 'ما النماذج السريرية والطبية المتضمنة في OPES CDMS؟', answer: 'يضم أكثر من 1,299 قالبًا جاهزًا للطباعة عبر أكثر من 29 قسمًا: فرز الطوارئ، الموافقات الجراحية، ملاحظات التقدم، خطط التمريض، أوامر الأدوية، طلبات المختبر، تقارير العمليات، الولادة، ملخصات الخروج، الشهادات، الوصفات وإجراءات العمل.'},
+    f1: {question: 'ما النماذج السريرية والطبية المتضمنة في OPES CDMS؟', answer: 'يضم 1,446 قالبًا جاهزًا للطباعة عبر 31 قسمًا طبيًا وإداريًا وبحثيًا (EDC/eTMF): فرز الطوارئ، الموافقات الجراحية، ملاحظات التقدم، خطط التمريض، أوامر الأدوية، طلبات المختبر، تقارير العمليات، الولادة، ملخصات الخروج، الشهادات، الوصفات وإجراءات العمل.'},
     f2: {question: 'هل يمكن طباعة نماذج فارغة أو تعبئتها رقميًا؟', answer: 'نعم. يتحول كل قالب بين ورقة A4/A5 فارغة للطباعة، ونموذج تعبئة رقمي تفاعلي، وعرض سجل رسمي مكتمل وموقع.'},
     f3: {question: 'هل تبدو النماذج المحفوظة كمدخلات ويب خام عند الطباعة؟', answer: 'لا. تظهر النماذج النهائية كنصوص مرتبة على سطور أساسية مع علامات اختيار واضحة وتواريخ منسقة وتوقيعات بالحبر ورمز QR.'},
     f4: {question: 'كيف يتحقق أي شخص من أصالة المستند المطبوع؟', answer: 'يحمل كل مستند مطبوع رمز QR فريدًا ومعرّف تحقق. عند المسح أو الإدخال في صفحة التحقق يظهر الوضع الحي والهاش المقاوم للعبث دون كشف بيانات المريض.'},
@@ -42,7 +42,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: 'هل يعمل OPES CDMS دون اتصال في العيادات ذات الإنترنت المتقطع؟', answer: 'نعم. كتطبيق PWA، يخزن مساحة العمل محليًا ويدعم المسودات عبر IndexedDB ويزامن التعديلات تلقائيًا عند عودة الاتصال.'},
   },
   fr: {
-    f1: {question: 'Quels formulaires cliniques et hospitaliers sont inclus dans OPES CDMS ?', answer: 'Plus de 1 299 modèles imprimables répartis dans 29+ services : triage des urgences, consentements chirurgicaux, notes d’évolution, plans de soins, prescriptions, laboratoire, comptes rendus opératoires, obstétrique, résumés de sortie, certificats et procédures SOP.'},
+    f1: {question: 'Quels formulaires cliniques et hospitaliers sont inclus dans OPES CDMS ?', answer: '1 446 modèles imprimables répartis dans 31 services cliniques, administratifs et de recherche (EDC/eTMF) : triage des urgences, consentements chirurgicaux, notes d’évolution, plans de soins, prescriptions, laboratoire, comptes rendus opératoires, obstétrique, résumés de sortie, certificats et procédures SOP.'},
     f2: {question: 'Peut-on imprimer des formulaires vierges ou les remplir numériquement ?', answer: 'Oui. Chaque modèle bascule entre une feuille vierge A4/A5 prête à imprimer, un formulaire numérique interactif et une vue dossier officiel signé.'},
     f3: {question: 'Les formulaires remplis ressemblent-ils encore à des champs web bruts ?', answer: 'Non. Les documents finalisés affichent des valeurs alignées sur des lignes de base, des coches nettes, des dates formatées, des signatures manuscrites et un code QR.'},
     f4: {question: 'Comment vérifier l’authenticité d’un formulaire ou certificat imprimé ?', answer: 'Chaque exemplaire porte un code QR unique. Le scanner ou le saisir sur la page Vérifier consulte le statut en direct (Finalisé, Annulé ou Avenant) et l’empreinte SHA-256 sans exposer de PHI.'},
@@ -52,7 +52,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: 'OPES CDMS fonctionne-t-il hors ligne avec un internet intermittent ?', answer: 'Oui. Installé comme PWA, il met en cache l’espace de travail, stocke les brouillons dans IndexedDB et synchronise automatiquement au retour du réseau.'},
   },
   bn: {
-    f1: {question: 'OPES CDMS-এ কোন ক্লিনিক্যাল ও হাসপাতালের ফর্ম রয়েছে?', answer: '২৯+ বিভাগে ১,২৯৯+ প্রিন্টযোগ্য টেমপ্লেট রয়েছে — জরুরি ট্রায়াজ, অস্ত্রোপচার সম্মতি, ডাক্তারের নোট, নার্সিং পরিকল্পনা, ওষুধ নির্দেশ, ল্যাব রিকুইজিশন, অপারেশন রিপোর্ট, প্রসূতি রেকর্ড, ছুটি সারাংশ, সনদ, প্রেসক্রিপশন ও SOP।'},
+    f1: {question: 'OPES CDMS-এ কোন ক্লিনিক্যাল ও হাসপাতালের ফর্ম রয়েছে?', answer: '৩১টি হাসপাতাল, প্রশাসনিক ও গবেষণা (EDC/eTMF) বিভাগে ১,৪৪৬টি প্রিন্টযোগ্য টেমপ্লেট রয়েছে — জরুরি ট্রায়াজ, অস্ত্রোপচার সম্মতি, ডাক্তারের নোট, নার্সিং পরিকল্পনা, ওষুধ নির্দেশ, ল্যাব রিকুইজিশন, অপারেশন রিপোর্ট, প্রসূতি রেকর্ড, ছুটি সারাংশ, সনদ, প্রেসক্রিপশন ও SOP।'},
     f2: {question: 'ফাঁকা ফর্ম প্রিন্ট করা যায় নাকি ডিজিটালভাবে পূরণ করতে হয়?', answer: 'হ্যাঁ। প্রতিটি টেমপ্লেট ফাঁকা A4/A5 প্রিন্ট শিট, ডিজিটাল ফর্ম এবং আনুষ্ঠানিক স্বাক্ষরিত রেকর্ড দৃশ্যের মধ্যে পরিবর্তনযোগ্য।'},
     f3: {question: 'সংরক্ষণ বা প্রিন্ট করলে পূরণকৃত ফর্ম কি ওয়েব ইনপুটের মতো দেখায়?', answer: 'না। চূড়ান্ত ফর্মে পরিষ্কার লেখা, টিক চিহ্ন, ফরম্যাট করা তারিখ, হাতের স্বাক্ষর ও QR কোড থাকে।'},
     f4: {question: 'প্রিন্ট করা ফর্ম বা সনদ আসল কিনা তা কীভাবে যাচাই করবেন?', answer: 'প্রতিটি প্রিন্ট করা নথিতে একটি অনন্য QR কোড থাকে। এটি স্ক্যান করে বা যাচাই পৃষ্ঠায় লিখে গোপন তথ্য ছাড়াই অবস্থা ও হ্যাশ পরীক্ষা করা যায়।'},
@@ -62,7 +62,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: 'অস্থির ইন্টারনেট থাকলেও কি অফলাইনে কাজ করে?', answer: 'হ্যাঁ। PWA হিসেবে ইনস্টল করলে IndexedDB-এ খসড়া সংরক্ষিত থাকে এবং সংযোগ ফিরলেই সিঙ্ক হয়।'},
   },
   pt: {
-    f1: {question: 'Quais formulários clínicos e hospitalares estão incluídos no OPES CDMS?', answer: 'Mais de 1.299 modelos imprimíveis em 29+ departamentos: triagem de emergência, consentimentos cirúrgicos, evoluções, enfermagem, prescrições, laboratório, relatórios operatórios, obstetrícia, altas, atestados e POPs.'},
+    f1: {question: 'Quais formulários clínicos e hospitalares estão incluídos no OPES CDMS?', answer: '1.446 modelos imprimíveis em 31 departamentos hospitalares, administrativos e de pesquisa (EDC/eTMF): triagem de emergência, consentimentos cirúrgicos, evoluções, enfermagem, prescrições, laboratório, relatórios operatórios, obstetrícia, altas, atestados e POPs.'},
     f2: {question: 'É possível imprimir folhas em branco ou preencher digitalmente?', answer: 'Sim. Cada modelo alterna entre folha A4/A5 em branco, formulário digital interativo e prontuário oficial assinado.'},
     f3: {question: 'Formulários salvos ou impressos parecem campos web comuns?', answer: 'Não. Documentos finalizados exibem texto limpo, marcas impressas, datas formatadas, assinaturas em tinta e código QR.'},
     f4: {question: 'Como verificar se um documento ou atestado impresso é autêntico?', answer: 'Cada cópia traz um código QR único. Escanear ou digitar na página Verificar consulta o status em tempo real e o hash SHA-256 sem expor dados do paciente.'},
@@ -72,7 +72,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: 'Funciona offline em clínicas com internet instável?', answer: 'Sim. Como PWA, armazena rascunhos no IndexedDB e sincroniza automaticamente ao reconectar.'},
   },
   id: {
-    f1: {question: 'Formulir klinis dan rumah sakit apa saja yang tersedia di OPES CDMS?', answer: 'Tersedia 1.299+ templat siap cetak di 29+ departemen: triase IGD, persetujuan operasi, catatan medis, asuhan keperawatan, order obat, lab, laporan operasi, kebidanan, ringkasan pulang, surat keterangan, resep, dan SOP.'},
+    f1: {question: 'Formulir klinis dan rumah sakit apa saja yang tersedia di OPES CDMS?', answer: 'Tersedia 1.446 templat siap cetak di 31 departemen klinis, administratif, dan riset (EDC/eTMF): triase IGD, persetujuan operasi, catatan medis, asuhan keperawatan, order obat, lab, laporan operasi, kebidanan, ringkasan pulang, surat keterangan, resep, dan SOP.'},
     f2: {question: 'Bisakah mencetak formulir kosong atau mengisinya secara digital?', answer: 'Ya. Setiap templat beralih antara lembar cetak A4/A5 kosong, formulir digital interaktif, dan tampilan rekam resmi bertanda tangan.'},
     f3: {question: 'Apakah formulir tersimpan masih tampak seperti kotak input web?', answer: 'Tidak. Dokumen final menampilkan teks garis dasar yang rapi, tanda centang cetak, tanggal terformat, tanda tangan tinta, dan kode QR.'},
     f4: {question: 'Bagaimana memverifikasi keaslian formulir atau sertifikat cetak?', answer: 'Setiap dokumen membawa kode QR unik. Memindai atau memasukkannya di halaman Verifikasi memeriksa status dan hash tanpa membuka data pribadi pasien.'},
@@ -82,7 +82,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: 'Apakah OPES CDMS bekerja offline saat internet tidak stabil?', answer: 'Ya. Sebagai PWA, aplikasi menyimpan draf di IndexedDB dan menyinkronkan otomatis saat online kembali.'},
   },
   ur: {
-    f1: {question: 'OPES CDMS میں کون سے کلینیکل اور اسپتال فارمز شامل ہیں؟', answer: 'اس میں 29+ شعبوں کے 1,299+ پرنٹ کے قابل ٹیمپلیٹس شامل ہیں — ایمرجنسی ٹرائیاج، سرجری رضامندی، ڈاکٹر نوٹس، نرسنگ پلان، ادویات کے آرڈر، لیب ٹیسٹ، آپریشن رپورٹس، زچگی ریکارڈ، ڈسچارج سمری، سرٹیفکیٹس، نسخے اور SOPs۔'},
+    f1: {question: 'OPES CDMS میں کون سے کلینیکل اور اسپتال فارمز شامل ہیں؟', answer: 'اس میں 31 کلینیکل، انتظامی اور تحقیقی (EDC/eTMF) شعبوں کے 1,446 پرنٹ کے قابل ٹیمپلیٹس شامل ہیں — ایمرجنسی ٹرائیاج، سرجری رضامندی، ڈاکٹر نوٹس، نرسنگ پلان، ادویات کے آرڈر، لیب ٹیسٹ، آپریشن رپورٹس، زچگی ریکارڈ، ڈسچارج سمری، سرٹیفکیٹس، نسخے اور SOPs۔'},
     f2: {question: 'کیا خالی فارم پرنٹ کیے جا سکتے ہیں یا ڈیجیٹلی پُر ہوتے ہیں؟', answer: 'جی ہاں۔ ہر ٹیمپلیٹ خالی A4/A5 پرنٹ شیٹ، ڈیجیٹل فارم اور دستخط شدہ سرکاری ریکارڈ کے درمیان تبدیل ہوتا ہے۔'},
     f3: {question: 'کیا محفوظ یا پرنٹ شدہ فارمز ویب ان پٹ جیسے نظر آتے ہیں؟', answer: 'نہیں۔ مکمل شدہ فارمز صاف سطروں، نشانات، تاریخوں، سیاہی دستخط اور QR تصدیقی کوڈ کے ساتھ سرکاری دستاویز کی طرح دکھائی دیتے ہیں۔'},
     f4: {question: 'پرنٹ شدہ فارم یا سرٹیفکیٹ کی تصدیق کیسے کی جاتی ہے؟', answer: 'ہر دستاویز پر ایک منفرد QR کوڈ ہوتا ہے جسے اسکین کر کے مریض کی خفیہ معلومات دکھائے بغیر حالت اور ہیش جانچا جا سکتا ہے۔'},
@@ -92,7 +92,7 @@ export const PUBLIC_FAQS_1: PublicFaqPart<'zh' | 'hi' | 'es' | 'ar' | 'fr' | 'bn
     f8: {question: 'کیا کمزور انٹرنیٹ میں بھی آف لائن کام کرتا ہے؟', answer: 'جی ہاں۔ PWA کے طور پر IndexedDB میں مسودے محفوظ رہتے ہیں اور کنکشن واپس آنے پر خودکار سنک ہوتے ہیں۔'},
   },
   ru: {
-    f1: {question: 'Какие клинические и больничные формы входят в OPES CDMS?', answer: 'Более 1 299 готовых к печати шаблонов по 29+ отделениям: сортировка в приемном, согласия на операции, дневники врачей, планы ухода, назначения, анализы, протоколы операций, акушерство, выписные эпикризы, справки, рецепты и СОП.'},
+    f1: {question: 'Какие клинические и больничные формы входят в OPES CDMS?', answer: '1 446 готовых к печати шаблонов по 31 клиническому, административному и исследовательскому (EDC/eTMF) отделению: сортировка в приемном, согласия на операции, дневники врачей, планы ухода, назначения, анализы, протоколы операций, акушерство, выписные эпикризы, справки, рецепты и СОП.'},
     f2: {question: 'Можно ли печатать пустые бланки или заполнять их в цифровом виде?', answer: 'Да. Каждый шаблон переключается между чистым листом A4/A5 для печати, интерактивной формой и видом официальной подписанной записи.'},
     f3: {question: 'Выглядят ли заполненные формы как сырые веб-поля при печати?', answer: 'Нет. Готовые документы отображают ровный текст на линиях, печатные галочки, даты, рукописные подписи и QR-код проверки.'},
     f4: {question: 'Как проверить подлинность печатной формы или справки?', answer: 'На каждом документе есть уникальный QR-код. Сканирование или ввод на странице проверки подтверждают статус и SHA-256 хэш без раскрытия данных пациента.'},

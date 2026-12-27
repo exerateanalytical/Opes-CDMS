@@ -16,7 +16,7 @@ import type {
   UserProfile,
   UserWorkSummary,
 } from '../shared/types.ts';
-import {STATUS_LABELS} from '../shared/types.ts';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 import {DocumentTypeIcon} from './DocumentTypeIcon.tsx';
 import {SignaturePadModal} from './SignaturePadModal.tsx';
 
@@ -730,7 +730,9 @@ export function AccountView({
                       <div className="font-medium text-slate-800">{doc.patientName || 'Unassigned'}</div>
                       <div className="font-mono text-xs text-slate-500">{doc.patientMrn || '—'}</div>
                     </td>
-                    <td className="py-3 px-3 hidden md:table-cell">{STATUS_LABELS[doc.status] ?? doc.status}</td>
+                    <td className="py-3 px-3 hidden md:table-cell whitespace-nowrap">
+                      <DocumentStatusBadge recordKey={doc.id} status={doc.status} />
+                    </td>
                     <td className="py-3 px-3 text-right font-mono hidden lg:table-cell">v{doc.versionNumber}</td>
                     <td className="py-3 px-3 font-mono text-xs text-slate-500 hidden xl:table-cell">
                       {new Date(doc.updatedAt).toLocaleDateString()}
@@ -787,7 +789,9 @@ export function AccountView({
                       </div>
                     </td>
                     <td className="py-3 px-3 text-navy font-semibold hidden sm:table-cell">{doc.contributionRole}</td>
-                    <td className="py-3 px-3 hidden md:table-cell">{STATUS_LABELS[doc.status] ?? doc.status}</td>
+                    <td className="py-3 px-3 hidden md:table-cell whitespace-nowrap">
+                      <DocumentStatusBadge recordKey={doc.id} status={doc.status} />
+                    </td>
                     <td className="py-3 px-3 font-mono text-xs text-slate-500 hidden lg:table-cell">
                       {new Date(doc.updatedAt).toLocaleDateString()}
                     </td>

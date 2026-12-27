@@ -38,6 +38,7 @@ import {
   Server,
   ShieldCheck,
   SlidersHorizontal,
+  Stethoscope,
   Users,
   X,
 } from 'lucide-react';
@@ -69,6 +70,7 @@ import {ClinicalFormRenderer} from './ClinicalFormRenderer.tsx';
 import {DocumentQrVerifyModal} from './DocumentQrVerifyModal.tsx';
 import {AllTypesIcon, DocumentTypeIcon, getDocumentTypeIconColor} from './DocumentTypeIcon.tsx';
 import {LanguagePairPicker} from './LanguagePairPicker.tsx';
+import {PublicCategoriesView} from './PublicCategoriesView.tsx';
 import {PublicChrome, type PublicShellActiveKey} from './PublicChrome.tsx';
 
 export type PublicPageId =
@@ -76,6 +78,7 @@ export type PublicPageId =
   | 'directory'
   | 'form-detail'
   | 'departments'
+  | 'categories'
   | 'about'
   | 'faq'
   | 'contact'
@@ -115,7 +118,12 @@ interface PublicDepartment {
   code: string;
   name: string;
   description?: string;
+  floorWing?: string;
+  templateCount?: number;
 }
+
+const ADMIN_DEPT_CODES = new Set(['ADMIN', 'HR', 'INV', 'FIN', 'FAC', 'IT']);
+const RESEARCH_DEPT_CODES = new Set(['EDC', 'ETMF']);
 
 const DOC_TYPE_ORDER: DocumentTypeCode[] = [
   'FORM',
@@ -199,8 +207,8 @@ export function PublicSite({
   formCode,
   initialType,
   branding = DEFAULT_BRANDING,
-  totalTemplates = 1323,
-  totalDepartments = 29,
+  totalTemplates = 1446,
+  totalDepartments = 31,
   onNavigate,
   onOpenLogin,
   onOpenVerify,
@@ -230,11 +238,19 @@ export function PublicSite({
       return 'ALL';
     }
   });
+  const [dirCategory, setDirCategory] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('category') ?? 'ALL';
+    } catch {
+      return 'ALL';
+    }
+  });
   const [dirPage, setDirPage] = useState(1);
   const [dirLoading, setDirLoading] = useState(false);
   const [dirError, setDirError] = useState<string | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [deptQuery, setDeptQuery] = useState('');
+  const [deptGroup, setDeptGroup] = useState<'ALL' | 'CLINICAL' | 'ADMIN_OPS' | 'RESEARCH'>('ALL');
   const [forms, setForms] = useState<PublicFormSummary[]>([]);
   const [departments, setDepartments] = useState<PublicDepartment[]>([]);
   const [dirTotal, setDirTotal] = useState(0);
@@ -481,6 +497,7 @@ export function PublicSite({
         ...(dirQuery.trim() ? {q: dirQuery.trim()} : {}),
         ...(dirDept !== 'ALL' ? {dept: dirDept} : {}),
         ...(dirType !== 'ALL' ? {type: dirType} : {}),
+        ...(dirCategory !== 'ALL' ? {category: dirCategory} : {}),
       });
       void fetch(`/api/v1/public/forms?${qs.toString()}`, {signal: controller.signal})
         .then(async (res) => {
@@ -512,11 +529,12 @@ export function PublicSite({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [page, dirQuery, dirDept, dirType, dirPage]);
+  }, [page, dirQuery, dirDept, dirType, dirCategory, dirPage]);
 
-  // Load departments on Home and Departments pages
+  // Load full department metadata (including templateCount & floorWing) on Home and Departments pages
   useEffect(() => {
-    if ((page !== 'home' && page !== 'departments') || departments.length > 0) return;
+    const hasRichDepts = departments.some((d) => typeof d.templateCount === 'number');
+    if ((page !== 'home' && page !== 'departments') || hasRichDepts) return;
     void fetch('/api/v1/departments')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: {departments?: PublicDepartment[]} | null) => {
@@ -525,7 +543,7 @@ export function PublicSite({
       .catch(() => {
         // non-fatal
       });
-  }, [page, departments.length]);
+  }, [page, departments]);
 
   // Load 6 featured clinical forms on Home
   useEffect(() => {
@@ -720,9 +738,15 @@ export function PublicSite({
       }
     } else if (page === 'departments') {
       setHeadMeta({
-        title: `Hospital Departments Directory (${totalDepartments}) | ${branding.hospitalName}`,
-        description: `Explore clinical forms, consents, and documentation standards across all ${totalDepartments} hospital departments.`,
+        title: `Hospital & Research Departments Directory (${totalDepartments}) | ${branding.hospitalName}`,
+        description: `Explore clinical forms, consents, operational SOPs, EDC eCRFs, and eTMF templates across all ${totalDepartments} hospital, administrative, and clinical research departments.`,
         canonicalPath: '/departments',
+      });
+    } else if (page === 'categories') {
+      setHeadMeta({
+        title: `Form Categories Directory (75 Categories & 11 Types) | ${branding.hospitalName}`,
+        description: `Browse all 75 clinical, administrative, Clinical Trial EDC (eCRF), and DIA eTMF (Zones 01–11) form categories plus 11 document types across ${totalTemplates.toLocaleString()} active templates.`,
+        canonicalPath: '/categories',
       });
     } else if (page === 'form-detail' && detail) {
       setHeadMeta({
@@ -816,34 +840,58 @@ export function PublicSite({
     });
   }, [faqCategory, faqSearch, allFaqs]);
 
-  const activeFilterCount = (dirDept !== 'ALL' ? 1 : 0) + (dirType !== 'ALL' ? 1 : 0);
+  const activeFilterCount =
+    (dirDept !== 'ALL' ? 1 : 0) +
+    (dirType !== 'ALL' ? 1 : 0) +
+    (dirCategory !== 'ALL' ? 1 : 0);
+
+  const deptGroupCounts = useMemo(() => {
+    let clinical = 0;
+    let adminOps = 0;
+    let research = 0;
+    for (const d of departments) {
+      if (RESEARCH_DEPT_CODES.has(d.code)) research += 1;
+      else if (ADMIN_DEPT_CODES.has(d.code)) adminOps += 1;
+      else clinical += 1;
+    }
+    return {clinical, adminOps, research};
+  }, [departments]);
 
   const filteredDepartments = useMemo(() => {
     const q = deptQuery.trim().toLowerCase();
-    if (!q) return departments;
     return departments.filter((d) => {
+      if (deptGroup === 'RESEARCH' && !RESEARCH_DEPT_CODES.has(d.code)) return false;
+      if (deptGroup === 'ADMIN_OPS' && !ADMIN_DEPT_CODES.has(d.code)) return false;
+      if (deptGroup === 'CLINICAL' && (ADMIN_DEPT_CODES.has(d.code) || RESEARCH_DEPT_CODES.has(d.code))) {
+        return false;
+      }
+      if (!q) return true;
       const translatedName = translateDepartmentName(d.name, langPrefs.primaryLang).toLowerCase();
       return (
         d.name.toLowerCase().includes(q) ||
         translatedName.includes(q) ||
         d.code.toLowerCase().includes(q) ||
-        (d.description ?? '').toLowerCase().includes(q)
+        (d.description ?? '').toLowerCase().includes(q) ||
+        (d.floorWing ?? '').toLowerCase().includes(q)
       );
     });
-  }, [departments, deptQuery, langPrefs.primaryLang]);
+  }, [departments, deptQuery, deptGroup, langPrefs.primaryLang]);
 
-  const openDirectoryWith = (opts: {q?: string; dept?: string; type?: string}) => {
+  const openDirectoryWith = (opts: {q?: string; dept?: string; type?: string; category?: string}) => {
     const q = opts.q ?? '';
     const dept = opts.dept ?? 'ALL';
     const type = opts.type ?? 'ALL';
+    const category = opts.category ?? 'ALL';
     setDirQuery(q);
     setDirDept(dept);
     setDirType(type);
+    setDirCategory(category);
     setDirPage(1);
     const params = new URLSearchParams();
     if (q.trim()) params.set('q', q.trim());
     if (dept !== 'ALL') params.set('dept', dept);
     if (type !== 'ALL') params.set('type', type);
+    if (category !== 'ALL') params.set('category', category);
     const qs = params.toString();
     onNavigate(qs ? `/directory?${qs}` : '/directory');
   };
@@ -1508,7 +1556,7 @@ export function PublicSite({
         const lang = langPrefs.primaryLang;
         const rtl = isRtlLanguage(lang);
         const ui = (s: string) => translateUiText(s, lang);
-        const hasActiveFilter = Boolean(dirQuery || dirDept !== 'ALL' || dirType !== 'ALL');
+        const hasActiveFilter = Boolean(dirQuery || dirDept !== 'ALL' || dirType !== 'ALL' || dirCategory !== 'ALL');
         return (
           <section
             dir={rtl ? 'rtl' : 'ltr'}
@@ -1654,6 +1702,13 @@ export function PublicSite({
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('/categories')}
+                        className="text-xs font-semibold text-navy hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Browse all 75 categories
+                      </button>
                       {hasActiveFilter && (
                         <button
                           type="button"
@@ -1665,6 +1720,25 @@ export function PublicSite({
                       )}
                     </div>
                   </div>
+                  {dirCategory !== 'ALL' && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-slate-500">Category:</span>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-indigo-200 bg-indigo-50 text-indigo-900 font-semibold">
+                        <span>{translateCategory(dirCategory, lang)}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDirCategory('ALL');
+                            setDirPage(1);
+                          }}
+                          aria-label="Clear category filter"
+                          className="hover:text-indigo-700 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </span>
+                    </div>
+                  )}
 
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1 min-w-0">
@@ -2306,90 +2380,222 @@ export function PublicSite({
         );
       })()}
 
-      {/* ═══════════════ DEPARTMENTS DIRECTORY ═══════════════ */}
-      {page === 'departments' && (
-        <section dir={dir} className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10 space-y-5">
-          <div className="bg-white border border-slate-200 rounded-md p-4 sm:p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-              <div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
-                  {t('site.deptTitle')}
-                </h1>
-                <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-                  {t('copy.deptsPageSub')}
-                </p>
-              </div>
-              {deptQuery && (
-                <button
-                  type="button"
-                  onClick={() => setDeptQuery('')}
-                  className="text-xs font-semibold text-teal-clinical hover:underline whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
-                >
-                  {t('copy.clearFilter')}
-                </button>
-              )}
-            </div>
-
-            <div className="relative max-w-md">
-              <Search className="w-4 h-4 text-teal-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={deptQuery}
-                onChange={(e) => setDeptQuery(e.target.value)}
-                placeholder={t('site.deptSearchPlaceholder')}
-                className="w-full h-10 ps-9 pe-9 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
-              />
-              {deptQuery && (
-                <button
-                  type="button"
-                  onClick={() => setDeptQuery('')}
-                  aria-label={t('copy.clearFilter')}
-                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {filteredDepartments.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-md py-12 px-6 text-center space-y-2">
-              <Building2 className="w-8 h-8 text-teal-600 mx-auto" />
-              <p className="text-sm font-semibold text-navy">{t('copy.noDeptsMatch', {q: deptQuery})}</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {filteredDepartments.map((dept) => {
-                const Icon = getDepartmentIcon(dept.code);
-                return (
-                  <button
-                    key={dept.code}
-                    type="button"
-                    onClick={() => openDirectoryWith({dept: dept.code})}
-                    className="bg-white border border-slate-200 rounded-md p-4 flex items-start gap-3 text-start hover:border-navy transition-colors cursor-pointer group"
-                  >
-                    <Icon className={`w-6 h-6 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`} />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-teal-clinical" dir="ltr">{dept.code}</span>
-                        <ArrowRight className={`w-3.5 h-3.5 text-slate-400 group-hover:text-navy ${isRtl ? 'rotate-180' : ''}`} />
-                      </div>
-                      <h2 className="text-sm font-semibold text-navy group-hover:underline">
-                        {translateDepartmentName(dept.name, langPrefs.primaryLang)}
-                      </h2>
-                      {dept.description && (
-                        <p className="text-xs text-slate-500 line-clamp-2">
-                          {translateClinicalText(dept.description, primaryLang)}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </section>
+      {/* ═══════════════ FORM CATEGORIES DIRECTORY (ALL 75) ═══════════════ */}
+      {page === 'categories' && (
+        <PublicCategoriesView
+          totalTemplates={totalTemplates}
+          totalDepartments={totalDepartments}
+          onOpenDirectory={openDirectoryWith}
+          onOpenDepartments={() => onNavigate('/departments')}
+        />
       )}
+
+      {/* ═══════════════ DEPARTMENTS DIRECTORY ═══════════════ */}
+      {page === 'departments' && (() => {
+        const groupedSections = [
+          {
+            key: 'CLINICAL' as const,
+            title: 'Hospital Clinical Departments',
+            subtitle: 'Emergency, inpatient, surgical, maternal, pediatric, diagnostic, and specialty care wards.',
+            icon: Stethoscope,
+            iconColor: 'text-teal-700',
+            items: filteredDepartments.filter(
+              (d) => !ADMIN_DEPT_CODES.has(d.code) && !RESEARCH_DEPT_CODES.has(d.code),
+            ),
+          },
+          {
+            key: 'ADMIN_OPS' as const,
+            title: 'Administration & Operations',
+            subtitle: 'Executive governance, HR & staffing, inventory & stocks, finance, facilities & biomed, and IT.',
+            icon: Building2,
+            iconColor: 'text-amber-700',
+            items: filteredDepartments.filter((d) => ADMIN_DEPT_CODES.has(d.code)),
+          },
+          {
+            key: 'RESEARCH' as const,
+            title: 'Clinical Research & Trials (EDC & eTMF)',
+            subtitle: 'Electronic Data Capture (eCRF) casebooks and DIA Trial Master File Zones 01–11 templates.',
+            icon: FlaskConical,
+            iconColor: 'text-indigo-700',
+            items: filteredDepartments.filter((d) => RESEARCH_DEPT_CODES.has(d.code)),
+          },
+        ].filter((sec) => sec.items.length > 0);
+
+        return (
+          <section dir={dir} className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10 space-y-6">
+            <div className="bg-white border border-slate-200 rounded-md p-4 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div>
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
+                    {t('site.deptTitle')}
+                  </h1>
+                  <p className="mt-1 text-sm text-slate-600 max-w-2xl">
+                    {t('copy.deptsPageSub')} Includes hospital clinical wards, administrative operations, and Clinical Research (EDC &amp; DIA eTMF).
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/categories')}
+                    className="text-xs font-semibold text-navy hover:underline whitespace-nowrap cursor-pointer"
+                  >
+                    Browse 75 categories
+                  </button>
+                  {(deptQuery || deptGroup !== 'ALL') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeptQuery('');
+                        setDeptGroup('ALL');
+                      }}
+                      className="text-xs font-semibold text-teal-clinical hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {t('copy.clearFilter')}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-teal-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={deptQuery}
+                    onChange={(e) => setDeptQuery(e.target.value)}
+                    placeholder={t('site.deptSearchPlaceholder')}
+                    className="w-full h-10 ps-9 pe-9 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy focus:outline-none"
+                  />
+                  {deptQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setDeptQuery('')}
+                      aria-label={t('copy.clearFilter')}
+                      className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Department groups">
+                  {(
+                    [
+                      {id: 'ALL' as const, label: `All (${departments.length})`},
+                      {id: 'CLINICAL' as const, label: `Clinical (${deptGroupCounts.clinical})`},
+                      {id: 'ADMIN_OPS' as const, label: `Admin & Ops (${deptGroupCounts.adminOps})`},
+                      {id: 'RESEARCH' as const, label: `Research & Trials (${deptGroupCounts.research})`},
+                    ]
+                  ).map((tab) => {
+                    const active = deptGroup === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setDeptGroup(tab.id)}
+                        className={`h-8 px-3 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          active
+                            ? 'bg-navy border-navy text-white'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-navy hover:text-navy'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {filteredDepartments.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-md py-12 px-6 text-center space-y-2">
+                <Building2 className="w-8 h-8 text-teal-600 mx-auto" />
+                <p className="text-sm font-semibold text-navy">{t('copy.noDeptsMatch', {q: deptQuery})}</p>
+              </div>
+            ) : (
+              <div className="space-y-8">
+                {groupedSections.map((section) => {
+                  const SectionIcon = section.icon;
+                  const sectionTemplateTotal = section.items.reduce(
+                    (sum, d) => sum + (d.templateCount ?? 0),
+                    0,
+                  );
+                  return (
+                    <div key={section.key} className="space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 border-b border-slate-200 pb-2">
+                        <div className="flex items-start gap-2">
+                          <SectionIcon className={`w-4 h-4 shrink-0 mt-0.5 ${section.iconColor}`} />
+                          <div>
+                            <h2 className="text-base font-bold text-navy">{section.title}</h2>
+                            <p className="text-xs text-slate-500">{section.subtitle}</p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono text-slate-500 tabular-nums shrink-0">
+                          {section.items.length} departments
+                          {sectionTemplateTotal > 0 ? ` · ${sectionTemplateTotal.toLocaleString()} templates` : ''}
+                        </span>
+                      </div>
+
+                      <div className={`grid grid-cols-1 ${section.key === 'RESEARCH' ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'} gap-3.5`}>
+                        {section.items.map((dept) => {
+                          const Icon = getDepartmentIcon(dept.code);
+                          const isResearch = RESEARCH_DEPT_CODES.has(dept.code);
+                          return (
+                            <button
+                              key={dept.code}
+                              type="button"
+                              onClick={() => openDirectoryWith({dept: dept.code})}
+                              className="bg-white border border-slate-200 rounded-md p-4 flex items-start gap-3 text-start hover:border-navy transition-colors cursor-pointer group"
+                            >
+                              <Icon className={`w-6 h-6 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`} />
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className={`font-mono text-xs font-semibold ${isResearch ? 'text-indigo-700' : 'text-teal-clinical'}`}
+                                    dir="ltr"
+                                  >
+                                    {dept.code}
+                                  </span>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {typeof dept.templateCount === 'number' && (
+                                      <span
+                                        dir="ltr"
+                                        className={`font-mono text-xs font-bold tabular-nums ${isResearch ? 'text-indigo-700' : 'text-teal-clinical'}`}
+                                      >
+                                        {dept.templateCount}
+                                      </span>
+                                    )}
+                                    <ArrowRight className={`w-3.5 h-3.5 text-slate-400 group-hover:text-navy ${isRtl ? 'rotate-180' : ''}`} />
+                                  </div>
+                                </div>
+                                <h3 className="text-sm font-semibold text-navy group-hover:underline">
+                                  {translateDepartmentName(dept.name, langPrefs.primaryLang)}
+                                </h3>
+                                {dept.description && (
+                                  <p className="text-xs text-slate-500 line-clamp-2">
+                                    {translateClinicalText(dept.description, primaryLang)}
+                                  </p>
+                                )}
+                                {dept.floorWing && (
+                                  <div dir="ltr" className="text-xs font-mono text-slate-400 pt-1 truncate">
+                                    {dept.floorWing}
+                                  </div>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* ═══════════════ ABOUT PAGE ═══════════════ */}
       {page === 'about' && (
@@ -2563,7 +2769,7 @@ export function PublicSite({
                 <div className="font-mono text-xs font-semibold text-teal-800">PILLAR 01 · CORE DEFAULT</div>
                 <h3 className="text-sm font-bold text-navy">Hospital CDMS</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  1,358+ hospital forms across 35+ departments, ISO A4/A5 printing, 10-preset Hospital Seal Studio, SHA-256 QR verification, clinical color coding, and proposed SI/Conventional lab panic ranges.
+                  1,446 governed templates (1,358 Hospital CDMS + 88 Research EDC &amp; eTMF) across 31 departments, ISO A4/A5 printing, 10-preset Hospital Seal Studio, SHA-256 QR verification, clinical color coding, and proposed SI/Conventional lab panic ranges.
                 </p>
               </div>
               <div className="border border-slate-200 rounded-md p-5 space-y-2">
@@ -2869,7 +3075,7 @@ export function PublicSite({
             <div className="bg-white border border-slate-200 rounded-md p-8 text-center space-y-3">
               <p className="text-base font-semibold text-navy">No FAQ entries matched “{faqSearch}”.</p>
               <p className="text-sm text-slate-600">
-                Try a broader keyword or browse our 16 step-by-step How-To playbooks and 12-chapter Documentation portal.
+                Try a broader keyword or browse our 16 step-by-step How-To playbooks and 13-chapter Documentation portal.
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 <button

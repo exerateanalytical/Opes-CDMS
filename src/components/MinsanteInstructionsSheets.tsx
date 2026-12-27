@@ -21,82 +21,86 @@ function splitBilingualExample(example: string, lang: 'en' | 'fr'): string {
 
 function renderCol2RolloverSubTable(lang: 'en' | 'fr') {
   return (
-    <table className="w-full border-collapse text-[8.5px] font-mono tabular-nums text-center">
-      <thead>
-        <tr className="bg-slate-100 border-b border-slate-500">
-          <th className="border-r border-slate-400 px-1 py-0.5 font-bold">
-            {lang === 'en' ? 'Date' : 'Date du jour'}
-          </th>
-          <th className="px-1 py-0.5 font-bold">N°</th>
-        </tr>
-      </thead>
-      <tbody>
-        {MINSANTE_COL2_ROLLOVER_EXAMPLES.map((ex, i) => (
-          <tr key={i} className="border-b border-slate-300 last:border-b-0">
-            <td className="border-r border-slate-400 px-1 py-0.5">
-              {ex.date || '—'}
-            </td>
-            <td className="px-1 py-0.5 font-semibold">{ex.num}</td>
+    <div className="overflow-x-auto print:overflow-visible">
+      <table className="w-full border-collapse text-[8.5px] font-mono tabular-nums text-center">
+        <thead>
+          <tr className="bg-slate-100 border-b border-slate-500">
+            <th className="border-r border-slate-400 px-1 py-0.5 font-bold">
+              {lang === 'en' ? 'Date' : 'Date du jour'}
+            </th>
+            <th className="px-1 py-0.5 font-bold">N°</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {MINSANTE_COL2_ROLLOVER_EXAMPLES.map((ex, i) => (
+            <tr key={i} className="border-b border-slate-300 last:border-b-0">
+              <td className="border-r border-slate-400 px-1 py-0.5">
+                {ex.date || '—'}
+              </td>
+              <td className="px-1 py-0.5 font-semibold">{ex.num}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
 function renderInstructionTable(cols: RegisterColumnSpec[], lang: 'en' | 'fr') {
   return (
-    <table className="w-full border-collapse border border-slate-700 text-[9.5px] leading-snug text-left">
-      <thead>
-        <tr className="bg-slate-200/90 border-b border-slate-700 text-slate-900 font-bold text-center">
-          <th className="border-r border-slate-600 px-1 py-1 w-[34px]">
-            {lang === 'en' ? 'Column N°' : 'N° de Colone'}
-          </th>
-          <th className="border-r border-slate-600 px-1.5 py-1 w-[86px]">
-            {lang === 'en' ? 'Title' : 'Intitulé'}
-          </th>
-          <th className="border-r border-slate-600 px-1.5 py-1">
-            {lang === 'en' ? 'Instruction' : 'Instructions'}
-          </th>
-          <th className="px-1 py-1 w-[84px]">
-            {lang === 'en' ? 'Example / Standard' : 'Exemple / Norme'}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {cols.map((col) => (
-          <tr key={col.colNum} className="border-b border-slate-500 last:border-b-0 align-top">
-            <td
-              className={`border-r border-slate-600 px-1 py-1 text-center font-mono font-bold ${
-                col.isRedDate ? 'text-red-700' : 'text-slate-900'
-              }`}
-            >
-              {col.colNum}
-            </td>
-            <td className="border-r border-slate-600 px-1.5 py-1 font-semibold text-slate-900">
-              {lang === 'en' ? col.enLabel : col.frLabel}
-              {col.colNum === 3 && (
-                <div className="text-[8.5px] font-normal text-slate-600 mt-0.5">
-                  {lang === 'en' ? '1. New Case / 2. Old Case' : '1. Nouveau Cas / 2. Ancien Cas'}
-                </div>
-              )}
-            </td>
-            <td className="border-r border-slate-600 px-1.5 py-1 text-slate-800">
-              {lang === 'en' ? col.enInstruction : col.frInstruction}
-            </td>
-            <td
-              className={`px-1 py-1 text-center ${
-                col.colNum === 2 ? 'p-0' : ''
-              } ${col.isRedDate ? 'text-red-700 font-mono font-semibold' : 'text-slate-800'}`}
-            >
-              {col.colNum === 2
-                ? renderCol2RolloverSubTable(lang)
-                : splitBilingualExample(col.example, lang)}
-            </td>
+    <div className="overflow-x-auto print:overflow-visible">
+      <table className="w-full border-collapse border border-slate-700 text-[9.5px] leading-snug text-left">
+        <thead>
+          <tr className="bg-slate-200/90 border-b border-slate-700 text-slate-900 font-bold text-center">
+            <th className="border-r border-slate-600 px-1 py-1 w-[34px]">
+              {lang === 'en' ? 'Column N°' : 'N° de Colone'}
+            </th>
+            <th className="border-r border-slate-600 px-1.5 py-1 w-[86px]">
+              {lang === 'en' ? 'Title' : 'Intitulé'}
+            </th>
+            <th className="border-r border-slate-600 px-1.5 py-1">
+              {lang === 'en' ? 'Instruction' : 'Instructions'}
+            </th>
+            <th className="px-1 py-1 w-[84px]">
+              {lang === 'en' ? 'Example / Standard' : 'Exemple / Norme'}
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {cols.map((col) => (
+            <tr key={col.colNum} className="border-b border-slate-500 last:border-b-0 align-top">
+              <td
+                className={`border-r border-slate-600 px-1 py-1 text-center font-mono font-bold ${
+                  col.isRedDate ? 'text-red-700' : 'text-slate-900'
+                }`}
+              >
+                {col.colNum}
+              </td>
+              <td className="border-r border-slate-600 px-1.5 py-1 font-semibold text-slate-900">
+                {lang === 'en' ? col.enLabel : col.frLabel}
+                {col.colNum === 3 && (
+                  <div className="text-[8.5px] font-normal text-slate-600 mt-0.5">
+                    {lang === 'en' ? '1. New Case / 2. Old Case' : '1. Nouveau Cas / 2. Ancien Cas'}
+                  </div>
+                )}
+              </td>
+              <td className="border-r border-slate-600 px-1.5 py-1 text-slate-800">
+                {lang === 'en' ? col.enInstruction : col.frInstruction}
+              </td>
+              <td
+                className={`px-1 py-1 text-center ${
+                  col.colNum === 2 ? 'p-0' : ''
+                } ${col.isRedDate ? 'text-red-700 font-mono font-semibold' : 'text-slate-800'}`}
+              >
+                {col.colNum === 2
+                  ? renderCol2RolloverSubTable(lang)
+                  : splitBilingualExample(col.example, lang)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

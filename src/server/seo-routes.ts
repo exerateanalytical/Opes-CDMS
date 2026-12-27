@@ -537,6 +537,7 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
       {loc: '/directory', priority: '0.95', changefreq: 'daily'},
       {loc: '/certificates', priority: '0.92', changefreq: 'weekly'},
       {loc: '/departments', priority: '0.9', changefreq: 'weekly'},
+      {loc: '/categories', priority: '0.9', changefreq: 'weekly'},
       {loc: '/docs', priority: '0.92', changefreq: 'weekly'},
       {loc: '/docs/getting-started', priority: '0.88', changefreq: 'monthly'},
       {loc: '/docs/clinical-forms', priority: '0.88', changefreq: 'monthly'},
@@ -657,7 +658,7 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
       );
   });
 
-  // ── 3. Dynamic Clinical Forms XML Sitemap (All 1,299+ Templates) ───────────
+  // ── 3. Dynamic Clinical Forms XML Sitemap (All 1,446 Templates) ───────────
   router.get('/sitemap-forms.xml', withSeed, async (req, res) => {
     const origin = resolveOrigin(req);
     try {
@@ -774,17 +775,122 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
   });
 
   // ── 5. Public Zero-PHI Clinical Forms Directory API ────────────────────────
+  const ADMIN_DEPT_CODES = new Set(['ADMIN', 'HR', 'INV', 'FIN', 'FAC', 'IT']);
+  const RESEARCH_DEPT_CODES = new Set(['EDC', 'ETMF']);
+
+  router.get('/api/v1/public/categories', withSeed, async (_req, res) => {
+    try {
+      const [tplRows, depts] = await Promise.all([
+        db
+          .select({
+            category: documentTemplates.category,
+            departmentCode: documentTemplates.departmentCode,
+            documentType: documentTemplates.documentType,
+            code: documentTemplates.code,
+          })
+          .from(documentTemplates)
+          .where(eq(documentTemplates.status, 'ACTIVE'))
+          .orderBy(asc(documentTemplates.category), asc(documentTemplates.departmentCode), asc(documentTemplates.code)),
+        db
+          .select({code: departments.code, name: departments.name})
+          .from(departments)
+          .orderBy(asc(departments.sortOrder), asc(departments.name)),
+      ]);
+
+      const catMap = new Map<
+        string,
+        {
+          category: string;
+          templateCount: number;
+          deptSet: Set<string>;
+          typeSet: Set<string>;
+          sampleCode: string;
+        }
+      >();
+      const typeMap = new Map<string, number>();
+
+      for (const row of tplRows) {
+        const cat = (row.category || 'General').trim();
+        let entry = catMap.get(cat);
+        if (!entry) {
+          entry = {
+            category: cat,
+            templateCount: 0,
+            deptSet: new Set<string>(),
+            typeSet: new Set<string>(),
+            sampleCode: row.code,
+          };
+          catMap.set(cat, entry);
+        }
+        entry.templateCount += 1;
+        entry.deptSet.add(row.departmentCode);
+        entry.typeSet.add(row.documentType);
+        typeMap.set(row.documentType, (typeMap.get(row.documentType) ?? 0) + 1);
+      }
+
+      const categories = Array.from(catMap.values())
+        .map((entry) => {
+          const deptList = Array.from(entry.deptSet).sort();
+          const typeList = Array.from(entry.typeSet).sort();
+          const isResearch =
+            deptList.length > 0 && deptList.every((code) => RESEARCH_DEPT_CODES.has(code));
+          const isAdminOps =
+            !isResearch && deptList.length > 0 && deptList.every((code) => ADMIN_DEPT_CODES.has(code));
+          const group: 'CLINICAL' | 'ADMIN_OPS' | 'RESEARCH' = isResearch
+            ? 'RESEARCH'
+            : isAdminOps
+              ? 'ADMIN_OPS'
+              : 'CLINICAL';
+          return {
+            category: entry.category,
+            group,
+            templateCount: entry.templateCount,
+            departments: deptList,
+            documentTypes: typeList,
+            sampleCode: entry.sampleCode,
+          };
+        })
+        .sort((a, b) => {
+          const groupRank = {CLINICAL: 0, ADMIN_OPS: 1, RESEARCH: 2};
+          if (groupRank[a.group] !== groupRank[b.group]) {
+            return groupRank[a.group] - groupRank[b.group];
+          }
+          if (b.templateCount !== a.templateCount) return b.templateCount - a.templateCount;
+          return a.category.localeCompare(b.category);
+        });
+
+      const byDocType = Array.from(typeMap.entries())
+        .map(([documentType, cnt]) => ({documentType, count: cnt}))
+        .sort((a, b) => b.count - a.count);
+
+      res.json({
+        categories,
+        byDocType,
+        departments: depts,
+        totalTemplates: tplRows.length,
+        totalCategories: categories.length,
+        totalDepartments: depts.length,
+      });
+    } catch {
+      res.status(500).json({error: 'Unable to load form categories directory.'});
+    }
+  });
+
   router.get('/api/v1/public/forms', withSeed, async (req, res) => {
     try {
       const q = String(req.query['q'] ?? '').trim();
       const dept = String(req.query['dept'] ?? 'ALL').trim().toUpperCase();
       const docType = String(req.query['type'] ?? 'ALL').trim().toUpperCase();
+      const category = String(req.query['category'] ?? '').trim();
       const page = Math.max(1, Number(req.query['page'] ?? 1) || 1);
       const pageSize = Math.min(60, Math.max(1, Number(req.query['pageSize'] ?? 24) || 24));
 
       const conditions = [eq(documentTemplates.status, 'ACTIVE')];
       if (dept && dept !== 'ALL') conditions.push(eq(documentTemplates.departmentCode, dept));
       if (docType && docType !== 'ALL') conditions.push(eq(documentTemplates.documentType, docType));
+      if (category && category.toUpperCase() !== 'ALL') {
+        conditions.push(sql`lower(${documentTemplates.category}) = ${category.toLowerCase()}`);
+      }
       if (q) {
         const tokens = q.split(/\s+/).map((t) => t.trim()).filter(Boolean).slice(0, 6);
         for (const tok of tokens) {
@@ -1060,8 +1166,11 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
       title = 'Clinical Forms Directory — 1,446 Hospital & Research Templates | OPES CDMS';
       description = 'Search and browse 1,446 structured hospital CDMS, EDC eCRF, and DIA eTMF templates, consent forms, nursing notes, lab orders, and SOPs in 20 languages.';
     } else if (!requestedLang && cleanPath === '/departments') {
-      title = 'Hospital & Research Departments Directory (35+) | OPES CDMS';
-      description = 'Explore 1,446 clinical forms, consents, assessments, EDC eCRFs, and eTMF templates across 35+ hospital and clinical research departments.';
+      title = 'Hospital & Research Departments Directory (31) | OPES CDMS';
+      description = 'Explore 1,446 clinical forms, consents, assessments, operational SOPs, EDC eCRFs, and eTMF templates across 31 hospital, administrative, and clinical research departments.';
+    } else if (!requestedLang && cleanPath === '/categories') {
+      title = 'Form Categories Directory (75 Categories & 11 Types) | OPES CDMS';
+      description = 'Browse all 75 clinical, administrative, Clinical Trial EDC (eCRF), and DIA eTMF (Zones 01–11) form categories plus 11 document types across 1,446 active templates.';
     } else if (!requestedLang && cleanPath === '/about') {
       title = 'About OPES CDMS — Healthcare Document Management';
       description = 'Learn how OPES CDMS helps hospitals standardize clinical forms in 20 languages, protect records integrity, and streamline medical records workflows worldwide.';
@@ -1155,12 +1264,13 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
         'form-studio-schema': 'Form Studio & JSON Schema Authoring Specification | OPES CDMS Docs',
         'print-paper-registers': 'ISO 216 Paper Sizes, Vector PDF Engine & Wide Registers | OPES CDMS Docs',
         'deployment-troubleshooting': 'Deployment, Health Probes & Troubleshooting Matrix | OPES CDMS Docs',
+        'research-edc-etmf': 'Clinical Research Suite — EDC (eCRF) & DIA eTMF Reference | OPES CDMS Docs',
       };
       title =
         docsTitleMap[section] ||
-        'OPES CDMS Documentation (12 Chapters) — Clinical Forms, Certificates & Interoperability';
+        'OPES CDMS Documentation (13 Chapters) — Clinical Forms, Certificates & Research';
       description =
-        'Official 12-chapter technical and clinical manual for OPES CDMS: form filling, 24 ISO 216 measured certificate security frames, REST/Webhook APIs, Form Studio JSON schemas, QR verification, HL7 FHIR R4, OCR vaulting, and SRE troubleshooting.';
+        'Official 13-chapter technical and clinical manual for OPES CDMS: form filling, 24 ISO 216 measured certificate security frames, REST/Webhook APIs, Form Studio JSON schemas, QR verification, HL7 FHIR R4, OCR vaulting, EDC/eTMF research suite, and SRE troubleshooting.';
       const docsJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'TechArticle',

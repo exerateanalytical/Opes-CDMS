@@ -168,7 +168,7 @@ export function VersionDiffModal({
               No field differences found between v{leftVersionNum} and v{rightVersionNum}.
             </div>
           ) : (
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[640px] text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-white border-b border-slate-200 text-xs font-semibold text-slate-600 sticky top-0">
                   <th className="py-2.5 px-4 w-[28%]">Field</th>

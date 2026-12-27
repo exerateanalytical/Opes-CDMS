@@ -1078,12 +1078,23 @@ export async function getEmbedSessionByToken(sessionToken: string) {
   };
 }
 
+let ephemeralWebhookKey: Buffer | null = null;
+
+function resolveWebhookSigningKey(): Buffer | string {
+  const configured = (process.env['WEBHOOK_SIGNING_SECRET'] || process.env['STAFF_SESSION_SECRET'] || '').trim();
+  if (configured.length >= 16) return configured;
+  if (!ephemeralWebhookKey) {
+    ephemeralWebhookKey = crypto.randomBytes(32);
+  }
+  return ephemeralWebhookKey;
+}
+
 async function dispatchSubmissionWebhook(webhookUrl: string, payload: Record<string, unknown>) {
   if (!webhookUrl || !isSafePublicWebhookUrl(webhookUrl)) return;
   try {
     const body = JSON.stringify(payload);
     const sig = crypto
-      .createHmac('sha256', process.env['STAFF_SESSION_SECRET'] || 'opes-webhook-signer')
+      .createHmac('sha256', resolveWebhookSigningKey())
       .update(body)
       .digest('hex');
     await fetch(webhookUrl, {

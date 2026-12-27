@@ -17,9 +17,9 @@ import {
   X,
 } from 'lucide-react';
 import type {DocumentInstance, DocumentTemplate, HospitalBranding, VerificationResult} from '../shared/types.ts';
-import {STATUS_LABELS} from '../shared/types.ts';
 import {buildVerifyUrl} from '../shared/verification.ts';
 import {ClinicalQrCode, generateQrDataUrl, generateQrSvgString} from './ClinicalQrCode.tsx';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 
 interface DocumentQrVerifyModalProps {
   template: DocumentTemplate;
@@ -469,9 +469,15 @@ export function DocumentQrVerifyModal({
                     </div>
                     <div>
                       <dt className="text-slate-500">Lifecycle Status</dt>
-                      <dd className="font-semibold text-slate-900 mt-0.5">
-                        {STATUS_LABELS[verification.status] ?? verification.status}
-                        {verification.hasPkiSeal ? ' · X.509 PKI Sealed' : ''}
+                      <dd className="font-semibold text-slate-900 mt-1 flex flex-wrap items-center gap-2">
+                        <DocumentStatusBadge
+                          recordKey={verification.documentUid}
+                          status={verification.status}
+                          size="md"
+                        />
+                        {verification.hasPkiSeal && (
+                          <span className="text-xs font-medium text-slate-600">X.509 PKI Sealed</span>
+                        )}
                       </dd>
                     </div>
                     <div>

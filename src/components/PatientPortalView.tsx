@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 
 interface PatientPortalDashboardData {
   hospitalName: string;
@@ -355,10 +356,7 @@ export function PatientPortalView({onOpenVerifyCode}: PatientPortalViewProps) {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-bold text-navy">{doc.uid}</span>
                         <span className="text-sm font-semibold text-slate-900">{doc.title}</span>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          {doc.status}
-                        </span>
+                        <DocumentStatusBadge recordKey={doc.uid} status={doc.status} />
                       </div>
                       <div className="text-xs text-slate-500">
                         {doc.departmentCode} · {doc.authorName} · Updated {new Date(doc.updatedAt).toLocaleDateString()}

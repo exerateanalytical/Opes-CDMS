@@ -37,8 +37,9 @@ import {
 } from '../shared/form-languages.ts';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import type {Department, DocumentInstance, DocumentTemplate, HospitalBranding} from '../shared/types.ts';
-import {DOCUMENT_TYPE_LABELS, STATUS_LABELS} from '../shared/types.ts';
+import {DOCUMENT_TYPE_LABELS} from '../shared/types.ts';
 import {DepartmentIcon} from './DepartmentIcon.tsx';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 import {DocumentTypeIcon, getDocumentTypeIconColor} from './DocumentTypeIcon.tsx';
 import {getDepartmentIconColor} from '../shared/department-icons.ts';
 import type {EnterpriseDmsTab} from './EnterpriseDmsView.tsx';
@@ -134,6 +135,7 @@ interface DashboardViewProps {
 }
 
 const ADMIN_DEPT_CODES = new Set(['ADMIN', 'HR', 'INV', 'FIN', 'FAC', 'IT']);
+const RESEARCH_DEPT_CODES = new Set(['EDC', 'ETMF']);
 
 const QUICK_SEARCHES = [
   'SOAP Note',
@@ -408,9 +410,14 @@ export function DashboardView({
   const reviewCount = documents.filter((d) => d.status === 'IN_REVIEW').length;
   const finalizedCount = documents.filter((d) => d.status === 'FINALIZED').length;
 
-  const clinicalDepts = departments.filter((d) => !ADMIN_DEPT_CODES.has(d.code));
+  const clinicalDepts = departments.filter(
+    (d) => !ADMIN_DEPT_CODES.has(d.code) && !RESEARCH_DEPT_CODES.has(d.code),
+  );
   const adminDepts = departments.filter((d) => ADMIN_DEPT_CODES.has(d.code));
+  const researchDepts = departments.filter((d) => RESEARCH_DEPT_CODES.has(d.code));
+  const clinicalTemplatesCount = clinicalDepts.reduce((acc, d) => acc + (d.templateCount ?? 0), 0);
   const adminTemplatesCount = adminDepts.reduce((acc, d) => acc + (d.templateCount ?? 0), 0);
+  const researchTemplatesCount = researchDepts.reduce((acc, d) => acc + (d.templateCount ?? 0), 0);
 
   const quickTemplates = templates.slice(0, 6);
 
@@ -942,9 +949,7 @@ export function DashboardView({
                                       </div>
                                     </div>
                                   </div>
-                                  <span className={`text-xs font-medium whitespace-nowrap shrink-0 ${active ? 'text-white' : 'text-navy'}`}>
-                                    {STATUS_LABELS[doc.status] ?? doc.status}
-                                  </span>
+                                  <DocumentStatusBadge recordKey={doc.id} status={doc.status} inverted={active} className="shrink-0" />
                                 </button>
                               );
                             })}
@@ -1388,9 +1393,7 @@ export function DashboardView({
                     </div>
                   </div>
                   <div className="text-end shrink-0">
-                    <div className="text-xs font-medium text-slate-700">
-                      {STATUS_LABELS[doc.status] ?? doc.status}
-                    </div>
+                    <DocumentStatusBadge recordKey={doc.id} status={doc.status} />
                     <div className="text-xs font-mono tabular-nums text-slate-400">
                       v{doc.versionNumber}
                     </div>
@@ -1477,7 +1480,7 @@ export function DashboardView({
               </p>
             </div>
             <span className="text-xs text-slate-500 tabular-nums shrink-0">
-              {adminDepts.length} · {t('dash.scopeDepartments')}
+              {adminDepts.length} · {t('dash.scopeDepartments')} · {adminTemplatesCount}
             </span>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
@@ -1510,6 +1513,52 @@ export function DashboardView({
         </section>
       )}
 
+      {/* Browse by Hospital Department — Clinical Research & Trials (EDC & eTMF) */}
+      {researchDepts.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-navy">
+                Clinical Research &amp; Trials (EDC &amp; eTMF)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Electronic Data Capture (eCRF) casebooks and DIA Trial Master File Zones 01–11 templates.
+              </p>
+            </div>
+            <span className="text-xs text-slate-500 tabular-nums shrink-0">
+              {researchDepts.length} · {t('dash.scopeDepartments')} · {researchTemplatesCount}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            {researchDepts.map((dept) => (
+              <button
+                key={dept.code}
+                type="button"
+                onClick={() => onOpenTemplates(dept.code)}
+                className="min-w-0 w-full group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
+              >
+                <DepartmentIcon
+                  code={dept.code}
+                  className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-1.5">
+                    <span className="text-xs sm:text-sm font-semibold text-navy leading-snug line-clamp-2 sm:line-clamp-1">
+                      {translateDepartmentName(dept.name, lang)}
+                    </span>
+                    <span dir="ltr" className="text-xs font-mono tabular-nums text-indigo-700 font-semibold shrink-0">
+                      {dept.templateCount ?? 0}
+                    </span>
+                  </div>
+                  <p className="hidden sm:block text-xs text-slate-500 mt-1 line-clamp-2">{dept.description}</p>
+                  <div dir="ltr" className="text-xs font-mono text-slate-400 mt-1 sm:mt-2 truncate">{dept.code} · {dept.floorWing}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Browse by Hospital Department — Clinical Departments */}
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
@@ -1520,7 +1569,7 @@ export function DashboardView({
             </p>
           </div>
           <span className="text-xs text-slate-500 tabular-nums shrink-0">
-            {clinicalDepts.length} · {t('dash.scopeDepartments')}
+            {clinicalDepts.length} · {t('dash.scopeDepartments')} · {clinicalTemplatesCount}
           </span>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">

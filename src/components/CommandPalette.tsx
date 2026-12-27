@@ -116,7 +116,7 @@ export function CommandPalette({
   onClose,
   patients,
   documents,
-  totalTemplates = 1323,
+  totalTemplates = 1446,
   onNavigate,
   onOpenTemplate,
   onOpenDocument,

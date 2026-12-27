@@ -16,9 +16,9 @@ import {
   X,
 } from 'lucide-react';
 import type {CodVerificationResult, VerificationResult} from '../shared/types.ts';
-import {STATUS_LABELS} from '../shared/types.ts';
 import {buildVerifyUrl, extractVerificationCode} from '../shared/verification.ts';
 import {ClinicalQrCode} from './ClinicalQrCode.tsx';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 import {HospitalSeal} from './HospitalSeal.tsx';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 
@@ -527,8 +527,12 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">{t('ver.status')}</dt>
-                  <dd className="font-medium text-slate-900 mt-0.5">
-                    {STATUS_LABELS[result.status] ?? result.status}
+                  <dd className="mt-1">
+                    <DocumentStatusBadge
+                      recordKey={result.documentUid}
+                      status={result.status}
+                      size="md"
+                    />
                   </dd>
                 </div>
                 <div>

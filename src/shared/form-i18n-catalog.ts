@@ -3,8 +3,8 @@ import type {FormLanguageCode} from './form-languages.ts';
 type LangMap = Partial<Record<FormLanguageCode, string>>;
 
 /**
- * Complete 20-language dictionaries for all 29 hospital departments, 11 document types,
- * 58 categories, table column headers, placeholders, helper texts, and Forms UI chrome.
+ * Complete 20-language dictionaries for all 31 hospital, ops & research departments, 11 document types,
+ * 75 categories, table column headers, placeholders, helper texts, and Forms UI chrome.
  */
 
 export const DEPT_NAME_DICT: Record<string, LangMap> = {

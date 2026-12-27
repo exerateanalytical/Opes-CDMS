@@ -46,7 +46,7 @@ export const DEFAULT_BILLING_PLANS: BillingPlanConfig[] = [
     monthlyUsdCents: 0,
     monthlyXaf: 0,
     description: 'Full access to all 1,358+ bilingual hospital clinical forms (1,446 total with Research Suite), QR verification, and core DMS.',
-    features: ['All 29 hospital departments', '20-language clinical forms & PDF export', 'Patient QR pre-check-in intake', 'Hash-chained audit trail'],
+    features: ['All 31 hospital, ops & research departments', '20-language clinical forms & PDF export', 'Patient QR pre-check-in intake', 'Hash-chained audit trail'],
   },
   {
     code: 'MULTI_CAMPUS_PRO',
@@ -69,10 +69,10 @@ export const DEFAULT_BILLING_PLANS: BillingPlanConfig[] = [
 const STARTER_BLOG_POSTS = [
   {
     slug: 'standardizing-bilingual-clinical-forms-across-29-departments',
-    title: 'Standardizing Bilingual Clinical Forms Across 29 Hospital Departments',
+    title: 'Standardizing Bilingual Clinical Forms Across 31 Hospital & Research Departments',
     category: 'Clinical Governance',
     summary: 'How structured, multilingual clinical documentation reduces charting errors, speeds triage handoffs, and keeps paper-and-digital hospital teams aligned.',
-    seoDescription: 'Learn how OPES CDMS standardizes 1,446 governed clinical and research forms across 35+ departments in 20 languages with bilingual PDF export and QR verification.',
+    seoDescription: 'Learn how OPES CDMS standardizes 1,446 governed clinical and research forms across 31 departments in 20 languages with bilingual PDF export and QR verification.',
     authorName: 'Dr. Samuel Okafor',
     authorEmail: 'admin@opeshealth.demo',
     status: 'PUBLISHED',

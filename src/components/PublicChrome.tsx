@@ -31,6 +31,7 @@ export type PublicShellActiveKey =
   | 'home'
   | 'directory'
   | 'departments'
+  | 'categories'
   | 'docs'
   | 'how-to'
   | 'blog'
@@ -115,8 +116,9 @@ export function PublicChrome({
     {key: 'what-is-opes-cdms', label: 'What Is OPES CDMS?', path: '/what-is-opes-cdms', icon: Info, iconColor: 'text-sky-700'},
     {key: 'blog', label: t('footer.blogGuides'), path: '/blog', icon: Newspaper, iconColor: 'text-amber-600'},
     {key: 'how-to', label: 'How-To Playbooks (16 SOPs)', path: '/how-to', icon: Compass, iconColor: 'text-sky-700'},
+    {key: 'categories', label: 'Form Categories (75)', path: '/categories', icon: FileText, iconColor: 'text-indigo-600'},
     {key: 'faq', label: t('nav.faq'), path: '/faq', icon: HelpCircle, iconColor: 'text-indigo-600'},
-    {key: 'docs', label: 'Documentation (12 Chapters)', path: '/docs', icon: BookOpen, iconColor: 'text-teal-700'},
+    {key: 'docs', label: 'Documentation (13 Chapters)', path: '/docs', icon: BookOpen, iconColor: 'text-teal-700'},
     {key: 'developers', label: 'EMR / IHIS Forms API', path: '/developers', icon: Code2, iconColor: 'text-cyan-700'},
     {key: 'research-suite', label: 'Research Suite (EDC & eTMF)', path: '/research-suite', icon: FlaskConical, iconColor: 'text-teal-700'},
     {key: 'color-coding', label: 'Clinical Color Coding', path: '/color-coding', icon: Palette, iconColor: 'text-red-600'},
@@ -377,6 +379,7 @@ export function PublicChrome({
                 <li><button type="button" onClick={() => go('/directory')} className="hover:text-navy cursor-pointer text-start">{t('footer.clinicalForms')}</button></li>
                 <li><button type="button" onClick={() => go('/certificates')} className="hover:text-navy font-medium text-teal-800 cursor-pointer text-start">Certificates</button></li>
                 <li><button type="button" onClick={() => go('/departments')} className="hover:text-navy cursor-pointer text-start">{t('nav.departments')}</button></li>
+                <li><button type="button" onClick={() => go('/categories')} className={`hover:text-navy cursor-pointer text-start ${active === 'categories' ? 'font-bold underline text-navy' : ''}`}>Form Categories (75)</button></li>
                 <li><button type="button" onClick={() => go('/get-started')} className="hover:text-navy font-medium text-navy cursor-pointer text-start">{t('footer.launchWorkspace')}</button></li>
               </ul>
             </div>

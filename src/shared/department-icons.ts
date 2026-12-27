@@ -7,10 +7,12 @@ import {
   Briefcase,
   Building2,
   ClipboardList,
+  Database,
   Droplets,
   Ear,
   FileText,
   FlaskConical,
+  FolderCheck,
   HeartPulse,
   Microscope,
   Package,
@@ -58,6 +60,8 @@ const DEPT_ICON_MAP: Record<string, ComponentType<{className?: string}>> = {
   FIN: Wallet,
   FAC: Wrench,
   IT: ShieldCheck,
+  EDC: Database,
+  ETMF: FolderCheck,
 };
 
 const DEPT_COLOR_MAP: Record<string, string> = {
@@ -90,6 +94,8 @@ const DEPT_COLOR_MAP: Record<string, string> = {
   FIN: 'text-emerald-700',
   FAC: 'text-orange-600',
   IT: 'text-sky-700',
+  EDC: 'text-teal-700',
+  ETMF: 'text-indigo-700',
 };
 
 export function getDepartmentIcon(code?: string | null): ComponentType<{className?: string}> {

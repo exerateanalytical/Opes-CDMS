@@ -35,6 +35,7 @@ import type {
   UserProfile,
 } from '../shared/types.ts';
 import {STATUS_LABELS} from '../shared/types.ts';
+import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 
 interface PatientsViewProps {
   currentUser: UserProfile | null;
@@ -1402,7 +1403,11 @@ export function PatientsView({
                                       {item.uid}
                                     </span>
                                     <span className="text-slate-400">·</span>
-                                    <span className="font-semibold text-slate-600">{statusLabel}</span>
+                                    {item.kind === 'DOCUMENT' ? (
+                                      <DocumentStatusBadge recordKey={item.entryKey} status={item.status} label={statusLabel} />
+                                    ) : (
+                                      <span className="font-semibold text-slate-600">{statusLabel}</span>
+                                    )}
                                     {item.legalHold && (
                                       <>
                                         <span className="text-slate-400">·</span>

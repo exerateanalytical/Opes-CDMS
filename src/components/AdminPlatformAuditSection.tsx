@@ -62,6 +62,7 @@ interface PlatformAuditReport {
     templates: number;
     hospitalTemplates: number;
     researchTemplates: number;
+    departments?: number;
     sections: number;
     fields: number;
     fieldWidgetTypes: number;
@@ -198,7 +199,9 @@ export function AdminPlatformAuditSection({onToast}: AdminPlatformAuditSectionPr
               </h2>
             </div>
             <p className="text-xs text-slate-600 max-w-2xl">
-              Real-time verification across all pages, 9 demo roles, 1,446 clinical &amp; research forms, 57,673 fields, 425 API routes, 172 blog posts, FAQ, pricing, mobile layouts, and global security controls.
+              {report
+                ? `Live verification across ${report.metrics.demoRoles} demo roles, ${report.metrics.templates.toLocaleString()} templates (${report.metrics.departments ?? 31} departments), ${report.metrics.fields.toLocaleString()} fields, ${report.metrics.apiRoutes} API routes (${report.metrics.mutatingRoutes} mutating), ${report.metrics.blogPosts} blog posts, ${report.metrics.faqEntries} FAQs, pricing, mobile layouts, and global security controls.`
+                : 'Real-time verification across all pages, demo roles, clinical & research forms, API routes, blog posts, FAQ, pricing, mobile layouts, and global security controls.'}
             </p>
           </div>
 

@@ -248,7 +248,7 @@ const FEATURE_PILLARS = [
     title: '1,358+ Governed Clinical Templates & Statutory Registers',
     category: 'Clinical Content Library',
     summary:
-      'Covers 35+ departments—Emergency Triage, OPD, Inpatient Nursing, Surgery/OR, Anesthesia, Obstetrics & Maternity, Pediatrics, ICU, Laboratory, Radiology, Pharmacy, Oncology, Dental, Ophthalmology, Psychiatry, Mortuary, HR/Admin, and dedicated Malaria, Ebola, Mpox, Yellow Fever & Hepatitis surveillance packs.',
+      'Covers 31 hospital, administrative, and research (EDC/eTMF) departments—Emergency Triage, OPD, Inpatient Nursing, Surgery/OR, Anesthesia, Obstetrics & Maternity, Pediatrics, ICU, Laboratory, Radiology, Pharmacy, Oncology, Dental, Ophthalmology, Psychiatry, Mortuary, HR/Admin, and dedicated Malaria, Ebola, Mpox, Yellow Fever & Hepatitis surveillance packs.',
     highlights: [
       'Structured sections, typed clinical fields, signatures, checklists, and anatomical diagrams',
       'Statutory Outpatient Consultation, Inpatient Admission, Birth, Death, and Lab Registers',

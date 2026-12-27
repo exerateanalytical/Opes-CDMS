@@ -5,6 +5,7 @@ import {SEED_TEMPLATES} from '../src/server/catalog-data.ts';
 import {RESEARCH_SUITE_TEMPLATES} from '../src/server/research-suite-templates.ts';
 import {SEO_100_BLOG_ARTICLES} from '../src/server/seo-blog-catalog.ts';
 import {PUBLIC_FAQS} from '../src/shared/public-seo-data.ts';
+import {HOW_TO_GUIDES} from '../src/shared/how-to-guides.ts';
 import {FORM_LANGUAGES} from '../src/shared/form-languages.ts';
 
 const SUPPORTED_WIDGET_TYPES = new Set([
@@ -26,23 +27,75 @@ const SUPPORTED_WIDGET_TYPES = new Set([
   'vitals_grid',
 ]);
 
+const HANDLED_PUBLIC_ROUTES = new Set([
+  '/',
+  '/about',
+  '/api-docs',
+  '/api-portal',
+  '/blog',
+  '/categories',
+  '/certificates',
+  '/color-coding',
+  '/contact',
+  '/departments',
+  '/developers',
+  '/directory',
+  '/docs',
+  '/edc',
+  '/etmf',
+  '/faq',
+  '/forms-directory',
+  '/get-started',
+  '/hospital-book',
+  '/how-to',
+  '/intake',
+  '/lab-ranges',
+  '/login',
+  '/onboarding',
+  '/patient-portal',
+  '/pricing',
+  '/privacy',
+  '/research',
+  '/research-suite',
+  '/roi-portal',
+  '/security',
+  '/signin',
+  '/terms',
+  '/verify',
+  '/what-is-opes',
+  '/what-is-opes-cdms',
+]);
+
+function walkSrc(dir: string): string[] {
+  const out: string[] = [];
+  for (const ent of fs.readdirSync(dir, {withFileTypes: true})) {
+    const p = path.join(dir, ent.name);
+    if (ent.isDirectory()) out.push(...walkSrc(p));
+    else if (/\.(ts|tsx)$/.test(ent.name)) out.push(p);
+  }
+  return out;
+}
+
 describe('Full-Platform Audit Regression Suite', () => {
-  it('validates all 1,446 templates and 57,673+ form fields with zero schema anomalies', () => {
+  it('validates all 1,446 templates, 31 departments, signatures, and 57,673+ form fields with zero schema anomalies', () => {
     expect(SEED_TEMPLATES.length).toBeGreaterThanOrEqual(1446);
     expect(RESEARCH_SUITE_TEMPLATES.length).toBeGreaterThanOrEqual(88);
 
     const seenCodes = new Set<string>();
+    const deptCounts = new Map<string, number>();
     let sectionCount = 0;
     let fieldCount = 0;
 
     for (const tpl of SEED_TEMPLATES) {
       expect(seenCodes.has(tpl.code), `Duplicate template code: ${tpl.code}`).toBe(false);
       seenCodes.add(tpl.code);
+      deptCounts.set(tpl.departmentCode, (deptCounts.get(tpl.departmentCode) ?? 0) + 1);
 
       const sections = tpl.schemaJson?.sections ?? [];
       expect(sections.length, `Template ${tpl.code} has no sections`).toBeGreaterThan(0);
 
       const keysInForm = new Set<string>();
+      let hasSignature = false;
       for (const sec of sections) {
         sectionCount += 1;
         const fields = sec.fields ?? [];
@@ -55,19 +108,26 @@ describe('Full-Platform Audit Regression Suite', () => {
           expect(key.length, `Missing key in ${tpl.code}`).toBeGreaterThan(0);
           expect(keysInForm.has(key), `Duplicate field key ${key} in ${tpl.code}`).toBe(false);
           keysInForm.add(key);
+          if (f.type === 'signature') hasSignature = true;
           expect(SUPPORTED_WIDGET_TYPES.has(f.type), `Unsupported widget ${f.type} in ${tpl.code}`).toBe(true);
           if (f.type === 'select' || f.type === 'radio') {
             expect(Array.isArray(f.options) && f.options.length > 0, `Missing options on ${tpl.code}:${key}`).toBe(true);
           }
         }
       }
+
+      expect(hasSignature, `Missing signature block in ${tpl.code}`).toBe(true);
     }
 
+    expect(deptCounts.size).toBe(31);
+    for (const [dept, count] of deptCounts.entries()) {
+      expect(count, `Empty department ${dept}`).toBeGreaterThan(0);
+    }
     expect(sectionCount).toBeGreaterThan(7000);
     expect(fieldCount).toBeGreaterThan(55000);
   });
 
-  it('verifies all 172 blog articles have unique slugs and 100% valid relatedFormCodes', () => {
+  it('verifies all 172 blog articles have unique slugs, valid relatedFormCodes, and valid internal links', () => {
     const validCodes = new Set(SEED_TEMPLATES.map((t) => t.code));
     const seenSlugs = new Set<string>();
 
@@ -77,9 +137,57 @@ describe('Full-Platform Audit Regression Suite', () => {
       expect(post.slug.length).toBeGreaterThan(3);
       expect(seenSlugs.has(post.slug), `Duplicate blog slug: ${post.slug}`).toBe(false);
       seenSlugs.add(post.slug);
-
       for (const code of post.relatedFormCodes ?? []) {
         expect(validCodes.has(code), `Broken relatedFormCode ${code} in blog post ${post.slug}`).toBe(true);
+      }
+    }
+
+    const linkRe = /\]\((\/[^)#?\s]+)/g;
+    for (const post of SEO_100_BLOG_ARTICLES) {
+      let m: RegExpExecArray | null;
+      while ((m = linkRe.exec(post.content)) !== null) {
+        const rawPath = m[1];
+        if (rawPath.startsWith('/blog/')) {
+          const slug = rawPath.slice('/blog/'.length).replace(/\/$/, '');
+          expect(seenSlugs.has(slug), `Broken blog internal link ${rawPath} in ${post.slug}`).toBe(true);
+        } else if (
+          rawPath.startsWith('/api/') ||
+          rawPath.startsWith('/forms/') ||
+          rawPath.startsWith('/departments/') ||
+          rawPath.startsWith('/how-to/')
+        ) {
+          continue;
+        } else {
+          expect(
+            HANDLED_PUBLIC_ROUTES.has(rawPath.replace(/\/$/, '') || '/'),
+            `Unhandled blog internal route ${rawPath} in ${post.slug}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('verifies every PUBLIC_FAQS relatedPath resolves to an existing doc, how-to guide, blog post, or route', () => {
+    const docsSrc = fs.readFileSync(path.resolve('src/components/PublicDocsView.tsx'), 'utf8');
+    const docSlugs = new Set([...docsSrc.matchAll(/slug:\s*'([a-z0-9-]+)'/g)].map((m) => m[1]));
+    const howToSlugs = new Set(HOW_TO_GUIDES.map((g) => g.slug));
+    const blogSlugs = new Set(SEO_100_BLOG_ARTICLES.map((p) => p.slug));
+
+    expect(PUBLIC_FAQS.length).toBeGreaterThanOrEqual(50);
+    expect(FORM_LANGUAGES.length).toBeGreaterThanOrEqual(20);
+
+    for (const f of PUBLIC_FAQS) {
+      const rp = String((f as {relatedPath?: string}).relatedPath || '').trim();
+      if (!rp) continue;
+      const clean = rp.split('?')[0].split('#')[0].replace(/\/$/, '') || '/';
+      if (clean.startsWith('/how-to/')) {
+        expect(howToSlugs.has(clean.slice('/how-to/'.length)), `Missing FAQ how-to target: ${rp}`).toBe(true);
+      } else if (clean.startsWith('/docs/')) {
+        expect(docSlugs.has(clean.slice('/docs/'.length)), `Missing FAQ doc target: ${rp}`).toBe(true);
+      } else if (clean.startsWith('/blog/')) {
+        expect(blogSlugs.has(clean.slice('/blog/'.length)), `Missing FAQ blog target: ${rp}`).toBe(true);
+      } else {
+        expect(HANDLED_PUBLIC_ROUTES.has(clean), `Missing FAQ route target: ${rp}`).toBe(true);
       }
     }
   });
@@ -89,6 +197,7 @@ describe('Full-Platform Audit Regression Suite', () => {
     expect(serverSrc).toContain("role === 'REGULATORY_INSPECTOR'");
     expect(serverSrc).toContain('READ_ONLY_INSPECTOR');
     expect(serverSrc).toContain('X-Permitted-Cross-Domain-Policies');
+    expect(serverSrc).toContain('Strict-Transport-Security');
 
     const sealStudioSrc = fs.readFileSync(path.resolve('src/components/HospitalSealStudio.tsx'), 'utf8');
     expect(sealStudioSrc).not.toContain('dangerouslySetInnerHTML');
@@ -99,6 +208,9 @@ describe('Full-Platform Audit Regression Suite', () => {
 
     const devRoutesSrc = fs.readFileSync(path.resolve('src/server/routes/developer-api-routes.ts'), 'utf8');
     expect(devRoutesSrc).not.toContain('el.innerHTML');
+
+    const devFormsSrc = fs.readFileSync(path.resolve('src/server/developer-forms-api.ts'), 'utf8');
+    expect(devFormsSrc).not.toContain('opes-webhook-signer');
 
     for (const viewPath of [
       'src/components/PublicBlogView.tsx',
@@ -111,22 +223,20 @@ describe('Full-Platform Audit Regression Suite', () => {
     }
   });
 
-  it('verifies zero stale 1,323 template counts remain and FAQ/language coverage is intact', () => {
-    expect(PUBLIC_FAQS.length).toBeGreaterThanOrEqual(25);
-    expect(FORM_LANGUAGES.length).toBeGreaterThanOrEqual(20);
+  it('verifies zero stale template/department/chapter counts or blocking dialogs remain in src/', () => {
+    const staleRe =
+      /1[.,\s\u00A0]?299\b|1[.,\s\u00A0]?323\b|\b1[.,\s\u00A0]?340\+?\b|१,२९९|১,২৯৯|\b72\s+(?:clinical|research|templates?|forms?)\b|\b12[- ](?:chapter|technical documentation chapters)\b|All 29 hospital departments|\b35\+\s*departments\b/i;
+    const files = walkSrc(path.resolve('src'));
 
-    const checkFiles = [
-      'src/shared/i18n/public-pages.ts',
-      'src/shared/seo-i18n.ts',
-      'src/components/PublicDocsView.tsx',
-      'src/components/IntakeQueueView.tsx',
-      'src/server/seo-routes.ts',
-      'src/server/admin-platform-service.ts',
-      'src/shared/how-to-guides.ts',
-    ];
-    for (const rel of checkFiles) {
-      const content = fs.readFileSync(path.resolve(rel), 'utf8');
-      expect(content, `Stale 1,323 count found in ${rel}`).not.toContain('1,323');
+    for (const file of files) {
+      const rel = path.relative(process.cwd(), file).replace(/\\/g, '/');
+      const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        expect(/\bwindow\.(alert|confirm|open)\s*\(/.test(line), `Blocking dialog in ${rel}:${idx + 1}`).toBe(false);
+        if (rel.endsWith('platform-audit-engine.ts')) return;
+        if (/max-w-\[1340px\]/.test(line)) return;
+        expect(staleRe.test(line), `Stale count literal in ${rel}:${idx + 1}: ${line.trim()}`).toBe(false);
+      });
     }
   });
 });
