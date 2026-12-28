@@ -126,6 +126,7 @@ interface DashboardViewProps {
   onOpenPatient?: (mrn: string) => void;
   onOpenVault?: () => void;
   onOpenEnterpriseDms?: (tab: EnterpriseDmsTab) => void;
+  onOpenResearchSuite?: (tab: 'overview' | 'edc' | 'queries' | 'etmf' | 'gaps' | 'forms') => void;
   onOpenQueue?: () => void;
   queuePendingCount?: number;
   onDownloadTemplatePdf?: (tpl: DocumentTemplate) => void;
@@ -179,6 +180,7 @@ export function DashboardView({
   onOpenPatient,
   onOpenVault,
   onOpenEnterpriseDms,
+  onOpenResearchSuite,
   onOpenQueue,
   queuePendingCount,
   onDownloadTemplatePdf,
@@ -1516,45 +1518,97 @@ export function DashboardView({
       {/* Browse by Hospital Department — Clinical Research & Trials (EDC & eTMF) */}
       {researchDepts.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-navy">
                 Clinical Research &amp; Trials (EDC &amp; eTMF)
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Electronic Data Capture (eCRF) casebooks and DIA Trial Master File Zones 01–11 templates.
+                Jump straight into live studies, automated gap scanning, DIA eTMF Zones 01–11, or eCRF templates.
               </p>
             </div>
-            <span className="text-xs text-slate-500 tabular-nums shrink-0">
-              {researchDepts.length} · {t('dash.scopeDepartments')} · {researchTemplatesCount}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {onOpenResearchSuite && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onOpenResearchSuite('overview')}
+                    className="h-7 px-2.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+                  >
+                    Open Studies
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenResearchSuite('gaps')}
+                    className="h-7 px-2.5 rounded-sm border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 whitespace-nowrap cursor-pointer"
+                  >
+                    Gap Scanner
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenResearchSuite('forms')}
+                    className="h-7 px-2.5 rounded-sm border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
+                  >
+                    Templates
+                  </button>
+                </>
+              )}
+              <span className="text-xs text-slate-500 tabular-nums shrink-0">
+                {researchDepts.length} · {t('dash.scopeDepartments')} · {researchTemplatesCount}
+              </span>
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-            {researchDepts.map((dept) => (
-              <button
-                key={dept.code}
-                type="button"
-                onClick={() => onOpenTemplates(dept.code)}
-                className="min-w-0 w-full group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
-              >
-                <DepartmentIcon
-                  code={dept.code}
-                  className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-1.5">
-                    <span className="text-xs sm:text-sm font-semibold text-navy leading-snug line-clamp-2 sm:line-clamp-1">
-                      {translateDepartmentName(dept.name, lang)}
-                    </span>
-                    <span dir="ltr" className="text-xs font-mono tabular-nums text-indigo-700 font-semibold shrink-0">
-                      {dept.templateCount ?? 0}
-                    </span>
+            {researchDepts.map((dept) => {
+              const targetTab = dept.code === 'ETMF' ? 'etmf' : 'edc';
+              return (
+                <div
+                  key={dept.code}
+                  className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3 sm:p-4 hover:border-navy transition-colors flex flex-col justify-between gap-2.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpenTemplates(dept.code)}
+                    className="w-full text-start flex items-start gap-2.5 sm:gap-3 cursor-pointer group"
+                  >
+                    <DepartmentIcon
+                      code={dept.code}
+                      className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-1.5">
+                        <span className="text-xs sm:text-sm font-semibold text-navy group-hover:underline leading-snug line-clamp-2 sm:line-clamp-1">
+                          {translateDepartmentName(dept.name, lang)}
+                        </span>
+                        <span dir="ltr" className="text-xs font-mono tabular-nums text-indigo-700 font-semibold shrink-0">
+                          {dept.templateCount ?? 0}
+                        </span>
+                      </div>
+                      <p className="hidden sm:block text-xs text-slate-500 mt-1 line-clamp-2">{dept.description}</p>
+                      <div dir="ltr" className="text-xs font-mono text-slate-400 mt-1 truncate">{dept.code} · {dept.floorWing}</div>
+                    </div>
+                  </button>
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => onOpenTemplates(dept.code)}
+                      className="font-semibold text-slate-600 hover:text-navy hover:underline cursor-pointer"
+                    >
+                      Browse {dept.templateCount ?? 0} templates
+                    </button>
+                    {onOpenResearchSuite && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenResearchSuite(targetTab)}
+                        className="font-semibold text-indigo-700 hover:text-indigo-900 hover:underline cursor-pointer"
+                      >
+                        {dept.code === 'ETMF' ? 'Open eTMF Vault →' : 'Open EDC Studies →'}
+                      </button>
+                    )}
                   </div>
-                  <p className="hidden sm:block text-xs text-slate-500 mt-1 line-clamp-2">{dept.description}</p>
-                  <div dir="ltr" className="text-xs font-mono text-slate-400 mt-1 sm:mt-2 truncate">{dept.code} · {dept.floorWing}</div>
                 </div>
-              </button>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

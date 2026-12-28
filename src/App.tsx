@@ -349,6 +349,8 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dmsInitialTab, setDmsInitialTab] = useState<DmsTabId>('vault');
   const [enterpriseDmsInitialTab, setEnterpriseDmsInitialTab] = useState<EnterpriseDmsTab>('deficiencies');
+  const [researchInitialTab, setResearchInitialTab] = useState<'overview' | 'edc' | 'queries' | 'etmf' | 'gaps' | 'forms' | undefined>(undefined);
+  const [researchInitialTabNonce, setResearchInitialTabNonce] = useState(0);
 
   const switchWorkspaceMode = (nextMode: 'clinical' | 'admin') => {
     setWorkspaceMode(nextMode);
@@ -4027,6 +4029,11 @@ export default function App() {
                   setEnterpriseDmsInitialTab(tab);
                   setRoute('enterprise-dms');
                 }}
+                onOpenResearchSuite={(tab) => {
+                  setResearchInitialTab(tab);
+                  setResearchInitialTabNonce((n) => n + 1);
+                  setRoute('research-suite');
+                }}
                 onOpenQueue={() => setRoute('queue')}
                 queuePendingCount={queuePendingCount}
                 onDownloadTemplatePdf={(tpl) => void handleDownloadTemplatePdf(tpl)}
@@ -4085,6 +4092,8 @@ export default function App() {
             <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
               <ResearchSuiteView
                 currentUser={currentUserProfile}
+                initialTab={researchInitialTab}
+                initialTabNonce={researchInitialTabNonce}
                 onToast={showToast}
                 onOpenTemplateCode={(code) => void openTemplateByCode(code)}
               />

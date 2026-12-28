@@ -276,22 +276,27 @@ interface GapScanPayload {
   };
 }
 
+export type ResearchTab = 'overview' | 'edc' | 'queries' | 'etmf' | 'gaps' | 'forms';
+
 interface ResearchSuiteViewProps {
   currentUser: UserProfile | null;
+  initialTab?: ResearchTab;
+  initialTabNonce?: number;
   onToast: (msg: string) => void;
   onOpenTemplateCode?: (templateCode: string) => void;
 }
 
-type ResearchTab = 'overview' | 'edc' | 'queries' | 'etmf' | 'gaps' | 'forms';
-
 export function ResearchSuiteView({
   currentUser,
+  initialTab,
+  initialTabNonce,
   onToast,
   onOpenTemplateCode,
 }: ResearchSuiteViewProps) {
   const roleCode = normalizeRole(currentUser?.role);
   const forcedInspector = isReadOnlyInspectorRole(currentUser?.role);
   const initialRoleTab = (): ResearchTab => {
+    if (initialTab) return initialTab;
     const t = getDefaultResearchTabForRole(currentUser?.role);
     return t === 'templates' ? 'forms' : t;
   };
@@ -308,12 +313,16 @@ export function ResearchSuiteView({
   const inspectorMode = forcedInspector || inspectorToggle;
 
   useEffect(() => {
+    if (initialTab && initialTabNonce) {
+      setTab(initialTab);
+      return;
+    }
     const nextTab = getDefaultResearchTabForRole(currentUser?.role);
     setTab(nextTab === 'templates' ? 'forms' : nextTab);
     if (isReadOnlyInspectorRole(currentUser?.role)) {
       setInspectorToggle(true);
     }
-  }, [currentUser?.role]);
+  }, [currentUser?.role, initialTab, initialTabNonce]);
 
   // Filters
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
