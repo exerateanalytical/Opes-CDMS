@@ -2,6 +2,7 @@
  * @module server/routes/documents-ops-routes — Clinical Documents Lifecycle, Versioning, Comments, Verify, Audit, Macros, Ops, Vendors & Approvals
  */
 import express from 'express';
+import {createHash, randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -10,7 +11,10 @@ import QRCode from 'qrcode';
 import {z} from 'zod';
 import {pool} from '../../db/index.ts';
 import {requireAuth, type AuthRequest} from '../../middleware/auth.ts';
+import {appendChainedAuditEvent} from '../audit-chain.ts';
 import {attachCollaborationServer, broadcastToDocument} from '../collab.ts';
+import {recordFailedLoginAttempt} from '../cpanel-ops-service.ts';
+import {verifySecret} from '../staff-auth.ts';
 import {suggestFormFieldValues} from '../gemini.ts';
 import {
   buildCanonicalExport,
@@ -30,7 +34,9 @@ import {createSeoAndPublicRouter, injectRouteSeoHtml} from '../seo-routes.ts';
 import {
   addComment,
   bulkImportPatients,
+  cosignAndLockDocumentForBatch,
   cosignDocument,
+  createBatchRequisitionPacket,
   createClinicalMacro,
   createCustomTemplate,
   createDocumentFromTemplate,
@@ -60,6 +66,7 @@ import {
   listNotificationsForUser,
   listPatients,
   listRecentAudit,
+  listRequisitionTemplates,
   listReviewQueue,
   listStaffUsers,
   listTemplates,
@@ -99,6 +106,7 @@ import {
   canPublishTemplate,
   canRetireTemplate,
   canVoidDocument,
+  isReadOnlyInspectorRole,
   ROLE_OPTIONS,
 } from '../../shared/permissions.ts';
 import {
@@ -1001,6 +1009,406 @@ router.post('/api/v1/documents/:id/finalize', withSeed, requireAuth, async (req:
     res.status(500).json({error: error instanceof Error ? error.message : 'Failed to finalize document'});
   }
 });
+
+const batchRequisitionSchema = z.object({
+  templateCodes: z.array(z.string().trim().min(2).max(64)).min(1).max(20),
+  patientName: z.string().trim().max(180).optional().default(''),
+  patientMrn: z.string().trim().max(80).optional().default(''),
+  patientDob: z.string().trim().max(40).optional().default(''),
+  patientSex: z.string().trim().max(40).optional().default(''),
+  patientPhone: z.string().trim().max(60).optional().default(''),
+  allergies: z.string().trim().max(300).optional().default(''),
+  encounterNumber: z.string().trim().max(80).optional().default(''),
+  wardRoom: z.string().trim().max(100).optional().default(''),
+  orderingDepartment: z.string().trim().max(100).optional().default(''),
+  priority: z.enum(['ROUTINE', 'URGENT', 'STAT']).default('ROUTINE'),
+  clinicalIndication: z.string().trim().min(2).max(600),
+  itemNotes: z.record(z.string().trim().max(64), z.string().trim().max(300)).optional(),
+  submitToQueue: z.boolean().optional().default(true),
+});
+
+router.get('/api/v1/requisitions/templates', withSeed, requireAuth, async (_req: AuthRequest, res) => {
+  try {
+    const data = await listRequisitionTemplates();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({
+      error: error instanceof Error ? error.message : 'Failed to load diagnostic requisition templates.',
+    });
+  }
+});
+
+router.post(
+  '/api/v1/documents/batch-requisition',
+  withSeed,
+  requireAuth,
+  async (req: AuthRequest, res) => {
+    const parsed = batchRequisitionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error:
+          'Select 1–20 requisition templates and enter a brief clinical indication (at least 2 characters).',
+      });
+      return;
+    }
+
+    try {
+      const user = await upsertUser(
+        req.user!.uid,
+        req.user!.email ?? '',
+        req.user!.name ?? undefined,
+      );
+      if (isReadOnlyInspectorRole(user.role)) {
+        res.status(403).json({
+          error: 'Read-only Regulatory Inspectors cannot generate or submit requisition packets.',
+        });
+        return;
+      }
+
+      const tenantId = extractRequestedTenantId(req) ?? user.defaultTenantId ?? null;
+      const result = await createBatchRequisitionPacket({
+        ...parsed.data,
+        authorUserId: user.id,
+        authorName: user.displayName,
+        authorEmail: user.email,
+        tenantId,
+      });
+
+      if (result.createdCount === 0) {
+        res.status(400).json({
+          error: 'No eligible diagnostic requisition templates were found for the selected codes.',
+          failures: result.failures,
+        });
+        return;
+      }
+
+      res.status(201).json(result);
+    } catch (error) {
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'Failed to create batch requisition packet.',
+      });
+    }
+  },
+);
+
+const SAFE_ESIG_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const bulkCosignSchema = z.object({
+  documentIds: z.array(z.number().int().positive()).min(1).max(50),
+  authMethod: z.enum(['PIN', 'ESIGNATURE']),
+  pin: z.string().trim().optional(),
+  signatureDataUrl: z.string().trim().max(220_000).optional(),
+  useSavedSignature: z.boolean().optional(),
+  lockDocuments: z.boolean().optional().default(true),
+  note: z.string().trim().max(400).optional(),
+  attestationAccepted: z.literal(true),
+});
+
+router.post(
+  '/api/v1/documents/bulk-cosign',
+  staffAuthLimiter,
+  withSeed,
+  requireAuth,
+  async (req: AuthRequest, res) => {
+    const parsed = bulkCosignSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error:
+          'Provide 1–50 document IDs, choose PIN or E-Signature authentication, and confirm the legal attestation checkbox.',
+      });
+      return;
+    }
+    const body = parsed.data;
+    const uniqueIds = Array.from(new Set(body.documentIds));
+
+    try {
+      const user = await upsertUser(
+        req.user!.uid,
+        req.user!.email ?? '',
+        req.user!.name ?? undefined,
+      );
+
+      if (!canCosignDocument(user.role, false)) {
+        res.status(403).json({
+          error:
+            'Strict RBAC: Only Attending Physicians, Surgeons, Principal Investigators, Executives, or Administrators can apply bulk co-signatures.',
+        });
+        return;
+      }
+
+      if (body.lockDocuments && !canFinalizeDocument(user.role)) {
+        res.status(403).json({
+          error: 'Strict RBAC: Your role cannot finalize and lock clinical documents.',
+        });
+        return;
+      }
+
+      // Authenticate signer once for the entire batch
+      let resolvedMethod: 'PIN' | 'ESIGNATURE' | 'SAVED_ESIGNATURE' = 'PIN';
+      let resolvedSignatureDataUrl: string | undefined;
+      let signatureDigestInput = '';
+
+      if (body.authMethod === 'PIN') {
+        const cleanPin = (body.pin ?? '').trim();
+        if (!/^\d{4,6}$/.test(cleanPin)) {
+          res.status(400).json({error: 'Enter your 4–6 digit signing PIN to authenticate this batch.'});
+          return;
+        }
+        if (!user.pinHash) {
+          res.status(400).json({
+            error:
+              'No signing PIN is configured on your account yet. Set a PIN in Account Settings or switch to E-Signature.',
+          });
+          return;
+        }
+        if (!verifySecret(cleanPin, user.pinHash)) {
+          void recordFailedLoginAttempt({
+            identifier: user.email,
+            ipAddress: req.ip || String(req.headers['x-forwarded-for'] || '').split(',')[0] || '',
+            userAgent: String(req.headers['user-agent'] || ''),
+            authChannel: 'PIN',
+            reason: 'INVALID_BULK_COSIGN_PIN',
+          });
+          res.status(401).json({error: 'Invalid signing PIN. No documents were signed or locked.'});
+          return;
+        }
+        resolvedMethod = 'PIN';
+        signatureDigestInput = `PIN:${user.email}:${user.uid}:${uniqueIds.slice().sort((a, b) => a - b).join(',')}`;
+      } else {
+        if (body.useSavedSignature) {
+          const saved = (user.signatureDataUrl || '').trim();
+          if (!saved || !SAFE_ESIG_DATA_URL_RE.test(saved)) {
+            res.status(400).json({
+              error:
+                'No valid saved e-signature is stored on your profile. Draw a signature on the pad instead.',
+            });
+            return;
+          }
+          resolvedMethod = 'SAVED_ESIGNATURE';
+          resolvedSignatureDataUrl = saved;
+          signatureDigestInput = saved;
+        } else {
+          const drawn = (body.signatureDataUrl || '').trim();
+          if (!drawn || !SAFE_ESIG_DATA_URL_RE.test(drawn)) {
+            res.status(400).json({
+              error: 'Draw your e-signature (PNG/JPEG/WebP image data) before signing the batch.',
+            });
+            return;
+          }
+          resolvedMethod = 'ESIGNATURE';
+          resolvedSignatureDataUrl = drawn;
+          signatureDigestInput = drawn;
+        }
+      }
+
+      const batchId = `BCS-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+      const signatureSha256 = createHash('sha256')
+        .update(`${batchId}|${user.email}|${resolvedMethod}|${signatureDigestInput}`)
+        .digest('hex');
+
+      const attestationStatement = `I, ${user.displayName}${user.licenseNumber ? ` (License: ${user.licenseNumber})` : ''}, confirm that I have reviewed all selected clinical documents and intend this ${
+        resolvedMethod === 'PIN' ? 'authenticated PIN' : 'electronic signature'
+      } to constitute a legally binding co-signature${body.lockDocuments ? ' and record lock' : ''}.`;
+
+      const results: Array<{
+        id: number;
+        uid?: string;
+        title?: string;
+        status: 'signed_and_locked' | 'signed_only' | 'skipped' | 'failed';
+        reason?: string;
+      }> = [];
+
+      let signedAndLocked = 0;
+      let signedOnly = 0;
+      let skipped = 0;
+      let failed = 0;
+
+      for (const docId of uniqueIds) {
+        const existing = await getDocumentById(docId);
+        if (!existing) {
+          failed += 1;
+          results.push({id: docId, status: 'failed', reason: 'Document not found.'});
+          continue;
+        }
+        if (!(await isAllowedSensitiveDoc(user, existing))) {
+          failed += 1;
+          results.push({
+            id: docId,
+            uid: existing.uid,
+            title: existing.title,
+            status: 'failed',
+            reason: 'Restricted HR/Finance record.',
+          });
+          continue;
+        }
+        const acl = await checkResourceAclAccess({
+          resourceType: 'DOCUMENT',
+          resourceId: docId,
+          viewer: {email: user.email, role: user.role},
+          requiredPermission: 'EDIT',
+        });
+        if (!acl.allowed) {
+          failed += 1;
+          results.push({
+            id: docId,
+            uid: existing.uid,
+            title: existing.title,
+            status: 'failed',
+            reason: acl.reason || 'Access denied by document ACL policy.',
+          });
+          continue;
+        }
+        if (existing.status === 'VOID') {
+          skipped += 1;
+          results.push({
+            id: docId,
+            uid: existing.uid,
+            title: existing.title,
+            status: 'skipped',
+            reason: 'Voided records cannot be co-signed.',
+          });
+          continue;
+        }
+        if (existing.cosignedAt) {
+          skipped += 1;
+          results.push({
+            id: docId,
+            uid: existing.uid,
+            title: existing.title,
+            status: 'skipped',
+            reason: `Already co-signed by ${existing.cosignedByName || 'another reviewer'}.`,
+          });
+          continue;
+        }
+        const isAuthor = Boolean(
+          existing.authorEmail && existing.authorEmail.toLowerCase() === user.email.toLowerCase(),
+        );
+        if (isAuthor) {
+          failed += 1;
+          results.push({
+            id: docId,
+            uid: existing.uid,
+            title: existing.title,
+            status: 'failed',
+            reason: 'Authors cannot self co-sign their own document.',
+          });
+          continue;
+        }
+
+        const outcome = await cosignAndLockDocumentForBatch({
+          id: docId,
+          actorUserId: user.id,
+          actorName: user.displayName,
+          actorEmail: user.email,
+          actorRole: user.role,
+          actorLicense: user.licenseNumber || undefined,
+          lockDocument: body.lockDocuments,
+          attestation: {
+            batchId,
+            method: resolvedMethod,
+            signatureSha256,
+            signedByName: user.displayName,
+            signedByEmail: user.email,
+            signedByRole: user.role,
+            ...(user.licenseNumber ? {signedByLicense: user.licenseNumber} : {}),
+            ...(body.note ? {note: body.note} : {}),
+            attestationStatement,
+            ...(resolvedSignatureDataUrl ? {signatureDataUrl: resolvedSignatureDataUrl} : {}),
+          },
+        });
+
+        if (outcome.outcome === 'signed_and_locked' || outcome.outcome === 'signed_only') {
+          const updated = outcome.document;
+          broadcastToDocument(docId, {
+            type: 'doc:cosigned',
+            cosignedByName: updated.cosignedByName,
+            cosignedAt: updated.cosignedAt,
+          });
+          if (outcome.outcome === 'signed_and_locked') {
+            signedAndLocked += 1;
+            broadcastToDocument(docId, {
+              type: 'doc:finalized',
+              versionNumber: updated.versionNumber,
+              contentHash: updated.contentHash,
+              status: updated.status,
+              authorName: user.displayName,
+            });
+            void queueFhirPushForDocument(updated.id, {
+              name: user.displayName,
+              email: user.email,
+              role: user.role,
+            }).catch(() => undefined);
+          } else {
+            signedOnly += 1;
+          }
+          results.push({
+            id: docId,
+            uid: updated.uid,
+            title: updated.title,
+            status: outcome.outcome,
+          });
+        } else if (outcome.outcome === 'already_cosigned') {
+          skipped += 1;
+          results.push({
+            id: docId,
+            uid: existing.uid,
+            title: existing.title,
+            status: 'skipped',
+            reason: 'Already co-signed.',
+          });
+        } else if (outcome.outcome === 'voided') {
+          skipped += 1;
+          results.push({
+            id: docId,
+            uid: existing.uid,
+            title: existing.title,
+            status: 'skipped',
+            reason: 'Voided records cannot be co-signed.',
+          });
+        } else {
+          failed += 1;
+          results.push({id: docId, status: 'failed', reason: 'Document not found.'});
+        }
+      }
+
+      await appendChainedAuditEvent({
+        documentId: null,
+        action: 'BULK_COSIGN_BATCH',
+        actorName: user.displayName,
+        actorEmail: user.email,
+        details: {
+          batchId,
+          method: resolvedMethod,
+          signatureSha256,
+          lockDocuments: body.lockDocuments,
+          requestedCount: uniqueIds.length,
+          signedAndLocked,
+          signedOnly,
+          skipped,
+          failed,
+        },
+      });
+
+      res.json({
+        batchId,
+        method: resolvedMethod,
+        signatureSha256,
+        summary: {
+          requested: uniqueIds.length,
+          signedAndLocked,
+          signedOnly,
+          skipped,
+          failed,
+        },
+        results,
+      });
+    } catch (error) {
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'Bulk co-signature failed.',
+      });
+    }
+  },
+);
 
 router.post('/api/v1/documents/:id/cosign', withSeed, requireAuth, async (req: AuthRequest, res) => {
   const id = Number(req.params['id']);

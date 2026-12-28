@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckSquare,
+  ClipboardPlus,
   Clock,
   ExternalLink,
   Eye,
@@ -13,6 +14,7 @@ import {
   PenLine,
   RefreshCw,
   Search,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
@@ -22,8 +24,11 @@ import {
   canIssueAddendum,
   canVoidDocument,
   getRoleLabel,
+  isReadOnlyInspectorRole,
 } from '../shared/permissions.ts';
 import type {DocumentInstance, UserProfile} from '../shared/types.ts';
+import {BatchRequisitionModal, type BatchRequisitionResult} from './BatchRequisitionModal.tsx';
+import {BulkCosignModal, type BulkCosignBatchResult} from './BulkCosignModal.tsx';
 import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
 import {DocumentTypeIcon} from './DocumentTypeIcon.tsx';
 
@@ -137,7 +142,8 @@ export function ReviewQueueView({
 
   // Bulk co-sign state
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
-  const [bulkProgress, setBulkProgress] = useState<{done: number; total: number} | null>(null);
+  const [bulkModalDocs, setBulkModalDocs] = useState<DocumentInstance[] | null>(null);
+  const [requisitionModalOpen, setRequisitionModalOpen] = useState(false);
   const [bulkSummary, setBulkSummary] = useState<{
     succeeded: number;
     failed: number;
@@ -282,45 +288,48 @@ export function ReviewQueueView({
     }
   }, []);
 
-  const handleBulkCosign = async () => {
-    const targets = [...selectedEligibleDocs];
-    if (targets.length === 0 || bulkProgress) return;
+  const openBulkCosignModal = () => {
+    if (selectedEligibleDocs.length === 0) return;
     setBulkSummary(null);
-    setBulkProgress({done: 0, total: targets.length});
-    let succeeded = 0;
-    let failed = 0;
-    let firstError = '';
-    for (let i = 0; i < targets.length; i += 1) {
-      const doc = targets[i];
-      try {
-        const res = await authFetch(`/api/v1/documents/${doc.id}/cosign`, {method: 'POST'});
-        if (res.ok) {
-          succeeded += 1;
-        } else {
-          failed += 1;
-          if (!firstError) {
-            const body = (await res.json().catch(() => ({}))) as {error?: string};
-            firstError = body.error || `HTTP ${res.status}`;
-          }
-        }
-      } catch (err) {
-        failed += 1;
-        if (!firstError) {
-          firstError = err instanceof Error ? err.message : 'Network error';
-        }
-      }
-      setBulkProgress({done: i + 1, total: targets.length});
-    }
-    setBulkProgress(null);
+    setBulkModalDocs([...selectedEligibleDocs]);
+  };
+
+  const handleBulkCosignCompleted = (result: BulkCosignBatchResult) => {
+    const signedTotal = result.summary.signedAndLocked + result.summary.signedOnly;
     setSelectedIds(new Set());
-    await loadQueue();
+    void loadQueue();
+    const parts: string[] = [];
+    if (result.summary.signedAndLocked > 0) {
+      parts.push(`${result.summary.signedAndLocked} signed & locked`);
+    }
+    if (result.summary.signedOnly > 0) {
+      parts.push(`${result.summary.signedOnly} co-signed`);
+    }
+    if (result.summary.skipped > 0) {
+      parts.push(`${result.summary.skipped} skipped`);
+    }
+    if (result.summary.failed > 0) {
+      parts.push(`${result.summary.failed} failed`);
+    }
+    const methodLabel =
+      result.method === 'PIN'
+        ? 'PIN'
+        : result.method === 'SAVED_ESIGNATURE'
+          ? 'saved e-signature'
+          : 'e-signature';
     setBulkSummary({
-      succeeded,
-      failed,
-      message:
-        failed === 0
-          ? `Co-signed ${succeeded} document${succeeded === 1 ? '' : 's'} cleanly.`
-          : `Co-signed ${succeeded} document${succeeded === 1 ? '' : 's'}; ${failed} failed${firstError ? ` (${firstError})` : ''}.`,
+      succeeded: signedTotal,
+      failed: result.summary.failed,
+      message: `Batch ${result.batchId} (${methodLabel}): ${parts.join(', ') || 'No changes applied'}.`,
+    });
+  };
+
+  const handleRequisitionPacketCreated = (result: BatchRequisitionResult) => {
+    void loadQueue();
+    setBulkSummary({
+      succeeded: result.createdCount,
+      failed: result.failedCount,
+      message: `Requisition packet ${result.packetId} (${result.priority}): ${result.createdCount} document${result.createdCount === 1 ? '' : 's'} ${result.submittedToQueue ? 'submitted to Review Queue' : 'saved as draft'}.`,
     });
   };
 
@@ -367,14 +376,26 @@ export function ReviewQueueView({
             <strong className="text-navy">{getRoleLabel(role)}</strong>.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void loadQueue()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5 text-navy" />
-          Refresh Queue
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {!isReadOnlyInspectorRole(role) && (
+            <button
+              type="button"
+              onClick={() => setRequisitionModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-teal-clinical text-xs font-semibold text-white hover:bg-[#0A705C] whitespace-nowrap cursor-pointer"
+            >
+              <ClipboardPlus className="w-3.5 h-3.5" />
+              New Requisition Packet
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void loadQueue()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-navy" />
+            Refresh Queue
+          </button>
+        </div>
       </div>
 
       {/* Primary Queue Tabs */}
@@ -481,35 +502,27 @@ export function ReviewQueueView({
       )}
 
       {/* Bulk Co-Sign Selection Action Bar */}
-      {(selectedEligibleDocs.length > 0 || bulkProgress) && (
+      {selectedEligibleDocs.length > 0 && (
         <div className="sticky top-2 z-20 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-md border border-navy bg-navy text-white shadow-sm">
           <div className="text-xs font-semibold tabular-nums">
-            {bulkProgress
-              ? `Co-signing ${bulkProgress.done} of ${bulkProgress.total}…`
-              : `${selectedEligibleDocs.length} eligible document${selectedEligibleDocs.length === 1 ? '' : 's'} selected`}
+            {selectedEligibleDocs.length} eligible document
+            {selectedEligibleDocs.length === 1 ? '' : 's'} selected for authenticated sign &amp; lock
           </div>
           <div className="flex items-center gap-2">
-            {!bulkProgress && (
-              <button
-                type="button"
-                onClick={() => setSelectedIds(new Set())}
-                className="px-2.5 py-1.5 rounded-sm border border-white/25 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
             <button
               type="button"
-              disabled={Boolean(bulkProgress)}
-              onClick={() => void handleBulkCosign()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-teal-clinical text-xs font-semibold text-white hover:bg-[#0A705C] disabled:opacity-60 cursor-pointer"
+              onClick={() => setSelectedIds(new Set())}
+              className="px-2.5 py-1.5 rounded-sm border border-white/25 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
             >
-              {bulkProgress ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <PenLine className="w-3.5 h-3.5" />
-              )}
-              Bulk Co-Sign ({bulkProgress ? bulkProgress.total : selectedEligibleDocs.length})
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={openBulkCosignModal}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-teal-clinical text-xs font-semibold text-white hover:bg-[#0A705C] cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Co-Sign &amp; Lock ({selectedEligibleDocs.length})
             </button>
           </div>
         </div>
@@ -729,6 +742,37 @@ export function ReviewQueueView({
                           <div className="text-xs font-mono text-slate-500 tabular-nums mt-0.5">
                             {doc.uid} · {doc.templateCode} · {doc.departmentCode}
                           </div>
+                          {(() => {
+                            const pkt = (
+                              doc.approvalMeta as
+                                | {
+                                    requisitionPacket?: {
+                                      packetId?: string;
+                                      priority?: string;
+                                      itemIndex?: number;
+                                      itemCount?: number;
+                                    };
+                                  }
+                                | undefined
+                            )?.requisitionPacket;
+                            if (!pkt?.packetId) return null;
+                            return (
+                              <div className="mt-1 text-[11px] font-mono text-teal-800">
+                                <span
+                                  className={
+                                    pkt.priority === 'STAT'
+                                      ? 'font-bold text-red-700'
+                                      : pkt.priority === 'URGENT'
+                                        ? 'font-bold text-amber-700'
+                                        : 'font-semibold text-teal-800'
+                                  }
+                                >
+                                  {pkt.priority}
+                                </span>{' '}
+                                · Packet {pkt.packetId} ({pkt.itemIndex}/{pkt.itemCount})
+                              </div>
+                            );
+                          })()}
                           {doc.parentUid && (
                             <div className="text-xs text-navy mt-1 font-medium">
                               Addendum to {doc.parentUid}: {doc.amendmentReason}
@@ -868,7 +912,7 @@ export function ReviewQueueView({
       <div className="flex items-start gap-2 text-xs text-slate-500">
         <CheckSquare className="w-4 h-4 text-navy shrink-0 mt-0.5" />
         <p>
-          Strict role-based access control is enforced server-side: authors cannot self co-sign, bulk co-sign verifies every record individually, only Attending Physicians, Surgeons, Pharmacists, or Administrators can finalize, and only Attending Physicians/Surgeons or Administrators can void records.
+          Strict role-based access control is enforced server-side: authors cannot self co-sign, bulk co-signature authenticates your signing PIN or e-signature once before signing and locking each eligible record atomically in the SHA-256 audit ledger, only Attending Physicians, Surgeons, Principal Investigators, Pharmacists, or Administrators can finalize, and only Attending Physicians/Surgeons or Administrators can void records.
         </p>
       </div>
 
@@ -963,6 +1007,90 @@ export function ReviewQueueView({
                     <div className="font-mono text-slate-900 mt-0.5">{previewDoc.encounterNumber || '—'}</div>
                   </div>
                 </div>
+
+                {(() => {
+                  const meta = previewDoc.approvalMeta as
+                    | {
+                        requisitionPacket?: {
+                          packetId?: string;
+                          priority?: string;
+                          clinicalIndication?: string;
+                          itemIndex?: number;
+                          itemCount?: number;
+                          itemNote?: string;
+                        };
+                        cosignAttestation?: {
+                          batchId?: string;
+                          method?: string;
+                          signedByName?: string;
+                          signedByLicense?: string;
+                          signedAt?: string;
+                          locked?: boolean;
+                          note?: string;
+                        };
+                      }
+                    | undefined;
+                  const pkt = meta?.requisitionPacket;
+                  const att = meta?.cosignAttestation;
+                  if (!pkt && !att) return null;
+                  return (
+                    <div className="space-y-2">
+                      {pkt?.packetId && (
+                        <div className="p-3 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-800 space-y-1">
+                          <div className="flex items-center gap-1.5 font-semibold text-navy">
+                            <ClipboardPlus className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                            <span>
+                              Requisition Packet {pkt.packetId} ({pkt.itemIndex}/{pkt.itemCount})
+                            </span>
+                            {pkt.priority && (
+                              <span
+                                className={`ml-auto font-mono text-[11px] font-bold ${
+                                  pkt.priority === 'STAT'
+                                    ? 'text-red-700'
+                                    : pkt.priority === 'URGENT'
+                                      ? 'text-amber-700'
+                                      : 'text-teal-700'
+                                }`}
+                              >
+                                {pkt.priority}
+                              </span>
+                            )}
+                          </div>
+                          {pkt.clinicalIndication && (
+                            <div className="text-[11px] text-slate-600">
+                              Indication: {pkt.clinicalIndication}
+                            </div>
+                          )}
+                          {pkt.itemNote && (
+                            <div className="text-[11px] text-slate-600">Note: {pkt.itemNote}</div>
+                          )}
+                        </div>
+                      )}
+                      {att && (
+                        <div className="p-3 rounded-md border border-teal-200 bg-teal-50/70 text-xs text-teal-950 space-y-1">
+                          <div className="flex items-center gap-1.5 font-semibold">
+                            <ShieldCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                            <span>
+                              Attested {att.locked ? 'Co-Signature & Lock' : 'Co-Signature'} (
+                              {att.method === 'PIN'
+                                ? 'Authenticated PIN'
+                                : att.method === 'SAVED_ESIGNATURE'
+                                  ? 'Saved E-Signature'
+                                  : 'E-Signature'}
+                              )
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-mono text-teal-900/80">
+                            {att.batchId} · {att.signedByName}
+                            {att.signedByLicense ? ` (Lic. ${att.signedByLicense})` : ''}
+                            {att.signedAt ? ` · ${new Date(att.signedAt).toLocaleString()}` : ''}
+                          </div>
+                          {att.note && <div className="text-[11px] text-teal-900/90">“{att.note}”</div>}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -1064,6 +1192,26 @@ export function ReviewQueueView({
           </div>
         );
       })()}
+
+      {/* Bulk Co-Signature & Lock Authentication Modal */}
+      {bulkModalDocs && (
+        <BulkCosignModal
+          documents={bulkModalDocs}
+          currentUser={currentUser}
+          onClose={() => setBulkModalDocs(null)}
+          onCompleted={handleBulkCosignCompleted}
+        />
+      )}
+
+      {/* Batch Diagnostic Requisition Packet Composer */}
+      {requisitionModalOpen && (
+        <BatchRequisitionModal
+          currentUser={currentUser}
+          onClose={() => setRequisitionModalOpen(false)}
+          onCreated={handleRequisitionPacketCreated}
+          onOpenDocument={onOpenDocument}
+        />
+      )}
     </div>
   );
 }

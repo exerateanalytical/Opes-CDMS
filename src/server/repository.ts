@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {createHash, randomBytes} from 'node:crypto';
 import {and, desc, eq, inArray, isNull, or, sql, type SQL} from 'drizzle-orm';
 import {db} from '../db/index.ts';
 import {appendChainedAuditEvent} from './audit-chain.ts';
@@ -1073,6 +1073,312 @@ export async function createDocumentFromTemplate(input: {
   }
 }
 
+export interface RequisitionPacketMeta {
+  packetId: string;
+  priority: 'ROUTINE' | 'URGENT' | 'STAT';
+  clinicalIndication: string;
+  orderingDepartment: string;
+  itemIndex: number;
+  itemCount: number;
+  createdAt: string;
+  createdByName: string;
+  createdByEmail: string;
+  itemNote?: string;
+}
+
+export async function listRequisitionTemplates() {
+  try {
+    const rows = await db
+      .select({
+        id: documentTemplates.id,
+        code: documentTemplates.code,
+        title: documentTemplates.title,
+        departmentCode: documentTemplates.departmentCode,
+        documentType: documentTemplates.documentType,
+        category: documentTemplates.category,
+        description: documentTemplates.description,
+        requiresCosign: documentTemplates.requiresCosign,
+      })
+      .from(documentTemplates)
+      .where(
+        and(
+          eq(documentTemplates.status, 'ACTIVE'),
+          or(
+            eq(documentTemplates.documentType, 'ORDER'),
+            sql`${documentTemplates.code} LIKE 'LAB-REQ-%'`,
+            sql`${documentTemplates.code} LIKE 'RAD-REQ-%'`,
+            sql`${documentTemplates.code} LIKE 'LAB-BLD-%'`,
+            sql`${documentTemplates.code} LIKE 'LAB-COC-%'`,
+          ),
+        ),
+      );
+
+    // Exclude non-clinical procurement / finance order forms
+    const clinical = rows.filter(
+      (r) => r.departmentCode !== 'FIN' && r.departmentCode !== 'INV',
+    );
+
+    const deptOrder = (code: string) => {
+      if (code === 'LAB') return 0;
+      if (code === 'RAD') return 1;
+      if (code === 'CARD') return 2;
+      if (code === 'ER') return 3;
+      if (code === 'ICU') return 4;
+      if (code === 'IM') return 5;
+      return 10;
+    };
+
+    clinical.sort((a, b) => {
+      const da = deptOrder(a.departmentCode);
+      const dbOrder = deptOrder(b.departmentCode);
+      if (da !== dbOrder) return da - dbOrder;
+      if (a.departmentCode !== b.departmentCode) {
+        return a.departmentCode.localeCompare(b.departmentCode);
+      }
+      return a.code.localeCompare(b.code);
+    });
+
+    const deptCounts: Record<string, number> = {};
+    for (const r of clinical) {
+      deptCounts[r.departmentCode] = (deptCounts[r.departmentCode] ?? 0) + 1;
+    }
+
+    return {templates: clinical, departmentCounts: deptCounts};
+  } catch (error) {
+    sanitizeDbError('listRequisitionTemplates', error);
+  }
+}
+
+export async function createBatchRequisitionPacket(input: {
+  templateCodes: string[];
+  patientName: string;
+  patientMrn: string;
+  patientDob: string;
+  patientSex?: string;
+  patientPhone?: string;
+  allergies?: string;
+  encounterNumber: string;
+  wardRoom?: string;
+  orderingDepartment?: string;
+  priority: 'ROUTINE' | 'URGENT' | 'STAT';
+  clinicalIndication: string;
+  itemNotes?: Record<string, string>;
+  submitToQueue: boolean;
+  authorUserId?: number | null;
+  authorName: string;
+  authorEmail: string;
+  tenantId?: number | null;
+}) {
+  try {
+    const packetId = `REQ-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const now = new Date();
+    const orderDate = now.toISOString().slice(0, 10);
+    const orderTime = now.toISOString().slice(11, 16);
+    const uniqueCodes = Array.from(new Set(input.templateCodes.map((c) => c.trim().toUpperCase())));
+
+    const loadedTemplates = await db
+      .select()
+      .from(documentTemplates)
+      .where(and(eq(documentTemplates.status, 'ACTIVE'), inArray(documentTemplates.code, uniqueCodes)));
+
+    const templateMap = new Map(loadedTemplates.map((t) => [t.code.toUpperCase(), t]));
+    const validTemplates = uniqueCodes
+      .map((code) => templateMap.get(code))
+      .filter((t): t is typeof documentTemplates.$inferSelect => Boolean(t));
+
+    const failures: Array<{templateCode: string; reason: string}> = [];
+    for (const code of uniqueCodes) {
+      const tpl = templateMap.get(code);
+      if (!tpl) {
+        failures.push({templateCode: code, reason: 'Template not found or inactive.'});
+      } else if (tpl.departmentCode === 'FIN' || tpl.departmentCode === 'INV') {
+        failures.push({templateCode: code, reason: 'Non-clinical procurement template excluded.'});
+      }
+    }
+
+    const eligibleTemplates = validTemplates.filter(
+      (t) => t.departmentCode !== 'FIN' && t.departmentCode !== 'INV',
+    );
+
+    const priorityLabel =
+      input.priority === 'STAT'
+        ? 'STAT / Immediate'
+        : input.priority === 'URGENT'
+          ? 'Urgent'
+          : 'Routine';
+
+    const createdDocs: Array<typeof documentInstances.$inferSelect> = [];
+    const targetStatus: DocumentStatus = input.submitToQueue ? 'IN_REVIEW' : 'DRAFT';
+
+    for (let i = 0; i < eligibleTemplates.length; i += 1) {
+      const template = eligibleTemplates[i];
+      const itemNote = input.itemNotes?.[template.code]?.trim() || '';
+
+      const mergedData: Record<string, unknown> = {
+        ...(input.patientName ? {patient_name: input.patientName} : {}),
+        ...(input.patientMrn ? {patient_mrn: input.patientMrn} : {}),
+        ...(input.patientDob ? {patient_dob: input.patientDob} : {}),
+        ...(input.patientSex ? {patient_sex: input.patientSex} : {}),
+        ...(input.patientPhone ? {patient_phone: input.patientPhone} : {}),
+        ...(input.allergies ? {allergies: input.allergies} : {}),
+        ...(input.encounterNumber ? {encounter_no: input.encounterNumber} : {}),
+        ...(input.wardRoom ? {ward_room: input.wardRoom} : {}),
+        ...(input.orderingDepartment ? {ordering_dept: input.orderingDepartment} : {}),
+        attending_physician: input.authorName,
+        priority: priorityLabel,
+        order_date: orderDate,
+        order_time: orderTime,
+        collection_date: orderDate,
+        collection_time: orderTime,
+        indication: input.clinicalIndication,
+        clinical_indication: input.clinicalIndication,
+        ...(itemNote ? {specific_request: itemNote} : {}),
+        packet_id: packetId,
+      };
+
+      const uid = generateDocumentUid();
+      const verificationCode = generateVerificationCode();
+      const contentHash = computeDocumentHash({
+        templateCode: template.code,
+        templateVersion: template.currentVersion,
+        patientName: input.patientName,
+        patientMrn: input.patientMrn,
+        patientDob: input.patientDob,
+        formData: mergedData,
+      });
+
+      const packetMeta: RequisitionPacketMeta = {
+        packetId,
+        priority: input.priority,
+        clinicalIndication: input.clinicalIndication,
+        orderingDepartment: input.orderingDepartment || '',
+        itemIndex: i + 1,
+        itemCount: eligibleTemplates.length,
+        createdAt: now.toISOString(),
+        createdByName: input.authorName,
+        createdByEmail: input.authorEmail,
+        ...(itemNote ? {itemNote} : {}),
+      };
+
+      const [created] = await db
+        .insert(documentInstances)
+        .values({
+          uid,
+          templateId: template.id,
+          templateCode: template.code,
+          templateVersion: template.currentVersion,
+          title: template.title,
+          departmentCode: template.departmentCode,
+          documentType: template.documentType,
+          patientName: input.patientName,
+          patientMrn: input.patientMrn,
+          patientDob: input.patientDob,
+          ...(input.tenantId ? {tenantId: input.tenantId} : {}),
+          encounterNumber: input.encounterNumber,
+          status: targetStatus,
+          versionNumber: 1,
+          formData: mergedData,
+          verificationCode,
+          contentHash,
+          authorUserId: input.authorUserId ?? null,
+          authorName: input.authorName,
+          authorEmail: input.authorEmail,
+          requiresCosign: template.requiresCosign,
+          tags: ['REQUISITION_PACKET', packetId, input.priority],
+          approvalMeta: {requisitionPacket: packetMeta},
+        })
+        .returning();
+
+      await db.insert(documentVersions).values({
+        documentId: created.id,
+        versionNumber: 1,
+        summary: input.submitToQueue
+          ? `Batch requisition packet ${packetId} (${input.priority}) submitted to Review Queue`
+          : `Batch requisition packet ${packetId} (${input.priority}) created as draft`,
+        status: targetStatus,
+        formData: mergedData,
+        contentHash,
+        editedByUserId: input.authorUserId ?? null,
+        editedByName: input.authorName,
+      });
+
+      await appendChainedAuditEvent({
+        documentId: created.id,
+        templateCode: template.code,
+        action: input.submitToQueue ? 'REQUISITION_PACKET_SUBMITTED' : 'REQUISITION_PACKET_DRAFTED',
+        actorName: input.authorName,
+        actorEmail: input.authorEmail,
+        details: {
+          uid: created.uid,
+          packetId,
+          priority: input.priority,
+          departmentCode: template.departmentCode,
+          itemIndex: i + 1,
+          itemCount: eligibleTemplates.length,
+        },
+      });
+
+      await Promise.allSettled([
+        triggerRoutingRulesForEvent({
+          triggerEvent: 'DOCUMENT_CREATED',
+          targetType: 'DOCUMENT',
+          targetId: created.id,
+          targetLabel: `${created.uid} — ${created.title}`,
+          departmentCode: created.departmentCode,
+          category: template.code,
+          tags: ['REQUISITION_PACKET', packetId, input.priority],
+          missingMrn: !created.patientMrn,
+          actorName: input.authorName,
+          actorEmail: input.authorEmail,
+        }),
+        autoResolveDeficienciesForDocument({
+          event: 'CREATED',
+          documentId: created.id,
+          patientMrn: created.patientMrn,
+          encounterNumber: created.encounterNumber,
+          templateCode: template.code,
+          actorName: input.authorName,
+          actorEmail: input.authorEmail,
+        }),
+      ]);
+
+      createdDocs.push(created);
+    }
+
+    if (createdDocs.length > 0) {
+      await appendChainedAuditEvent({
+        documentId: null,
+        action: 'REQUISITION_PACKET_BATCH',
+        actorName: input.authorName,
+        actorEmail: input.authorEmail,
+        details: {
+          packetId,
+          priority: input.priority,
+          submitToQueue: input.submitToQueue,
+          requestedCount: uniqueCodes.length,
+          createdCount: createdDocs.length,
+          failedCount: failures.length,
+          departments: Array.from(new Set(createdDocs.map((d) => d.departmentCode))),
+          documentIds: createdDocs.map((d) => d.id),
+          templateCodes: createdDocs.map((d) => d.templateCode),
+        },
+      });
+    }
+
+    return {
+      packetId,
+      priority: input.priority,
+      submittedToQueue: input.submitToQueue,
+      createdCount: createdDocs.length,
+      failedCount: failures.length,
+      documents: createdDocs,
+      failures,
+    };
+  } catch (error) {
+    sanitizeDbError('createBatchRequisitionPacket', error);
+  }
+}
+
 export async function updateDocumentContent(input: {
   id: number;
   formData: Record<string, unknown>;
@@ -1288,6 +1594,196 @@ export async function finalizeDocument(input: {
     return updated;
   } catch (error) {
     sanitizeDbError('finalizeDocument', error);
+  }
+}
+
+export interface BulkCosignAttestation {
+  batchId: string;
+  method: 'PIN' | 'ESIGNATURE' | 'SAVED_ESIGNATURE';
+  signatureSha256: string;
+  signedByName: string;
+  signedByEmail: string;
+  signedByRole: string;
+  signedByLicense?: string;
+  signedAt: string;
+  locked: boolean;
+  note?: string;
+  attestationStatement: string;
+  signatureDataUrl?: string;
+}
+
+export async function cosignAndLockDocumentForBatch(input: {
+  id: number;
+  actorUserId?: number | null;
+  actorName: string;
+  actorEmail: string;
+  actorRole: string;
+  actorLicense?: string;
+  lockDocument: boolean;
+  attestation: Omit<BulkCosignAttestation, 'locked' | 'signedAt'>;
+}): Promise<
+  | {outcome: 'not_found'}
+  | {outcome: 'voided'}
+  | {outcome: 'already_cosigned'; document: typeof documentInstances.$inferSelect}
+  | {
+      outcome: 'signed_and_locked' | 'signed_only';
+      document: typeof documentInstances.$inferSelect;
+    }
+> {
+  try {
+    const now = new Date();
+    const txResult = await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(documentInstances)
+        .where(eq(documentInstances.id, input.id))
+        .limit(1);
+
+      if (!current) return {outcome: 'not_found' as const};
+      if (current.status === 'VOID') return {outcome: 'voided' as const};
+      if (current.cosignedAt) {
+        return {outcome: 'already_cosigned' as const, document: current};
+      }
+
+      const shouldLock =
+        input.lockDocument && current.status !== 'FINALIZED' && !current.lockedAt;
+      const existingMeta =
+        current.approvalMeta && typeof current.approvalMeta === 'object' && !Array.isArray(current.approvalMeta)
+          ? (current.approvalMeta as Record<string, unknown>)
+          : {};
+
+      const fullAttestation: BulkCosignAttestation = {
+        ...input.attestation,
+        locked: shouldLock,
+        signedAt: now.toISOString(),
+      };
+      const mergedMeta: Record<string, unknown> = {
+        ...existingMeta,
+        cosignAttestation: fullAttestation,
+      };
+
+      if (shouldLock) {
+        const nextVersion = current.versionNumber + 1;
+        const contentHash = computeDocumentHash({
+          templateCode: current.templateCode,
+          templateVersion: current.templateVersion,
+          patientName: current.patientName,
+          patientMrn: current.patientMrn,
+          patientDob: current.patientDob,
+          formData: current.formData as Record<string, unknown>,
+        });
+
+        const [updated] = await tx
+          .update(documentInstances)
+          .set({
+            status: 'FINALIZED',
+            versionNumber: nextVersion,
+            contentHash,
+            lockedAt: now,
+            cosignedByName: input.actorName,
+            cosignedAt: now,
+            approvalMeta: mergedMeta,
+            updatedAt: now,
+          })
+          .where(and(eq(documentInstances.id, input.id), isNull(documentInstances.cosignedAt)))
+          .returning();
+
+        if (!updated) {
+          return {outcome: 'already_cosigned' as const, document: current};
+        }
+
+        const methodLabel =
+          input.attestation.method === 'PIN'
+            ? 'authenticated PIN'
+            : input.attestation.method === 'SAVED_ESIGNATURE'
+              ? 'saved e-signature'
+              : 'e-signature';
+
+        await tx.insert(documentVersions).values({
+          documentId: updated.id,
+          versionNumber: nextVersion,
+          summary: `Bulk co-signed & cryptographically locked via ${methodLabel} (${input.attestation.batchId})`,
+          status: 'FINALIZED',
+          formData: updated.formData,
+          contentHash,
+          editedByUserId: input.actorUserId ?? null,
+          editedByName: input.actorName,
+        });
+
+        return {outcome: 'signed_and_locked' as const, document: updated, contentHash, nextVersion};
+      }
+
+      const [updated] = await tx
+        .update(documentInstances)
+        .set({
+          cosignedByName: input.actorName,
+          cosignedAt: now,
+          approvalMeta: mergedMeta,
+          updatedAt: now,
+        })
+        .where(and(eq(documentInstances.id, input.id), isNull(documentInstances.cosignedAt)))
+        .returning();
+
+      if (!updated) {
+        return {outcome: 'already_cosigned' as const, document: current};
+      }
+
+      return {
+        outcome: 'signed_only' as const,
+        document: updated,
+        contentHash: updated.contentHash,
+        nextVersion: updated.versionNumber,
+      };
+    });
+
+    if (txResult.outcome !== 'signed_and_locked' && txResult.outcome !== 'signed_only') {
+      return txResult;
+    }
+
+    const {document: updated} = txResult;
+
+    await appendChainedAuditEvent({
+      documentId: updated.id,
+      templateCode: updated.templateCode,
+      action: txResult.outcome === 'signed_and_locked' ? 'BULK_COSIGNED_LOCKED' : 'BULK_COSIGNED',
+      actorName: input.actorName,
+      actorEmail: input.actorEmail,
+      details: {
+        batchId: input.attestation.batchId,
+        method: input.attestation.method,
+        signatureSha256: input.attestation.signatureSha256,
+        locked: txResult.outcome === 'signed_and_locked',
+        versionNumber: txResult.nextVersion,
+        contentHash: txResult.contentHash,
+        ...(input.attestation.note ? {note: input.attestation.note} : {}),
+      },
+    });
+
+    await autoResolveDeficienciesForDocument({
+      event: 'COSIGNED',
+      documentId: updated.id,
+      patientMrn: updated.patientMrn,
+      encounterNumber: updated.encounterNumber,
+      templateCode: updated.templateCode,
+      actorName: input.actorName,
+      actorEmail: input.actorEmail,
+    }).catch(() => {});
+
+    if (txResult.outcome === 'signed_and_locked') {
+      await autoResolveDeficienciesForDocument({
+        event: 'FINALIZED',
+        documentId: updated.id,
+        patientMrn: updated.patientMrn,
+        encounterNumber: updated.encounterNumber,
+        templateCode: updated.templateCode,
+        actorName: input.actorName,
+        actorEmail: input.actorEmail,
+      }).catch(() => {});
+    }
+
+    return {outcome: txResult.outcome, document: updated};
+  } catch (error) {
+    sanitizeDbError('cosignAndLockDocumentForBatch', error);
   }
 }
 
