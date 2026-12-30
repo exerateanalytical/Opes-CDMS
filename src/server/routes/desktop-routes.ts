@@ -312,6 +312,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
       const brandCandidates: Array<{src: string; dest: string}> = [
         {src: 'src/assets/images/opes_cdms_logo_mark.png', dest: 'assets/opes-logo-mark.png'},
         {src: 'src/assets/images/opes_cdms_seal_official.png', dest: 'assets/opes-seal.png'},
+        {src: 'src/assets/images/opes_cdms_seal_white.png', dest: 'assets/opes-seal-white.png'},
         {src: 'public/icon.svg', dest: 'assets/icon.svg'},
         {src: 'public/pwa-512x512.png', dest: 'assets/icon.png'},
         {src: '.github/workflows/desktop-release.yml', dest: '.github/workflows/desktop-release.yml'},

@@ -13,7 +13,7 @@ export type DocumentTypeCode =
   | 'DISCHARGE'
   | 'CHART';
 
-export type PaperSize = 'A4' | 'A5' | 'LONG_3X' | 'LONG_4X';
+export type PaperSize = 'A4' | 'A5' | 'A6' | 'THERMAL_80' | 'THERMAL_58' | 'LONG_3X' | 'LONG_4X';
 
 export interface PaperSizeSpec {
   id: PaperSize;
@@ -25,7 +25,7 @@ export interface PaperSizeSpec {
   description: string;
 }
 
-export const PAPER_SIZE_LIST: PaperSize[] = ['A4', 'A5', 'LONG_3X', 'LONG_4X'];
+export const PAPER_SIZE_LIST: PaperSize[] = ['A4', 'A5', 'A6', 'THERMAL_80', 'THERMAL_58', 'LONG_3X', 'LONG_4X'];
 
 export const PAPER_SIZE_SPECS: Record<PaperSize, PaperSizeSpec> = {
   A4: {
@@ -35,7 +35,7 @@ export const PAPER_SIZE_SPECS: Record<PaperSize, PaperSizeSpec> = {
     widthMm: 210,
     heightMm: 297,
     forcedLandscape: false,
-    description: 'Standard international clinical sheet',
+    description: 'Standard international clinical & invoice sheet',
   },
   A5: {
     id: 'A5',
@@ -44,7 +44,34 @@ export const PAPER_SIZE_SPECS: Record<PaperSize, PaperSizeSpec> = {
     widthMm: 148,
     heightMm: 210,
     forcedLandscape: false,
-    description: 'Compact prescription & slip format',
+    description: 'Compact prescription, delivery note & half-page receipt',
+  },
+  A6: {
+    id: 'A6',
+    shortLabel: 'A6 Slip',
+    label: 'A6 Receipt / Voucher (105 × 148 mm)',
+    widthMm: 105,
+    heightMm: 148,
+    forcedLandscape: false,
+    description: 'Compact cashier receipt & payment voucher slip',
+  },
+  THERMAL_80: {
+    id: 'THERMAL_80',
+    shortLabel: '80mm Roll',
+    label: 'Thermal Receipt 80mm (80 × 297 mm)',
+    widthMm: 80,
+    heightMm: 297,
+    forcedLandscape: false,
+    description: 'Standard POS / pharmacy thermal roll receipt',
+  },
+  THERMAL_58: {
+    id: 'THERMAL_58',
+    shortLabel: '58mm Roll',
+    label: 'Thermal Receipt 58mm (58 × 297 mm)',
+    widthMm: 58,
+    heightMm: 297,
+    forcedLandscape: false,
+    description: 'Compact handheld POS thermal roll receipt',
   },
   LONG_3X: {
     id: 'LONG_3X',
@@ -71,7 +98,16 @@ export function isLongBookPaper(size?: PaperSize | string | null): boolean {
 }
 
 export function normalizePaperSize(raw?: string | null): PaperSize {
-  if (raw === 'A5' || raw === 'LONG_3X' || raw === 'LONG_4X') return raw;
+  if (
+    raw === 'A5' ||
+    raw === 'A6' ||
+    raw === 'THERMAL_80' ||
+    raw === 'THERMAL_58' ||
+    raw === 'LONG_3X' ||
+    raw === 'LONG_4X'
+  ) {
+    return raw;
+  }
   return 'A4';
 }
 
@@ -260,7 +296,7 @@ export interface DocumentTemplate {
   category: string;
   currentVersion: string;
   status: string;
-  pageSize: 'A4' | 'A5' | 'Letter' | 'LONG_3X' | 'LONG_4X';
+  pageSize: 'A4' | 'A5' | 'A6' | 'Letter' | 'THERMAL_80' | 'THERMAL_58' | 'LONG_3X' | 'LONG_4X';
   orientation: 'PORTRAIT' | 'LANDSCAPE';
   description: string;
   retentionYears: number;

@@ -13,6 +13,7 @@ const {LocalOpesDatabase, HOSPITAL_ROLES} = require('../electron/db.cjs');
 const {WorkstationTrustAuthority, generateQrDataUrl} = require('../electron/doc-security.cjs');
 const {LanPeerService, renderMobileHandoffPage} = require('../electron/lan-peer.cjs');
 const {DesktopUpdateService, compareSemver} = require('../electron/updater.cjs');
+const {buildXlsxBuffer} = require('../electron/xlsx-export.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -32,6 +33,8 @@ async function run() {
     'assets/icon.ico',
     'assets/icon.png',
     'assets/opes-logo-mark.png',
+    'assets/opes-seal.png',
+    'assets/opes-seal-white.png',
     'keys/license-public-key.pem',
     'seed/templates-catalog.json',
     'electron/main.cjs',
@@ -42,6 +45,7 @@ async function run() {
     'electron/sync.cjs',
     'electron/lan-peer.cjs',
     'electron/updater.cjs',
+    'electron/xlsx-export.cjs',
     'electron/splash.html',
     'renderer/index.html',
     'renderer/styles.css',
@@ -118,7 +122,50 @@ async function run() {
     const trust = new WorkstationTrustAuthority(tmpDir, null);
     const stats = db.getStats();
     assert.ok(stats.departments >= 31, `Expected >= 31 departments, got ${stats.departments}`);
-    assert.ok(stats.templates >= 1400, `Expected >= 1400 templates, got ${stats.templates}`);
+    assert.ok(stats.templates >= 1456, `Expected >= 1456 templates (incl. billing/receipt/proforma pack), got ${stats.templates}`);
+    for (const billingCode of [
+      'FIN-RCP-A4-001',
+      'FIN-RCP-A5-002',
+      'FIN-RCP-A6-003',
+      'FIN-RCP-80MM-004',
+      'FIN-RCP-58MM-005',
+      'FIN-PHARM-80MM-006',
+      'FIN-QUO-001',
+      'FIN-PRO-001',
+      'FIN-INV-002',
+      'FIN-DN-001',
+    ]) {
+      assert.ok(db.getTemplate(billingCode), `Missing bundled billing/receipt template: ${billingCode}`);
+    }
+    assert.equal(db.getTemplate('FIN-RCP-80MM-004').page_size, 'THERMAL_80');
+    assert.equal(db.getTemplate('FIN-RCP-58MM-005').page_size, 'THERMAL_58');
+
+    // Desktop Document Studio template create/update/delete verification
+    const customTpl = db.upsertLocalTemplate(
+      {
+        code: 'CUST-STUDIO-TEST',
+        title: 'Custom Test Thermal Receipt',
+        departmentCode: 'FIN',
+        documentType: 'FORM',
+        pageSize: 'THERMAL_80',
+        schemaJson: {sections: [{id: 's1', title: 'Main', fields: [{key: 'amount', label: 'Amount', type: 'number'}]}]},
+      },
+      'sec.marie',
+    );
+    assert.equal(customTpl.page_size, 'THERMAL_80');
+    assert.ok(db.getTemplate('CUST-STUDIO-TEST'));
+    assert.equal(db.deleteLocalTemplate('CUST-STUDIO-TEST', 'sec.marie').deleted, true);
+
+    // Zero-dependency native Excel (.xlsx) workbook verification
+    const xlsxBuf = buildXlsxBuffer([
+      {name: 'Summary', rows: [['Field', 'Value'], ['Total', 25000]]},
+      {name: 'Items', rows: [['Item', 'Qty', 'Price'], ['Consultation', 1, 25000]]},
+    ]);
+    assert.ok(Buffer.isBuffer(xlsxBuf) && xlsxBuf.length > 500, 'buildXlsxBuffer must return non-empty Buffer');
+    assert.equal(xlsxBuf[0], 0x50, 'XLSX buffer must start with PK ZIP signature');
+    assert.equal(xlsxBuf[1], 0x4b, 'XLSX buffer must start with PK ZIP signature');
+    assert.ok(xlsxBuf.includes(Buffer.from('xl/worksheets/sheet1.xml')), 'XLSX must contain sheet1.xml');
+    assert.ok(xlsxBuf.includes(Buffer.from('xl/worksheets/sheet2.xml')), 'XLSX must contain sheet2.xml');
 
     const depts = db.listDepartments();
     assert.equal(depts.length, stats.departments);
@@ -297,6 +344,100 @@ async function run() {
     assert.equal(mergedShared.comments.length, 2, 'LAN merge must preserve and deduplicate comments');
     assert.equal(mergedShared.stored_name, '', 'LAN merge must never accept untrusted storedName without verified file bytes');
     db.deleteSharedFolderItem('SHF-MERGE-01', 'hr.paul');
+
+    // Director -> Secretary @username instruction collaboration + Print & Bring / Fill & Return loop
+    const directedItem = db.addSharedFolderItem({
+      id: 'SHF-DIRECT-01',
+      filename: 'Memo-For-Director.pdf',
+      storedName: 'SHF-DIRECT-01-Memo.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 4096,
+      sha256: 'b'.repeat(64),
+      fromActor: 'dir.paul',
+      fromRole: 'DIRECTOR',
+      targetDesk: 'SECRETARY',
+      toUsername: 'sec.marie',
+      purpose: 'FOR_PRINTING',
+      instructionType: 'PRINT_AND_BRING',
+      priority: 'URGENT',
+      copies: 3,
+      paperSize: 'A4',
+      returnToActor: 'dir.paul',
+      status: 'OPEN',
+      note: 'Print 3 copies and bring physical copy to my office',
+    });
+    assert.equal(directedItem.to_username, 'sec.marie');
+    assert.equal(directedItem.instruction_type, 'PRINT_AND_BRING');
+    assert.equal(directedItem.priority, 'URGENT');
+    assert.equal(directedItem.copies, 3);
+    assert.equal(directedItem.paper_size, 'A4');
+
+    const secAssigned = db.listSharedFolderItems('', '', 'sec.marie');
+    assert.ok(secAssigned.some((i) => i.id === 'SHF-DIRECT-01'), 'Assigned-to-me query must return item routed to @sec.marie');
+    const secDash = db.getDashboardSummary('SECRETARY', 'sec.marie');
+    assert.ok(secDash.assignedToDeskCount >= 1, 'Dashboard summary must count items assigned directly to @username');
+
+    const returned = db.completeAndReturnSharedItem('SHF-DIRECT-01', {
+      actor: 'sec.marie',
+      role: 'SECRETARY',
+      returnNote: 'Printed 3 copies and placed on Director desk',
+    });
+    assert.equal(returned.status, 'PRINTED_DELIVERED', 'PRINT_AND_BRING completion must transition to PRINTED_DELIVERED');
+    assert.ok(returned.completed_at, 'Completion must record completed_at timestamp');
+    assert.ok(
+      returned.comments.some((c) => /Printed & Delivered/i.test(c.text)),
+      'Completion must append a delivery confirmation comment',
+    );
+    const dirSeesReturn = db.listSharedFolderItems('', '', 'dir.paul');
+    assert.ok(dirSeesReturn.some((i) => i.id === 'SHF-DIRECT-01'), 'Sender must see returned item under their @username filter');
+
+    // LAN merge must preserve instruction metadata and never downgrade RETURNED / PRINTED_DELIVERED back to OPEN
+    db.mergeRemoteSharedFolderItem({
+      id: 'SHF-DIRECT-01',
+      filename: 'Memo-For-Director.pdf',
+      targetDesk: 'SECRETARY',
+      toUsername: 'sec.marie',
+      instructionType: 'PRINT_AND_BRING',
+      priority: 'URGENT',
+      copies: 3,
+      paperSize: 'A4',
+      returnToActor: 'dir.paul',
+      status: 'OPEN',
+    });
+    const afterMerge = db.getSharedFolderItem('SHF-DIRECT-01');
+    assert.equal(afterMerge.status, 'PRINTED_DELIVERED', 'LAN merge must not downgrade PRINTED_DELIVERED');
+    assert.equal(afterMerge.to_username, 'sec.marie');
+    assert.equal(afterMerge.instruction_type, 'PRINT_AND_BRING');
+    assert.equal(afterMerge.copies, 3);
+    db.deleteSharedFolderItem('SHF-DIRECT-01', 'dir.paul');
+
+    // Fill & Send Back instruction transitions to RETURNED
+    db.addSharedFolderItem({
+      id: 'SHF-FILL-01',
+      filename: 'Clearance-Form.pdf',
+      storedName: 'SHF-FILL-01.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 1024,
+      sha256: 'c'.repeat(64),
+      fromActor: 'hr.paul',
+      fromRole: 'HR_OFFICER',
+      targetDesk: 'PHYSICIAN',
+      toUsername: 'dr.nkosi',
+      instructionType: 'FILL_AND_RETURN',
+      priority: 'STAT',
+      copies: 1,
+      paperSize: 'THERMAL_80',
+      returnToActor: 'hr.paul',
+      status: 'OPEN',
+      note: 'Fill section B and sign',
+    });
+    const fillReturned = db.completeAndReturnSharedItem('SHF-FILL-01', {
+      actor: 'dr.nkosi',
+      role: 'PHYSICIAN',
+      returnNote: 'Signed section B',
+    });
+    assert.equal(fillReturned.status, 'RETURNED', 'FILL_AND_RETURN completion must transition to RETURNED');
+    db.deleteSharedFolderItem('SHF-FILL-01', 'hr.paul');
 
     // Web-shared forms synced to Desktop: metadata preserved, verification code lookup works, VIEW-only excluded from push
     db.applyRemotePeerDocuments(

@@ -8,6 +8,7 @@ const {LanPeerService, resolveConfinedPath} = require('./lan-peer.cjs');
 const {getDeviceFingerprint, verifyOfflineLicense} = require('./license.cjs');
 const {performAccountSync} = require('./sync.cjs');
 const {DesktopUpdateService, isAllowedUpdateUrl} = require('./updater.cjs');
+const {buildXlsxBuffer} = require('./xlsx-export.cjs');
 
 const APP_ROOT = path.resolve(__dirname, '..');
 const MAX_SHARED_FILE_BYTES = 25 * 1024 * 1024;
@@ -273,9 +274,28 @@ function startLanIfEnabled() {
 }
 
 function getActiveActorId() {
+  if (activeLocalStaff && (activeLocalStaff.username || activeLocalStaff.staffId)) {
+    return activeLocalStaff.username || activeLocalStaff.staffId;
+  }
   if (sessionUserEmail) return sessionUserEmail;
-  if (activeLocalStaff && activeLocalStaff.staffId) return activeLocalStaff.staffId;
   return localDb.getOnboardingState().adminEmail || 'offline@local';
+}
+
+function resolvePdfPageSize(paperSize) {
+  const key = String(paperSize || 'A4').toUpperCase();
+  if (key === 'A5') return 'A5';
+  if (key === 'LETTER') return 'Letter';
+  // Electron printToPDF accepts custom micron dimensions (1 inch = 25.4 mm = 25400 microns)
+  if (key === 'A6') return {width: 105000, height: 148000};
+  if (key === 'THERMAL_80') return {width: 80000, height: 297000};
+  if (key === 'THERMAL_58') return {width: 58000, height: 297000};
+  return 'A4';
+}
+
+function csvSafeCell(value) {
+  let s = value === undefined || value === null ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
 }
 
 function getActiveActorRole() {
@@ -324,7 +344,20 @@ function guessMime(filename) {
   return map[ext] || 'application/octet-stream';
 }
 
-function ingestSharedFileBuffer({filename, buffer, targetDesk, purpose, note, linkedDocUid}) {
+function ingestSharedFileBuffer({
+  filename,
+  buffer,
+  targetDesk,
+  toUsername,
+  purpose,
+  instructionType,
+  priority,
+  copies,
+  paperSize,
+  returnToActor,
+  note,
+  linkedDocUid,
+}) {
   const cleanName = path.basename(String(filename || 'shared-file.bin'));
   const ext = path.extname(cleanName).toLowerCase();
   if (ext && !ALLOWED_SHARED_EXTS.has(ext)) {
@@ -341,6 +374,7 @@ function ingestSharedFileBuffer({filename, buffer, targetDesk, purpose, note, li
   const {safeName, resolved} = resolveConfinedPath(sharedFolderDir, `${id}-${cleanName}`);
   fs.writeFileSync(resolved, buffer);
   const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
+  const actor = getActiveActorId();
 
   return localDb.addSharedFolderItem({
     id,
@@ -349,10 +383,16 @@ function ingestSharedFileBuffer({filename, buffer, targetDesk, purpose, note, li
     mimeType: guessMime(cleanName),
     sizeBytes: buffer.length,
     sha256,
-    fromActor: getActiveActorId(),
+    fromActor: actor,
     fromRole: getActiveActorRole(),
     targetDesk: String(targetDesk || 'PRINTING_HOUSE'),
-    purpose: String(purpose || 'FOR_PRINTING'),
+    toUsername: String(toUsername || '').trim().toLowerCase().replace(/^@+/, ''),
+    purpose: String(purpose || instructionType || 'FOR_PRINTING'),
+    instructionType: String(instructionType || purpose || 'FOR_PRINTING'),
+    priority: String(priority || 'NORMAL').toUpperCase(),
+    copies: Math.min(Math.max(Number(copies) || 1, 1), 500),
+    paperSize: String(paperSize || 'A4'),
+    returnToActor: String(returnToActor || actor).trim().toLowerCase().replace(/^@+/, ''),
     status: 'OPEN',
     note: String(note || ''),
     linkedDocUid: String(linkedDocUid || ''),
@@ -383,7 +423,9 @@ function registerIpc() {
     return {language: clean};
   });
 
-  ipcMain.handle('opes:dashboard-summary', () => localDb.getDashboardSummary(getActiveActorRole()));
+  ipcMain.handle('opes:dashboard-summary', () =>
+    localDb.getDashboardSummary(getActiveActorRole(), getActiveActorId()),
+  );
   ipcMain.handle('opes:reports-analytics', () => localDb.getReportsAnalytics());
 
   ipcMain.handle('opes:list-staff', () => localDb.listLocalStaff());
@@ -477,6 +519,8 @@ function registerIpc() {
   );
 
   ipcMain.handle('opes:get-template', (_evt, code) => localDb.getTemplate(code));
+  ipcMain.handle('opes:template-upsert', (_evt, tpl) => localDb.upsertLocalTemplate(tpl || {}, getActiveActorId()));
+  ipcMain.handle('opes:template-delete', (_evt, code) => localDb.deleteLocalTemplate(code, getActiveActorId()));
   ipcMain.handle('opes:reseed-catalog', () => localDb.reseedFromBundle());
   ipcMain.handle('opes:get-document', (_evt, uid) => localDb.getLocalDocument(uid));
 
@@ -614,9 +658,9 @@ function registerIpc() {
     return {...handoff, qrDataUrl};
   });
 
-  // Shared Folder (Inter-Department Drop, Printing House & Review Hub)
+  // Shared Folder (Inter-Department Drop, Printing House & Instruction Collaboration Hub)
   ipcMain.handle('opes:shared-list', (_evt, filter = {}) =>
-    localDb.listSharedFolderItems(filter.targetDesk || '', filter.status || ''),
+    localDb.listSharedFolderItems(filter.targetDesk || '', filter.status || '', filter.toUsername || ''),
   );
 
   ipcMain.handle('opes:shared-pick-file', async (_evt, meta = {}) => {
@@ -641,7 +685,13 @@ function registerIpc() {
       filename: path.basename(filePath),
       buffer: buf,
       targetDesk: meta.targetDesk,
+      toUsername: meta.toUsername,
       purpose: meta.purpose,
+      instructionType: meta.instructionType,
+      priority: meta.priority,
+      copies: meta.copies,
+      paperSize: meta.paperSize,
+      returnToActor: meta.returnToActor,
       note: meta.note,
     });
     return {canceled: false, item};
@@ -653,7 +703,13 @@ function registerIpc() {
       filename: payload.filename || 'dropped-file.pdf',
       buffer: buf,
       targetDesk: payload.targetDesk,
+      toUsername: payload.toUsername,
       purpose: payload.purpose,
+      instructionType: payload.instructionType,
+      priority: payload.priority,
+      copies: payload.copies,
+      paperSize: payload.paperSize,
+      returnToActor: payload.returnToActor,
       note: payload.note,
     });
   });
@@ -661,18 +717,26 @@ function registerIpc() {
   ipcMain.handle('opes:shared-send-doc', async (_evt, payload = {}) => {
     const doc = localDb.getLocalDocument(payload.uid);
     if (!doc) throw new Error('Save the clinical document first before sending it to the Shared Folder.');
+    const chosenSize = String(payload.paperSize || 'A4');
+    const isThermal = chosenSize === 'THERMAL_80' || chosenSize === 'THERMAL_58';
     const pdfBuf = await mainWindow.webContents.printToPDF({
       printBackground: true,
-      pageSize: 'A4',
-      landscape: Boolean(payload.landscape),
-      margins: {top: 0.4, bottom: 0.4, left: 0.4, right: 0.4},
+      pageSize: resolvePdfPageSize(chosenSize),
+      landscape: isThermal ? false : Boolean(payload.landscape),
+      margins: isThermal ? {top: 0.1, bottom: 0.1, left: 0.1, right: 0.1} : {top: 0.4, bottom: 0.4, left: 0.4, right: 0.4},
     });
     const cleanName = `${doc.template_code || 'OPES'}-${doc.patient_mrn || doc.uid}.pdf`.replace(/[^a-zA-Z0-9._-]/g, '_');
     return ingestSharedFileBuffer({
       filename: cleanName,
       buffer: pdfBuf,
       targetDesk: payload.targetDesk || 'PRINTING_HOUSE',
-      purpose: payload.purpose || 'FOR_PRINTING',
+      toUsername: payload.toUsername,
+      purpose: payload.purpose || payload.instructionType || 'FOR_PRINTING',
+      instructionType: payload.instructionType || payload.purpose || 'FOR_PRINTING',
+      priority: payload.priority || 'NORMAL',
+      copies: payload.copies || 1,
+      paperSize: chosenSize,
+      returnToActor: payload.returnToActor,
       note: payload.note || `Clinical document ${doc.title} (${doc.uid})`,
       linkedDocUid: doc.uid,
     });
@@ -680,6 +744,15 @@ function registerIpc() {
 
   ipcMain.handle('opes:shared-status', (_evt, payload = {}) =>
     localDb.updateSharedFolderStatus(payload.id, payload.status, getActiveActorId()),
+  );
+
+  ipcMain.handle('opes:shared-return', (_evt, payload = {}) =>
+    localDb.completeAndReturnSharedItem(payload.id, {
+      actor: getActiveActorId(),
+      role: getActiveActorRole(),
+      returnNote: payload.returnNote || '',
+      nextStatus: payload.nextStatus || undefined,
+    }),
   );
 
   ipcMain.handle('opes:shared-comment', (_evt, payload = {}) =>
@@ -873,22 +946,142 @@ function registerIpc() {
   });
 
   ipcMain.handle('opes:export-document-pdf', async (_evt, payload = {}) => {
+    const chosenSize = String(payload.paperSize || 'A4');
+    const isThermal = chosenSize === 'THERMAL_80' || chosenSize === 'THERMAL_58';
     const suggested = String(payload.filename || 'opes-clinical-document.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
     const result = await dialog.showSaveDialog(mainWindow, {
-      title: 'Export Clinical Document as PDF',
+      title: `Export Document as PDF (${chosenSize})`,
       defaultPath: suggested.endsWith('.pdf') ? suggested : `${suggested}.pdf`,
       filters: [{name: 'PDF Document', extensions: ['pdf']}],
     });
     if (result.canceled || !result.filePath) return {canceled: true};
     const pdfBuf = await mainWindow.webContents.printToPDF({
       printBackground: true,
-      pageSize: 'A4',
-      landscape: Boolean(payload.landscape),
-      margins: {top: 0.4, bottom: 0.4, left: 0.4, right: 0.4},
+      pageSize: resolvePdfPageSize(chosenSize),
+      landscape: isThermal ? false : Boolean(payload.landscape),
+      margins: isThermal ? {top: 0.1, bottom: 0.1, left: 0.1, right: 0.1} : {top: 0.4, bottom: 0.4, left: 0.4, right: 0.4},
     });
     fs.writeFileSync(result.filePath, pdfBuf);
     localDb.appendAudit('DOCUMENT_EXPORTED_PDF', getActiveActorId(), {
       uid: String(payload.uid || ''),
+      paperSize: chosenSize,
+      file: path.basename(result.filePath),
+    });
+    return {canceled: false, filePath: result.filePath};
+  });
+
+  ipcMain.handle('opes:export-document-csv', async (_evt, payload = {}) => {
+    const doc = payload.uid ? localDb.getLocalDocument(payload.uid) : null;
+    const title = String((doc && doc.title) || payload.title || 'OPES Document');
+    const code = String((doc && doc.template_code) || payload.templateCode || 'OPES');
+    const uid = String((doc && doc.uid) || 'DRAFT');
+    const formData = (doc && doc.formData) || payload.formData || {};
+    const suggested = `${code}-${uid}.csv`.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Export Document to Excel-Compatible CSV',
+      defaultPath: suggested,
+      filters: [{name: 'Excel CSV Spreadsheet', extensions: ['csv']}],
+    });
+    if (result.canceled || !result.filePath) return {canceled: true};
+
+    const rows = [
+      ['Section / Field', 'Value'],
+      ['Document Title', title],
+      ['Template Code', code],
+      ['Record UID', uid],
+      ['Department', (doc && doc.department_code) || payload.departmentCode || ''],
+      ['Patient / Client', (doc && doc.patient_name) || payload.patientName || ''],
+      ['MRN / Reference', (doc && doc.patient_mrn) || payload.patientMrn || ''],
+      ['Encounter / Order #', (doc && doc.encounter_number) || payload.encounterNumber || ''],
+      ['Status', (doc && doc.status) || payload.status || 'DRAFT'],
+      ['Exported At', new Date().toISOString()],
+    ];
+    for (const [k, v] of Object.entries(formData)) {
+      if (Array.isArray(v)) {
+        rows.push([`[TABLE] ${k}`, `${v.length} row(s)`]);
+        if (v.length > 0 && v[0] && typeof v[0] === 'object') {
+          const cols = Object.keys(v[0]);
+          rows.push(cols);
+          for (const item of v) {
+            rows.push(cols.map((c) => (item && item[c] !== undefined ? item[c] : '')));
+          }
+        }
+      } else if (v && typeof v === 'object') {
+        rows.push([k, JSON.stringify(v)]);
+      } else {
+        rows.push([k, v]);
+      }
+    }
+    const csvContent = '\uFEFF' + rows.map((r) => r.map(csvSafeCell).join(',')).join('\r\n');
+    fs.writeFileSync(result.filePath, csvContent, 'utf8');
+    localDb.appendAudit('DOCUMENT_EXPORTED_CSV', getActiveActorId(), {
+      uid,
+      file: path.basename(result.filePath),
+    });
+    return {canceled: false, filePath: result.filePath};
+  });
+
+  ipcMain.handle('opes:export-document-xlsx', async (_evt, payload = {}) => {
+    const doc = payload.uid ? localDb.getLocalDocument(payload.uid) : null;
+    const title = String((doc && doc.title) || payload.title || 'OPES Document');
+    const code = String((doc && doc.template_code) || payload.templateCode || 'OPES');
+    const uid = String((doc && doc.uid) || 'DRAFT');
+    const formData = (doc && doc.formData) || payload.formData || {};
+    const suggested = `${code}-${uid}.xlsx`.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Export Document as Excel Workbook (.xlsx)',
+      defaultPath: suggested,
+      filters: [{name: 'Microsoft Excel Workbook', extensions: ['xlsx']}],
+    });
+    if (result.canceled || !result.filePath) return {canceled: true};
+
+    const summaryRows = [
+      ['Field / Section', 'Value'],
+      ['Document Title', title],
+      ['Template Code', code],
+      ['Record UID', uid],
+      ['Department', (doc && doc.department_code) || payload.departmentCode || ''],
+      ['Paper Size', payload.paperSize || 'A4'],
+      ['Patient / Client', (doc && doc.patient_name) || payload.patientName || ''],
+      ['MRN / Reference', (doc && doc.patient_mrn) || payload.patientMrn || ''],
+      ['Encounter / Order #', (doc && doc.encounter_number) || payload.encounterNumber || ''],
+      ['Status', (doc && doc.status) || payload.status || 'DRAFT'],
+      ['Exported At', new Date().toISOString()],
+    ];
+    const sheets = [{name: 'Summary', rows: summaryRows}];
+    for (const [k, v] of Object.entries(formData)) {
+      if (Array.isArray(v)) {
+        const tableRows = [];
+        if (v.length > 0 && v[0] && typeof v[0] === 'object') {
+          const cols = Object.keys(v[0]);
+          tableRows.push(cols);
+          for (const item of v) {
+            tableRows.push(
+              cols.map((c) => {
+                const cell = item && item[c] !== undefined ? item[c] : '';
+                return typeof cell === 'number' ? cell : String(cell ?? '');
+              }),
+            );
+          }
+        } else {
+          tableRows.push(['Value']);
+          for (const item of v) tableRows.push([String(item ?? '')]);
+        }
+        sheets.push({name: k.replace(/_/g, ' '), rows: tableRows});
+        summaryRows.push([k, `${v.length} row(s) — see sheet "${k.replace(/_/g, ' ')}"`]);
+      } else if (v && typeof v === 'object') {
+        summaryRows.push([k, JSON.stringify(v)]);
+      } else {
+        const str = String(v ?? '');
+        const num = str.trim() !== '' && /^-?\d+(\.\d+)?$/.test(str.trim()) ? Number(str) : null;
+        summaryRows.push([k, num !== null && Number.isFinite(num) ? num : str]);
+      }
+    }
+    const xlsxBuf = buildXlsxBuffer(sheets);
+    fs.writeFileSync(result.filePath, xlsxBuf);
+    localDb.appendAudit('DOCUMENT_EXPORTED_XLSX', getActiveActorId(), {
+      uid,
+      sheets: sheets.length,
       file: path.basename(result.filePath),
     });
     return {canceled: false, filePath: result.filePath};

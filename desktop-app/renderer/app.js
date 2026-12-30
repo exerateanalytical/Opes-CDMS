@@ -4,6 +4,9 @@ let bootState = null;
 let activeEditor = null; // { uid, template, formData, mode, docMeta, qrDataUrl }
 let pendingDeleteUid = null;
 let pendingDeleteSharedId = null;
+let sharedFilterMineOnly = false;
+let pendingDeleteStudioCode = null;
+let studioDraft = null;
 let currentLang = 'en';
 let catalogOffset = 0;
 let catalogTotal = 0;
@@ -68,8 +71,14 @@ const I18N = {
     aiCheck: 'AI Check',
     verifySeal: 'Verify Seal',
     printA4: 'Print A4',
+    printDoc: 'Print',
     exportPdf: 'Export PDF',
+    exportExcelXlsx: 'Export Excel (.xlsx)',
+    exportExcelCsv: 'CSV',
     exportJson: 'Export JSON',
+    assignedToMe: 'Assigned to Me',
+    documentStudio: 'Document Studio',
+    studioHeading: 'Offline Document & Receipt Studio',
     patientDocHeader: 'Patient & Document Header',
     runAiHeading: 'Run Clinical AI Governance Assist',
     loadSavedDocLabel: 'Load Saved Offline Document (Optional)',
@@ -183,8 +192,14 @@ const I18N = {
     aiCheck: 'Vérification IA',
     verifySeal: 'Vérifier le sceau',
     printA4: 'Imprimer A4',
+    printDoc: 'Imprimer',
     exportPdf: 'Exporter PDF',
+    exportExcelXlsx: 'Exporter Excel (.xlsx)',
+    exportExcelCsv: 'CSV',
     exportJson: 'Exporter JSON',
+    assignedToMe: 'Assignés à moi',
+    documentStudio: 'Studio de Documents',
+    studioHeading: 'Studio Hors Ligne de Documents & Reçus',
     patientDocHeader: 'En-tête Patient & Document',
     runAiHeading: 'Lancer l’Assistant IA Clinique',
     loadSavedDocLabel: 'Charger un document hors ligne enregistré (Optionnel)',
@@ -264,6 +279,64 @@ const PURPOSE_LABELS = {
   FOR_REVIEW: 'For Review / Approval',
   FOR_COLLABORATION: 'For Collaboration',
 };
+
+const INSTRUCTION_LABELS = {
+  PRINT_AND_BRING: 'Print & Bring Copy',
+  FILL_AND_RETURN: 'Fill & Send Back',
+  SIGN_AND_RETURN: 'Sign & Send Back',
+  REVIEW_AND_RETURN: 'Review & Return',
+  FOR_PRINTING: 'For Printing',
+  PRINT_AND_ARCHIVE: 'Print & Archive',
+  FOR_COLLABORATION: 'Collaboration',
+};
+
+const PAPER_SIZE_CLASS = {
+  A4: '',
+  A5: 'size-a5',
+  A6: 'size-a6',
+  LETTER: 'size-letter',
+  THERMAL_80: 'size-thermal-80',
+  THERMAL_58: 'size-thermal-58',
+};
+
+function mapInstructionToPurpose(instr) {
+  if (instr === 'PRINT_AND_BRING' || instr === 'FOR_PRINTING' || instr === 'PRINT_AND_ARCHIVE') return 'FOR_PRINTING';
+  if (instr === 'FOR_COLLABORATION') return 'FOR_COLLABORATION';
+  return 'FOR_REVIEW';
+}
+
+function getActiveUsername() {
+  if (bootState && bootState.activeStaff) {
+    return bootState.activeStaff.username || bootState.activeStaff.staffId || '';
+  }
+  if (bootState && bootState.signedInEmail) {
+    return bootState.signedInEmail;
+  }
+  return '';
+}
+
+function populateStaffDatalist(staffList) {
+  const dl = $('sharedStaffDatalist');
+  if (!dl) return;
+  dl.textContent = '';
+  for (const s of staffList || []) {
+    const uname = s.username || s.staff_id;
+    if (!uname) continue;
+    const opt = document.createElement('option');
+    opt.value = uname;
+    opt.label = (s.full_name || uname) + ' · ' + getRoleLabel(s.role);
+    dl.appendChild(opt);
+  }
+}
+
+async function refreshStaffDatalist() {
+  try {
+    const staff = await window.opesDesktop.listLocalStaff();
+    populateStaffDatalist(staff);
+  } catch {
+    // non-fatal if staff list cannot be loaded yet
+  }
+}
 
 function t(key) {
   return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
@@ -354,6 +427,7 @@ const PANELS = [
   'editor',
   'drafts',
   'reports',
+  'studio',
   'ai',
   'shared',
   'setup',
@@ -371,6 +445,9 @@ function switchPanel(name) {
     if (panel) panel.classList.toggle('hidden', p !== name);
     if (btn) btn.classList.toggle('active', p === name);
   }
+  if (name === 'studio') {
+    ensureStudioReady();
+  }
   if (name === 'dashboard') {
     loadDashboard().catch(() => {});
   }
@@ -385,6 +462,7 @@ function switchPanel(name) {
     loadAiSavedDocsDropdown().catch(() => {});
   }
   if (name === 'shared') {
+    refreshStaffDatalist();
     loadSharedFolder().catch((err) =>
       showNotice($('syncBanner'), err.message || 'Could not load Shared Folder.', 'warn'),
     );
@@ -849,6 +927,22 @@ async function loadDepartments() {
     sel.appendChild(opt);
   }
   if (prev) sel.value = prev;
+  const studioDept = $('studioDept');
+  if (studioDept) {
+    const sPrev = studioDept.value;
+    studioDept.textContent = '';
+    for (const d of depts) {
+      const opt = document.createElement('option');
+      opt.value = d.code;
+      opt.textContent = d.name + ' (' + d.code + ')';
+      studioDept.appendChild(opt);
+    }
+    if (sPrev && depts.some((d) => d.code === sPrev)) {
+      studioDept.value = sPrev;
+    } else if (depts.some((d) => d.code === 'FIN')) {
+      studioDept.value = 'FIN';
+    }
+  }
 }
 
 function getFormSections(tpl) {
@@ -1130,7 +1224,13 @@ async function renderA4Preview() {
   const {template: tpl, formData, uid, docMeta} = activeEditor;
   const sheet = $('a4PreviewSheet');
   sheet.textContent = '';
-  sheet.classList.toggle('landscape', String(tpl.orientation || '').toUpperCase() === 'LANDSCAPE');
+  const selectedSize = ($('editorPaperSizeSelect') && $('editorPaperSizeSelect').value) || 'A4';
+  const isThermal = selectedSize === 'THERMAL_80' || selectedSize === 'THERMAL_58';
+  sheet.classList.remove('size-a5', 'size-a6', 'size-letter', 'size-thermal-80', 'size-thermal-58');
+  if (PAPER_SIZE_CLASS[selectedSize]) {
+    sheet.classList.add(PAPER_SIZE_CLASS[selectedSize]);
+  }
+  sheet.classList.toggle('landscape', !isThermal && String(tpl.orientation || '').toUpperCase() === 'LANDSCAPE');
 
   const hospitalName =
     (bootState && bootState.onboarding && bootState.onboarding.hospitalName) || 'OPES CDMS Clinical Facility';
@@ -1155,8 +1255,8 @@ async function renderA4Preview() {
   const brand = document.createElement('div');
   brand.className = 'a4-brand';
   const logo = document.createElement('img');
-  logo.src = '../assets/opes-logo-mark.png';
-  logo.alt = 'OPES CDMS';
+  logo.src = '../assets/opes-seal.png';
+  logo.alt = 'OPES CDMS Official Seal';
   const bText = document.createElement('div');
   const hName = document.createElement('div');
   hName.className = 'a4-hospital';
@@ -1383,8 +1483,10 @@ async function triggerPrintActiveView() {
     if (activeEditor && !$('panelEditor').classList.contains('hidden')) {
       await setEditorMode('preview');
       await waitPaintFrames();
+      const paperSize = ($('editorPaperSizeSelect') && $('editorPaperSizeSelect').value) || 'A4';
+      const isThermal = paperSize === 'THERMAL_80' || paperSize === 'THERMAL_58';
       await window.opesDesktop.printView({
-        landscape: String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
+        landscape: !isThermal && String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
       });
     } else {
       await window.opesDesktop.printView({landscape: false});
@@ -1437,6 +1539,13 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
     }
     $('editorSaveBtn').disabled = isReadOnlyShared;
     $('editorMobileQrBtn').disabled = isReadOnlyShared;
+    const rawTplSize = String(tpl.page_size || 'A4').toUpperCase();
+    const mappedSize = ['A4', 'A5', 'A6', 'LETTER', 'THERMAL_80', 'THERMAL_58'].includes(rawTplSize)
+      ? rawTplSize
+      : 'A4';
+    if ($('editorPaperSizeSelect')) {
+      $('editorPaperSizeSelect').value = mappedSize;
+    }
     $('editorTitle').textContent = tpl.title;
     $('editorSub').textContent =
       tpl.code +
@@ -2096,7 +2205,16 @@ async function loadReports() {
 
 async function loadSharedFolder() {
   const filterDesk = $('sharedFilterDesk').value || '';
-  const items = await window.opesDesktop.listSharedFolder({targetDesk: filterDesk});
+  const activeUser = getActiveUsername();
+  const mineBtn = $('sharedFilterMineBtn');
+  if (mineBtn) {
+    mineBtn.classList.toggle('active', sharedFilterMineOnly);
+    mineBtn.textContent = sharedFilterMineOnly && activeUser ? 'Assigned to @' + activeUser : t('assignedToMe');
+  }
+  const items = await window.opesDesktop.listSharedFolder({
+    targetDesk: sharedFilterMineOnly ? '' : filterDesk,
+    toUsername: sharedFilterMineOnly ? activeUser : '',
+  });
   const list = $('sharedList');
   list.textContent = '';
 
@@ -2104,10 +2222,13 @@ async function loadSharedFolder() {
     const empty = document.createElement('div');
     empty.className = 'empty-box';
     const strong = document.createElement('strong');
-    strong.textContent = 'Shared Folder is currently empty';
+    strong.textContent = sharedFilterMineOnly
+      ? 'No documents currently assigned to @' + (activeUser || 'you')
+      : 'Shared Folder is currently empty';
     const p = document.createElement('span');
-    p.textContent =
-      'Drag & drop any PDF, Office file, spreadsheet, or image above — or click "Send to Shared Folder" inside any clinical document.';
+    p.textContent = sharedFilterMineOnly
+      ? 'Documents sent directly to your @username (or returned back to you) will appear here.'
+      : 'Drag & drop any PDF, Office file, spreadsheet, or image above — or click "Send to Shared Folder" inside any clinical document.';
     empty.appendChild(strong);
     empty.appendChild(p);
     list.appendChild(empty);
@@ -2127,30 +2248,53 @@ async function loadSharedFolder() {
     title.className = 'row-title';
     title.textContent = item.filename + ' (' + formatBytes(item.size_bytes) + ')';
 
+    const recipientLabel = item.to_username
+      ? '@' + item.to_username + ' (' + (DESK_LABELS[item.target_desk] || item.target_desk) + ')'
+      : DESK_LABELS[item.target_desk] || item.target_desk;
+
     const meta = document.createElement('div');
     meta.className = 'row-sub';
     meta.textContent =
-      'From: ' +
+      'From: @' +
       item.from_actor +
       ' (' +
       getRoleLabel(item.from_role) +
       ') → To: ' +
-      (DESK_LABELS[item.target_desk] || item.target_desk) +
-      ' · ' +
-      (PURPOSE_LABELS[item.purpose] || item.purpose) +
+      recipientLabel +
       (item.updated_at ? ' · ' + new Date(item.updated_at).toLocaleString() : '');
 
     const tagRow = document.createElement('div');
     tagRow.className = 'toolbar-controls mt-6';
     const stTag = document.createElement('span');
     stTag.className =
-      item.status === 'PRINTED' || item.status === 'APPROVED'
+      item.status === 'PRINTED' ||
+      item.status === 'PRINTED_DELIVERED' ||
+      item.status === 'RETURNED' ||
+      item.status === 'APPROVED'
         ? 'status-tag ok'
         : item.status === 'IN_REVIEW'
           ? 'status-tag info'
           : 'status-tag warn';
-    stTag.textContent = item.status;
+    stTag.textContent = String(item.status || 'OPEN').replace(/_/g, ' ');
     tagRow.appendChild(stTag);
+
+    const instrCode = item.instruction_type || item.purpose || 'FOR_PRINTING';
+    const instrTag = document.createElement('span');
+    instrTag.className = 'status-tag instr';
+    const copies = Number(item.copies || 1);
+    const pSize = item.paper_size || 'A4';
+    instrTag.textContent =
+      (INSTRUCTION_LABELS[instrCode] || PURPOSE_LABELS[instrCode] || instrCode) +
+      (copies > 1 ? ' · ' + copies + ' copies' : '') +
+      (pSize ? ' · ' + pSize.replace('_', ' ') : '');
+    tagRow.appendChild(instrTag);
+
+    if (item.priority === 'URGENT' || item.priority === 'STAT') {
+      const prTag = document.createElement('span');
+      prTag.className = item.priority === 'STAT' ? 'status-tag stat' : 'status-tag urgent';
+      prTag.textContent = item.priority;
+      tagRow.appendChild(prTag);
+    }
 
     if (item.sha256) {
       const shaTag = document.createElement('span');
@@ -2164,8 +2308,15 @@ async function loadSharedFolder() {
     if (item.note) {
       const noteEl = document.createElement('div');
       noteEl.className = 'row-sub text-navy mt-6';
-      noteEl.textContent = 'Note: ' + item.note;
+      noteEl.textContent = 'Instructions: ' + item.note;
       info.appendChild(noteEl);
+    }
+    if (item.return_to_actor && item.completed_at) {
+      const retEl = document.createElement('div');
+      retEl.className = 'row-sub mt-6';
+      retEl.textContent =
+        'Completed ' + new Date(item.completed_at).toLocaleString() + ' · Returned to @' + item.return_to_actor;
+      info.appendChild(retEl);
     }
     info.appendChild(tagRow);
 
@@ -2198,9 +2349,27 @@ async function loadSharedFolder() {
       }
     });
 
+    const isPrintTask =
+      instrCode === 'PRINT_AND_BRING' || instrCode === 'FOR_PRINTING' || instrCode === 'PRINT_AND_ARCHIVE';
+    const isCompleted = item.status === 'PRINTED_DELIVERED' || item.status === 'RETURNED';
+
+    let returnBox = null;
+    const returnToggleBtn = document.createElement('button');
+    returnToggleBtn.type = 'button';
+    returnToggleBtn.className = 'btn-sm btn-sm-teal';
+    returnToggleBtn.textContent = isCompleted
+      ? 'Returned'
+      : isPrintTask
+        ? 'Printed & Delivered'
+        : 'Complete & Send Back';
+    returnToggleBtn.disabled = isCompleted;
+    returnToggleBtn.addEventListener('click', () => {
+      if (returnBox) returnBox.classList.toggle('hidden');
+    });
+
     const approveBtn = document.createElement('button');
     approveBtn.type = 'button';
-    approveBtn.className = 'btn-sm btn-sm-teal';
+    approveBtn.className = 'btn-sm';
     approveBtn.textContent = item.status === 'APPROVED' ? 'Mark Reviewed' : 'Approve';
     approveBtn.addEventListener('click', async () => {
       const nextStatus = item.status === 'APPROVED' ? 'IN_REVIEW' : 'APPROVED';
@@ -2260,7 +2429,31 @@ async function loadSharedFolder() {
     });
 
     acts.appendChild(openBtn);
+    if (item.linked_doc_uid) {
+      const editLinkedBtn = document.createElement('button');
+      editLinkedBtn.type = 'button';
+      editLinkedBtn.className = 'btn-sm btn-sm-primary';
+      editLinkedBtn.textContent = 'Open Editable Form';
+      editLinkedBtn.addEventListener('click', async () => {
+        try {
+          const linked = await window.opesDesktop.getLocalDocument(item.linked_doc_uid);
+          if (!linked) {
+            showNotice(
+              $('syncBanner'),
+              'Linked editable record (' + item.linked_doc_uid + ') is not on this computer yet — sync LAN first.',
+              'warn',
+            );
+            return;
+          }
+          await openFormEditor(linked.template_code, linked, 'edit');
+        } catch (err) {
+          showNotice($('syncBanner'), err.message || 'Could not open linked editable form.', 'warn');
+        }
+      });
+      acts.appendChild(editLinkedBtn);
+    }
     acts.appendChild(printBtn);
+    acts.appendChild(returnToggleBtn);
     acts.appendChild(approveBtn);
     acts.appendChild(verifyBtn);
     acts.appendChild(copyBtn);
@@ -2270,6 +2463,43 @@ async function loadSharedFolder() {
     top.appendChild(acts);
     card.appendChild(top);
 
+    // Inline Complete & Send Back box (no window.prompt)
+    returnBox = document.createElement('form');
+    returnBox.className = 'shared-return-box hidden';
+    const rInput = document.createElement('input');
+    rInput.placeholder = isPrintTask
+      ? 'e.g. Printed ' + copies + ' copies and brought to @' + (item.return_to_actor || item.from_actor) + "'s desk"
+      : 'e.g. Completed requested section & signed — ready for @' + (item.return_to_actor || item.from_actor);
+    const rSubmit = document.createElement('button');
+    rSubmit.type = 'submit';
+    rSubmit.className = 'btn-sm btn-sm-teal';
+    rSubmit.textContent = isPrintTask ? 'Confirm Printed & Delivered' : 'Confirm Send Back';
+    const rCancel = document.createElement('button');
+    rCancel.type = 'button';
+    rCancel.className = 'btn-sm';
+    rCancel.textContent = 'Cancel';
+    rCancel.addEventListener('click', () => returnBox.classList.add('hidden'));
+    returnBox.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await window.opesDesktop.returnSharedItem({id: item.id, returnNote: rInput.value.trim()});
+        await loadSharedFolder();
+        showNotice(
+          $('syncBanner'),
+          (isPrintTask ? 'Marked printed & delivered to @' : 'Sent back to @') +
+            (item.return_to_actor || item.from_actor) +
+            '.',
+          'ok',
+        );
+      } catch (err) {
+        showNotice($('syncBanner'), err.message || 'Could not complete and return item.', 'warn');
+      }
+    });
+    returnBox.appendChild(rInput);
+    returnBox.appendChild(rSubmit);
+    returnBox.appendChild(rCancel);
+    card.appendChild(returnBox);
+
     // Comments thread
     const commentsWrap = document.createElement('div');
     commentsWrap.className = 'shared-comments';
@@ -2277,6 +2507,7 @@ async function loadSharedFolder() {
       const cDiv = document.createElement('div');
       cDiv.className = 'shared-comment-item';
       cDiv.textContent =
+        '@' +
         c.actor +
         ' (' +
         getRoleLabel(c.role) +
@@ -2326,20 +2557,41 @@ async function handleDroppedFile(file) {
       binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
     }
     const base64 = btoa(binary);
+    const instructionType = $('sharedInstructionType').value || 'PRINT_AND_BRING';
+    const toUsername = $('sharedToUsername').value.trim().replace(/^@+/, '');
+    const priority = $('sharedPriority').value || 'NORMAL';
+    const copies = Math.max(1, Math.min(500, parseInt($('sharedCopies').value || '1', 10) || 1));
+    const paperSize = $('sharedPaperSize').value || 'A4';
+    const targetDesk = $('sharedTargetDesk').value;
+
     await window.opesDesktop.dropSharedFile({
       filename: file.name,
       base64,
-      targetDesk: $('sharedTargetDesk').value,
-      purpose: $('sharedPurpose').value,
+      targetDesk,
+      toUsername,
+      purpose: mapInstructionToPurpose(instructionType),
+      instructionType,
+      priority,
+      copies,
+      paperSize,
       note: $('sharedNote').value.trim(),
     });
     $('sharedNote').value = '';
+    $('sharedToUsername').value = '';
+    $('sharedCopies').value = '1';
     const refreshed = await window.opesDesktop.getBootstrap();
     renderStatus(refreshed);
     await loadSharedFolder();
     showNotice(
       $('syncBanner'),
-      'Dropped ' + file.name + ' into Shared Folder for ' + (DESK_LABELS[$('sharedTargetDesk').value] || 'selected desk') + '.',
+      'Sent ' +
+        file.name +
+        ' to ' +
+        (toUsername ? '@' + toUsername + ' · ' : '') +
+        (DESK_LABELS[targetDesk] || targetDesk) +
+        ' (' +
+        (INSTRUCTION_LABELS[instructionType] || instructionType) +
+        ').',
       'ok',
     );
   } catch (err) {
@@ -2349,6 +2601,7 @@ async function handleDroppedFile(file) {
 
 async function loadStaffList() {
   const staff = await window.opesDesktop.listLocalStaff();
+  populateStaffDatalist(staff);
   const wrap = $('setupStaffList');
   wrap.textContent = '';
   if (!staff || !staff.length) {
@@ -2362,7 +2615,7 @@ async function loadStaffList() {
   table.className = 'data-table';
   const thead = document.createElement('thead');
   const hr = document.createElement('tr');
-  for (const h of ['Username / Staff ID', 'Full Name', 'Hospital Role', 'Last Offline Sign-In']) {
+  for (const h of ['@Username (Login & Collaboration)', 'Full Name', 'Hospital Role', 'Last Offline Sign-In']) {
     const th = document.createElement('th');
     th.textContent = h;
     hr.appendChild(th);
@@ -2374,7 +2627,7 @@ async function loadStaffList() {
     const tr = document.createElement('tr');
     const c1 = document.createElement('td');
     c1.className = 'mono text-navy';
-    c1.textContent = s.username || s.staff_id;
+    c1.textContent = '@' + (s.username || s.staff_id);
     const c2 = document.createElement('td');
     c2.textContent = s.full_name;
     const c3 = document.createElement('td');
@@ -2688,6 +2941,7 @@ function wireEventListeners() {
   $('tabFormsBtn').addEventListener('click', () => switchPanel('forms'));
   $('tabDraftsBtn').addEventListener('click', () => switchPanel('drafts'));
   $('tabReportsBtn').addEventListener('click', () => switchPanel('reports'));
+  $('tabStudioBtn').addEventListener('click', () => switchPanel('studio'));
   $('tabAiBtn').addEventListener('click', () => switchPanel('ai'));
   $('tabSharedBtn').addEventListener('click', () => switchPanel('shared'));
   $('tabLanBtn').addEventListener('click', () => switchPanel('lan'));
@@ -2754,24 +3008,50 @@ function wireEventListeners() {
   $('printReportsBtn').addEventListener('click', () => window.opesDesktop.printView({landscape: false}));
   $('refreshPeersBtn').addEventListener('click', () => refreshPeers());
   $('refreshSharedBtn').addEventListener('click', () => loadSharedFolder());
-  $('sharedFilterDesk').addEventListener('change', () => loadSharedFolder());
+  $('sharedFilterDesk').addEventListener('change', () => {
+    sharedFilterMineOnly = false;
+    loadSharedFolder();
+  });
+  $('sharedFilterMineBtn').addEventListener('click', () => {
+    sharedFilterMineOnly = !sharedFilterMineOnly;
+    loadSharedFolder();
+  });
 
   // Shared Folder File Picker + Drag & Drop
   $('pickSharedFileBtn').addEventListener('click', async () => {
     try {
+      const instructionType = $('sharedInstructionType').value || 'PRINT_AND_BRING';
+      const toUsername = $('sharedToUsername').value.trim().replace(/^@+/, '');
+      const priority = $('sharedPriority').value || 'NORMAL';
+      const copies = Math.max(1, Math.min(500, parseInt($('sharedCopies').value || '1', 10) || 1));
+      const paperSize = $('sharedPaperSize').value || 'A4';
       const res = await window.opesDesktop.pickAndShareFile({
         targetDesk: $('sharedTargetDesk').value,
-        purpose: $('sharedPurpose').value,
+        toUsername,
+        purpose: mapInstructionToPurpose(instructionType),
+        instructionType,
+        priority,
+        copies,
+        paperSize,
         note: $('sharedNote').value.trim(),
       });
       if (res.canceled) return;
       $('sharedNote').value = '';
+      $('sharedToUsername').value = '';
+      $('sharedCopies').value = '1';
       const refreshed = await window.opesDesktop.getBootstrap();
       renderStatus(refreshed);
       await loadSharedFolder();
       showNotice(
         $('syncBanner'),
-        'Added ' + res.item.filename + ' to Shared Folder for ' + (DESK_LABELS[res.item.targetDesk] || res.item.targetDesk) + '.',
+        'Added ' +
+          res.item.filename +
+          ' for ' +
+          (toUsername ? '@' + toUsername + ' · ' : '') +
+          (DESK_LABELS[res.item.target_desk || res.item.targetDesk] || res.item.target_desk || res.item.targetDesk) +
+          ' (' +
+          (INSTRUCTION_LABELS[instructionType] || instructionType) +
+          ').',
         'ok',
       );
     } catch (err) {
@@ -3017,7 +3297,9 @@ function wireEventListeners() {
   // Send Active Clinical Document PDF to any Shared Folder Destination Desk
   $('editorSendSharedBtn').addEventListener('click', () => {
     if (!activeEditor) return;
-    $('sendSharedTitle').textContent = 'Send "' + activeEditor.template.title + '" to Shared Folder';
+    refreshStaffDatalist();
+    $('sendSharedTitle').textContent = 'Send "' + activeEditor.template.title + '" with Instructions';
+    $('sendSharedPaperSize').value = ($('editorPaperSizeSelect') && $('editorPaperSizeSelect').value) || 'A4';
     $('sendSharedNote').value = 'Sent from Clinical Editor (' + activeEditor.template.code + ')';
     $('sendSharedModal').classList.remove('hidden');
   });
@@ -3031,7 +3313,12 @@ function wireEventListeners() {
     if (!activeEditor) return;
     try {
       const targetDesk = $('sendSharedDesk').value || 'PRINTING_HOUSE';
-      const purpose = $('sendSharedPurpose').value || 'FOR_PRINTING';
+      const toUsername = $('sendSharedToUsername').value.trim().replace(/^@+/, '');
+      const instructionType = $('sendSharedInstructionType').value || 'PRINT_AND_BRING';
+      const priority = $('sendSharedPriority').value || 'NORMAL';
+      const copies = Math.max(1, Math.min(500, parseInt($('sendSharedCopies').value || '1', 10) || 1));
+      const paperSize = $('sendSharedPaperSize').value || 'A4';
+      const purpose = mapInstructionToPurpose(instructionType);
       const note = $('sendSharedNote').value.trim() || 'Sent from Clinical Editor (' + activeEditor.template.code + ')';
       $('sendSharedModal').classList.add('hidden');
 
@@ -3039,26 +3326,42 @@ function wireEventListeners() {
         const saved = await saveActiveDocument();
         if (!saved) return;
       }
+      if ($('editorPaperSizeSelect')) {
+        $('editorPaperSizeSelect').value = paperSize;
+      }
       await setEditorMode('preview');
       await waitPaintFrames();
       const item = await window.opesDesktop.shareClinicalDocument({
         uid: activeEditor.uid,
         targetDesk,
+        toUsername,
         purpose,
+        instructionType,
+        priority,
+        copies,
+        paperSize,
         note,
-        landscape: String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
+        landscape:
+          paperSize !== 'THERMAL_80' &&
+          paperSize !== 'THERMAL_58' &&
+          String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
       });
+      $('sendSharedToUsername').value = '';
+      $('sendSharedCopies').value = '1';
       const refreshed = await window.opesDesktop.getBootstrap();
       renderStatus(refreshed);
       showNotice(
         $('syncBanner'),
-        'Sent A4 PDF "' +
+        'Sent ' +
+          paperSize.replace('_', ' ') +
+          ' PDF "' +
           item.filename +
-          '" to Shared Folder (' +
+          '" to ' +
+          (toUsername ? '@' + toUsername + ' · ' : '') +
           (DESK_LABELS[targetDesk] || targetDesk) +
-          ' · ' +
-          (PURPOSE_LABELS[purpose] || purpose) +
-          ') with SHA-256 verification.',
+          ' (' +
+          (INSTRUCTION_LABELS[instructionType] || instructionType) +
+          ').',
         'ok',
       );
     } catch (err) {
@@ -3129,21 +3432,126 @@ function wireEventListeners() {
     }
   });
 
+  $('editorPaperSizeSelect').addEventListener('change', () => {
+    if (activeEditor && activeEditor.mode === 'preview') {
+      renderA4Preview().catch(() => {});
+    }
+  });
+
   $('editorPrintBtn').addEventListener('click', triggerPrintActiveView);
 
   $('editorPdfBtn').addEventListener('click', async () => {
     if (!activeEditor) return;
     try {
+      const paperSize = ($('editorPaperSizeSelect') && $('editorPaperSizeSelect').value) || 'A4';
+      const isThermal = paperSize === 'THERMAL_80' || paperSize === 'THERMAL_58';
       await setEditorMode('preview');
       await waitPaintFrames();
       const res = await window.opesDesktop.exportDocumentPdf({
         uid: activeEditor.uid || '',
-        filename: (activeEditor.template.code || 'OPES-Document') + '.pdf',
-        landscape: String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
+        filename: (activeEditor.template.code || 'OPES-Document') + '-' + paperSize + '.pdf',
+        paperSize,
+        landscape: !isThermal && String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
       });
-      if (!res.canceled) showNotice($('syncBanner'), 'Exported A4 PDF (with QR seal) to ' + res.filePath, 'ok');
+      if (!res.canceled) {
+        showNotice($('syncBanner'), 'Exported ' + paperSize.replace('_', ' ') + ' PDF (with QR seal) to ' + res.filePath, 'ok');
+      }
     } catch (err) {
       showNotice($('syncBanner'), err.message || 'PDF export failed.', 'warn');
+    }
+  });
+
+  $('editorXlsxBtn').addEventListener('click', async () => {
+    if (!activeEditor) return;
+    try {
+      const paperSize = ($('editorPaperSizeSelect') && $('editorPaperSizeSelect').value) || 'A4';
+      const res = await window.opesDesktop.exportDocumentXlsx({
+        uid: activeEditor.uid || '',
+        title: activeEditor.template.title,
+        templateCode: activeEditor.template.code,
+        departmentCode: activeEditor.template.department_code,
+        paperSize,
+        patientName: $('edPatientName').value.trim(),
+        patientMrn: $('edPatientMrn').value.trim(),
+        encounterNumber: $('edEncounter') ? $('edEncounter').value.trim() : '',
+        status: activeEditor.uid ? 'SAVED' : 'DRAFT',
+        formData: activeEditor.formData || {},
+      });
+      if (!res.canceled) {
+        showNotice($('syncBanner'), 'Exported multi-sheet Excel (.xlsx) workbook to ' + res.filePath, 'ok');
+      }
+    } catch (err) {
+      showNotice($('syncBanner'), err.message || 'Excel (.xlsx) export failed.', 'warn');
+    }
+  });
+
+  $('editorCsvBtn').addEventListener('click', async () => {
+    if (!activeEditor) return;
+    try {
+      const res = await window.opesDesktop.exportDocumentCsv({
+        uid: activeEditor.uid || '',
+        title: activeEditor.template.title,
+        templateCode: activeEditor.template.code,
+        departmentCode: activeEditor.template.department_code,
+        patientName: $('edPatientName').value.trim(),
+        patientMrn: $('edPatientMrn').value.trim(),
+        encounterNumber: $('edEncounter') ? $('edEncounter').value.trim() : '',
+        status: activeEditor.uid ? 'SAVED' : 'DRAFT',
+        formData: activeEditor.formData || {},
+      });
+      if (!res.canceled) {
+        showNotice($('syncBanner'), 'Exported Excel-compatible CSV to ' + res.filePath, 'ok');
+      }
+    } catch (err) {
+      showNotice($('syncBanner'), err.message || 'Excel CSV export failed.', 'warn');
+    }
+  });
+
+  // Offline Document & Receipt Studio listeners
+  $('studioPresetA4Btn').addEventListener('click', () => loadStudioPreset('A4'));
+  $('studioPreset80Btn').addEventListener('click', () => loadStudioPreset('THERMAL_80'));
+  $('studioPreset58Btn').addEventListener('click', () => loadStudioPreset('THERMAL_58'));
+  $('studioPresetA6Btn').addEventListener('click', () => loadStudioPreset('A6'));
+  $('studioPresetQuoteBtn').addEventListener('click', () => loadStudioPreset('QUOTE'));
+  $('studioPresetProformaBtn').addEventListener('click', () => loadStudioPreset('PROFORMA'));
+  $('studioAddSectionBtn').addEventListener('click', () => {
+    if (!studioDraft) ensureStudioReady();
+    studioDraft.sections.push({
+      id: 'sec-' + Date.now(),
+      title: 'New Section',
+      columns: 2,
+      fields: [{key: 'field_' + Math.floor(Math.random() * 900 + 100), label: 'Field Label', type: 'text', required: false, span: 1}],
+    });
+    renderStudioSections();
+  });
+  $('studioLoadCloneBtn').addEventListener('click', () => loadTemplateIntoStudio(true));
+  $('studioLoadEditBtn').addEventListener('click', () => loadTemplateIntoStudio(false));
+  $('studioSaveBtn').addEventListener('click', () => saveStudioTemplate(false));
+  $('studioSaveOpenBtn').addEventListener('click', () => saveStudioTemplate(true));
+  $('studioDeleteBtn').addEventListener('click', async () => {
+    const code = $('studioCode').value.trim().toUpperCase();
+    if (!code) return;
+    if (pendingDeleteStudioCode !== code) {
+      pendingDeleteStudioCode = code;
+      $('studioDeleteBtn').textContent = 'Confirm Delete';
+      setTimeout(() => {
+        if (pendingDeleteStudioCode === code) {
+          pendingDeleteStudioCode = null;
+          $('studioDeleteBtn').textContent = 'Delete Template';
+        }
+      }, 4000);
+      return;
+    }
+    pendingDeleteStudioCode = null;
+    $('studioDeleteBtn').textContent = 'Delete Template';
+    try {
+      await window.opesDesktop.deleteLocalTemplate(code);
+      const refreshed = await window.opesDesktop.getBootstrap();
+      renderStatus(refreshed);
+      showNotice($('studioNotice'), 'Deleted template ' + code + ' from local library.', 'ok');
+      loadStudioPreset('A4');
+    } catch (err) {
+      showNotice($('studioNotice'), err.message || 'Could not delete template.', 'warn');
     }
   });
 
@@ -3622,6 +4030,440 @@ async function boot() {
     showLoginGate();
   } catch (err) {
     showNotice($('gateNotice'), 'Startup notice: ' + (err && err.message ? err.message : String(err)), 'warn');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Offline Document & Receipt Studio
+// ═══════════════════════════════════════════════════════════════════════════
+const STUDIO_FIELD_TYPES = [
+  {v: 'text', l: 'Text Input'},
+  {v: 'textarea', l: 'Long Text'},
+  {v: 'number', l: 'Number / Amount'},
+  {v: 'date', l: 'Date'},
+  {v: 'time', l: 'Time'},
+  {v: 'select', l: 'Dropdown'},
+  {v: 'radio', l: 'Radio Choices'},
+  {v: 'checkbox', l: 'Checkbox'},
+  {v: 'items_table', l: 'Line-Items Table'},
+  {v: 'lab_grid', l: 'Lab Grid Table'},
+  {v: 'signature', l: 'Signature'},
+];
+
+function ensureStudioReady() {
+  if (!studioDraft) {
+    loadStudioPreset('A4');
+  } else {
+    renderStudioSections();
+  }
+}
+
+function loadStudioPreset(presetKey) {
+  const rand = Math.floor(Math.random() * 900 + 100);
+  const presets = {
+    A4: {
+      code: 'CUST-FORM-' + rand,
+      title: 'Custom Clinical / Admin Form',
+      departmentCode: 'GEN',
+      documentType: 'FORM',
+      category: 'Custom Studio',
+      pageSize: 'A4',
+      orientation: 'PORTRAIT',
+      banner: 'Custom Hospital Form (A4)',
+      footer: 'Official hospital record.',
+      description: 'Created in OPES CDMS Desktop Document Studio.',
+      sections: [
+        {
+          id: 'sec-1',
+          title: 'Details & Notes',
+          columns: 2,
+          fields: [
+            {key: 'subject', label: 'Subject / Reference', type: 'text', required: true, span: 2},
+            {key: 'entry_date', label: 'Date', type: 'date', required: true, span: 1},
+            {key: 'notes', label: 'Notes / Details', type: 'textarea', required: false, span: 2},
+            {key: 'prepared_sig', label: 'Authorized Signature', type: 'signature', required: true, span: 2},
+          ],
+        },
+      ],
+    },
+    THERMAL_80: {
+      code: 'CUST-RCP80-' + rand,
+      title: 'Custom Payment Receipt (80mm Thermal)',
+      departmentCode: 'FIN',
+      documentType: 'FORM',
+      category: 'Receipts & Cash Desk',
+      pageSize: 'THERMAL_80',
+      orientation: 'PORTRAIT',
+      banner: 'Cash Receipt · 80mm POS',
+      footer: 'THANK YOU — RETAIN RECEIPT',
+      description: 'Custom 80mm thermal roll payment receipt.',
+      sections: [
+        {
+          id: 'sec-rcp80',
+          title: 'Receipt Details',
+          columns: 2,
+          fields: [
+            {key: 'receipt_no', label: 'Receipt #', type: 'text', required: true, span: 1},
+            {key: 'receipt_date', label: 'Date', type: 'date', required: true, span: 1},
+            {key: 'payer_name', label: 'Patient / Client', type: 'text', required: true, span: 2},
+            {key: 'items', label: 'Items', type: 'items_table', tableHeaders: ['Item', 'Qty', 'Total'], span: 2},
+            {key: 'total_paid', label: 'TOTAL PAID', type: 'number', required: true, span: 1},
+            {key: 'payment_method', label: 'Paid Via', type: 'select', options: ['Cash', 'MTN MoMo', 'Orange Money', 'Card'], required: true, span: 1},
+          ],
+        },
+      ],
+    },
+    THERMAL_58: {
+      code: 'CUST-RCP58-' + rand,
+      title: 'Custom Compact Receipt (58mm Thermal)',
+      departmentCode: 'FIN',
+      documentType: 'FORM',
+      category: 'Receipts & Cash Desk',
+      pageSize: 'THERMAL_58',
+      orientation: 'PORTRAIT',
+      banner: 'POS Receipt · 58mm',
+      footer: 'THANK YOU',
+      description: 'Custom 58mm compact thermal roll receipt.',
+      sections: [
+        {
+          id: 'sec-rcp58',
+          title: 'Ticket',
+          columns: 1,
+          fields: [
+            {key: 'receipt_no', label: 'Rcpt #', type: 'text', required: true, span: 1},
+            {key: 'payer_name', label: 'Payer', type: 'text', required: true, span: 1},
+            {key: 'items', label: 'Items', type: 'items_table', tableHeaders: ['Item', 'Qty', 'Amt'], span: 1},
+            {key: 'total_paid', label: 'TOTAL', type: 'number', required: true, span: 1},
+          ],
+        },
+      ],
+    },
+    A6: {
+      code: 'CUST-RCP-A6-' + rand,
+      title: 'Custom Cashier Voucher Slip (A6)',
+      departmentCode: 'FIN',
+      documentType: 'FORM',
+      category: 'Receipts & Cash Desk',
+      pageSize: 'A6',
+      orientation: 'PORTRAIT',
+      banner: 'Payment Slip (A6)',
+      footer: 'Present slip at service counter.',
+      description: 'Compact A6 payment voucher / slip.',
+      sections: [
+        {
+          id: 'sec-a6',
+          title: 'Slip Summary',
+          columns: 2,
+          fields: [
+            {key: 'slip_no', label: 'Slip #', type: 'text', required: true, span: 1},
+            {key: 'slip_date', label: 'Date', type: 'date', required: true, span: 1},
+            {key: 'payer_name', label: 'Received From', type: 'text', required: true, span: 2},
+            {key: 'service', label: 'Service Paid', type: 'textarea', required: true, span: 2},
+            {key: 'amount_paid', label: 'Amount Paid', type: 'number', required: true, span: 1},
+            {key: 'cashier_sig', label: 'Cashier Sign', type: 'signature', required: false, span: 2},
+          ],
+        },
+      ],
+    },
+    QUOTE: {
+      code: 'CUST-QUO-' + rand,
+      title: 'Custom Quotation / Estimate (A4)',
+      departmentCode: 'FIN',
+      documentType: 'FORM',
+      category: 'Quotations & Proformas',
+      pageSize: 'A4',
+      orientation: 'PORTRAIT',
+      banner: 'Official Quotation / Estimate',
+      footer: 'Estimate valid until expiry date listed above.',
+      description: 'Custom itemized quotation / service estimate.',
+      sections: [
+        {
+          id: 'sec-quo',
+          title: 'Quotation & Line Items',
+          columns: 2,
+          fields: [
+            {key: 'quote_no', label: 'Quotation #', type: 'text', required: true, span: 1},
+            {key: 'valid_until', label: 'Valid Until', type: 'date', required: true, span: 1},
+            {key: 'client_name', label: 'Client / Organization', type: 'text', required: true, span: 2},
+            {key: 'line_items', label: 'Quoted Items', type: 'items_table', tableHeaders: ['Description', 'Qty', 'Unit Price', 'Line Total'], span: 2},
+            {key: 'grand_total', label: 'Estimated Total', type: 'number', required: true, span: 1},
+            {key: 'auth_sig', label: 'Authorized Signature', type: 'signature', required: true, span: 2},
+          ],
+        },
+      ],
+    },
+    PROFORMA: {
+      code: 'CUST-PRO-' + rand,
+      title: 'Custom Proforma Invoice (A4)',
+      departmentCode: 'FIN',
+      documentType: 'FORM',
+      category: 'Quotations & Proformas',
+      pageSize: 'A4',
+      orientation: 'PORTRAIT',
+      banner: 'PROFORMA INVOICE',
+      footer: 'Issued for pre-authorization and advance payment approval.',
+      description: 'Custom proforma invoice for insurers, companies, or advance deposits.',
+      sections: [
+        {
+          id: 'sec-pro',
+          title: 'Proforma Invoice Details',
+          columns: 2,
+          fields: [
+            {key: 'proforma_no', label: 'Proforma #', type: 'text', required: true, span: 1},
+            {key: 'issue_date', label: 'Issue Date', type: 'date', required: true, span: 1},
+            {key: 'bill_to', label: 'Bill To', type: 'text', required: true, span: 2},
+            {key: 'line_items', label: 'Line Items', type: 'items_table', tableHeaders: ['Item / Service', 'Qty', 'Unit Price', 'Line Total'], span: 2},
+            {key: 'grand_total', label: 'Proforma Total', type: 'number', required: true, span: 1},
+            {key: 'bank_details', label: 'Payment / Bank / MoMo Details', type: 'textarea', span: 2},
+            {key: 'finance_sig', label: 'Finance Officer Signature', type: 'signature', required: true, span: 2},
+          ],
+        },
+      ],
+    },
+  };
+  const p = presets[presetKey] || presets.A4;
+  studioDraft = {sections: JSON.parse(JSON.stringify(p.sections)), isExisting: false};
+  $('studioCode').value = p.code;
+  $('studioTitle').value = p.title;
+  if ($('studioDept') && [...$('studioDept').options].some((o) => o.value === p.departmentCode)) {
+    $('studioDept').value = p.departmentCode;
+  }
+  $('studioDocType').value = p.documentType;
+  $('studioPageSize').value = p.pageSize;
+  $('studioOrientation').value = p.orientation;
+  $('studioCategory').value = p.category;
+  $('studioBanner').value = p.banner;
+  $('studioFooter').value = p.footer;
+  $('studioDesc').value = p.description;
+  $('studioDeleteBtn').classList.add('hidden');
+  hideNotice($('studioNotice'));
+  renderStudioSections();
+}
+
+async function loadTemplateIntoStudio(asClone) {
+  const code = $('studioCloneCodeInput').value.trim().toUpperCase();
+  if (!code) {
+    showNotice($('studioNotice'), 'Enter a template code first (e.g. FIN-RCP-80MM-004).', 'warn');
+    return;
+  }
+  try {
+    const tpl = await window.opesDesktop.getTemplate(code);
+    if (!tpl) {
+      showNotice($('studioNotice'), 'Template "' + code + '" was not found in the local library.', 'warn');
+      return;
+    }
+    const schema = (tpl.schemaJson && typeof tpl.schemaJson === 'object' ? tpl.schemaJson : {}) || {};
+    const sections = Array.isArray(schema.sections) && schema.sections.length
+      ? JSON.parse(JSON.stringify(schema.sections))
+      : [{id: 'sec-1', title: 'Main Section', columns: 2, fields: []}];
+    studioDraft = {sections, isExisting: !asClone};
+    $('studioCode').value = asClone ? tpl.code + '-COPY' : tpl.code;
+    $('studioTitle').value = asClone ? tpl.title + ' (Custom)' : tpl.title;
+    if ($('studioDept') && [...$('studioDept').options].some((o) => o.value === tpl.department_code)) {
+      $('studioDept').value = tpl.department_code;
+    }
+    $('studioDocType').value = tpl.document_type || 'FORM';
+    const rawSize = String(tpl.page_size || 'A4').toUpperCase();
+    $('studioPageSize').value = ['A4', 'A5', 'A6', 'LETTER', 'THERMAL_80', 'THERMAL_58'].includes(rawSize)
+      ? rawSize
+      : 'A4';
+    $('studioOrientation').value = String(tpl.orientation || 'PORTRAIT').toUpperCase() === 'LANDSCAPE' ? 'LANDSCAPE' : 'PORTRAIT';
+    $('studioCategory').value = tpl.category || 'Custom Studio';
+    $('studioBanner').value = schema.hospitalBanner || tpl.title;
+    $('studioFooter').value = schema.footerNote || '';
+    $('studioDesc').value = tpl.description || '';
+    $('studioDeleteBtn').classList.toggle('hidden', asClone);
+    renderStudioSections();
+    showNotice($('studioNotice'), (asClone ? 'Cloned ' : 'Loaded ') + tpl.code + ' into Document Studio.', 'ok');
+  } catch (err) {
+    showNotice($('studioNotice'), err.message || 'Could not load template.', 'warn');
+  }
+}
+
+function renderStudioSections() {
+  const wrap = $('studioSectionsContainer');
+  if (!wrap || !studioDraft) return;
+  wrap.textContent = '';
+
+  studioDraft.sections.forEach((sec, sIdx) => {
+    const card = document.createElement('div');
+    card.className = 'studio-section-card';
+
+    const head = document.createElement('div');
+    head.className = 'studio-section-head';
+    const secTitleInput = document.createElement('input');
+    secTitleInput.value = sec.title || '';
+    secTitleInput.placeholder = 'Section Title';
+    secTitleInput.addEventListener('input', () => {
+      sec.title = secTitleInput.value;
+    });
+    const addFieldBtn = document.createElement('button');
+    addFieldBtn.type = 'button';
+    addFieldBtn.className = 'btn-sm btn-sm-teal';
+    addFieldBtn.textContent = '+ Field';
+    addFieldBtn.addEventListener('click', () => {
+      if (!Array.isArray(sec.fields)) sec.fields = [];
+      sec.fields.push({
+        key: 'field_' + (sec.fields.length + 1) + '_' + Math.floor(Math.random() * 90 + 10),
+        label: 'New Field',
+        type: 'text',
+        required: false,
+        span: 1,
+      });
+      renderStudioSections();
+    });
+    const delSecBtn = document.createElement('button');
+    delSecBtn.type = 'button';
+    delSecBtn.className = 'btn-sm btn-sm-danger';
+    delSecBtn.textContent = 'Remove Section';
+    delSecBtn.addEventListener('click', () => {
+      studioDraft.sections.splice(sIdx, 1);
+      renderStudioSections();
+    });
+    head.appendChild(secTitleInput);
+    head.appendChild(addFieldBtn);
+    head.appendChild(delSecBtn);
+    card.appendChild(head);
+
+    const fields = Array.isArray(sec.fields) ? sec.fields : [];
+    fields.forEach((f, fIdx) => {
+      const row = document.createElement('div');
+      row.className = 'studio-field-row';
+
+      const lblIn = document.createElement('input');
+      lblIn.placeholder = 'Field Label';
+      lblIn.value = f.label || '';
+      lblIn.addEventListener('input', () => {
+        f.label = lblIn.value;
+      });
+
+      const keyIn = document.createElement('input');
+      keyIn.placeholder = 'field_key';
+      keyIn.value = f.key || '';
+      keyIn.addEventListener('input', () => {
+        f.key = keyIn.value.replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase();
+      });
+
+      const typeSel = document.createElement('select');
+      for (const ft of STUDIO_FIELD_TYPES) {
+        const opt = document.createElement('option');
+        opt.value = ft.v;
+        opt.textContent = ft.l;
+        typeSel.appendChild(opt);
+      }
+      typeSel.value = f.type || 'text';
+      typeSel.addEventListener('change', () => {
+        f.type = typeSel.value;
+        renderStudioSections();
+      });
+
+      const extraIn = document.createElement('input');
+      if (f.type === 'select' || f.type === 'radio') {
+        extraIn.placeholder = 'Options: A, B, C';
+        extraIn.value = Array.isArray(f.options) ? f.options.join(', ') : '';
+        extraIn.addEventListener('input', () => {
+          f.options = extraIn.value.split(',').map((s) => s.trim()).filter(Boolean);
+        });
+      } else if (f.type === 'items_table' || f.type === 'lab_grid') {
+        extraIn.placeholder = 'Columns: Item, Qty, Price';
+        extraIn.value = Array.isArray(f.tableHeaders) ? f.tableHeaders.join(', ') : '';
+        extraIn.addEventListener('input', () => {
+          f.tableHeaders = extraIn.value.split(',').map((s) => s.trim()).filter(Boolean);
+        });
+      } else {
+        extraIn.placeholder = 'Placeholder (optional)';
+        extraIn.value = f.placeholder || '';
+        extraIn.addEventListener('input', () => {
+          f.placeholder = extraIn.value;
+        });
+      }
+
+      const spanSel = document.createElement('select');
+      for (const sp of [1, 2, 3, 4]) {
+        const opt = document.createElement('option');
+        opt.value = String(sp);
+        opt.textContent = 'Span ' + sp;
+        spanSel.appendChild(opt);
+      }
+      spanSel.value = String(f.span || 1);
+      spanSel.addEventListener('change', () => {
+        f.span = Number(spanSel.value) || 1;
+      });
+
+      const reqLbl = document.createElement('label');
+      reqLbl.className = 'studio-req-label';
+      const reqCb = document.createElement('input');
+      reqCb.type = 'checkbox';
+      reqCb.checked = Boolean(f.required);
+      reqCb.addEventListener('change', () => {
+        f.required = reqCb.checked;
+      });
+      reqLbl.appendChild(reqCb);
+      reqLbl.appendChild(document.createTextNode('Req'));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-sm btn-sm-danger';
+      delBtn.textContent = '×';
+      delBtn.title = 'Remove field';
+      delBtn.addEventListener('click', () => {
+        sec.fields.splice(fIdx, 1);
+        renderStudioSections();
+      });
+
+      row.appendChild(lblIn);
+      row.appendChild(keyIn);
+      row.appendChild(typeSel);
+      row.appendChild(extraIn);
+      row.appendChild(spanSel);
+      row.appendChild(reqLbl);
+      row.appendChild(delBtn);
+      card.appendChild(row);
+    });
+
+    wrap.appendChild(card);
+  });
+}
+
+async function saveStudioTemplate(openAfter) {
+  if (!studioDraft) ensureStudioReady();
+  const code = $('studioCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+  const title = $('studioTitle').value.trim();
+  if (!code || code.length < 3 || !title) {
+    showNotice($('studioNotice'), 'Template Code (3+ chars) and Title are required.', 'warn');
+    return;
+  }
+  const payload = {
+    code,
+    title,
+    departmentCode: $('studioDept').value || 'FIN',
+    documentType: $('studioDocType').value || 'FORM',
+    category: $('studioCategory').value.trim() || 'Custom Studio',
+    pageSize: $('studioPageSize').value || 'A4',
+    orientation: $('studioOrientation').value || 'PORTRAIT',
+    description: $('studioDesc').value.trim(),
+    currentVersion: '1.0',
+    status: 'ACTIVE',
+    schemaJson: {
+      hospitalBanner: $('studioBanner').value.trim() || title,
+      footerNote: $('studioFooter').value.trim(),
+      sections: studioDraft.sections,
+    },
+  };
+  try {
+    const saved = await window.opesDesktop.saveLocalTemplate(payload);
+    studioDraft.isExisting = true;
+    $('studioCode').value = saved.code;
+    $('studioDeleteBtn').classList.remove('hidden');
+    const refreshed = await window.opesDesktop.getBootstrap();
+    renderStatus(refreshed);
+    await loadDepartments();
+    showNotice($('studioNotice'), 'Saved "' + saved.title + '" (' + saved.code + ' · ' + saved.page_size + ') to local Form Library.', 'ok');
+    if (openAfter) {
+      await openFormEditor(saved.code, null, 'edit');
+    }
+  } catch (err) {
+    showNotice($('studioNotice'), err.message || 'Could not save template.', 'warn');
   }
 }
 

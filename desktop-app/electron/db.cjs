@@ -217,12 +217,41 @@ class JsonFallbackStore {
 
   seedIfEmpty(force = false) {
     const existingCount = Object.keys(this.state.templates).length;
-    if (!force && existingCount >= 100 && this.state.departments.length > 0) {
-      return {seeded: false, templates: existingCount, departments: this.state.departments.length};
-    }
     const loaded = readSeedPayload(this.appRoot);
     if (!loaded) {
       return {seeded: false, templates: existingCount, departments: this.state.departments.length};
+    }
+    if (!force && existingCount >= 100 && this.state.departments.length > 0) {
+      // Safely merge any newly bundled templates (e.g. billing/receipt packs) without overwriting user edits
+      const nowMerge = new Date().toISOString();
+      let added = 0;
+      for (const t of loaded.payload.templates || []) {
+        if (!this.state.templates[t.code]) {
+          this.state.templates[t.code] = {
+            code: t.code,
+            title: t.title,
+            department_code: t.departmentCode,
+            document_type: t.documentType || 'FORM',
+            category: t.category || '',
+            current_version: t.currentVersion || '1.0',
+            status: t.status || 'ACTIVE',
+            page_size: t.pageSize || 'A4',
+            orientation: t.orientation || 'PORTRAIT',
+            description: t.description || '',
+            retention_years: t.retentionYears || 7,
+            requires_cosign: t.requiresCosign ? 1 : 0,
+            schema_json: JSON.stringify(t.schemaJson || {}),
+            updated_at: nowMerge,
+          };
+          added++;
+        }
+      }
+      if (added > 0) {
+        this.state.meta.seed_exported_at = {value: loaded.payload.exportedAt || nowMerge, updated_at: nowMerge};
+        this.appendAudit('LOCAL_DB_SEED_MERGED', 'system@local', {added});
+        this.persist();
+      }
+      return {seeded: added > 0, templates: Object.keys(this.state.templates).length, departments: this.state.departments.length};
     }
     const {payload} = loaded;
     const now = new Date().toISOString();
@@ -405,6 +434,47 @@ class JsonFallbackStore {
     return {...row, schemaJson: JSON.parse(row.schema_json || '{}')};
   }
 
+  upsertLocalTemplate(tpl, actor = 'offline@local') {
+    const cleanCode = String(tpl.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+    if (!cleanCode || cleanCode.length < 3) throw new Error('Template code must be at least 3 characters (letters, numbers, hyphen).');
+    const cleanTitle = String(tpl.title || '').trim();
+    if (!cleanTitle) throw new Error('Template title is required.');
+    const now = new Date().toISOString();
+    const record = {
+      code: cleanCode,
+      title: cleanTitle,
+      department_code: String(tpl.departmentCode || 'FIN').toUpperCase(),
+      document_type: String(tpl.documentType || 'FORM').toUpperCase(),
+      category: String(tpl.category || 'Custom Studio').trim(),
+      current_version: String(tpl.currentVersion || '1.0').trim(),
+      status: String(tpl.status || 'ACTIVE').toUpperCase(),
+      page_size: String(tpl.pageSize || 'A4'),
+      orientation: String(tpl.orientation || 'PORTRAIT').toUpperCase() === 'LANDSCAPE' ? 'LANDSCAPE' : 'PORTRAIT',
+      description: String(tpl.description || '').trim(),
+      retention_years: Math.max(1, Math.min(100, Number(tpl.retentionYears) || 7)),
+      requires_cosign: tpl.requiresCosign ? 1 : 0,
+      schema_json: JSON.stringify(tpl.schemaJson || {sections: []}),
+      updated_at: now,
+    };
+    this.state.templates[cleanCode] = record;
+    this.appendAudit('TEMPLATE_SAVED_STUDIO', String(actor || 'offline@local'), {
+      code: cleanCode,
+      title: cleanTitle,
+      pageSize: record.page_size,
+    });
+    this.persist();
+    return {...record, schemaJson: JSON.parse(record.schema_json)};
+  }
+
+  deleteLocalTemplate(code, actor = 'offline@local') {
+    const key = String(code || '').trim().toUpperCase();
+    if (!this.state.templates[key]) return {deleted: false};
+    delete this.state.templates[key];
+    this.appendAudit('TEMPLATE_DELETED_STUDIO', String(actor || 'offline@local'), {code: key});
+    this.persist();
+    return {deleted: true};
+  }
+
   listLocalStaff() {
     return Object.values(this.state.localStaff).map((s) => ({
       staff_id: s.staff_id,
@@ -534,11 +604,18 @@ class JsonFallbackStore {
       from_actor: String(item.fromActor || 'offline@local'),
       from_role: String(item.fromRole || 'STAFF'),
       target_desk: String(item.targetDesk || 'PRINTING_HOUSE'),
+      to_username: String(item.toUsername || '').trim().toLowerCase().replace(/^@+/, ''),
       purpose: String(item.purpose || 'FOR_PRINTING'),
+      instruction_type: String(item.instructionType || item.purpose || 'FOR_PRINTING'),
+      priority: String(item.priority || 'NORMAL').toUpperCase(),
+      copies: Math.min(Math.max(Number(item.copies) || 1, 1), 500),
+      paper_size: String(item.paperSize || 'A4'),
+      return_to_actor: String(item.returnToActor || item.fromActor || '').trim().toLowerCase().replace(/^@+/, ''),
       status: String(item.status || 'OPEN'),
       note: String(item.note || '').slice(0, 600),
       linked_doc_uid: String(item.linkedDocUid || ''),
       comments_json: JSON.stringify(Array.isArray(item.comments) ? item.comments : []),
+      completed_at: String(item.completedAt || ''),
       created_at: item.createdAt || now,
       updated_at: now,
     };
@@ -547,6 +624,8 @@ class JsonFallbackStore {
       id,
       filename: record.filename,
       targetDesk: record.target_desk,
+      toUsername: record.to_username,
+      instructionType: record.instruction_type,
       purpose: record.purpose,
     });
     this.persist();
@@ -556,7 +635,7 @@ class JsonFallbackStore {
   mergeRemoteSharedFolderItem(item) {
     if (!item || !item.id || !item.filename) return null;
     const existing = (this.state.sharedFolder || {})[String(item.id)];
-    const STATUS_RANK = {OPEN: 1, IN_REVIEW: 2, APPROVED: 3, PRINTED: 4, ARCHIVED: 5};
+    const STATUS_RANK = {OPEN: 1, IN_REVIEW: 2, APPROVED: 3, PRINTED: 4, RETURNED: 5, PRINTED_DELIVERED: 5, ARCHIVED: 6};
     const now = new Date().toISOString();
     if (!existing) {
       return this.addSharedFolderItem({
@@ -587,16 +666,66 @@ class JsonFallbackStore {
       if (item.sizeBytes) existing.size_bytes = Number(item.sizeBytes);
     }
     if (!existing.note && item.note) existing.note = String(item.note).slice(0, 600);
+    if (!existing.to_username && item.toUsername) existing.to_username = String(item.toUsername).trim().toLowerCase().replace(/^@+/, '');
+    if (!existing.instruction_type && item.instructionType) existing.instruction_type = String(item.instructionType);
+    if (!existing.priority && item.priority) existing.priority = String(item.priority).toUpperCase();
+    if (!existing.paper_size && item.paperSize) existing.paper_size = String(item.paperSize);
+    if (!existing.return_to_actor && item.returnToActor) existing.return_to_actor = String(item.returnToActor);
+    if (!existing.completed_at && item.completedAt) existing.completed_at = String(item.completedAt);
     existing.updated_at = now;
     this.persist();
     return {...existing, comments: mergedComments};
   }
 
-  listSharedFolderItems(targetDesk = '', status = '') {
+  completeAndReturnSharedItem(id, {actor, role, returnNote, nextStatus}) {
+    const row = (this.state.sharedFolder || {})[String(id || '')];
+    if (!row) throw new Error('Shared item not found.');
+    const now = new Date().toISOString();
+    const isPrintTask = ['PRINT_AND_BRING', 'FOR_PRINTING', 'PRINT_AND_ARCHIVE'].includes(row.instruction_type || row.purpose);
+    const resolvedStatus = nextStatus || (isPrintTask ? 'PRINTED_DELIVERED' : 'RETURNED');
+    const recipient = row.return_to_actor || row.from_actor || '';
+    const comments = JSON.parse(row.comments_json || '[]');
+    const cleanNote = String(returnNote || '').trim().slice(0, 500);
+    comments.push({
+      actor: String(actor || 'offline@local'),
+      role: String(role || 'STAFF'),
+      text:
+        (isPrintTask ? '[Printed & Delivered' : '[Completed & Sent Back') +
+        (recipient ? ' to @' + recipient : '') +
+        '] ' +
+        (cleanNote || 'Task completed.'),
+      at: now,
+    });
+    row.status = resolvedStatus;
+    row.completed_at = now;
+    row.comments_json = JSON.stringify(comments);
+    row.updated_at = now;
+    this.appendAudit('SHARED_FOLDER_RETURNED', String(actor || 'offline@local'), {
+      id: row.id,
+      status: resolvedStatus,
+      returnTo: recipient,
+    });
+    this.persist();
+    return {...row, comments};
+  }
+
+  listSharedFolderItems(targetDesk = '', status = '', toUsername = '') {
     const td = String(targetDesk || '').trim();
     const st = String(status || '').trim();
+    const tu = String(toUsername || '').trim().toLowerCase().replace(/^@+/, '');
     return Object.values(this.state.sharedFolder || {})
-      .filter((item) => (!td || item.target_desk === td) && (!st || item.status === st))
+      .filter((item) => {
+        if (td && item.target_desk !== td) return false;
+        if (st && item.status !== st) return false;
+        if (tu) {
+          const matchTo = String(item.to_username || '').toLowerCase() === tu;
+          const matchRet =
+            ['RETURNED', 'PRINTED_DELIVERED'].includes(item.status) &&
+            String(item.return_to_actor || item.from_actor || '').toLowerCase() === tu;
+          if (!matchTo && !matchRet) return false;
+        }
+        return true;
+      })
       .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
       .map((item) => ({...item, comments: JSON.parse(item.comments_json || '[]')}));
   }
@@ -1007,11 +1136,18 @@ class LocalOpesDatabase {
         from_actor TEXT NOT NULL DEFAULT '',
         from_role TEXT NOT NULL DEFAULT '',
         target_desk TEXT NOT NULL DEFAULT 'PRINTING_HOUSE',
+        to_username TEXT NOT NULL DEFAULT '',
         purpose TEXT NOT NULL DEFAULT 'FOR_PRINTING',
+        instruction_type TEXT NOT NULL DEFAULT 'FOR_PRINTING',
+        priority TEXT NOT NULL DEFAULT 'NORMAL',
+        copies INTEGER NOT NULL DEFAULT 1,
+        paper_size TEXT NOT NULL DEFAULT 'A4',
+        return_to_actor TEXT NOT NULL DEFAULT '',
         status TEXT NOT NULL DEFAULT 'OPEN',
         note TEXT NOT NULL DEFAULT '',
         linked_doc_uid TEXT NOT NULL DEFAULT '',
         comments_json TEXT NOT NULL DEFAULT '[]',
+        completed_at TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -1052,6 +1188,13 @@ class LocalOpesDatabase {
     safeAlter("ALTER TABLE local_documents ADD COLUMN shared_permission TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_documents ADD COLUMN verification_code TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_staff ADD COLUMN username TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE shared_folder_items ADD COLUMN to_username TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE shared_folder_items ADD COLUMN instruction_type TEXT NOT NULL DEFAULT 'FOR_PRINTING'");
+    safeAlter("ALTER TABLE shared_folder_items ADD COLUMN priority TEXT NOT NULL DEFAULT 'NORMAL'");
+    safeAlter("ALTER TABLE shared_folder_items ADD COLUMN copies INTEGER NOT NULL DEFAULT 1");
+    safeAlter("ALTER TABLE shared_folder_items ADD COLUMN paper_size TEXT NOT NULL DEFAULT 'A4'");
+    safeAlter("ALTER TABLE shared_folder_items ADD COLUMN return_to_actor TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE shared_folder_items ADD COLUMN completed_at TEXT NOT NULL DEFAULT ''");
   }
 
   seedIfEmpty(force = false) {
@@ -1059,13 +1202,49 @@ class LocalOpesDatabase {
 
     const countRow = this.db.prepare('SELECT COUNT(*) AS cnt FROM templates').get();
     const deptRow = this.db.prepare('SELECT COUNT(*) AS cnt FROM departments').get();
-    if (!force && countRow && countRow.cnt >= 100 && deptRow && deptRow.cnt > 0) {
-      return {seeded: false, templates: countRow.cnt, departments: deptRow.cnt};
-    }
-
     const loaded = readSeedPayload(this.appRoot);
     if (!loaded) {
       return {seeded: false, templates: countRow ? countRow.cnt : 0, departments: deptRow ? deptRow.cnt : 0};
+    }
+
+    if (!force && countRow && countRow.cnt >= 100 && deptRow && deptRow.cnt > 0) {
+      const insertMissing = this.db.prepare(`
+        INSERT OR IGNORE INTO templates (
+          code, title, department_code, document_type, category, current_version,
+          status, page_size, orientation, description, retention_years, requires_cosign,
+          schema_json, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const nowMerge = new Date().toISOString();
+      let added = 0;
+      const mergeTx = this.db.transaction(() => {
+        for (const t of loaded.payload.templates || []) {
+          const info = insertMissing.run(
+            t.code,
+            t.title,
+            t.departmentCode,
+            t.documentType || 'FORM',
+            t.category || '',
+            t.currentVersion || '1.0',
+            t.status || 'ACTIVE',
+            t.pageSize || 'A4',
+            t.orientation || 'PORTRAIT',
+            t.description || '',
+            t.retentionYears || 7,
+            t.requiresCosign ? 1 : 0,
+            JSON.stringify(t.schemaJson || {}),
+            nowMerge,
+          );
+          if (info && info.changes > 0) added++;
+        }
+        if (added > 0) {
+          this.setMeta('seed_exported_at', loaded.payload.exportedAt || nowMerge);
+          this.appendAudit('LOCAL_DB_SEED_MERGED', 'system@local', {added});
+        }
+      });
+      mergeTx();
+      const updatedCnt = this.db.prepare('SELECT COUNT(*) AS cnt FROM templates').get().cnt;
+      return {seeded: added > 0, templates: updatedCnt, departments: deptRow.cnt};
     }
 
     const {payload} = loaded;
@@ -1290,7 +1469,7 @@ class LocalOpesDatabase {
     return pickQuickLaunchTemplates(all, roleCode);
   }
 
-  getDashboardSummary(roleCode) {
+  getDashboardSummary(roleCode, username = '') {
     const stats = this.getStats();
     const depts = this.listDepartments();
     const topDepartments = [...depts]
@@ -1301,14 +1480,15 @@ class LocalOpesDatabase {
     const allShared = this.listSharedFolderItems();
     const recentShared = allShared.slice(0, 5);
     const roleUp = String(roleCode || '').toUpperCase();
-    const assignedToDesk = roleUp
-      ? allShared.filter(
-          (item) =>
-            (item.target_desk === roleUp || item.target_desk === 'ALL_DEPARTMENTS') &&
-            item.status !== 'PRINTED' &&
-            item.status !== 'APPROVED',
-        )
-      : [];
+    const userLow = String(username || '').trim().toLowerCase().replace(/^@+/, '');
+    const doneStatuses = new Set(['PRINTED', 'PRINTED_DELIVERED', 'RETURNED', 'APPROVED', 'ARCHIVED']);
+    const assignedToDesk = allShared.filter((item) => {
+      if (doneStatuses.has(item.status)) return false;
+      const toUser = String(item.to_username || '').toLowerCase();
+      if (userLow && toUser === userLow) return true;
+      if (roleUp && (item.target_desk === roleUp || item.target_desk === 'ALL_DEPARTMENTS')) return true;
+      return false;
+    });
     return {
       stats,
       roleCode: roleUp,
@@ -1325,6 +1505,59 @@ class LocalOpesDatabase {
     const row = this.db.prepare('SELECT * FROM templates WHERE code = ?').get(String(code || ''));
     if (!row) return null;
     return {...row, schemaJson: JSON.parse(row.schema_json || '{}')};
+  }
+
+  upsertLocalTemplate(tpl, actor = 'offline@local') {
+    if (this.fallback) return this.fallback.upsertLocalTemplate(tpl, actor);
+    const cleanCode = String(tpl.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+    if (!cleanCode || cleanCode.length < 3) throw new Error('Template code must be at least 3 characters (letters, numbers, hyphen).');
+    const cleanTitle = String(tpl.title || '').trim();
+    if (!cleanTitle) throw new Error('Template title is required.');
+    const now = new Date().toISOString();
+    const pageSize = String(tpl.pageSize || 'A4');
+    const orientation = String(tpl.orientation || 'PORTRAIT').toUpperCase() === 'LANDSCAPE' ? 'LANDSCAPE' : 'PORTRAIT';
+    const schemaJson = JSON.stringify(tpl.schemaJson || {sections: []});
+    this.db
+      .prepare(`
+        INSERT OR REPLACE INTO templates (
+          code, title, department_code, document_type, category, current_version,
+          status, page_size, orientation, description, retention_years, requires_cosign,
+          schema_json, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(
+        cleanCode,
+        cleanTitle,
+        String(tpl.departmentCode || 'FIN').toUpperCase(),
+        String(tpl.documentType || 'FORM').toUpperCase(),
+        String(tpl.category || 'Custom Studio').trim(),
+        String(tpl.currentVersion || '1.0').trim(),
+        String(tpl.status || 'ACTIVE').toUpperCase(),
+        pageSize,
+        orientation,
+        String(tpl.description || '').trim(),
+        Math.max(1, Math.min(100, Number(tpl.retentionYears) || 7)),
+        tpl.requiresCosign ? 1 : 0,
+        schemaJson,
+        now,
+      );
+    this.appendAudit('TEMPLATE_SAVED_STUDIO', String(actor || 'offline@local'), {
+      code: cleanCode,
+      title: cleanTitle,
+      pageSize,
+    });
+    return this.getTemplate(cleanCode);
+  }
+
+  deleteLocalTemplate(code, actor = 'offline@local') {
+    if (this.fallback) return this.fallback.deleteLocalTemplate(code, actor);
+    const key = String(code || '').trim().toUpperCase();
+    const info = this.db.prepare('DELETE FROM templates WHERE code = ?').run(key);
+    if (info.changes > 0) {
+      this.appendAudit('TEMPLATE_DELETED_STUDIO', String(actor || 'offline@local'), {code: key});
+      return {deleted: true};
+    }
+    return {deleted: false};
   }
 
   listLocalStaff() {
@@ -1476,13 +1709,21 @@ class LocalOpesDatabase {
     const now = new Date().toISOString();
     const id = item.id || `SHF-${crypto.randomUUID().slice(0, 12).toUpperCase()}`;
     const commentsJson = JSON.stringify(Array.isArray(item.comments) ? item.comments : []);
+    const toUsername = String(item.toUsername || '').trim().toLowerCase().replace(/^@+/, '');
+    const instructionType = String(item.instructionType || item.purpose || 'FOR_PRINTING');
+    const priority = String(item.priority || 'NORMAL').toUpperCase();
+    const copies = Math.min(Math.max(Number(item.copies) || 1, 1), 500);
+    const paperSize = String(item.paperSize || 'A4');
+    const returnToActor = String(item.returnToActor || item.fromActor || '').trim().toLowerCase().replace(/^@+/, '');
+    const completedAt = String(item.completedAt || '');
     this.db
       .prepare(
         `INSERT OR REPLACE INTO shared_folder_items (
           id, filename, stored_name, mime_type, size_bytes, sha256,
-          from_actor, from_role, target_desk, purpose, status, note,
-          linked_doc_uid, comments_json, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          from_actor, from_role, target_desk, to_username, purpose,
+          instruction_type, priority, copies, paper_size, return_to_actor,
+          status, note, linked_doc_uid, comments_json, completed_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -1494,11 +1735,18 @@ class LocalOpesDatabase {
         String(item.fromActor || 'offline@local'),
         String(item.fromRole || 'STAFF'),
         String(item.targetDesk || 'PRINTING_HOUSE'),
+        toUsername,
         String(item.purpose || 'FOR_PRINTING'),
+        instructionType,
+        priority,
+        copies,
+        paperSize,
+        returnToActor,
         String(item.status || 'OPEN'),
         String(item.note || '').slice(0, 600),
         String(item.linkedDocUid || ''),
         commentsJson,
+        completedAt,
         item.createdAt || now,
         now,
       );
@@ -1506,6 +1754,8 @@ class LocalOpesDatabase {
       id,
       filename: String(item.filename || ''),
       targetDesk: String(item.targetDesk || 'PRINTING_HOUSE'),
+      toUsername,
+      instructionType,
       purpose: String(item.purpose || 'FOR_PRINTING'),
     });
     return this.getSharedFolderItem(id);
@@ -1521,7 +1771,7 @@ class LocalOpesDatabase {
         storedName: item.verifiedStoredName || '',
       });
     }
-    const STATUS_RANK = {OPEN: 1, IN_REVIEW: 2, APPROVED: 3, PRINTED: 4, ARCHIVED: 5};
+    const STATUS_RANK = {OPEN: 1, IN_REVIEW: 2, APPROVED: 3, PRINTED: 4, RETURNED: 5, PRINTED_DELIVERED: 5, ARCHIVED: 6};
     const existingComments = Array.isArray(existing.comments) ? existing.comments : [];
     const incomingComments = Array.isArray(item.comments) ? item.comments : [];
     const seen = new Set(existingComments.map((c) => `${c.at}|${c.actor}|${c.text}`));
@@ -1541,19 +1791,75 @@ class LocalOpesDatabase {
     const sha256 = item.verifiedStoredName && item.sha256 ? String(item.sha256) : existing.sha256;
     const sizeBytes = item.verifiedStoredName && item.sizeBytes ? Number(item.sizeBytes) : existing.size_bytes;
     const note = existing.note || String(item.note || '').slice(0, 600);
+    const toUsername = existing.to_username || String(item.toUsername || '').trim().toLowerCase().replace(/^@+/, '');
+    const instructionType = existing.instruction_type || String(item.instructionType || 'FOR_PRINTING');
+    const priority = existing.priority || String(item.priority || 'NORMAL').toUpperCase();
+    const paperSize = existing.paper_size || String(item.paperSize || 'A4');
+    const returnToActor = existing.return_to_actor || String(item.returnToActor || '');
+    const completedAt = existing.completed_at || String(item.completedAt || '');
     const now = new Date().toISOString();
     this.db
       .prepare(
         `UPDATE shared_folder_items
-         SET status = ?, comments_json = ?, stored_name = ?, sha256 = ?, size_bytes = ?, note = ?, updated_at = ?
+         SET status = ?, comments_json = ?, stored_name = ?, sha256 = ?, size_bytes = ?, note = ?,
+             to_username = ?, instruction_type = ?, priority = ?, paper_size = ?, return_to_actor = ?,
+             completed_at = ?, updated_at = ?
          WHERE id = ?`,
       )
-      .run(mergedStatus, JSON.stringify(mergedComments), storedName, sha256, sizeBytes, note, now, existing.id);
+      .run(
+        mergedStatus,
+        JSON.stringify(mergedComments),
+        storedName,
+        sha256,
+        sizeBytes,
+        note,
+        toUsername,
+        instructionType,
+        priority,
+        paperSize,
+        returnToActor,
+        completedAt,
+        now,
+        existing.id,
+      );
     return this.getSharedFolderItem(existing.id);
   }
 
-  listSharedFolderItems(targetDesk = '', status = '') {
-    if (this.fallback) return this.fallback.listSharedFolderItems(targetDesk, status);
+  completeAndReturnSharedItem(id, {actor, role, returnNote, nextStatus}) {
+    if (this.fallback) return this.fallback.completeAndReturnSharedItem(id, {actor, role, returnNote, nextStatus});
+    const existing = this.getSharedFolderItem(id);
+    if (!existing) throw new Error('Shared item not found.');
+    const now = new Date().toISOString();
+    const isPrintTask = ['PRINT_AND_BRING', 'FOR_PRINTING', 'PRINT_AND_ARCHIVE'].includes(
+      existing.instruction_type || existing.purpose,
+    );
+    const resolvedStatus = nextStatus || (isPrintTask ? 'PRINTED_DELIVERED' : 'RETURNED');
+    const recipient = existing.return_to_actor || existing.from_actor || '';
+    const comments = Array.isArray(existing.comments) ? existing.comments : [];
+    const cleanNote = String(returnNote || '').trim().slice(0, 500);
+    comments.push({
+      actor: String(actor || 'offline@local'),
+      role: String(role || 'STAFF'),
+      text:
+        (isPrintTask ? '[Printed & Delivered' : '[Completed & Sent Back') +
+        (recipient ? ' to @' + recipient : '') +
+        '] ' +
+        (cleanNote || 'Task completed.'),
+      at: now,
+    });
+    this.db
+      .prepare('UPDATE shared_folder_items SET status = ?, completed_at = ?, comments_json = ?, updated_at = ? WHERE id = ?')
+      .run(resolvedStatus, now, JSON.stringify(comments), now, existing.id);
+    this.appendAudit('SHARED_FOLDER_RETURNED', String(actor || 'offline@local'), {
+      id: existing.id,
+      status: resolvedStatus,
+      returnTo: recipient,
+    });
+    return this.getSharedFolderItem(existing.id);
+  }
+
+  listSharedFolderItems(targetDesk = '', status = '', toUsername = '') {
+    if (this.fallback) return this.fallback.listSharedFolderItems(targetDesk, status, toUsername);
     const where = [];
     const params = [];
     if (targetDesk) {
@@ -1563,6 +1869,11 @@ class LocalOpesDatabase {
     if (status) {
       where.push('status = ?');
       params.push(status);
+    }
+    if (toUsername) {
+      const tu = String(toUsername).trim().toLowerCase().replace(/^@+/, '');
+      where.push("(LOWER(to_username) = ? OR (status IN ('RETURNED','PRINTED_DELIVERED') AND LOWER(return_to_actor) = ?))");
+      params.push(tu, tu);
     }
     const sqlWhere = where.length ? 'WHERE ' + where.join(' AND ') : '';
     return this.db

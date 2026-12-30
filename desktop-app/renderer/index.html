@@ -20,7 +20,7 @@
 
         <div class="login-brand-block">
           <div class="login-brand-head">
-            <img class="login-crest" src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
+            <img class="login-crest" src="../assets/opes-seal-white.png" alt="OPES CDMS" />
             <div>
               <h1 class="login-wordmark">OPES CDMS</h1>
               <p class="login-tagline" data-i18n="tagline">Clinical Document Management System</p>
@@ -95,7 +95,7 @@
 
       <aside class="login-panel">
         <div class="login-panel-inner">
-          <img class="login-panel-crest" src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
+          <img class="login-panel-crest" src="../assets/opes-seal-white.png" alt="OPES CDMS" />
           <h2 id="gateHeading" data-i18n="signIn">Sign in</h2>
           <p class="login-panel-sub" id="gateSubtitle" data-i18n="signInSub">
             All hospital roles supported — Physician, Nurse, Laboratory, Statistician, Stock, HR, Printing House, Director &amp; Secretary.
@@ -185,7 +185,7 @@
       <aside class="sidebar" aria-label="Primary Navigation">
         <div class="sidebar-top">
           <div class="brand-row">
-            <img src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
+            <img src="../assets/opes-seal-white.png" alt="OPES CDMS" />
             <div class="brand-text">
               <div class="brand-title">OPES CDMS</div>
               <div class="brand-sub" id="sideHospitalName">Offline Workstation</div>
@@ -232,6 +232,13 @@
               <span class="nav-btn-left">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                 <span data-i18n="reportsAnalytics">Reports &amp; Analytics</span>
+              </span>
+            </button>
+
+            <button type="button" class="nav-btn" id="tabStudioBtn">
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                <span data-i18n="documentStudio">Document Studio</span>
               </span>
             </button>
 
@@ -514,8 +521,18 @@
                 <button type="button" id="editorSendSharedBtn" class="btn-sm" data-i18n="sendToShared">Send to Shared Folder</button>
                 <button type="button" id="editorAiCheckBtn" class="btn-sm" data-i18n="aiCheck">AI Check</button>
                 <button type="button" id="editorVerifySealBtn" class="btn-sm" data-i18n="verifySeal">Verify Seal</button>
-                <button type="button" id="editorPrintBtn" class="btn-sm" data-i18n="printA4">Print A4</button>
+                <select id="editorPaperSizeSelect" class="type-select" aria-label="Paper size">
+                  <option value="A4">A4 (210 × 297 mm)</option>
+                  <option value="A5">A5 Half-Page</option>
+                  <option value="A6">A6 Receipt / Slip</option>
+                  <option value="LETTER">US Letter</option>
+                  <option value="THERMAL_80">Thermal Receipt 80mm</option>
+                  <option value="THERMAL_58">Thermal Receipt 58mm</option>
+                </select>
+                <button type="button" id="editorPrintBtn" class="btn-sm" data-i18n="printDoc">Print</button>
                 <button type="button" id="editorPdfBtn" class="btn-sm" data-i18n="exportPdf">Export PDF</button>
+                <button type="button" id="editorXlsxBtn" class="btn-sm btn-sm-teal" data-i18n="exportExcelXlsx">Export Excel (.xlsx)</button>
+                <button type="button" id="editorCsvBtn" class="btn-sm" data-i18n="exportExcelCsv">CSV</button>
                 <button type="button" id="editorJsonBtn" class="btn-sm" data-i18n="exportJson">Export JSON</button>
               </div>
             </div>
@@ -727,6 +744,119 @@
             </div>
           </div>
 
+          <!-- Panel 5B: Offline Document & Receipt Studio -->
+          <div id="panelStudio" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2 data-i18n="studioHeading">Offline Document &amp; Receipt Studio</h2>
+                <div class="sub">
+                  Build custom clinical forms, payment receipts (80mm / 58mm / A6 / A5 / A4), quotations, and proforma invoices — works 100% offline and saves straight to your Form Library
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <button type="button" id="studioSaveOpenBtn" class="btn-sm btn-sm-primary">Save &amp; Open in Editor</button>
+                <button type="button" id="studioSaveBtn" class="btn-sm btn-sm-teal">Save to Library</button>
+                <button type="button" id="studioDeleteBtn" class="btn-sm btn-sm-danger hidden">Delete Template</button>
+              </div>
+            </div>
+
+            <div id="studioNotice" class="alert hidden mb-12" role="status"></div>
+
+            <div class="surface-box mb-12">
+              <div class="flex-between mb-8">
+                <div class="section-heading">Start from a Preset or Clone Any Existing Template</div>
+              </div>
+              <div class="toolbar-controls mb-12">
+                <button type="button" id="studioPresetA4Btn" class="btn-sm">Blank A4 Form</button>
+                <button type="button" id="studioPreset80Btn" class="btn-sm">80mm Thermal Receipt</button>
+                <button type="button" id="studioPreset58Btn" class="btn-sm">58mm Thermal Receipt</button>
+                <button type="button" id="studioPresetA6Btn" class="btn-sm">A6 Receipt Slip</button>
+                <button type="button" id="studioPresetQuoteBtn" class="btn-sm">Quotation / Estimate</button>
+                <button type="button" id="studioPresetProformaBtn" class="btn-sm">Proforma Invoice</button>
+              </div>
+              <div class="studio-clone-row">
+                <input id="studioCloneCodeInput" placeholder="Enter template code to clone or edit (e.g. FIN-RCP-80MM-004 or FIN-QUO-001)" />
+                <button type="button" id="studioLoadCloneBtn" class="btn-sm">Clone Copy</button>
+                <button type="button" id="studioLoadEditBtn" class="btn-sm">Edit Existing</button>
+              </div>
+            </div>
+
+            <div class="surface-box mb-12">
+              <div class="section-heading mb-8">Document Properties &amp; Paper Shape</div>
+              <div class="collab-grid">
+                <div>
+                  <label for="studioCode">Template Code *</label>
+                  <input id="studioCode" placeholder="e.g. CUST-RCP-80-01" />
+                </div>
+                <div>
+                  <label for="studioTitle">Document Title *</label>
+                  <input id="studioTitle" placeholder="e.g. Clinic Payment Receipt (80mm)" />
+                </div>
+                <div>
+                  <label for="studioDept">Department</label>
+                  <select id="studioDept"></select>
+                </div>
+                <div>
+                  <label for="studioDocType">Document Type</label>
+                  <select id="studioDocType">
+                    <option value="FORM">FORM</option>
+                    <option value="REPORT">REPORT</option>
+                    <option value="CERTIFICATE">CERTIFICATE</option>
+                    <option value="CONSENT">CONSENT</option>
+                    <option value="ORDER">ORDER</option>
+                    <option value="CHECKLIST">CHECKLIST</option>
+                    <option value="PRESCRIPTION">PRESCRIPTION</option>
+                    <option value="NOTE">NOTE</option>
+                    <option value="ASSESSMENT">ASSESSMENT</option>
+                    <option value="DISCHARGE">DISCHARGE</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="studioPageSize">Paper Size / Receipt Shape</label>
+                  <select id="studioPageSize">
+                    <option value="A4">A4 Standard (210 × 297 mm)</option>
+                    <option value="A5">A5 Half-Page (148 × 210 mm)</option>
+                    <option value="A6">A6 Receipt / Voucher (105 × 148 mm)</option>
+                    <option value="LETTER">US Letter</option>
+                    <option value="THERMAL_80">Thermal Receipt 80mm Roll</option>
+                    <option value="THERMAL_58">Thermal Receipt 58mm Roll</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="studioOrientation">Orientation</label>
+                  <select id="studioOrientation">
+                    <option value="PORTRAIT">Portrait</option>
+                    <option value="LANDSCAPE">Landscape</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="studioCategory">Category</label>
+                  <input id="studioCategory" placeholder="e.g. Receipts &amp; Cash Desk" />
+                </div>
+                <div>
+                  <label for="studioBanner">Header Banner Subtitle</label>
+                  <input id="studioBanner" placeholder="e.g. Official Payment Receipt" />
+                </div>
+                <div>
+                  <label for="studioFooter">Footer Note</label>
+                  <input id="studioFooter" placeholder="e.g. Thank you for visiting our facility." />
+                </div>
+              </div>
+              <div class="mt-8">
+                <label for="studioDesc">Short Description</label>
+                <input id="studioDesc" placeholder="Brief summary shown in the Form Library" />
+              </div>
+            </div>
+
+            <div class="surface-box">
+              <div class="flex-between mb-12">
+                <div class="section-heading">Sections &amp; Fields Builder</div>
+                <button type="button" id="studioAddSectionBtn" class="btn-sm btn-sm-primary">+ Add Section</button>
+              </div>
+              <div id="studioSectionsContainer"></div>
+            </div>
+          </div>
+
           <!-- Panel 6: Shared Folder (Inter-Department Drop, Printing House & Review Hub) -->
           <div id="panelShared" class="hidden">
             <div class="topbar">
@@ -737,6 +867,7 @@
                 </div>
               </div>
               <div class="toolbar-controls">
+                <button type="button" id="sharedFilterMineBtn" class="btn-sm" data-i18n="assignedToMe">Assigned to Me</button>
                 <select id="sharedFilterDesk" class="type-select" aria-label="Filter by destination desk">
                   <option value="">All Destinations</option>
                   <option value="PRINTING_HOUSE">Printing House</option>
@@ -755,11 +886,13 @@
               </div>
             </div>
 
+            <datalist id="sharedStaffDatalist"></datalist>
+
             <div class="surface-box">
-              <div class="section-heading mb-8">Drop or Send File to Another Desk</div>
-              <div class="grid-header mb-12">
+              <div class="section-heading mb-8">Send Document with Instructions to a Staff Member or Desk</div>
+              <div class="collab-grid mb-12">
                 <div>
-                  <label for="sharedTargetDesk">Send To (Destination Desk)</label>
+                  <label for="sharedTargetDesk">Send To (Department / Desk)</label>
                   <select id="sharedTargetDesk">
                     <option value="PRINTING_HOUSE">Printing House (To Print)</option>
                     <option value="DIRECTOR">Hospital / Medical Director</option>
@@ -775,17 +908,48 @@
                   </select>
                 </div>
                 <div>
-                  <label for="sharedPurpose">Action Needed</label>
-                  <select id="sharedPurpose">
+                  <label for="sharedToUsername">Specific Recipient (@username, optional)</label>
+                  <input id="sharedToUsername" list="sharedStaffDatalist" placeholder="e.g. sec.marie or dir.paul" />
+                </div>
+                <div>
+                  <label for="sharedInstructionType">Instruction / Task</label>
+                  <select id="sharedInstructionType">
+                    <option value="PRINT_AND_BRING">Print &amp; Bring Physical Copy</option>
+                    <option value="FILL_AND_RETURN">Fill Parts &amp; Send Back</option>
+                    <option value="SIGN_AND_RETURN">Sign &amp; Send Back</option>
+                    <option value="REVIEW_AND_RETURN">Review / Approve &amp; Return</option>
                     <option value="FOR_PRINTING">For Printing (Printing House)</option>
-                    <option value="FOR_REVIEW">For Review / Approval</option>
+                    <option value="PRINT_AND_ARCHIVE">Print &amp; Archive Copy</option>
                     <option value="FOR_COLLABORATION">For Team Collaboration</option>
                   </select>
                 </div>
                 <div>
-                  <label for="sharedNote">Instructions / Copy Count / Note</label>
-                  <input id="sharedNote" placeholder="e.g. Print 30 copies A4 duplex, or Please review stock sheet" />
+                  <label for="sharedPriority">Priority</label>
+                  <select id="sharedPriority">
+                    <option value="NORMAL">Normal</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="STAT">STAT / Immediate</option>
+                  </select>
                 </div>
+                <div>
+                  <label for="sharedCopies">Copies</label>
+                  <input id="sharedCopies" type="number" min="1" max="500" value="1" />
+                </div>
+                <div>
+                  <label for="sharedPaperSize">Paper Size</label>
+                  <select id="sharedPaperSize">
+                    <option value="A4">A4</option>
+                    <option value="A5">A5</option>
+                    <option value="A6">A6 Receipt / Slip</option>
+                    <option value="LETTER">US Letter</option>
+                    <option value="THERMAL_80">Thermal 80mm</option>
+                    <option value="THERMAL_58">Thermal 58mm</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mb-12">
+                <label for="sharedNote">Detailed Instructions (which parts to fill/sign, where to deliver physical copy)</label>
+                <input id="sharedNote" placeholder="e.g. Print 3 copies A4, sign page 2, and bring to Director's office" />
               </div>
 
               <div id="sharedDropZone" class="drop-zone" tabindex="0">
@@ -1061,7 +1225,7 @@
             <div class="about-grid">
               <div class="surface-box about-org-card">
                 <div class="brand-row brand-row-dark">
-                  <img src="../assets/opes-logo-mark.png" alt="Opes Health Systems" />
+                  <img src="../assets/opes-seal.png" alt="Opes Health Systems" />
                   <div>
                     <div class="brand-title-dark">Opes Health Systems · OPES CDMS</div>
                     <div class="brand-sub brand-sub-muted" id="aboutVersionLine">
@@ -1270,15 +1434,46 @@
           <option value="FINANCE_BILLING">Finance &amp; Billing</option>
           <option value="ALL_DEPARTMENTS">All Hospital Departments</option>
         </select>
-        <label for="sendSharedPurpose">Action Needed</label>
-        <select id="sendSharedPurpose">
+        <label for="sendSharedToUsername">Specific Recipient (@username, optional)</label>
+        <input id="sendSharedToUsername" list="sharedStaffDatalist" placeholder="e.g. sec.marie or dir.paul" />
+        <label for="sendSharedInstructionType">Instruction / Action Needed</label>
+        <select id="sendSharedInstructionType">
+          <option value="PRINT_AND_BRING">Print &amp; Bring Physical Copy</option>
+          <option value="FILL_AND_RETURN">Fill Parts &amp; Send Back</option>
+          <option value="SIGN_AND_RETURN">Sign &amp; Send Back</option>
+          <option value="REVIEW_AND_RETURN">Review / Approve &amp; Return</option>
           <option value="FOR_PRINTING">For Printing (Printing House)</option>
-          <option value="FOR_REVIEW">For Review / Approval</option>
+          <option value="PRINT_AND_ARCHIVE">Print &amp; Archive Copy</option>
           <option value="FOR_COLLABORATION">For Team Collaboration</option>
         </select>
-        <label for="sendSharedNote">Instructions / Copy Count / Review Note</label>
-        <input id="sendSharedNote" placeholder="e.g. Print 2 copies A4, or Please review &amp; approve" />
-        <button type="submit" class="primary mt-8" data-i18n="confirmSendShared">Generate A4 PDF &amp; Send to Shared Folder</button>
+        <div class="grid-header">
+          <div>
+            <label for="sendSharedPriority">Priority</label>
+            <select id="sendSharedPriority">
+              <option value="NORMAL">Normal</option>
+              <option value="URGENT">Urgent</option>
+              <option value="STAT">STAT / Immediate</option>
+            </select>
+          </div>
+          <div>
+            <label for="sendSharedCopies">Copies</label>
+            <input id="sendSharedCopies" type="number" min="1" max="500" value="1" />
+          </div>
+          <div>
+            <label for="sendSharedPaperSize">Paper Size</label>
+            <select id="sendSharedPaperSize">
+              <option value="A4">A4</option>
+              <option value="A5">A5</option>
+              <option value="A6">A6 Receipt / Slip</option>
+              <option value="LETTER">US Letter</option>
+              <option value="THERMAL_80">Thermal 80mm</option>
+              <option value="THERMAL_58">Thermal 58mm</option>
+            </select>
+          </div>
+        </div>
+        <label for="sendSharedNote">Detailed Instructions / Delivery Note</label>
+        <input id="sendSharedNote" placeholder="e.g. Print 2 copies and bring to Director's office, or Sign &amp; return" />
+        <button type="submit" class="primary mt-8" data-i18n="confirmSendShared">Generate PDF &amp; Send with Instructions</button>
       </form>
     </div>
 

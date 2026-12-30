@@ -48,6 +48,8 @@ jobs:
           test -f assets/icon.ico
           test -f assets/icon.png
           test -f assets/opes-logo-mark.png
+          test -f assets/opes-seal.png
+          test -f assets/opes-seal-white.png
           test -f keys/license-public-key.pem
           test -f seed/templates-catalog.json
           node --check electron/main.cjs

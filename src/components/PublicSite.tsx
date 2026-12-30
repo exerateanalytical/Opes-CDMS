@@ -653,7 +653,7 @@ export function PublicSite({
     category: f.category,
     currentVersion: f.currentVersion || '1.0',
     status: 'ACTIVE',
-    pageSize: (['A4', 'A5', 'Letter', 'LONG_3X', 'LONG_4X'].includes(f.pageSize) ? f.pageSize : 'A4') as DocumentTemplate['pageSize'],
+    pageSize: (['A4', 'A5', 'A6', 'Letter', 'THERMAL_80', 'THERMAL_58', 'LONG_3X', 'LONG_4X'].includes(f.pageSize) ? f.pageSize : 'A4') as DocumentTemplate['pageSize'],
     orientation: f.orientation === 'LANDSCAPE' ? 'LANDSCAPE' : 'PORTRAIT',
     description: f.description,
     retentionYears: f.retentionYears,

@@ -91,12 +91,12 @@ export function WorkspaceSidebar({
         }`}
       >
         {sidebarCollapsed ? (
-          <HospitalSeal size={30} src={branding.logoDataUrl} alt={branding.hospitalName} />
+          <HospitalSeal size={34} src={branding.logoDataUrl} alt={branding.hospitalName} />
         ) : branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl ? (
-          <OpesBrandLockup markSize={26} />
+          <OpesBrandLockup markSize={34} />
         ) : (
           <>
-            <HospitalSeal size={28} src={branding.logoDataUrl} alt={branding.hospitalName} />
+            <HospitalSeal size={32} src={branding.logoDataUrl} alt={branding.hospitalName} />
             <span className="font-display text-sm font-bold tracking-tight text-navy truncate">
               {branding.hospitalName}
             </span>

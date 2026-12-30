@@ -117,7 +117,7 @@ interface EditorDraft {
   departmentCode: string;
   documentType: DocumentTypeCode;
   category: string;
-  pageSize: 'A4' | 'A5' | 'Letter' | 'LONG_3X' | 'LONG_4X';
+  pageSize: 'A4' | 'A5' | 'A6' | 'Letter' | 'THERMAL_80' | 'THERMAL_58' | 'LONG_3X' | 'LONG_4X';
   orientation: 'PORTRAIT' | 'LANDSCAPE';
   description: string;
   retentionYears: number;
@@ -863,6 +863,9 @@ export function TemplateStudioView({
                       >
                         <option value="A4">A4 Standard (210 × 297 mm)</option>
                         <option value="A5">A5 Compact (148 × 210 mm)</option>
+                        <option value="A6">A6 Receipt / Voucher (105 × 148 mm)</option>
+                        <option value="THERMAL_80">Thermal Receipt 80mm Roll</option>
+                        <option value="THERMAL_58">Thermal Receipt 58mm Roll</option>
                         <option value="Letter">Letter</option>
                         <option value="LONG_3X">3×A4 Long Book Landscape (891 × 210 mm)</option>
                         <option value="LONG_4X">4×A4 Extra-Long Book Landscape (1188 × 210 mm)</option>

@@ -1,7 +1,8 @@
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useRef, useState} from 'react';
-import {Check, Download, FileCode2, FilePenLine, Link2, Loader2, Printer, QrCode, Share2, UserCheck, X} from 'lucide-react';
+import {Check, Download, FileCode2, FilePenLine, FileSpreadsheet, Link2, Loader2, Printer, QrCode, Share2, UserCheck, X} from 'lucide-react';
 import {downloadClinicalHtmlSnapshot} from '../lib/clinical-html.ts';
+import {downloadXlsxWorkbook, formRecordToSheets} from '../lib/xlsx-export.ts';
 import {buildFormPath, buildFormUrl, copyTextToClipboard} from '../lib/form-urls.ts';
 import {applyPrintPageSize} from '../lib/print-utils.ts';
 import {
@@ -107,7 +108,15 @@ export function FormPreviewModal({
   }, []);
   const [paperSize, setPaperSize] = useState<PaperSize>(() => {
     if (initialPaperSize) return initialPaperSize;
-    if (isLongBookPaper(template.pageSize)) return normalizePaperSize(template.pageSize);
+    if (
+      isLongBookPaper(template.pageSize) ||
+      template.pageSize === 'A5' ||
+      template.pageSize === 'A6' ||
+      template.pageSize === 'THERMAL_80' ||
+      template.pageSize === 'THERMAL_58'
+    ) {
+      return normalizePaperSize(template.pageSize);
+    }
     return branding.defaultPaperSize ?? 'A4';
   });
   const [previewFormData, setPreviewFormData] = useState<Record<string, unknown>>(() => {
@@ -195,7 +204,7 @@ export function FormPreviewModal({
     }
     return {};
   });
-  const [downloading, setDownloading] = useState<'pdf' | 'html' | null>(null);
+  const [downloading, setDownloading] = useState<'pdf' | 'html' | 'xlsx' | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const sheetContainerRef = useRef<HTMLDivElement | null>(null);
@@ -340,6 +349,30 @@ export function FormPreviewModal({
       onDownloaded?.(`Downloaded ${fileName}`);
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'HTML download failed.');
+    } finally {
+      setDownloading(null);
+    }
+  };
+
+  const handleDownloadXlsx = async () => {
+    setDownloading('xlsx');
+    setDownloadError(null);
+    try {
+      const sheets = formRecordToSheets({
+        title: template.title,
+        code: template.code,
+        department: template.departmentCode,
+        pageSize: paperSize,
+        patientName: String(previewFormData.patient_name || previewFormData.payer_name || previewFormData.client_name || ''),
+        patientMrn: String(previewFormData.patient_mrn || previewFormData.receipt_number || previewFormData.invoice_number || ''),
+        formData: mode === 'fill' ? previewFormData : {},
+      });
+      const fileName = `${template.code || 'OPES-Document'}-${paperSize}.xlsx`;
+      await downloadXlsxWorkbook(fileName, sheets);
+      onDownloadRecorded?.(template.code);
+      onDownloaded?.(`Downloaded Excel workbook ${fileName}`);
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : 'Excel (.xlsx) export failed.');
     } finally {
       setDownloading(null);
     }
@@ -511,6 +544,21 @@ export function FormPreviewModal({
                 <FileCode2 className="w-3.5 h-3.5 text-navy" />
               )}
               HTML
+            </button>
+
+            <button
+              type="button"
+              disabled={downloading !== null}
+              onClick={() => void handleDownloadXlsx()}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-emerald-300 bg-emerald-50 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+              title="Download genuine multi-sheet Microsoft Excel (.xlsx) workbook"
+            >
+              {downloading === 'xlsx' ? (
+                <Loader2 className="w-3.5 h-3.5 text-emerald-800 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-800" />
+              )}
+              Excel (.xlsx)
             </button>
 
             <button

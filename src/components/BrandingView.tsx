@@ -1371,6 +1371,13 @@ export function BrandingView({branding, onSave, canEdit = true, embedded = false
               Download Seal PNG
             </a>
             <a
+              href="/opes-cdms-seal-white.png"
+              download="OPES-CDMS-Official-Seal-White.png"
+              className="text-slate-700 hover:underline whitespace-nowrap"
+            >
+              Download White Seal PNG
+            </a>
+            <a
               href="/opes-cdms-logo.png"
               download="OPES-CDMS-Logo-Mark.png"
               className="text-navy-hover hover:underline whitespace-nowrap"

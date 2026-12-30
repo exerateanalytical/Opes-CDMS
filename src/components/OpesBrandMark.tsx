@@ -1,11 +1,13 @@
 import logoMarkUrl from '../assets/images/opes_cdms_logo_mark.png';
 import sealOfficialUrl from '../assets/images/opes_cdms_seal_official.png';
 import sealStampUrl from '../assets/images/opes_cdms_seal_stamp.png';
+import sealWhiteUrl from '../assets/images/opes_cdms_seal_white.png';
 
 export const OPES_BRAND_ASSETS = {
   logoMarkUrl,
   sealOfficialUrl,
   sealStampUrl,
+  sealWhiteUrl,
 } as const;
 
 export const OPES_SEAL_SPECS = {
@@ -38,14 +40,14 @@ export const OPES_LOGO_SPECS = {
 
 interface OpesOfficialSealProps {
   size?: number;
-  variant?: 'color' | 'monochrome' | 'watermark';
+  variant?: 'color' | 'monochrome' | 'watermark' | 'white';
   className?: string;
   ariaLabel?: string;
 }
 
 /**
  * Official studio-rendered OPES CDMS Sovereign Seal.
- * Full-color institutional authority seal or identical monochrome archival ink stamp.
+ * Full-color institutional authority seal, archival ink stamp, or pure-white transparent seal for dark surfaces.
  */
 export function OpesOfficialSeal({
   size = 56,
@@ -53,7 +55,12 @@ export function OpesOfficialSeal({
   className = '',
   ariaLabel = 'OPES CDMS Official Sovereign Seal',
 }: OpesOfficialSealProps) {
-  const src = variant === 'monochrome' || variant === 'watermark' ? sealStampUrl : sealOfficialUrl;
+  const src =
+    variant === 'white'
+      ? sealWhiteUrl
+      : variant === 'monochrome' || variant === 'watermark'
+        ? sealStampUrl
+        : sealOfficialUrl;
   return (
     <img
       src={src}
@@ -120,7 +127,11 @@ export function OpesBrandLockup({
       className={`inline-flex items-center shrink-0 ${className}`}
       style={{gap: Math.max(8, Math.round(markSize * 0.26))}}
     >
-      <OpesLogoMark size={markSize} />
+      {inverted ? (
+        <OpesOfficialSeal size={markSize} variant="white" ariaLabel="OPES CDMS Official Seal" />
+      ) : (
+        <OpesLogoMark size={markSize} />
+      )}
       <span className="flex flex-col leading-none min-w-0">
         <span
           className="font-display font-extrabold tracking-[0.03em] whitespace-nowrap"
