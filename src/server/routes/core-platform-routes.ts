@@ -28,9 +28,11 @@ import {queueFhirPushForDocument} from '../health-network-service.ts';
 import {createEnterpriseSuiteRouter} from '../enterprise-suite-routes.ts';
 import {createSeoAndPublicRouter, injectRouteSeoHtml} from '../seo-routes.ts';
 import {
+  getCpanelOpsSettings,
   recordFailedLoginAttempt,
   recordStaffSession,
 } from '../cpanel-ops-service.ts';
+import {appendChainedAuditEvent} from '../audit-chain.ts';
 import {verifyStaffSessionToken} from '../staff-auth.ts';
 import {
   deleteCampusBrandingOverride,
@@ -343,12 +345,18 @@ function trackIssuedSession(token: string | undefined, authType: string, req: ex
 }
 
 router.post('/api/v1/auth/staff-login', staffAuthLimiter, withSeed, async (req, res) => {
+  const rawBody =
+    req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+  const normalizedBody = {
+    identifier: rawBody['identifier'] ?? rawBody['email'],
+    password: rawBody['password'],
+  };
   const parsed = z
     .object({
       identifier: z.string().trim().min(2).max(160),
       password: z.string().min(4).max(128),
     })
-    .safeParse(req.body);
+    .safeParse(normalizedBody);
   if (!parsed.success) {
     res.status(400).json({error: 'Enter your Staff ID or Email and password.'});
     return;
@@ -897,11 +905,26 @@ router.get('/api/v1/search', withSeed, requireAuth, async (req: AuthRequest, res
 
 // AI Form Field Suggestions (Server-side Gemini Interactions API)
 router.post('/api/v1/ai/suggest-fields', withSeed, requireAuth, aiSuggestLimiter, async (req: AuthRequest, res) => {
+  const started = Date.now();
+  try {
+    const ops = await getCpanelOpsSettings();
+    if (ops.featureFlags['aiAssistEnabled'] === false) {
+      res.status(403).json({
+        error: 'AI Assist is currently disabled by administrator policy.',
+        code: 'AI_ASSIST_DISABLED',
+      });
+      return;
+    }
+  } catch {
+    res.status(503).json({error: 'Unable to verify AI governance policy settings.'});
+    return;
+  }
   const parsed = aiSuggestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({error: 'Invalid suggestion request', issues: parsed.error.issues});
     return;
   }
+  const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
   try {
     const template = await getTemplateByCode(parsed.data.templateCode);
     if (!template) {
@@ -913,8 +936,37 @@ router.post('/api/v1/ai/suggest-fields', withSeed, requireAuth, aiSuggestLimiter
       formData: parsed.data.formData,
       clinicalContext: parsed.data.clinicalContext,
     });
+    await appendChainedAuditEvent({
+      templateCode: template.code,
+      action: 'AI_GOVERNANCE_ASSIST',
+      actorName: actor.displayName || actor.email,
+      actorEmail: actor.email,
+      details: {
+        feature: 'FIELD_SUGGESTIONS',
+        model: 'gemini-helium',
+        store: false,
+        status: 'SUCCESS',
+        durationMs: Date.now() - started,
+        suggestionsCount: suggestions.length,
+        humanReviewRequired: true,
+      },
+    }).catch(() => undefined);
     res.json({suggestions});
   } catch (error) {
+    await appendChainedAuditEvent({
+      templateCode: parsed.data.templateCode,
+      action: 'AI_GOVERNANCE_ASSIST',
+      actorName: actor.displayName || actor.email,
+      actorEmail: actor.email,
+      details: {
+        feature: 'FIELD_SUGGESTIONS',
+        model: 'gemini-helium',
+        store: false,
+        status: 'ERROR',
+        durationMs: Date.now() - started,
+        humanReviewRequired: true,
+      },
+    }).catch(() => undefined);
     console.error('AI suggestion error:', error);
     const message = error instanceof Error ? error.message : 'Unable to generate field suggestions';
     res.status(502).json({error: message});

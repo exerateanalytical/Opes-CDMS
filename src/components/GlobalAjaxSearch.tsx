@@ -95,7 +95,9 @@ const globalHeaderCache = new AjaxSearchCache<GlobalSearchResponse>(48, 30_000);
 
 const QUICK_ROUTES = [
   {id: 'dashboard', label: 'Overview Dashboard', sub: 'Search, KPIs & charts', icon: LayoutDashboard},
+  {id: 'ward-ops', label: 'Inpatient Care Hub', sub: 'Live bed board, SBAR handover, eMAR, ED triage & CPOE', icon: Building2},
   {id: 'ops-hub', label: 'Operations Hub', sub: 'Admin, HR, Finance, IT & Facilities', icon: Briefcase},
+  {id: 'rcm-billing', label: 'Billing & Insurance Claims (RCM)', sub: 'Invoices, payer claims, pre-auth & aging', icon: Briefcase},
   {id: 'hospital-book', label: 'Hospital Book Designer', sub: 'A5 & 2×A5 booklet', icon: BookOpen},
   {id: 'templates', label: 'Templates Catalog', sub: 'All clinical & admin forms', icon: ClipboardList},
   {id: 'intake-queue', label: 'Patient QR Intake Queue', sub: 'Waiting-room QR links & triage check-ins', icon: CheckSquare},
@@ -350,10 +352,10 @@ export function GlobalAjaxSearch({
       <button
         type="button"
         onClick={onOpenPalette}
-        className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-slate-200 bg-slate-50 text-navy hover:bg-slate-100 cursor-pointer"
+        className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white text-navy hover:bg-slate-50 active:scale-[0.94] transition-transform cursor-pointer"
         aria-label="Open live search"
       >
-        <Search className="w-4 h-4 text-navy" />
+        <Search className="w-[17px] h-[17px] text-navy" />
       </button>
 
       {/* Live Inline AJAX Search Bar (Desktop) */}

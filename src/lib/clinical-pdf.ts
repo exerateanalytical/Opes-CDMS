@@ -2915,9 +2915,12 @@ export async function downloadClinicalPdf(opts: ExportClinicalPdfOptions): Promi
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;
+  a.rel = 'noopener';
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Mobile Safari & Chrome WebKit can abort blob downloads if revoked too quickly.
+  window.setTimeout(() => URL.revokeObjectURL(url), 15_000);
   return fileName;
 }

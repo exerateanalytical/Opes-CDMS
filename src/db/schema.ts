@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -222,6 +223,7 @@ export const documentComments = pgTable(
     documentId: integer('document_id')
       .notNull()
       .references(() => documentInstances.id, {onDelete: 'cascade'}),
+    parentCommentId: integer('parent_comment_id'),
     fieldKey: text('field_key'),
     sectionTitle: text('section_title'),
     body: text('body').notNull(),
@@ -395,6 +397,9 @@ export const documentShareLinks = pgTable(
     recipientLabel: text('recipient_label').notNull().default('External Recipient'),
     recipientEmail: text('recipient_email').notNull().default(''),
     allowSign: boolean('allow_sign').notNull().default(false),
+    allowDownload: boolean('allow_download').notNull().default(true),
+    passcodeHash: text('passcode_hash').notNull().default(''),
+    maxViews: integer('max_views'),
     signedAt: timestamp('signed_at'),
     signerName: text('signer_name').notNull().default(''),
     signerTitle: text('signer_title').notNull().default(''),
@@ -1271,6 +1276,18 @@ export const roiRequests = pgTable(
     status: text('status').notNull().default('SUBMITTED'), // SUBMITTED | IDENTITY_VERIFIED | IN_FULFILLMENT | APPROVED_READY | DENIED
     reviewerNotes: text('reviewer_notes').notNull().default(''),
     fulfilledReleaseCode: text('fulfilled_release_code').notNull().default(''),
+    selectedDocumentIdsJson: jsonb('selected_document_ids_json').$type<number[]>().notNull().default([]),
+    redactionChecklistJson: jsonb('redaction_checklist_json')
+      .$type<Array<{key: string; label: string; checked: boolean}>>()
+      .notNull()
+      .default([]),
+    feeAmountCents: integer('fee_amount_cents').notNull().default(0),
+    feeCurrency: text('fee_currency').notNull().default('XAF'),
+    feeStatus: text('fee_status').notNull().default('WAIVED'), // WAIVED | PENDING | PAID
+    passcodeHash: text('passcode_hash').notNull().default(''),
+    deliveryExpiresAt: timestamp('delivery_expires_at'),
+    receiptConfirmedAt: timestamp('receipt_confirmed_at'),
+    receiptConfirmedBy: text('receipt_confirmed_by').notNull().default(''),
     downloadToken: text('download_token').notNull().unique(),
     processedByEmail: text('processed_by_email').notNull().default(''),
     processedAt: timestamp('processed_at'),
@@ -2307,5 +2324,465 @@ export const etmfArtifacts = pgTable(
   ],
 );
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// CLINICAL WARD OPERATIONS, PHARMACY INVENTORY, NOTIFICATIONS & MESSAGE LOGS
+// ═══════════════════════════════════════════════════════════════════════════════
 
+export const wardBedStatuses = pgTable(
+  'ward_bed_statuses',
+  {
+    id: serial('id').primaryKey(),
+    wardUnit: text('ward_unit').notNull(),
+    bedLabel: text('bed_label').notNull(),
+    status: text('status').notNull().default('AVAILABLE'),
+    isolationType: text('isolation_type').notNull().default(''),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull().default(''),
+    notes: text('notes').notNull().default(''),
+    updatedBy: text('updated_by').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('uq_ward_bed_unit_label').on(table.wardUnit, table.bedLabel)],
+);
 
+export const sbarShiftHandovers = pgTable('sbar_shift_handovers', {
+  id: serial('id').primaryKey(),
+  wardUnit: text('ward_unit').notNull(),
+  bedLabel: text('bed_label').notNull().default(''),
+  patientMrn: text('patient_mrn').notNull().default(''),
+  patientName: text('patient_name').notNull(),
+  shiftLabel: text('shift_label').notNull().default('Day → Night'),
+  acuity: text('acuity').notNull().default('STABLE'),
+  situation: text('situation').notNull(),
+  background: text('background').notNull().default(''),
+  assessment: text('assessment').notNull().default(''),
+  recommendation: text('recommendation').notNull().default(''),
+  outgoingClinician: text('outgoing_clinician').notNull(),
+  outgoingEmail: text('outgoing_email').notNull().default(''),
+  acknowledgedBy: text('acknowledged_by').notNull().default(''),
+  acknowledgedAt: timestamp('acknowledged_at', {withTimezone: true}),
+  createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+});
+
+export const emarMedicationOrders = pgTable('emar_medication_orders', {
+  id: serial('id').primaryKey(),
+  patientMrn: text('patient_mrn').notNull(),
+  patientName: text('patient_name').notNull(),
+  wardUnit: text('ward_unit').notNull().default('General Medical Ward'),
+  bedLabel: text('bed_label').notNull().default(''),
+  medication: text('medication').notNull(),
+  dose: text('dose').notNull().default(''),
+  route: text('route').notNull().default('PO'),
+  frequency: text('frequency').notNull().default('BID'),
+  scheduledTime: text('scheduled_time').notNull().default(''),
+  pharmacyStatus: text('pharmacy_status').notNull().default('VERIFIED'),
+  status: text('status').notNull().default('DUE'),
+  barcodeVerified: boolean('barcode_verified').notNull().default(false),
+  administeredBy: text('administered_by').notNull().default(''),
+  administeredAt: timestamp('administered_at', {withTimezone: true}),
+  notes: text('notes').notNull().default(''),
+  orderedBy: text('ordered_by').notNull().default(''),
+  createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+});
+
+export const outpatientTriageQueue = pgTable('outpatient_triage_queue', {
+  id: serial('id').primaryKey(),
+  patientMrn: text('patient_mrn').notNull().default(''),
+  patientName: text('patient_name').notNull(),
+  departmentCode: text('department_code').notNull().default('OPD'),
+  providerName: text('provider_name').notNull().default(''),
+  appointmentTime: text('appointment_time').notNull().default(''),
+  visitType: text('visit_type').notNull().default('OUTPATIENT'),
+  esiLevel: integer('esi_level').notNull().default(3),
+  chiefComplaint: text('chief_complaint').notNull().default(''),
+  vitalsSummary: text('vitals_summary').notNull().default(''),
+  status: text('status').notNull().default('CHECKED_IN'),
+  roomLabel: text('room_label').notNull().default(''),
+  createdBy: text('created_by').notNull().default(''),
+  updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+});
+
+export const cpoeDiagnosticOrders = pgTable('cpoe_diagnostic_orders', {
+  id: serial('id').primaryKey(),
+  orderNumber: text('order_number').notNull().unique(),
+  patientMrn: text('patient_mrn').notNull(),
+  patientName: text('patient_name').notNull(),
+  wardUnit: text('ward_unit').notNull().default('General Medical Ward'),
+  category: text('category').notNull().default('LAB'),
+  testName: text('test_name').notNull(),
+  priority: text('priority').notNull().default('ROUTINE'),
+  status: text('status').notNull().default('ORDERED'),
+  specimenId: text('specimen_id').notNull().default(''),
+  resultSummary: text('result_summary').notNull().default(''),
+  isCritical: boolean('is_critical').notNull().default(false),
+  criticalCallbackLog: text('critical_callback_log').notNull().default(''),
+  orderedBy: text('ordered_by').notNull().default(''),
+  updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+});
+
+export const userNotificationReads = pgTable(
+  'user_notification_reads',
+  {
+    userEmail: text('user_email').notNull(),
+    notificationId: text('notification_id').notNull(),
+    readAt: timestamp('read_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({columns: [table.userEmail, table.notificationId]})],
+);
+
+export const mobilePushTokens = pgTable('mobile_push_tokens', {
+  id: serial('id').primaryKey(),
+  userEmail: text('user_email').notNull(),
+  userRole: text('user_role').notNull().default('CLINICIAN'),
+  expoPushToken: text('expo_push_token').notNull().unique(),
+  platform: text('platform').notNull().default('unknown'),
+  updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+});
+
+export const pharmacyInventoryItems = pgTable('pharmacy_inventory_items', {
+  id: serial('id').primaryKey(),
+  sku: text('sku').notNull().unique(),
+  medicationName: text('medication_name').notNull(),
+  genericName: text('generic_name').notNull().default(''),
+  category: text('category').notNull().default('Essential Medicine'),
+  strength: text('strength').notNull().default(''),
+  unit: text('unit').notNull().default('tablets'),
+  stockQty: integer('stock_qty').notNull().default(0),
+  reorderLevel: integer('reorder_level').notNull().default(25),
+  lotNumber: text('lot_number').notNull().default(''),
+  expiryDate: text('expiry_date').notNull().default(''),
+  location: text('location').notNull().default('Main Hospital Pharmacy'),
+  updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+});
+
+export const clinicalMessageLogs = pgTable('clinical_message_logs', {
+  id: serial('id').primaryKey(),
+  recipientPhone: text('recipient_phone').notNull(),
+  patientName: text('patient_name').notNull().default(''),
+  patientMrn: text('patient_mrn').notNull().default(''),
+  channel: text('channel').notNull().default('SMS'),
+  templateKind: text('template_kind').notNull().default('CUSTOM'),
+  messageBody: text('message_body').notNull(),
+  provider: text('provider').notNull().default('none'),
+  providerMessageId: text('provider_message_id').notNull().default(''),
+  status: text('status').notNull().default('NOT_CONFIGURED'),
+  errorMessage: text('error_message').notNull().default(''),
+  sentBy: text('sent_by').notNull().default(''),
+  sentByEmail: text('sent_by_email').notNull().default(''),
+  createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CDMS INDUSTRY-LEADER PLATFORM: REFERRAL EXCHANGE, EMR BRIDGE, SMART ROUTING,
+// SHIFT DELEGATION, ACCREDITATION BINDERS & REGULATORY TEMPLATE PACKS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const referralPackets = pgTable(
+  'referral_packets',
+  {
+    id: serial('id').primaryKey(),
+    packetCode: text('packet_code').notNull().unique(),
+    accessToken: text('access_token').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    fromDepartmentCode: text('from_department_code').notNull().default('GEN'),
+    fromFacilityName: text('from_facility_name').notNull().default(''),
+    toFacilityName: text('to_facility_name').notNull(),
+    toClinicianName: text('to_clinician_name').notNull().default(''),
+    toClinicianEmail: text('to_clinician_email').notNull().default(''),
+    urgency: text('urgency').notNull().default('ROUTINE'), // ROUTINE | URGENT | STAT
+    clinicalSummary: text('clinical_summary').notNull().default(''),
+    documentIdsJson: jsonb('document_ids_json').$type<number[]>().notNull().default([]),
+    documentSnapshotsJson: jsonb('document_snapshots_json')
+      .$type<Array<{id: number; uid: string; title: string; templateCode: string; status: string; contentHash: string}>>()
+      .notNull()
+      .default([]),
+    sealHash: text('seal_hash').notNull().default(''),
+    passcodeHash: text('passcode_hash').notNull().default(''),
+    status: text('status').notNull().default('SENT'), // SENT | VIEWED | ACKNOWLEDGED | REVOKED | EXPIRED
+    viewCount: integer('view_count').notNull().default(0),
+    expiresAt: timestamp('expires_at', {withTimezone: true}).notNull(),
+    lastViewedAt: timestamp('last_viewed_at', {withTimezone: true}),
+    acknowledgedAt: timestamp('acknowledged_at', {withTimezone: true}),
+    acknowledgedByName: text('acknowledged_by_name').notNull().default(''),
+    acknowledgedByEmail: text('acknowledged_by_email').notNull().default(''),
+    acknowledgedFacility: text('acknowledged_facility').notNull().default(''),
+    acknowledgementNote: text('acknowledgement_note').notNull().default(''),
+    createdByName: text('created_by_name').notNull().default(''),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_referral_packets_status').on(table.status),
+    index('idx_referral_packets_tenant').on(table.tenantId),
+    index('idx_referral_packets_mrn').on(table.patientMrn),
+  ],
+);
+
+export const bridgeIngestTokens = pgTable(
+  'bridge_ingest_tokens',
+  {
+    id: serial('id').primaryKey(),
+    tokenPrefix: text('token_prefix').notNull().unique(),
+    tokenHash: text('token_hash').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    label: text('label').notNull(),
+    sourceEmrName: text('source_emr_name').notNull().default('External EMR'),
+    defaultDepartmentCode: text('default_department_code').notNull().default('HIM'),
+    callbackUrl: text('callback_url').notNull().default(''),
+    ingestCount: integer('ingest_count').notNull().default(0),
+    status: text('status').notNull().default('ACTIVE'), // ACTIVE | REVOKED
+    lastUsedAt: timestamp('last_used_at', {withTimezone: true}),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_bridge_tokens_status').on(table.status)],
+);
+
+export const bridgeIngestedItems = pgTable(
+  'bridge_ingested_items',
+  {
+    id: serial('id').primaryKey(),
+    ingestCode: text('ingest_code').notNull().unique(),
+    tokenId: integer('token_id').references(() => bridgeIngestTokens.id, {onDelete: 'set null'}),
+    tenantId: integer('tenant_id'),
+    sourceEmrName: text('source_emr_name').notNull().default('External EMR'),
+    externalRefId: text('external_ref_id').notNull().default(''),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull().default(''),
+    departmentCode: text('department_code').notNull().default('HIM'),
+    documentTitle: text('document_title').notNull(),
+    fileName: text('file_name').notNull().default('document.pdf'),
+    mimeType: text('mime_type').notNull().default('application/pdf'),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    contentHash: text('content_hash').notNull().default(''),
+    qrSealCode: text('qr_seal_code').notNull().default(''),
+    metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().notNull().default({}),
+    status: text('status').notNull().default('RECEIVED'), // RECEIVED | SEALED | LINKED | PUSHED_BACK | REJECTED
+    linkedDocumentId: integer('linked_document_id'),
+    fileBase64: text('file_base64').notNull().default(''),
+    pushBackStatusCode: integer('push_back_status_code'),
+    pushBackError: text('push_back_error').notNull().default(''),
+    reviewedByEmail: text('reviewed_by_email').notNull().default(''),
+    pushedBackAt: timestamp('pushed_back_at', {withTimezone: true}),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_bridge_items_status').on(table.status),
+    index('idx_bridge_items_mrn').on(table.patientMrn),
+  ],
+);
+
+export const routingEscalationRules = pgTable(
+  'routing_escalation_rules',
+  {
+    id: serial('id').primaryKey(),
+    ruleCode: text('rule_code').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    name: text('name').notNull(),
+    departmentCode: text('department_code').notNull().default('ALL'),
+    documentType: text('document_type').notNull().default('ALL'),
+    riskLevel: text('risk_level').notNull().default('ANY'), // ANY | STANDARD | HIGH | CRITICAL
+    requiredExtraRole: text('required_extra_role').notNull().default('ATTENDING'), // ATTENDING | DEPT_HEAD | RECORDS_OFFICER | ADMIN | ANESTHESIA
+    slaHours: integer('sla_hours').notNull().default(24),
+    escalationEmail: text('escalation_email').notNull().default(''),
+    autoDelegateOnLeave: boolean('auto_delegate_on_leave').notNull().default(true),
+    priority: integer('priority').notNull().default(100),
+    isActive: boolean('is_active').notNull().default(true),
+    hitCount: integer('hit_count').notNull().default(0),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_routing_rules_active').on(table.isActive)],
+);
+
+export const signerDelegations = pgTable(
+  'signer_delegations',
+  {
+    id: serial('id').primaryKey(),
+    tenantId: integer('tenant_id'),
+    delegatorEmail: text('delegator_email').notNull(),
+    delegatorName: text('delegator_name').notNull().default(''),
+    delegateEmail: text('delegate_email').notNull(),
+    delegateName: text('delegate_name').notNull().default(''),
+    departmentCode: text('department_code').notNull().default('ALL'),
+    reason: text('reason').notNull().default('Shift Handover'),
+    startsAt: timestamp('starts_at', {withTimezone: true}).notNull(),
+    endsAt: timestamp('ends_at', {withTimezone: true}).notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_signer_delegations_active').on(table.isActive),
+    index('idx_signer_delegations_delegator').on(table.delegatorEmail),
+  ],
+);
+
+export const accreditationBinders = pgTable(
+  'accreditation_binders',
+  {
+    id: serial('id').primaryKey(),
+    binderCode: text('binder_code').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    framework: text('framework').notNull().default('JCI'), // JCI | ISO_15189 | MOH_MINSANTE | WHO_PATIENT_SAFETY | MALPRACTICE_DEFENSE
+    title: text('title').notNull(),
+    departmentCode: text('department_code').notNull().default('ALL'),
+    dateFrom: text('date_from').notNull().default(''),
+    dateTo: text('date_to').notNull().default(''),
+    documentCount: integer('document_count').notNull().default(0),
+    auditEventCount: integer('audit_event_count').notNull().default(0),
+    legalHoldCount: integer('legal_hold_count').notNull().default(0),
+    manifestHash: text('manifest_hash').notNull(),
+    summaryJson: jsonb('summary_json').$type<Record<string, unknown>>().notNull().default({}),
+    createdByName: text('created_by_name').notNull().default(''),
+    createdByEmail: text('created_by_email').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_accred_binders_framework').on(table.framework)],
+);
+
+export const installedTemplatePacks = pgTable(
+  'installed_template_packs',
+  {
+    id: serial('id').primaryKey(),
+    packCode: text('pack_code').notNull(),
+    tenantId: integer('tenant_id').notNull().default(0),
+    installedVersion: text('installed_version').notNull(),
+    departmentCodesJson: jsonb('department_codes_json').$type<string[]>().notNull().default([]),
+    installedByName: text('installed_by_name').notNull().default(''),
+    installedByEmail: text('installed_by_email').notNull().default(''),
+    installedAt: timestamp('installed_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('uq_installed_pack_tenant').on(table.packCode, table.tenantId)],
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SELF-HOSTED CRYPTOGRAPHIC TSA, NOTIFICATION DISPATCH OUTBOX & PDF REDACTION
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const tsaTimestamps = pgTable(
+  'tsa_timestamps',
+  {
+    id: serial('id').primaryKey(),
+    serialNumber: text('serial_number').notNull().unique(),
+    keyId: text('key_id').notNull(),
+    algorithm: text('algorithm').notNull().default('Ed25519-SHA256'),
+    subjectType: text('subject_type').notNull(), // BINDER | ENVELOPE | REFERRAL | BRIDGE_ITEM | REDACTION | DOCUMENT
+    subjectRef: text('subject_ref').notNull(),
+    digestHex: text('digest_hex').notNull(),
+    canonicalPayload: text('canonical_payload').notNull(),
+    signatureB64: text('signature_b64').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    issuedByEmail: text('issued_by_email').notNull().default('system'),
+    issuedAt: timestamp('issued_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_tsa_subject').on(table.subjectType, table.subjectRef),
+    index('idx_tsa_digest').on(table.digestHex),
+  ],
+);
+
+export const notificationOutbox = pgTable(
+  'notification_outbox',
+  {
+    id: serial('id').primaryKey(),
+    messageCode: text('message_code').notNull().unique(),
+    channel: text('channel').notNull().default('IN_APP'), // IN_APP | EMAIL | SMS | WHATSAPP | WEBHOOK
+    category: text('category').notNull().default('GENERAL'), // OTP | REFERRAL | SLA_ESCALATION | ROI_DELIVERY | ENVELOPE | RETENTION
+    recipient: text('recipient').notNull(),
+    subject: text('subject').notNull().default(''),
+    body: text('body').notNull(),
+    referenceCode: text('reference_code').notNull().default(''),
+    status: text('status').notNull().default('DELIVERED'), // QUEUED | DELIVERED | RELAYED | FAILED
+    providerMode: text('provider_mode').notNull().default('OPES_NATIVE'),
+    attempts: integer('attempts').notNull().default(1),
+    lastError: text('last_error').notNull().default(''),
+    metadataJson: jsonb('metadata_json').$type<Record<string, unknown>>().notNull().default({}),
+    sentAt: timestamp('sent_at', {withTimezone: true}).defaultNow().notNull(),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_notif_outbox_cat').on(table.category),
+    index('idx_notif_outbox_recipient').on(table.recipient),
+  ],
+);
+
+export const redactionRecords = pgTable(
+  'redaction_records',
+  {
+    id: serial('id').primaryKey(),
+    redactionCode: text('redaction_code').notNull().unique(),
+    sourceType: text('source_type').notNull().default('ROI_REQUEST'), // ROI_REQUEST | DOCUMENT | UPLOAD
+    sourceRef: text('source_ref').notNull().default(''),
+    title: text('title').notNull(),
+    reason: text('reason').notNull().default('Privacy / PII redaction'),
+    originalHash: text('original_hash').notNull(),
+    redactedHash: text('redacted_hash').notNull(),
+    regionsJson: jsonb('regions_json')
+      .$type<Array<{pageIndex: number; x: number; y: number; width: number; height: number; label?: string}>>()
+      .notNull()
+      .default([]),
+    redactedPdfBase64: text('redacted_pdf_base64').notNull().default(''),
+    tsaSerialNumber: text('tsa_serial_number').notNull().default(''),
+    redactedByName: text('redacted_by_name').notNull().default(''),
+    redactedByEmail: text('redacted_by_email').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_redaction_source').on(table.sourceType, table.sourceRef)],
+);
+
+export const customTemplatePacks = pgTable(
+  'custom_template_packs',
+  {
+    id: serial('id').primaryKey(),
+    packCode: text('pack_code').notNull().unique(),
+    title: text('title').notNull(),
+    authority: text('authority').notNull(),
+    latestVersion: text('latest_version').notNull(),
+    previousVersion: text('previous_version').notNull().default('1.0.0'),
+    summary: text('summary').notNull(),
+    departmentCodesJson: jsonb('department_codes_json').$type<string[]>().notNull().default([]),
+    highlightChangesJson: jsonb('highlight_changes_json').$type<string[]>().notNull().default([]),
+    keyFormsJson: jsonb('key_forms_json').$type<string[]>().notNull().default([]),
+    publisherName: text('publisher_name').notNull().default(''),
+    publisherEmail: text('publisher_email').notNull().default(''),
+    status: text('status').notNull().default('PUBLISHED'),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_custom_packs_status').on(table.status)],
+);
+
+export const desktopLicenses = pgTable(
+  'desktop_licenses',
+  {
+    id: serial('id').primaryKey(),
+    licenseId: text('license_id').notNull().unique(),
+    keyId: text('key_id').notNull(),
+    organizationName: text('organization_name').notNull(),
+    licensedToEmail: text('licensed_to_email').notNull().default(''),
+    tenantId: integer('tenant_id'),
+    maxSeats: integer('max_seats').notNull().default(1),
+    deviceFingerprint: text('device_fingerprint').notNull().default(''),
+    syncEndpoint: text('sync_endpoint').notNull().default('https://opescdms.com'),
+    featuresJson: jsonb('features_json').$type<string[]>().notNull().default([]),
+    canonicalPayload: text('canonical_payload').notNull(),
+    signatureB64: text('signature_b64').notNull(),
+    status: text('status').notNull().default('ACTIVE'),
+    issuedByEmail: text('issued_by_email').notNull().default(''),
+    revokedReason: text('revoked_reason').notNull().default(''),
+    revokedAt: timestamp('revoked_at', {withTimezone: true}),
+    issuedAt: timestamp('issued_at', {withTimezone: true}).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', {withTimezone: true}).notNull(),
+  },
+  (table) => [
+    index('idx_desktop_licenses_tenant').on(table.tenantId),
+    index('idx_desktop_licenses_status').on(table.status),
+  ],
+);

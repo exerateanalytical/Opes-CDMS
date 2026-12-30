@@ -1,4 +1,3 @@
-import {useEffect, useRef, useState} from 'react';
 import {STATUS_LABELS, type DocumentStatus} from '../shared/types.ts';
 
 interface DocumentStatusBadgeProps {
@@ -12,47 +11,34 @@ interface DocumentStatusBadgeProps {
 }
 
 const BADGE_TONE_CLASSES: Record<string, string> = {
-  DRAFT: 'bg-slate-100 text-slate-700 border-slate-200/90',
-  IN_REVIEW: 'bg-amber-50 text-amber-800 border-amber-200/90',
-  FINALIZED: 'bg-emerald-50 text-emerald-800 border-emerald-200/90',
-  ACTIVE: 'bg-emerald-50 text-emerald-800 border-emerald-200/90',
-  PUBLISHED: 'bg-emerald-50 text-emerald-800 border-emerald-200/90',
-  RETIRED: 'bg-slate-100 text-slate-600 border-slate-200/90',
-  PRINTED: 'bg-sky-50 text-sky-800 border-sky-200/90',
-  VOID: 'bg-red-50 text-red-800 border-red-200/90',
+  DRAFT: 'bg-slate-50 text-slate-700 border-slate-200',
+  IN_REVIEW: 'bg-white text-navy border-slate-300',
+  FINALIZED: 'bg-navy text-white border-navy',
+  ACTIVE: 'bg-navy text-white border-navy',
+  PUBLISHED: 'bg-navy text-white border-navy',
+  RETIRED: 'bg-slate-100 text-slate-600 border-slate-200',
+  PRINTED: 'bg-slate-100 text-navy border-slate-300',
+  VOID: 'bg-white text-slate-900 border-slate-900 line-through',
 };
 
 const DOT_TONE_CLASSES: Record<string, string> = {
-  DRAFT: 'bg-slate-500',
-  IN_REVIEW: 'bg-amber-500',
-  FINALIZED: 'bg-emerald-600',
-  ACTIVE: 'bg-emerald-600',
-  PUBLISHED: 'bg-emerald-600',
+  DRAFT: 'bg-slate-400',
+  IN_REVIEW: 'bg-slate-700',
+  FINALIZED: 'bg-white',
+  ACTIVE: 'bg-white',
+  PUBLISHED: 'bg-white',
   RETIRED: 'bg-slate-400',
-  PRINTED: 'bg-sky-600',
-  VOID: 'bg-red-600',
-};
-
-const PULSE_CLASS_BY_STATUS: Record<string, string> = {
-  DRAFT: 'doc-status-pulse-draft',
-  IN_REVIEW: 'doc-status-pulse-in_review',
-  FINALIZED: 'doc-status-pulse-finalized',
-  ACTIVE: 'doc-status-pulse-finalized',
-  PUBLISHED: 'doc-status-pulse-finalized',
-  RETIRED: 'doc-status-pulse-draft',
-  PRINTED: 'doc-status-pulse-printed',
-  VOID: 'doc-status-pulse-void',
+  PRINTED: 'bg-navy',
+  VOID: 'bg-slate-900',
 };
 
 /**
  * Shared clinical document status badge.
- * Remains calm at rest and plays a smooth color transition, dot pop,
- * label cross-slide, and one-shot expanding pulse ring whenever a record
- * transitions between Draft, In Review, Finalized, Printed, or Void states.
+ * Flat monochrome hairline style with zero pastel color fields or pulse glow rings.
  */
 export function DocumentStatusBadge({
   status,
-  recordKey,
+  recordKey: _recordKey,
   label,
   size = 'sm',
   inverted = false,
@@ -65,38 +51,9 @@ export function DocumentStatusBadge({
       ? STATUS_LABELS[normalized as DocumentStatus]
       : status);
 
-  const prevRef = useRef<{key: string | number | undefined; status: string}>({
-    key: recordKey,
-    status: normalized,
-  });
-  const [pulseState, setPulseState] = useState<{active: boolean; seq: number}>({
-    active: false,
-    seq: 0,
-  });
-
-  useEffect(() => {
-    const prev = prevRef.current;
-    prevRef.current = {key: recordKey, status: normalized};
-
-    // Do not pulse when switching the slot to a completely different record
-    if (recordKey !== undefined && prev.key !== recordKey) {
-      setPulseState((curr) => (curr.active ? {...curr, active: false} : curr));
-      return;
-    }
-
-    if (prev.status === normalized) return;
-    setPulseState((curr) => ({active: true, seq: curr.seq + 1}));
-
-    const timer = window.setTimeout(() => {
-      setPulseState((curr) => ({...curr, active: false}));
-    }, 820);
-
-    return () => window.clearTimeout(timer);
-  }, [normalized, recordKey]);
-
   const toneClass = inverted
     ? 'bg-white/15 text-white border-white/30'
-    : (BADGE_TONE_CLASSES[normalized] ?? 'bg-slate-100 text-slate-700 border-slate-200/90');
+    : (BADGE_TONE_CLASSES[normalized] ?? 'bg-slate-50 text-slate-700 border-slate-200');
   const dotClass = inverted
     ? 'bg-white'
     : (DOT_TONE_CLASSES[normalized] ?? 'bg-slate-500');
@@ -104,34 +61,17 @@ export function DocumentStatusBadge({
     size === 'md'
       ? 'px-2.5 py-1 text-xs gap-1.5'
       : 'px-2 py-0.5 text-[11px] gap-1.5';
-  const pulseClass = pulseState.active
-    ? (PULSE_CLASS_BY_STATUS[normalized] ?? 'doc-status-pulse-draft')
-    : '';
 
   return (
     <span
       data-status={normalized}
-      data-transitioning={pulseState.active ? 'true' : 'false'}
-      className={`doc-status-badge relative inline-flex items-center rounded border font-sans font-semibold leading-none whitespace-nowrap select-none ${sizeClass} ${toneClass} ${pulseClass} ${className}`}
+      className={`doc-status-badge relative inline-flex items-center rounded border font-sans font-semibold leading-none whitespace-nowrap select-none ${sizeClass} ${toneClass} ${className}`}
     >
-      {pulseState.active && (
-        <span
-          key={`ring-${pulseState.seq}`}
-          aria-hidden="true"
-          className="doc-status-ring pointer-events-none absolute -inset-px rounded"
-        />
-      )}
       <span
-        key={pulseState.active ? `dot-${pulseState.seq}` : 'dot-idle'}
         aria-hidden="true"
-        className={`doc-status-dot h-1.5 w-1.5 rounded-full shrink-0 ${dotClass} ${pulseState.active ? 'doc-status-dot-pop' : ''}`}
+        className={`doc-status-dot h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`}
       />
-      <span
-        key={pulseState.active ? `lbl-${pulseState.seq}` : 'lbl-idle'}
-        className={pulseState.active ? 'doc-status-label-enter inline-block' : 'inline-block'}
-      >
-        {displayLabel}
-      </span>
+      <span className="inline-block">{displayLabel}</span>
     </span>
   );
 }

@@ -78,6 +78,7 @@ interface DmsVaultViewProps {
   userName?: string;
   userRole: string;
   onOpenDocument: (docId: number) => void;
+  onOpenOcrScanner?: () => void;
   onToast: (msg: string) => void;
   onNotificationsChanged?: () => void;
 }
@@ -121,6 +122,7 @@ export function DmsVaultView({
   userName,
   userRole,
   onOpenDocument,
+  onOpenOcrScanner,
   onToast,
   onNotificationsChanged,
 }: DmsVaultViewProps) {
@@ -1035,6 +1037,16 @@ export function DmsVaultView({
             <RefreshCw className={`w-3.5 h-3.5 text-navy ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
+          {onOpenOcrScanner && (
+            <button
+              type="button"
+              onClick={onOpenOcrScanner}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-navy bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+            >
+              <ScanText className="w-3.5 h-3.5 text-navy" />
+              Scan Results → Ward
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

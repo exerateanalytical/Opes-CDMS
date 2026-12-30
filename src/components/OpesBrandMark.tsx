@@ -126,8 +126,8 @@ export function OpesBrandLockup({
           className="font-display font-extrabold tracking-[0.03em] whitespace-nowrap"
           style={{fontSize: `${textSize}px`}}
         >
-          <span className={inverted ? 'text-white' : 'text-navy-hover'}>OPES</span>{' '}
-          <span className={inverted ? 'text-[#5EEAD4]' : 'text-teal-clinical'}>CDMS</span>
+          <span className={inverted ? 'text-white' : 'text-navy'}>OPES</span>{' '}
+          <span className={inverted ? 'text-slate-200' : 'text-slate-600'}>CDMS</span>
         </span>
         {subtitle && (
           <span

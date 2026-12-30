@@ -1,5 +1,7 @@
 import {GoogleGenAI} from '@google/genai';
 import type {DocumentTemplate, FieldSuggestionItem} from '../shared/types.ts';
+import {appendChainedAuditEvent} from './audit-chain.ts';
+import {getCpanelOpsSettings} from './cpanel-ops-service.ts';
 import {extractLocalDocumentOcr} from './local-ocr.ts';
 
 function getClient(): GoogleGenAI {
@@ -132,9 +134,19 @@ export async function extractDocumentOcr(params: {
   mimeType: string;
   fileName: string;
 }): Promise<import('../shared/types.ts').OcrExtractionResult> {
+  try {
+    const ops = await getCpanelOpsSettings();
+    if (ops.featureFlags['aiAssistEnabled'] === false) {
+      return extractLocalDocumentOcr(params);
+    }
+  } catch {
+    // Fall back safely to local OCR if settings lookup fails
+    return extractLocalDocumentOcr(params);
+  }
   if (!process.env['GEMINI_API_KEY']?.trim()) {
     return extractLocalDocumentOcr(params);
   }
+  const started = Date.now();
   try {
     const ai = getClient();
     const isPdf = params.mimeType === 'application/pdf';
@@ -214,6 +226,21 @@ export async function extractDocumentOcr(params: {
           .slice(0, 8)
       : [];
 
+    await appendChainedAuditEvent({
+      action: 'AI_GOVERNANCE_ASSIST',
+      actorName: 'OPES OCR Engine',
+      actorEmail: 'system-ocr@opes-cdms.local',
+      details: {
+        feature: 'DOCUMENT_OCR',
+        model: 'gemini-helium',
+        store: false,
+        status: 'SUCCESS',
+        durationMs: Date.now() - started,
+        mimeType: params.mimeType,
+        humanReviewRequired: true,
+      },
+    }).catch(() => undefined);
+
     return {
       ocrText: String(parsed.ocrText || '').trim(),
       summary: String(parsed.summary || '').trim(),
@@ -226,6 +253,19 @@ export async function extractDocumentOcr(params: {
       suggestedTags: tags,
     };
   } catch {
+    await appendChainedAuditEvent({
+      action: 'AI_GOVERNANCE_ASSIST',
+      actorName: 'OPES OCR Engine',
+      actorEmail: 'system-ocr@opes-cdms.local',
+      details: {
+        feature: 'DOCUMENT_OCR',
+        model: 'gemini-helium',
+        store: false,
+        status: 'ERROR',
+        durationMs: Date.now() - started,
+        mimeType: params.mimeType,
+      },
+    }).catch(() => undefined);
     return extractLocalDocumentOcr(params);
   }
 }

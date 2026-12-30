@@ -24,15 +24,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-navy text-white hover:bg-navy-hover border border-navy shadow-xs focus-visible:ring-navy/40',
+    'bg-navy text-white hover:bg-navy-hover border border-navy',
   clinical:
-    'bg-teal-clinical text-white hover:bg-teal-clinical-hover border border-teal-clinical shadow-xs focus-visible:ring-teal-clinical/40',
+    'bg-navy text-white hover:bg-navy-hover border border-navy',
   secondary:
-    'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 shadow-xs focus-visible:ring-slate-400/40',
+    'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200',
   ghost:
-    'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-navy border border-transparent focus-visible:ring-slate-400/40',
+    'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-navy border border-transparent',
   danger:
-    'bg-red-600 text-white hover:bg-red-700 border border-red-600 shadow-xs focus-visible:ring-red-500/40',
+    'bg-white text-navy hover:bg-slate-100 border border-slate-900',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -59,7 +59,7 @@ export function Button({
       disabled={disabled || loading}
       className={[
         'inline-flex items-center justify-center font-medium transition-colors cursor-pointer',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1',
+        'focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],

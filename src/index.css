@@ -67,37 +67,30 @@
   }
 
   /*
-   * Luminous Opaque White Liquid-Glass Design System
-   * Bright, pure white porcelain depth across both the clinical workspace and public portal
-   * with crisp specular hairline edges and zero gray muddiness or unreadable transparency.
+   * Pure Flat Clinical Design System
+   * Crisp white canvas with hairline slate borders, zero colored fields, and zero glow effects.
    */
   .workspace-glass-shell,
   .public-glass-shell,
   .glass-modal-surface {
     --color-canvas: #FFFFFF;
-    --color-slate-50: #FBFDFF;
-    --color-slate-100: #F3F8FD;
-    --color-slate-200: #DCE7F3;
+    --color-slate-50: #F8FAFC;
+    --color-slate-100: #F1F5F9;
+    --color-slate-200: #E2E8F0;
     background-color: #FFFFFF;
-    background-image:
-      radial-gradient(ellipse 92% 38% at 18% -10%, rgba(212, 234, 255, 0.34) 0%, rgba(255, 255, 255, 0) 64%),
-      radial-gradient(ellipse 75% 34% at 86% -12%, rgba(204, 243, 240, 0.24) 0%, rgba(255, 255, 255, 0) 60%),
-      linear-gradient(180deg, #FFFFFF 0%, #FDFEFF 100%);
+    background-image: none;
   }
 
   .glass-chrome {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.992) 0%, rgba(250, 253, 255, 0.978) 100%);
-    backdrop-filter: blur(22px) saturate(145%);
-    -webkit-backdrop-filter: blur(22px) saturate(145%);
-    border-color: rgba(15, 41, 66, 0.085);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 1),
-      inset 0 -1px 0 rgba(220, 234, 248, 0.65),
-      0 1px 3px rgba(15, 41, 66, 0.03),
-      0 8px 24px -14px rgba(15, 41, 66, 0.08);
+    background-color: #FFFFFF;
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: #E2E8F0;
+    box-shadow: none;
   }
 
-  /* Opaque white liquid-glass elevation on cards, sections, forms, sidebars, and panels */
+  /* Flat crisp cards, sections, forms, sidebars, and panels */
   .liquid-glass-card,
   .workspace-glass-shell :is(section, form, aside, article, header, div).bg-white[class*="border-slate-"],
   .public-glass-shell :is(section, form, aside, article, header, div).bg-white[class*="border-slate-"],
@@ -105,35 +98,28 @@
   .public-glass-shell button.bg-white[class*="border-slate-"].rounded-md,
   .glass-modal-surface :is(section, form, article, div).bg-white[class*="border-slate-"] {
     background-color: #FFFFFF;
-    background-image: linear-gradient(168deg, #FFFFFF 0%, #FFFFFF 64%, #F9FCFF 100%);
-    border-color: rgba(15, 41, 66, 0.095);
-    box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 1),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.8),
-      0 1px 3px rgba(15, 41, 66, 0.03),
-      0 12px 30px -18px rgba(15, 41, 66, 0.095);
+    background-image: none;
+    border-color: #E2E8F0;
+    box-shadow: none;
   }
 
   .public-glass-shell button.bg-white[class*="border-slate-"].rounded-md:hover,
   .workspace-glass-shell button.bg-white[class*="border-slate-"].rounded-md:hover {
-    border-color: rgba(15, 107, 102, 0.24);
-    box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 1),
-      0 2px 6px rgba(15, 41, 66, 0.045),
-      0 14px 32px -18px rgba(15, 41, 66, 0.14);
+    border-color: #0F2942;
+    box-shadow: none;
   }
 
-  /* Crisp ice-white inner wells (never dull gray) */
+  /* Clean flat neutral inner wells */
   .liquid-glass-well,
   .public-glass-shell :is(div, section, aside).bg-slate-50[class*="border-slate-"],
   .workspace-glass-shell :is(div, section, aside).bg-slate-50[class*="border-slate-"] {
-    background-color: #F9FCFF;
-    background-image: linear-gradient(180deg, #FBFDFF 0%, #F4F9FE 100%);
-    border-color: rgba(15, 41, 66, 0.085);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    background-color: #F8FAFC;
+    background-image: none;
+    border-color: #E2E8F0;
+    box-shadow: none;
   }
 
-  /* Tactile white-glass inputs across both workspace and public pages */
+  /* Flat crisp inputs across both workspace and public pages */
   .workspace-glass-shell input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
   .workspace-glass-shell select,
   .workspace-glass-shell textarea,
@@ -146,7 +132,7 @@
     max-width: 100%;
     min-width: 0;
     background-color: #FFFFFF;
-    box-shadow: inset 0 1px 2px rgba(15, 41, 66, 0.03), 0 1px 0 rgba(255, 255, 255, 0.9);
+    box-shadow: none;
   }
 
   /* Keep table cells crisp and readable without distortion */
@@ -181,23 +167,129 @@
     --text-lg: 1.0625rem;
     --text-xl: 1.25rem;
     --text-2xl: 1.5rem;
-    box-shadow:
-      inset 0 1px 0 #FFFFFF,
-      0 2px 6px rgba(15, 41, 66, 0.04),
-      0 16px 36px -18px rgba(15, 41, 66, 0.11);
+    box-shadow: none;
   }
 
-  /* Prevent iOS Safari auto-zoom when tapping form controls on mobile */
+  /* Native mobile touch ergonomics & calibrated iOS/Android type scale (< 768px) */
   @media (max-width: 767px) {
+    html {
+      --text-xs: 0.75rem;
+      --text-xs--line-height: 1.35;
+      --text-sm: 0.875rem;
+      --text-sm--line-height: 1.42;
+      --text-base: 1rem;
+      --text-base--line-height: 1.5;
+      --text-lg: 1.125rem;
+      --text-lg--line-height: 1.35;
+      --text-xl: 1.25rem;
+      --text-xl--line-height: 1.28;
+      --text-2xl: 1.5rem;
+      --text-2xl--line-height: 1.22;
+      overscroll-behavior-y: contain;
+    }
+
+    html[data-text-scale="xlarge"] {
+      --text-xs: 0.8125rem;
+      --text-sm: 0.9375rem;
+      --text-base: 1.0625rem;
+      --text-lg: 1.1875rem;
+      --text-xl: 1.375rem;
+      --text-2xl: 1.625rem;
+    }
+
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    button,
+    a,
+    [role="button"],
+    [role="tab"] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
     select,
     textarea {
       font-size: 16px;
     }
+
+    .print-sheet input:not([type="checkbox"]):not([type="radio"]),
+    .print-sheet select,
+    .print-sheet textarea {
+      font-size: 16px;
+    }
+  }
+
+  .mobile-tab-caption {
+    font-size: 11px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .safe-pt {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-pb {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes mobileSheetUp {
+  0% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mobileDrawerInStart {
+  0% {
+    opacity: 0.6;
+    transform: translateX(-100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mobileDrawerInEnd {
+  0% {
+    opacity: 0.6;
+    transform: translateX(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.mobile-sheet-enter {
+  animation: mobileSheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mobile-drawer-enter {
+  animation: mobileDrawerInStart 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[dir="rtl"] .mobile-drawer-enter {
+  animation-name: mobileDrawerInEnd;
+}
+
+@media (min-width: 640px) {
+  .mobile-sheet-enter {
+    animation: none;
   }
 }
 
@@ -245,98 +337,34 @@
   animation: heroProgress 5.5s linear forwards;
 }
 
-/* Smooth transition & one-shot pulse when document status changes (Draft / In Review / Finalized) */
+/* Calm flat transition when document status changes (Draft / In Review / Finalized) */
 .doc-status-badge {
   transition:
-    background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, box-shadow;
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease;
 }
 
 .doc-status-dot {
-  transition: background-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 220ms ease;
 }
 
-@keyframes docStatusPulse {
-  0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 var(--status-pulse-color, rgba(15, 107, 102, 0.38));
-  }
-  42% {
-    transform: scale(1.045);
-    box-shadow: 0 0 0 6px rgba(15, 107, 102, 0);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(15, 107, 102, 0);
-  }
+.doc-status-pulse-draft,
+.doc-status-pulse-in_review,
+.doc-status-pulse-finalized,
+.doc-status-pulse-printed,
+.doc-status-pulse-void,
+.doc-status-ring,
+.doc-status-dot-pop,
+.doc-status-label-enter {
+  animation: none;
+  box-shadow: none;
 }
 
-@keyframes docStatusRing {
-  0% {
-    opacity: 0.72;
-    transform: scale(1);
-    box-shadow: 0 0 0 0 var(--status-pulse-color, rgba(15, 107, 102, 0.45));
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.16, 1.32);
-    box-shadow: 0 0 0 3px var(--status-pulse-color, rgba(15, 107, 102, 0));
-  }
-}
-
-.doc-status-pulse-draft {
-  --status-pulse-color: rgba(100, 116, 139, 0.42);
-  animation: docStatusPulse 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.doc-status-pulse-in_review {
-  --status-pulse-color: rgba(217, 119, 6, 0.44);
-  animation: docStatusPulse 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.doc-status-pulse-finalized {
-  --status-pulse-color: rgba(5, 150, 105, 0.45);
-  animation: docStatusPulse 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.doc-status-pulse-printed {
-  --status-pulse-color: rgba(2, 132, 199, 0.42);
-  animation: docStatusPulse 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.doc-status-pulse-void {
-  --status-pulse-color: rgba(220, 38, 38, 0.42);
-  animation: docStatusPulse 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.doc-status-ring {
-  border: 1.5px solid var(--status-pulse-color, rgba(15, 107, 102, 0.45));
-  animation: docStatusRing 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes docStatusDotPop {
-  0% {
-    transform: scale(0.5);
-    opacity: 0.4;
-  }
-  50% {
-    transform: scale(1.38);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes docStatusLabelIn {
+@keyframes splashReveal {
   0% {
     opacity: 0;
-    transform: translateY(3px);
+    transform: translateY(10px);
   }
   100% {
     opacity: 1;
@@ -344,12 +372,28 @@
   }
 }
 
-.doc-status-dot-pop {
-  animation: docStatusDotPop 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes splashProgressFill {
+  0% {
+    transform: scaleX(0.06);
+  }
+  45% {
+    transform: scaleX(0.58);
+  }
+  80% {
+    transform: scaleX(0.86);
+  }
+  100% {
+    transform: scaleX(1);
+  }
 }
 
-.doc-status-label-enter {
-  animation: docStatusLabelIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+.splash-reveal {
+  animation: splashReveal 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.splash-progress-fill {
+  transform-origin: left center;
+  animation: splashProgressFill 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -359,7 +403,11 @@
   .doc-status-badge,
   .doc-status-ring,
   .doc-status-dot-pop,
-  .doc-status-label-enter {
+  .doc-status-label-enter,
+  .mobile-sheet-enter,
+  .mobile-drawer-enter,
+  .splash-reveal,
+  .splash-progress-fill {
     animation: none !important;
     transition: none !important;
   }

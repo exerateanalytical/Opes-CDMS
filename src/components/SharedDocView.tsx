@@ -1,6 +1,6 @@
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useCallback, useEffect, useState} from 'react';
-import {CheckCircle2, Clock, FileCheck2, Lock, PenTool, Printer, ShieldCheck} from 'lucide-react';
+import {CheckCircle2, Clock, FileCheck2, KeyRound, Lock, PenTool, Printer, ShieldCheck} from 'lucide-react';
 import {ClinicalFormRenderer} from './ClinicalFormRenderer.tsx';
 import {SignaturePadModal} from './SignaturePadModal.tsx';
 import type {ApprovalStep, DocumentTemplate, HospitalBranding, PaperSize} from '../shared/types.ts';
@@ -35,6 +35,9 @@ interface SharedPayload {
     recipientLabel: string;
     recipientEmail?: string;
     allowSign?: boolean;
+    allowDownload?: boolean;
+    hasPasscode?: boolean;
+    maxViews?: number | null;
     signedAt?: string | null;
     signerName?: string;
     signerTitle?: string;
@@ -53,6 +56,12 @@ export function SharedDocView({token}: {token: string}) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [passcodeRequired, setPasscodeRequired] = useState(false);
+  const [passcodeInput, setPasscodeInput] = useState('');
+  const [activePasscode, setActivePasscode] = useState('');
+  const [passcodeError, setPasscodeError] = useState<string | null>(null);
+  const [passcodeMeta, setPasscodeMeta] = useState<{recipientLabel?: string; expiresAt?: string} | null>(null);
+
   const [signerName, setSignerName] = useState('');
   const [signerTitle, setSignerTitle] = useState('');
   const [signerEmail, setSignerEmail] = useState('');
@@ -63,15 +72,40 @@ export function SharedDocView({token}: {token: string}) {
   const [submitting, setSubmitting] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
 
-  const loadShare = useCallback(async () => {
+  const loadShare = useCallback(async (passcodeOverride?: string) => {
     setLoading(true);
+    setPasscodeError(null);
+    const codeToUse = passcodeOverride ?? activePasscode;
     try {
-      const res = await fetch(`/api/v1/shared/${encodeURIComponent(token)}`);
+      const headers: Record<string, string> = {};
+      if (codeToUse) {
+        headers['X-Share-Passcode'] = codeToUse;
+      }
+      const res = await fetch(`/api/v1/shared/${encodeURIComponent(token)}`, {headers});
+      if (res.status === 401) {
+        const body = (await res.json().catch(() => ({}))) as {
+          code?: string;
+          error?: string;
+          recipientLabel?: string;
+          expiresAt?: string;
+        };
+        if (body.code === 'PASSCODE_REQUIRED' || body.code === 'INVALID_PASSCODE') {
+          setPasscodeRequired(true);
+          setPasscodeMeta({recipientLabel: body.recipientLabel, expiresAt: body.expiresAt});
+          if (body.code === 'INVALID_PASSCODE') {
+            setPasscodeError(body.error ?? 'Incorrect passcode. Please try again.');
+          }
+          setError(null);
+          return;
+        }
+      }
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as {error?: string};
         throw new Error(body.error ?? 'Unable to open shared document.');
       }
       const payload = (await res.json()) as SharedPayload;
+      setPasscodeRequired(false);
+      if (codeToUse) setActivePasscode(codeToUse);
       setData(payload);
       setSignerName((prev) => prev || payload.shareMeta.recipientLabel || '');
       setSignerEmail((prev) => prev || payload.shareMeta.recipientEmail || '');
@@ -81,11 +115,18 @@ export function SharedDocView({token}: {token: string}) {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, activePasscode]);
 
   useEffect(() => {
-    void loadShare();
-  }, [loadShare]);
+    void loadShare('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  const handleUnlockPasscode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passcodeInput.trim()) return;
+    await loadShare(passcodeInput.trim());
+  };
 
   const handleSubmitSignature = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,9 +145,13 @@ export function SharedDocView({token}: {token: string}) {
     }
     setSubmitting(true);
     try {
+      const headers: Record<string, string> = {'Content-Type': 'application/json'};
+      if (activePasscode) {
+        headers['X-Share-Passcode'] = activePasscode;
+      }
       const res = await fetch(`/api/v1/shared/${encodeURIComponent(token)}/sign`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers,
         body: JSON.stringify({
           signerName: signerName.trim(),
           signerTitle: signerTitle.trim(),
@@ -119,7 +164,7 @@ export function SharedDocView({token}: {token: string}) {
         const body = (await res.json().catch(() => ({}))) as {error?: string};
         throw new Error(body.error ?? 'Unable to submit e-signature.');
       }
-      await loadShare();
+      await loadShare(activePasscode);
     } catch (err) {
       setSignError(err instanceof Error ? err.message : 'E-signature submission failed.');
     } finally {
@@ -131,6 +176,58 @@ export function SharedDocView({token}: {token: string}) {
     return (
       <div className="workspace-glass-shell min-h-screen bg-white flex items-center justify-center p-6 text-sm text-slate-600">
         Loading verified shared document…
+      </div>
+    );
+  }
+
+  if (passcodeRequired) {
+    return (
+      <div className="workspace-glass-shell min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <form
+          onSubmit={handleUnlockPasscode}
+          className="max-w-md w-full rounded-md border border-slate-200 bg-white p-6 space-y-4 shadow-sm"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-md bg-navy/10 flex items-center justify-center shrink-0">
+              <KeyRound className="w-5 h-5 text-navy" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-navy">Passcode Required</h1>
+              <p className="text-xs text-slate-500">
+                {passcodeMeta?.recipientLabel
+                  ? `Shared with ${passcodeMeta.recipientLabel}`
+                  : 'Protected clinical document link'}
+                {passcodeMeta?.expiresAt
+                  ? ` · Expires ${new Date(passcodeMeta.expiresAt).toLocaleDateString()}`
+                  : ''}
+              </p>
+            </div>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-700">Enter access passcode</span>
+            <input
+              type="password"
+              required
+              autoFocus
+              value={passcodeInput}
+              onChange={(e) => setPasscodeInput(e.target.value)}
+              placeholder="Provided separately by sender"
+              className="w-full h-10 rounded-md border border-slate-300 px-3 text-sm focus:border-navy focus:outline-none"
+            />
+          </label>
+          {passcodeError && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              {passcodeError}
+            </div>
+          )}
+          <button
+            type="submit"
+            disabled={!passcodeInput.trim()}
+            className="w-full h-10 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
+          >
+            Unlock Shared Document
+          </button>
+        </form>
       </div>
     );
   }
@@ -165,6 +262,7 @@ export function SharedDocView({token}: {token: string}) {
   };
 
   const canSignNow = Boolean(data.shareMeta.allowSign && !data.shareMeta.signedAt);
+  const canDownload = data.shareMeta.allowDownload !== false;
   const isSigned = Boolean(data.shareMeta.signedAt);
 
   return (
@@ -182,17 +280,27 @@ export function SharedDocView({token}: {token: string}) {
             </div>
             <div className="text-xs text-slate-500 truncate">
               Shared with {data.shareMeta.recipientLabel} · Expires {new Date(data.shareMeta.expiresAt).toLocaleDateString()}
+              {typeof data.shareMeta.maxViews === 'number' && data.shareMeta.maxViews > 0
+                ? ` · View ${data.shareMeta.viewCount}/${data.shareMeta.maxViews}`
+                : ''}
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer shrink-0"
-        >
-          <Printer className="w-3.5 h-3.5 text-white" />
-          Print / Save PDF
-        </button>
+        {canDownload ? (
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer shrink-0"
+          >
+            <Printer className="w-3.5 h-3.5 text-white" />
+            Print / Save PDF
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 shrink-0">
+            <Lock className="w-3 h-3" />
+            View Only
+          </span>
+        )}
       </header>
 
       <main className="max-w-5xl mx-auto p-4 sm:p-6 space-y-4">

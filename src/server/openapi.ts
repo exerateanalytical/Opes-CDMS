@@ -307,10 +307,41 @@ export function buildOpenApiSpec(baseUrl: string) {
           responses: {200: {description: 'SVG QR code'}},
         },
       },
+      '/api/v1/ocr/scan-document': {
+        post: {
+          tags: ['Clinical OCR & Mobile'],
+          summary: 'Scan 1–6 paper health/lab/results images or PDFs via Gemini Vision OCR and return unified structured fields for clinician review',
+          security: [{bearerAuth: []}],
+          responses: {200: {description: 'Structured clinical OCR extraction + recommended ward & templates'}, 401: {description: 'Unauthorized'}},
+        },
+      },
+      '/api/v1/ocr/recent-scans': {
+        get: {
+          tags: ['Clinical OCR & Mobile'],
+          summary: 'List recent clinician-verified OCR ward scans for quick re-open and re-export',
+          security: [{bearerAuth: []}],
+          responses: {200: {description: 'Recent OCR ward records'}, 401: {description: 'Unauthorized'}},
+        },
+      },
+      '/api/v1/ocr/commit-to-ward': {
+        post: {
+          tags: ['Clinical OCR & Mobile'],
+          summary: 'Commit clinician-verified OCR extraction to Patient Ward Registry, structured Ward Form record, and searchable DMS Vault',
+          security: [{bearerAuth: []}],
+          responses: {201: {description: 'Ward record, patient assignment, and optional vault archive created'}},
+        },
+      },
+      '/api/v1/mobile/ota-manifest': {
+        get: {
+          tags: ['Clinical OCR & Mobile'],
+          summary: 'Public Expo mobile bootstrap & Over-the-Air (OTA) release manifest for opescdms.com',
+          responses: {200: {description: 'Mobile runtime version, OTA channel, and capability list'}},
+        },
+      },
       '/api/v1/forms-api/v1/catalog': {
         get: {
           tags: ['EMR Forms API (CFaaS)'],
-          summary: 'Browse & search all 1,358+ clinical document templates from external EMRs/IHIS via X-API-Key',
+          summary: 'Browse & search all 1,446+ clinical document templates from external EMRs/IHIS via X-API-Key',
           security: [{apiKeyAuth: []}],
           responses: {200: {description: 'Paginated template catalog with blueprint & HTML links'}},
         },

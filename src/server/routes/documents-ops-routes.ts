@@ -9,11 +9,15 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import QRCode from 'qrcode';
 import {z} from 'zod';
-import {pool} from '../../db/index.ts';
+import {and, desc, eq, inArray, or} from 'drizzle-orm';
+import {db, pool} from '../../db/index.ts';
+import {documentAcls, documentInstances} from '../../db/schema.ts';
 import {requireAuth, type AuthRequest} from '../../middleware/auth.ts';
 import {appendChainedAuditEvent} from '../audit-chain.ts';
-import {attachCollaborationServer, broadcastToDocument} from '../collab.ts';
+import {attachCollaborationServer, broadcastRealtimeAlert, broadcastToDocument} from '../collab.ts';
 import {recordFailedLoginAttempt} from '../cpanel-ops-service.ts';
+import {getReadNotificationIds} from '../services/clinical-operations-service.ts';
+import {checkRoutingCosignRequirement} from '../services/opes-routing-enforcer.ts';
 import {verifySecret} from '../staff-auth.ts';
 import {suggestFormFieldValues} from '../gemini.ts';
 import {
@@ -51,6 +55,8 @@ import {
   getDocumentById,
   getDocumentByUid,
   getHospitalBranding,
+  getPatientChartLauncherData,
+  getRequisitionPacketById,
   getTemplateByCode,
   incrementTemplateDownloadCount,
   getTemplateById,
@@ -294,6 +300,69 @@ router.get('/api/v1/documents', withSeed, requireAuth, async (req: AuthRequest, 
     res.json({documents: visible});
   } catch (error) {
     res.status(500).json({error: error instanceof Error ? error.message : 'Failed to load documents'});
+  }
+});
+
+// Forms explicitly shared with the signed-in practitioner (via email or role grants)
+router.get('/api/v1/documents/shared-with-me', withSeed, requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const user = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
+    const emailLower = user.email.trim().toLowerCase();
+    const roleUpper = user.role.trim().toUpperCase();
+    const aclRows = await db
+      .select()
+      .from(documentAcls)
+      .where(
+        and(
+          eq(documentAcls.resourceType, 'DOCUMENT'),
+          or(
+            and(eq(documentAcls.granteeType, 'USER_EMAIL'), eq(documentAcls.granteeValue, emailLower)),
+            and(eq(documentAcls.granteeType, 'ROLE'), eq(documentAcls.granteeValue, roleUpper)),
+          ),
+        ),
+      )
+      .orderBy(desc(documentAcls.createdAt))
+      .limit(200);
+
+    const now = Date.now();
+    const grantByDocId = new Map<number, {permission: string; grantedByName: string; reason: string; createdAt: string; expiresAt: string | null}>();
+    const deniedIds = new Set<number>();
+    for (const r of aclRows) {
+      if (r.expiresAt && r.expiresAt.getTime() <= now) continue;
+      if (r.permission === 'DENY') {
+        deniedIds.add(r.resourceId);
+        continue;
+      }
+      if (!grantByDocId.has(r.resourceId)) {
+        grantByDocId.set(r.resourceId, {
+          permission: r.permission,
+          grantedByName: r.grantedByName,
+          reason: r.reason,
+          createdAt: r.createdAt.toISOString(),
+          expiresAt: r.expiresAt ? r.expiresAt.toISOString() : null,
+        });
+      }
+    }
+
+    const docIds = Array.from(grantByDocId.keys()).filter((id) => !deniedIds.has(id));
+    if (docIds.length === 0) {
+      res.json({documents: []});
+      return;
+    }
+
+    const docs = await db
+      .select()
+      .from(documentInstances)
+      .where(inArray(documentInstances.id, docIds))
+      .orderBy(desc(documentInstances.updatedAt));
+
+    const enriched = docs.map((d) => ({
+      ...d,
+      sharedGrant: grantByDocId.get(d.id) ?? null,
+    }));
+    res.json({documents: enriched});
+  } catch (error) {
+    res.status(500).json({error: error instanceof Error ? error.message : 'Failed to load shared forms'});
   }
 });
 
@@ -1038,6 +1107,109 @@ router.get('/api/v1/requisitions/templates', withSeed, requireAuth, async (_req:
   }
 });
 
+const SAFE_PACKET_ID_RE = /^REQ-[A-Z0-9-]{4,48}$/i;
+
+router.get(
+  '/api/v1/requisitions/packets/:packetId',
+  withSeed,
+  requireAuth,
+  async (req: AuthRequest, res) => {
+    const packetId = String(req.params['packetId'] || '').trim().toUpperCase();
+    if (!SAFE_PACKET_ID_RE.test(packetId)) {
+      res.status(400).json({error: 'Invalid requisition packet ID format.'});
+      return;
+    }
+    try {
+      const user = await upsertUser(
+        req.user!.uid,
+        req.user!.email ?? '',
+        req.user!.name ?? undefined,
+      );
+      const packet = await getRequisitionPacketById(packetId, {
+        role: user.role,
+        email: user.email,
+      });
+      if (!packet) {
+        res.status(404).json({error: 'Requisition packet not found.'});
+        return;
+      }
+      const allowedDocs = await filterListByAcl(
+        packet.documents,
+        {email: user.email, role: user.role},
+        'DOCUMENT',
+      );
+      if (allowedDocs.length === 0) {
+        res.status(403).json({error: 'Access denied by document ACL policy.'});
+        return;
+      }
+      const usedCodes = new Set(allowedDocs.map((d) => d.templateCode));
+      const templatesByCode: Record<string, unknown> = {};
+      for (const code of usedCodes) {
+        if (packet.templatesByCode[code]) {
+          templatesByCode[code] = packet.templatesByCode[code];
+        }
+      }
+      res.json({
+        packetId: packet.packetId,
+        meta: packet.meta,
+        documents: allowedDocs,
+        templatesByCode,
+      });
+    } catch (error) {
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'Failed to load requisition packet.',
+      });
+    }
+  },
+);
+
+router.get(
+  '/api/v1/patients/:mrn/chart-launcher',
+  withSeed,
+  requireAuth,
+  async (req: AuthRequest, res) => {
+    const mrn = String(req.params['mrn'] || '').trim();
+    if (!mrn || mrn.length > 80) {
+      res.status(400).json({error: 'Invalid patient MRN.'});
+      return;
+    }
+    try {
+      const user = await upsertUser(
+        req.user!.uid,
+        req.user!.email ?? '',
+        req.user!.name ?? undefined,
+      );
+      const data = await getPatientChartLauncherData({
+        mrn,
+        userEmail: user.email,
+        userRole: user.role,
+      });
+      if (!data) {
+        res.status(404).json({error: 'Patient chart data not found.'});
+        return;
+      }
+      const allowedDocs = await filterListByAcl(
+        data.recentDocuments,
+        {email: user.email, role: user.role},
+        'DOCUMENT',
+      );
+      const allowedIds = new Set(allowedDocs.map((d) => d.id));
+      const filteredPackets = data.recentPackets.filter((p) =>
+        p.documentIds.some((id) => allowedIds.has(id)),
+      );
+      res.json({
+        ...data,
+        recentDocuments: allowedDocs,
+        recentPackets: filteredPackets,
+      });
+    } catch (error) {
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'Failed to load patient chart launcher.',
+      });
+    }
+  },
+);
+
 router.post(
   '/api/v1/documents/batch-requisition',
   withSeed,
@@ -1445,6 +1617,15 @@ router.post('/api/v1/documents/:id/cosign', withSeed, requireAuth, async (req: A
       });
       return;
     }
+    const ruleCheck = checkRoutingCosignRequirement({
+      approvalMeta: existing.approvalMeta,
+      signerRole: user.role,
+      signerEmail: user.email,
+    });
+    if (!ruleCheck.allowed) {
+      res.status(403).json({error: ruleCheck.reason || 'Co-signer does not satisfy active routing rule requirement.'});
+      return;
+    }
     const updated = await cosignDocument({
       id,
       actorName: user.displayName,
@@ -1587,8 +1768,18 @@ router.post('/api/v1/documents/:id/comments', withSeed, requireAuth, async (req:
       return;
     }
     if (!(await requireResourceAcl(res, user, 'DOCUMENT', id, 'VIEW'))) return;
+    let validParentId: number | null = null;
+    if (parsed.data.parentCommentId) {
+      const parent = await getCommentById(parsed.data.parentCommentId);
+      if (!parent || parent.documentId !== id) {
+        res.status(400).json({error: 'Parent comment not found on this document.'});
+        return;
+      }
+      validParentId = parent.id;
+    }
     const comment = await addComment({
       documentId: id,
+      parentCommentId: validParentId,
       body: parsed.data.body,
       fieldKey: parsed.data.fieldKey ?? null,
       sectionTitle: parsed.data.sectionTitle ?? null,
@@ -1668,8 +1859,11 @@ router.get('/api/v1/verify/:code', publicVerifyLimiter, withSeed, async (req, re
 router.get('/api/v1/notifications', withSeed, requireAuth, async (req: AuthRequest, res) => {
   try {
     const actor = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
-    const notifications = await listNotificationsForUser({email: actor.email, role: actor.role});
-    res.json({notifications});
+    const [notifications, readIds] = await Promise.all([
+      listNotificationsForUser({email: actor.email, role: actor.role}),
+      getReadNotificationIds(actor.email),
+    ]);
+    res.json({notifications, readIds});
   } catch (error) {
     res.status(500).json({error: error instanceof Error ? error.message : 'Failed to load notifications'});
   }
@@ -2305,6 +2499,205 @@ router.post('/api/v1/documents/:id/execute', withSeed, requireAuth, async (req: 
   }
 });
 
+// Internal Practitioner Collaboration Shares (per-document ACL grants)
+router.get('/api/v1/documents/:id/collaborators', withSeed, requireAuth, async (req: AuthRequest, res) => {
+  const id = Number(req.params['id']);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({error: 'Invalid document ID'});
+    return;
+  }
+  try {
+    const [actor, doc] = await Promise.all([
+      upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined),
+      getDocumentById(id),
+    ]);
+    if (!doc) {
+      res.status(404).json({error: 'Document not found'});
+      return;
+    }
+    if (!(await requireResourceAcl(res, actor, 'DOCUMENT', id, 'VIEW'))) return;
+    const acls = await listResourceAcls('DOCUMENT', id);
+    const now = Date.now();
+    const collaborators = acls.filter(
+      (a) => a.permission !== 'DENY' && (!a.expiresAt || new Date(a.expiresAt).getTime() > now),
+    );
+    res.json({collaborators});
+  } catch (error) {
+    res.status(500).json({error: error instanceof Error ? error.message : 'Unable to load collaborators'});
+  }
+});
+
+router.post('/api/v1/documents/:id/collaborators', withSeed, requireAuth, async (req: AuthRequest, res) => {
+  const id = Number(req.params['id']);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({error: 'Invalid document ID'});
+    return;
+  }
+  const parsed = z
+    .object({
+      granteeType: z.enum(['USER_EMAIL', 'ROLE']).default('USER_EMAIL'),
+      granteeValue: z.string().trim().min(2).max(160),
+      permission: z.enum(['VIEW', 'EDIT', 'ADMIN']).default('VIEW'),
+      expiresInDays: z.number().int().min(1).max(365).nullable().optional(),
+      note: z.string().trim().max(240).optional().default(''),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({error: 'Invalid collaborator share request', issues: parsed.error.issues});
+    return;
+  }
+  try {
+    const [actor, doc] = await Promise.all([
+      upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined),
+      getDocumentById(id),
+    ]);
+    if (!doc) {
+      res.status(404).json({error: 'Document not found'});
+      return;
+    }
+    if (!(await requireResourceAcl(res, actor, 'DOCUMENT', id, 'VIEW'))) return;
+    const isAuthor = Boolean(doc.authorEmail && doc.authorEmail.toLowerCase() === actor.email.toLowerCase());
+    const roleUpper = actor.role.toUpperCase();
+    const canShare =
+      isAuthor ||
+      ['ADMIN', 'ATTENDING', 'PHYSICIAN', 'SURGEON', 'RECORDS_OFFICER', 'DEPT_HEAD', 'MANAGER'].includes(roleUpper);
+    if (!canShare) {
+      res.status(403).json({error: 'Only the document author, attending clinicians, records officers, or admins can share access.'});
+      return;
+    }
+
+    const normalizedGrantee =
+      parsed.data.granteeType === 'ROLE'
+        ? parsed.data.granteeValue.toUpperCase()
+        : parsed.data.granteeValue.toLowerCase();
+
+    const expiresAt =
+      parsed.data.expiresInDays && parsed.data.expiresInDays > 0
+        ? new Date(Date.now() + parsed.data.expiresInDays * 86_400_000)
+        : null;
+
+    // Replace any existing matching grant for this grantee so permissions stay single & predictable
+    await db
+      .delete(documentAcls)
+      .where(
+        and(
+          eq(documentAcls.resourceType, 'DOCUMENT'),
+          eq(documentAcls.resourceId, id),
+          eq(documentAcls.granteeType, parsed.data.granteeType),
+          eq(documentAcls.granteeValue, normalizedGrantee),
+        ),
+      );
+
+    const [created] = await db
+      .insert(documentAcls)
+      .values({
+        resourceType: 'DOCUMENT',
+        resourceId: id,
+        granteeType: parsed.data.granteeType,
+        granteeValue: normalizedGrantee,
+        permission: parsed.data.permission,
+        isRestrictedMode: false,
+        expiresAt,
+        reason: parsed.data.note || `Shared by ${actor.displayName}`,
+        grantedByName: actor.displayName,
+        grantedByEmail: actor.email,
+      })
+      .returning();
+
+    await appendChainedAuditEvent({
+      documentId: id,
+      action: 'DOCUMENT_SHARED',
+      actorName: actor.displayName,
+      actorEmail: actor.email,
+      details: {
+        aclId: created.id,
+        granteeType: created.granteeType,
+        granteeValue: created.granteeValue,
+        permission: created.permission,
+        note: parsed.data.note || '',
+        expiresAt: expiresAt ? expiresAt.toISOString() : null,
+      },
+    });
+
+    broadcastToDocument(id, {type: 'collab:updated', documentId: id});
+    broadcastRealtimeAlert({
+      kind: 'SHARED',
+      title: `${actor.displayName} shared ${doc.uid}`,
+      subtitle: `${doc.title} · ${parsed.data.permission} access`,
+      documentId: id,
+    });
+
+    res.status(201).json({
+      collaborator: {
+        id: created.id,
+        resourceType: 'DOCUMENT',
+        resourceId: id,
+        granteeType: created.granteeType,
+        granteeValue: created.granteeValue,
+        permission: created.permission,
+        isRestrictedMode: created.isRestrictedMode,
+        expiresAt: created.expiresAt ? created.expiresAt.toISOString() : null,
+        reason: created.reason,
+        grantedByName: created.grantedByName,
+        grantedByEmail: created.grantedByEmail,
+        createdAt: created.createdAt.toISOString(),
+      },
+    });
+  } catch (error) {
+    res.status(500).json({error: error instanceof Error ? error.message : 'Unable to share form with colleague'});
+  }
+});
+
+router.delete('/api/v1/documents/:id/collaborators/:aclId', withSeed, requireAuth, async (req: AuthRequest, res) => {
+  const id = Number(req.params['id']);
+  const aclId = Number(req.params['aclId']);
+  if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(aclId) || aclId <= 0) {
+    res.status(400).json({error: 'Invalid ID'});
+    return;
+  }
+  try {
+    const [actor, doc] = await Promise.all([
+      upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined),
+      getDocumentById(id),
+    ]);
+    if (!doc) {
+      res.status(404).json({error: 'Document not found'});
+      return;
+    }
+    const isAuthor = Boolean(doc.authorEmail && doc.authorEmail.toLowerCase() === actor.email.toLowerCase());
+    const roleUpper = actor.role.toUpperCase();
+    if (!isAuthor && !['ADMIN', 'RECORDS_OFFICER', 'DEPT_HEAD', 'MANAGER'].includes(roleUpper)) {
+      res.status(403).json({error: 'Only the document author or an authorized manager can revoke collaborator access.'});
+      return;
+    }
+    const deleted = await db
+      .delete(documentAcls)
+      .where(
+        and(
+          eq(documentAcls.id, aclId),
+          eq(documentAcls.resourceType, 'DOCUMENT'),
+          eq(documentAcls.resourceId, id),
+        ),
+      )
+      .returning({id: documentAcls.id, granteeValue: documentAcls.granteeValue});
+    if (deleted.length === 0) {
+      res.status(404).json({error: 'Collaborator access grant not found'});
+      return;
+    }
+    await appendChainedAuditEvent({
+      documentId: id,
+      action: 'ACL_POLICY_REVOKED',
+      actorName: actor.displayName,
+      actorEmail: actor.email,
+      details: {aclId, granteeValue: deleted[0]!.granteeValue},
+    });
+    broadcastToDocument(id, {type: 'collab:updated', documentId: id});
+    res.json({revoked: true, id: aclId});
+  } catch (error) {
+    res.status(500).json({error: error instanceof Error ? error.message : 'Unable to revoke collaborator access'});
+  }
+});
+
 router.get('/api/v1/documents/:id/shares', withSeed, requireAuth, async (req: AuthRequest, res) => {
   const id = Number(req.params['id']);
   if (!Number.isInteger(id) || id <= 0) {
@@ -2320,6 +2713,7 @@ router.get('/api/v1/documents/:id/shares', withSeed, requireAuth, async (req: Au
       res.status(403).json({error: 'Restricted HR/Finance record.'});
       return;
     }
+    if (!(await requireResourceAcl(res, actor, 'DOCUMENT', id, 'VIEW'))) return;
     const links = await listDocumentShareLinks(id);
     res.json({links});
   } catch (error) {
@@ -2333,25 +2727,48 @@ router.post('/api/v1/documents/:id/shares', withSeed, requireAuth, async (req: A
     res.status(400).json({error: 'Invalid document ID'});
     return;
   }
-  const recipientLabel = typeof req.body?.recipientLabel === 'string' ? req.body.recipientLabel.slice(0, 120) : 'External Recipient';
-  const recipientEmail = typeof req.body?.recipientEmail === 'string' ? req.body.recipientEmail.slice(0, 160) : '';
-  const expiresInDays = Number(req.body?.expiresInDays ?? 7);
-  const allowSign = Boolean(req.body?.allowSign);
+  const parsed = z
+    .object({
+      recipientLabel: z.string().trim().max(120).optional().default('External Recipient'),
+      recipientEmail: z.string().trim().email().or(z.literal('')).optional().default(''),
+      expiresInDays: z.number().int().min(1).max(90).optional().default(7),
+      allowSign: z.boolean().optional().default(false),
+      allowDownload: z.boolean().optional().default(true),
+      passcode: z.string().trim().max(64).optional().default(''),
+      maxViews: z.number().int().min(1).max(1000).nullable().optional().default(null),
+    })
+    .safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({error: 'Invalid share link options', issues: parsed.error.issues});
+    return;
+  }
+  if (parsed.data.passcode && parsed.data.passcode.length < 4) {
+    res.status(400).json({error: 'Share link passcode must be at least 4 characters.'});
+    return;
+  }
   try {
     const [actor, doc] = await Promise.all([
       upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined),
       getDocumentById(id),
     ]);
-    if (doc && !(await isAllowedSensitiveDoc(actor, doc))) {
+    if (!doc) {
+      res.status(404).json({error: 'Document not found'});
+      return;
+    }
+    if (!(await isAllowedSensitiveDoc(actor, doc))) {
       res.status(403).json({error: 'Restricted HR/Finance record.'});
       return;
     }
+    if (!(await requireResourceAcl(res, actor, 'DOCUMENT', id, 'VIEW'))) return;
     const created = await createDocumentShareLink({
       documentId: id,
-      recipientLabel,
-      recipientEmail,
-      expiresInDays: Number.isFinite(expiresInDays) ? expiresInDays : 7,
-      allowSign,
+      recipientLabel: parsed.data.recipientLabel || 'External Recipient',
+      recipientEmail: parsed.data.recipientEmail,
+      expiresInDays: parsed.data.expiresInDays,
+      allowSign: parsed.data.allowSign,
+      allowDownload: parsed.data.allowDownload,
+      passcode: parsed.data.passcode,
+      maxViews: parsed.data.maxViews,
       actor: {name: actor.displayName, email: actor.email},
     });
     res.status(201).json(created);
@@ -2393,20 +2810,37 @@ router.delete('/api/v1/documents/:id/shares/:shareId', withSeed, requireAuth, as
 
 router.get('/api/v1/shared/:token', publicVerifyLimiter, withSeed, async (req, res) => {
   try {
-    const result = await resolvePublicShareLink(String(req.params['token'] ?? ''));
+    // Passcode is read strictly from HTTP header so it is never leaked in URL query logs
+    const passcodeHeader = req.headers['x-share-passcode'];
+    const passcode = typeof passcodeHeader === 'string' ? passcodeHeader : '';
+    const result = await resolvePublicShareLink(String(req.params['token'] ?? ''), passcode);
     if (!result) {
       res.status(404).json({error: 'Shared document link not found.'});
       return;
     }
     if ('error' in result) {
-      res.status(410).json({
-        error:
-          result.error === 'REVOKED'
-            ? 'This share link has been revoked by Opes Health DMS.'
-            : 'This share link has expired. Request a fresh link from the sender.',
-      });
+      if (result.error === 'PASSCODE_REQUIRED' || result.error === 'INVALID_PASSCODE') {
+        res.status(401).json({
+          code: result.error,
+          recipientLabel: result.recipientLabel,
+          expiresAt: result.expiresAt,
+          error:
+            result.error === 'INVALID_PASSCODE'
+              ? 'Incorrect passcode. Please check and try again.'
+              : 'This shared document is protected with an access passcode.',
+        });
+        return;
+      }
+      const message =
+        result.error === 'REVOKED'
+          ? 'This share link has been revoked by Opes Health DMS.'
+          : result.error === 'LIMIT_REACHED'
+            ? 'This one-time or limited-view share link has reached its maximum view count.'
+            : 'This share link has expired. Request a fresh link from the sender.';
+      res.status(410).json({code: result.error, error: message});
       return;
     }
+    res.setHeader('Cache-Control', 'no-store');
     res.json(result);
   } catch (error) {
     res.status(500).json({error: error instanceof Error ? error.message : 'Unable to open shared link'});
@@ -2428,7 +2862,12 @@ router.post('/api/v1/shared/:token/sign', publicVerifyLimiter, withSeed, async (
     return;
   }
   try {
-    const result = await signPublicShareLink(String(req.params['token'] ?? ''), parsed.data);
+    const passcodeHeader = req.headers['x-share-passcode'];
+    const passcode = typeof passcodeHeader === 'string' ? passcodeHeader : '';
+    const result = await signPublicShareLink(String(req.params['token'] ?? ''), {
+      ...parsed.data,
+      passcode,
+    });
     if ('error' in result) {
       const statusMap: Record<typeof result.error, number> = {
         NOT_FOUND: 404,
@@ -2437,6 +2876,8 @@ router.post('/api/v1/shared/:token/sign', publicVerifyLimiter, withSeed, async (
         SIGNING_DISABLED: 403,
         ALREADY_SIGNED: 409,
         INVALID_SIGNATURE: 400,
+        PASSCODE_REQUIRED: 401,
+        INVALID_PASSCODE: 401,
       };
       const messageMap: Record<typeof result.error, string> = {
         NOT_FOUND: 'Shared link not found.',
@@ -2445,6 +2886,8 @@ router.post('/api/v1/shared/:token/sign', publicVerifyLimiter, withSeed, async (
         SIGNING_DISABLED: 'This link is view-only and does not permit external e-signing.',
         ALREADY_SIGNED: 'This document has already been e-signed via this link.',
         INVALID_SIGNATURE: 'Signature must be a valid PNG image under 300 KB.',
+        PASSCODE_REQUIRED: 'Access passcode is required to sign this document.',
+        INVALID_PASSCODE: 'Incorrect passcode. Please unlock the document first.',
       };
       res.status(statusMap[result.error]).json({error: messageMap[result.error]});
       return;

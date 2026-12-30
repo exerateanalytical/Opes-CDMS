@@ -7,9 +7,13 @@ import {verifyBearerToken} from '../middleware/auth.ts';
 import {canAccessSensitiveDept} from '../shared/permissions.ts';
 import type {CollaboratorPresence} from '../shared/types.ts';
 
+import {checkResourceAclAccess} from './enterprise-dms-repository.ts';
+
 interface RoomMember {
   socket: WebSocket;
   presence: CollaboratorPresence;
+  email: string;
+  canEdit: boolean;
 }
 
 const MAX_WS_PAYLOAD_BYTES = 512 * 1024; // 512 KB
@@ -27,6 +31,30 @@ const PRESENCE_COLORS = [
 ];
 
 const rooms = new Map<string, Map<string, RoomMember>>();
+const alertSubscribers = new Set<WebSocket>();
+
+export function broadcastRealtimeAlert(alert: {
+  kind: string;
+  title: string;
+  subtitle: string;
+  documentId?: number | null;
+}) {
+  if (alertSubscribers.size === 0) return;
+  const payload = JSON.stringify({
+    type: 'alert:push',
+    alert: {
+      ...alert,
+      createdAt: new Date().toISOString(),
+    },
+  });
+  for (const sock of alertSubscribers) {
+    if (sock.readyState === WebSocket.OPEN) {
+      sock.send(payload);
+    } else {
+      alertSubscribers.delete(sock);
+    }
+  }
+}
 
 function getRoom(roomId: string): Map<string, RoomMember> {
   let room = rooms.get(roomId);
@@ -91,6 +119,7 @@ export function attachCollaborationServer(httpServer: HttpServer) {
   wss.on('close', () => {
     clearInterval(heartbeatTimer);
     rooms.clear();
+    alertSubscribers.clear();
   });
 
   httpServer.on('upgrade', (request, socket, head) => {
@@ -111,6 +140,7 @@ export function attachCollaborationServer(httpServer: HttpServer) {
 
   wss.on('connection', (socket) => {
     let activeRoomId: string | null = null;
+    let activeDocumentId: number | null = null;
     let activeClientId: string | null = null;
     let authenticatedUid: string | null = null;
 
@@ -139,6 +169,7 @@ export function attachCollaborationServer(httpServer: HttpServer) {
         }
       }
       activeRoomId = null;
+      activeDocumentId = null;
       activeClientId = null;
     };
 
@@ -151,6 +182,24 @@ export function attachCollaborationServer(httpServer: HttpServer) {
       }
 
       const type = String(msg['type'] ?? '');
+
+      if (type === 'alerts:subscribe') {
+        const token = typeof msg['token'] === 'string' ? msg['token'].trim() : '';
+        if (!token) return;
+        void (async () => {
+          try {
+            const {user: decoded} = await verifyBearerToken(token);
+            if (!decoded || socket.readyState !== WebSocket.OPEN) return;
+            clearTimeout(authTimeout);
+            authenticatedUid = decoded.uid;
+            alertSubscribers.add(socket);
+            socket.send(JSON.stringify({type: 'alerts:subscribed'}));
+          } catch {
+            // Ignore invalid alert subscription tokens
+          }
+        })();
+        return;
+      }
 
       if (type === 'room:join') {
         const roomId = String(msg['roomId'] ?? '').trim();
@@ -184,6 +233,10 @@ export function attachCollaborationServer(httpServer: HttpServer) {
                   id: documentInstances.id,
                   departmentCode: documentInstances.departmentCode,
                   authorEmail: documentInstances.authorEmail,
+                  versionNumber: documentInstances.versionNumber,
+                  contentHash: documentInstances.contentHash,
+                  status: documentInstances.status,
+                  updatedAt: documentInstances.updatedAt,
                 })
                 .from(documentInstances)
                 .where(eq(documentInstances.id, documentId))
@@ -220,7 +273,32 @@ export function attachCollaborationServer(httpServer: HttpServer) {
               doc.authorEmail && viewerEmail && doc.authorEmail.toLowerCase() === viewerEmail,
             );
 
-            if (restrictHrFin && !canAccessSensitiveDept(viewerRole, doc.departmentCode, isAuthor)) {
+            // Check per-document ACLs / internal shares first
+            const [viewAcl, editAcl] = await Promise.all([
+              checkResourceAclAccess({
+                resourceType: 'DOCUMENT',
+                resourceId: doc.id,
+                viewer: {email: viewerEmail, role: viewerRole},
+                requiredPermission: 'VIEW',
+              }),
+              checkResourceAclAccess({
+                resourceType: 'DOCUMENT',
+                resourceId: doc.id,
+                viewer: {email: viewerEmail, role: viewerRole},
+                requiredPermission: 'EDIT',
+              }),
+            ]);
+
+            if (socket.readyState !== WebSocket.OPEN) return;
+
+            if (!viewAcl.allowed) {
+              socket.send(JSON.stringify({type: 'auth:error', error: viewAcl.reason || 'Access denied by document sharing policy'}));
+              socket.close(4003, 'Forbidden');
+              return;
+            }
+
+            const hasExplicitGrant = viewAcl.restrictedMode && viewAcl.allowed;
+            if (restrictHrFin && !hasExplicitGrant && !canAccessSensitiveDept(viewerRole, doc.departmentCode, isAuthor)) {
               socket.send(JSON.stringify({type: 'auth:error', error: 'Restricted HR/Finance record'}));
               socket.close(4003, 'Forbidden');
               return;
@@ -230,6 +308,7 @@ export function attachCollaborationServer(httpServer: HttpServer) {
             authenticatedUid = decoded.uid;
             leaveCurrentRoom();
             activeRoomId = roomId;
+            activeDocumentId = doc.id;
             activeClientId = clientId;
 
             const room = getRoom(roomId);
@@ -240,17 +319,34 @@ export function attachCollaborationServer(httpServer: HttpServer) {
               fallbackName
             ).slice(0, 80);
 
+            const canEdit = editAcl.allowed && doc.status !== 'FINALIZED' && doc.status !== 'VOID';
+
             room.set(clientId, {
               socket,
+              email: viewerEmail,
+              canEdit,
               presence: {
                 clientId,
                 name: authoritativeName,
                 role: viewerRole,
                 color,
                 activeFieldKey: null,
+                canEdit,
                 joinedAt: new Date().toISOString(),
               },
             });
+            socket.send(
+              JSON.stringify({
+                type: 'room:joined',
+                roomId,
+                documentId: doc.id,
+                canEdit,
+                versionNumber: doc.versionNumber,
+                contentHash: doc.contentHash,
+                status: doc.status,
+                updatedAt: doc.updatedAt.toISOString(),
+              }),
+            );
             broadcastPresence(roomId);
           } catch {
             if (socket.readyState === WebSocket.OPEN) {
@@ -267,6 +363,38 @@ export function attachCollaborationServer(httpServer: HttpServer) {
       const member = room?.get(activeClientId);
       if (!room || !member) return;
 
+      if (type === 'doc:sync_request' && activeDocumentId) {
+        void (async () => {
+          try {
+            const [doc] = await db
+              .select({
+                versionNumber: documentInstances.versionNumber,
+                contentHash: documentInstances.contentHash,
+                status: documentInstances.status,
+                updatedAt: documentInstances.updatedAt,
+              })
+              .from(documentInstances)
+              .where(eq(documentInstances.id, activeDocumentId!))
+              .limit(1);
+            if (!doc || socket.readyState !== WebSocket.OPEN) return;
+            socket.send(
+              JSON.stringify({
+                type: 'doc:sync_state',
+                roomId: activeRoomId,
+                versionNumber: doc.versionNumber,
+                contentHash: doc.contentHash,
+                status: doc.status,
+                updatedAt: doc.updatedAt.toISOString(),
+                members: Array.from(room.values()).map((m) => m.presence),
+              }),
+            );
+          } catch {
+            // ignore transient sync error
+          }
+        })();
+        return;
+      }
+
       if (type === 'field:focus') {
         member.presence.activeFieldKey = msg['fieldKey']
           ? String(msg['fieldKey']).slice(0, 120)
@@ -276,6 +404,10 @@ export function attachCollaborationServer(httpServer: HttpServer) {
       }
 
       if (type === 'field:delta') {
+        if (!member.canEdit) {
+          socket.send(JSON.stringify({type: 'collab:readonly', error: 'View-only access cannot broadcast edits.'}));
+          return;
+        }
         const fieldKey = String(msg['fieldKey'] ?? '').slice(0, 120);
         if (!fieldKey) return;
         let serializedValueLen = 0;
@@ -306,6 +438,7 @@ export function attachCollaborationServer(httpServer: HttpServer) {
       }
 
       if (type === 'doc:saved') {
+        if (!member.canEdit) return;
         const payload = JSON.stringify({
           type: 'doc:saved',
           roomId: activeRoomId,
@@ -329,10 +462,12 @@ export function attachCollaborationServer(httpServer: HttpServer) {
 
     socket.on('close', () => {
       clearTimeout(authTimeout);
+      alertSubscribers.delete(socket);
       leaveCurrentRoom();
     });
     socket.on('error', () => {
       clearTimeout(authTimeout);
+      alertSubscribers.delete(socket);
       leaveCurrentRoom();
     });
   });

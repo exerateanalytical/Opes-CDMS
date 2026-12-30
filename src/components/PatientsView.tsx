@@ -1,7 +1,8 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   AlertTriangle,
   Archive,
+  Building2,
   CheckCircle2,
   ClipboardList,
   Download,
@@ -12,14 +13,19 @@ import {
   Loader2,
   QrCode,
   ScanLine,
+  ScanText,
   Search,
   Trash2,
   Upload,
   UserPlus,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
+import {STANDARD_HOSPITAL_WARDS} from '../shared/ocr-ward-types.ts';
 import {CsvImportModal} from './CsvImportModal.tsx';
+import {PatientChartLauncherModal} from './PatientChartLauncherModal.tsx';
+import {PatientTrendsPanel} from './PatientTrendsPanel.tsx';
 import {ThermalLabelModal} from './ThermalLabelModal.tsx';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {authFetch} from '../lib/firebase.ts';
@@ -44,11 +50,14 @@ interface PatientsViewProps {
   initialSelectedMrn?: string | null;
   onClearInitialSelectedMrn?: () => void;
   onStartFormForPatient: (patient: PatientRecord) => void;
+  onLaunchTemplateForPatient?: (templateCode: string, patient: PatientRecord) => void;
   onFilterRecordsByMrn: (mrn: string) => void;
   onOpenDocument?: (docId: number) => void;
   onBuildPacketForPatient?: (patient: PatientRecord) => void;
   onOpenVault?: () => void;
   onOpenCaptureQueue?: () => void;
+  onOpenOcrScannerForPatient?: (patient?: PatientRecord) => void;
+  onOpenWardOps?: () => void;
   onToast: (message: string) => void;
   language?: 'en' | 'fr';
 }
@@ -81,16 +90,21 @@ export function PatientsView({
   initialSelectedMrn,
   onClearInitialSelectedMrn,
   onStartFormForPatient,
+  onLaunchTemplateForPatient,
   onFilterRecordsByMrn,
   onOpenDocument,
   onBuildPacketForPatient,
   onOpenVault,
   onOpenCaptureQueue,
+  onOpenOcrScannerForPatient,
+  onOpenWardOps,
   onToast,
   language = 'en',
 }: PatientsViewProps) {
   const {t} = useLanguage();
   const [patients, setPatients] = useState<PatientRecord[]>([]);
+  const [viewMode, setViewMode] = useState<'directory' | 'ward-board'>('directory');
+  const [wardFilter, setWardFilter] = useState<string>('ALL');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -100,6 +114,7 @@ export function PatientsView({
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [selectedPatient, setSelectedPatient] = useState<PatientRecord | null>(null);
+  const [chartLauncherPatient, setChartLauncherPatient] = useState<PatientRecord | null>(null);
   const [printingCard, setPrintingCard] = useState<'card' | 'band' | null>(null);
   const [thermalLabelOpen, setThermalLabelOpen] = useState(false);
   const [patientDossier, setPatientDossier] = useState<PatientChartDossier | null>(null);
@@ -276,6 +291,20 @@ export function PatientsView({
     }
   };
 
+  const handleQuickWardDischarge = async (patient: PatientRecord) => {
+    const res = await authFetch(`/api/v1/ward-ops/patients/${encodeURIComponent(patient.mrn)}/discharge`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({disposition: 'Ward Board Discharge'}),
+    });
+    if (res.ok) {
+      onToast(`Discharged ${patient.fullName}. Bed queued for housekeeping cleaning.`);
+      await loadPatients(query);
+    } else {
+      onToast('Could not discharge patient.');
+    }
+  };
+
   const handlePrintPatientId = async (kind: 'card' | 'band') => {
     if (!selectedPatient) return;
     setPrintingCard(kind);
@@ -305,21 +334,60 @@ export function PatientsView({
   const canDelete = canVoidDocument(currentUser?.role);
   const isFr = language === 'fr';
 
+  const wardGroups = useMemo(() => {
+    const grouped = new Map<string, PatientRecord[]>();
+    for (const p of patients) {
+      const wardName = (p.wardUnit || 'General Medical Ward').trim() || 'General Medical Ward';
+      const bucket = grouped.get(wardName) ?? [];
+      bucket.push(p);
+      grouped.set(wardName, bucket);
+    }
+    const orderedWards = Array.from(
+      new Set([...grouped.keys(), ...STANDARD_HOSPITAL_WARDS]),
+    ).filter((w) => grouped.has(w));
+    return orderedWards.map((ward) => ({
+      ward,
+      patients: grouped.get(ward) ?? [],
+    }));
+  }, [patients]);
+
   return (
     <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
           <h1 className="text-2xl font-bold text-navy tracking-tight">
-            {isFr ? 'Dossiers & Profils Patients' : 'Patient Profiles'}
+            {isFr ? 'Dossiers Patients & Tableau des Services' : 'Patients & Ward Bed Board'}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
             {isFr
-              ? 'Fiches démographiques réutilisables, pré-remplissage des formulaires, identifiants QR et dossiers liés.'
-              : 'Reusable patient demographic profiles for one-click auto-fill inside clinical forms and linked record lookup.'}
+              ? 'Fiches démographiques réutilisables, suivi des lits par service et scan OCR direct vers dossier.'
+              : 'Reusable patient demographic profiles, live Ward & Bed census board, and direct OCR result scanning.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-64">
+          <div className="inline-flex rounded-md border border-slate-300 bg-slate-50 p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('directory')}
+              className={`px-3 py-1.5 rounded text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                viewMode === 'directory' ? 'bg-navy text-white' : 'text-slate-600 hover:text-navy'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              Directory
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('ward-board')}
+              className={`px-3 py-1.5 rounded text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                viewMode === 'ward-board' ? 'bg-navy text-white' : 'text-slate-600 hover:text-navy'
+              }`}
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              Ward &amp; Bed Board ({wardGroups.length})
+            </button>
+          </div>
+          <div className="relative w-full sm:w-56">
             <Search className="w-4 h-4 text-navy absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
@@ -348,6 +416,16 @@ export function PatientsView({
               )}
             </div>
           </div>
+          {onOpenOcrScannerForPatient && (
+            <button
+              type="button"
+              onClick={() => onOpenOcrScannerForPatient(undefined)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-navy bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ScanText className="w-3.5 h-3.5 text-navy" />
+              Scan to Ward
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setImportModalOpen(true)}
@@ -600,8 +678,174 @@ export function PatientsView({
         </form>
       )}
 
+      {/* Visual Ward & Bed Board View */}
+      {viewMode === 'ward-board' && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setWardFilter('ALL')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                wardFilter === 'ALL'
+                  ? 'bg-navy text-white'
+                  : 'bg-white border border-slate-200 text-navy hover:bg-slate-50'
+              }`}
+            >
+              All Wards ({patients.length} beds)
+            </button>
+            {wardGroups.map((g) => (
+              <button
+                key={g.ward}
+                type="button"
+                onClick={() => setWardFilter(g.ward)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                  wardFilter === g.ward
+                    ? 'bg-navy text-white'
+                    : 'bg-white border border-slate-200 text-navy hover:bg-slate-50'
+                }`}
+              >
+                {g.ward} ({g.patients.length})
+              </button>
+            ))}
+          </div>
+
+          {wardGroups.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
+              <Building2 className="w-8 h-8 text-slate-400 mx-auto" />
+              <div className="text-sm font-bold text-navy">No Active Ward Assignments Yet</div>
+              <p className="text-xs text-slate-500">
+                Add a patient or scan a health document to assign a patient to a hospital ward &amp; bed.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {wardGroups
+                .filter((g) => wardFilter === 'ALL' || g.ward === wardFilter)
+                .map((group) => (
+                  <div
+                    key={group.ward}
+                    className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+                  >
+                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Building2 className="w-4 h-4 text-navy shrink-0" />
+                        <h2 className="text-sm font-bold text-navy truncate">{group.ward}</h2>
+                        <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-navy">
+                          {group.patients.length} occupied
+                        </span>
+                      </div>
+                      {onOpenOcrScannerForPatient && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenOcrScannerForPatient({
+                              id: 0,
+                              mrn: '',
+                              fullName: '',
+                              dateOfBirth: '',
+                              sex: '',
+                              phone: '',
+                              address: '',
+                              bloodGroup: '',
+                              allergies: '',
+                              wardUnit: group.ward,
+                              bedLabel: '',
+                              notes: '',
+                              createdAt: '',
+                              updatedAt: '',
+                            } as PatientRecord)
+                          }
+                          className="px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-100 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        >
+                          <ScanText className="w-3.5 h-3.5" />
+                          Scan Into Ward
+                        </button>
+                      )}
+                    </div>
+                    <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                      {group.patients.map((patient) => {
+                        const recCount = documents.filter(
+                          (d) => d.patientMrn.toUpperCase() === patient.mrn.toUpperCase(),
+                        ).length;
+                        const hasAllergy =
+                          Boolean(patient.allergies?.trim()) &&
+                          !/^nkda$/i.test(patient.allergies.trim());
+                        return (
+                          <div
+                            key={patient.id}
+                            className="border border-slate-200 rounded-lg p-3.5 bg-white hover:border-navy transition-colors flex flex-col justify-between gap-3"
+                          >
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-navy border border-slate-200">
+                                  {patient.bedLabel || 'Unassigned Bed'}
+                                </span>
+                                <span className="text-[11px] font-mono text-slate-500">
+                                  {recCount} rec{recCount === 1 ? '' : 's'}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedPatient(patient)}
+                                className="text-left block w-full cursor-pointer"
+                              >
+                                <div className="text-sm font-bold text-navy truncate hover:underline">
+                                  {patient.fullName}
+                                </div>
+                                <div className="text-[11px] font-mono text-slate-500">
+                                  {patient.mrn}
+                                  {patient.sex ? ` · ${patient.sex}` : ''}
+                                  {patient.bloodGroup ? ` · ${patient.bloodGroup}` : ''}
+                                </div>
+                              </button>
+                              {hasAllergy && (
+                                <div className="text-[11px] font-semibold text-red-800 bg-red-50 border border-red-200 rounded px-2 py-1 truncate">
+                                  Allergy: {patient.allergies}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedPatient(patient)}
+                                className="flex-1 min-h-[34px] px-2.5 rounded-md bg-navy text-white text-xs font-semibold hover:bg-navy-hover cursor-pointer"
+                              >
+                                Open Chart
+                              </button>
+                              {onOpenOcrScannerForPatient && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenOcrScannerForPatient(patient)}
+                                  className="min-h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-navy text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1 cursor-pointer"
+                                  title="Scan lab/health result directly to this patient's bed"
+                                >
+                                  <ScanText className="w-3.5 h-3.5" />
+                                  Scan
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => void handleQuickWardDischarge(patient)}
+                                className="min-h-[34px] px-2 rounded-md border border-slate-300 bg-white text-red-700 text-xs font-semibold hover:bg-red-50 cursor-pointer"
+                                title="Discharge patient and mark bed for cleaning"
+                              >
+                                Discharge
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Mobile Auto-Fit Patient Cards */}
-      <div className="md:hidden border border-slate-200 bg-white rounded-lg overflow-hidden divide-y divide-slate-200">
+      <div className={`${viewMode === 'ward-board' ? 'hidden' : 'md:hidden'} border border-slate-200 bg-white rounded-lg overflow-hidden divide-y divide-slate-200`}>
         {loading ? (
           <div className="py-10 text-center text-xs text-slate-500">Loading patient profiles…</div>
         ) : patients.length === 0 ? (
@@ -687,7 +931,7 @@ export function PatientsView({
       </div>
 
       {/* Desktop / Tablet Auto-Fitting Fluid Table */}
-      <div className="hidden md:block border border-slate-200 bg-white rounded-lg overflow-x-auto">
+      <div className={`${viewMode === 'ward-board' ? 'hidden' : 'hidden md:block'} border border-slate-200 bg-white rounded-lg overflow-x-auto`}>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-white border-b border-slate-200 text-xs font-semibold text-slate-600">
@@ -1057,6 +1301,9 @@ export function PatientsView({
                   )}
                 </div>
 
+                {/* Longitudinal Vitals, Lab Trends & NEWS2 Score */}
+                <PatientTrendsPanel mrn={selectedPatient.mrn} />
+
                 {/* Printable Patient QR IDs */}
                 <div className="rounded-lg border border-slate-200 p-3.5 space-y-2.5 text-xs">
                   <div className="flex items-center gap-1.5">
@@ -1097,6 +1344,32 @@ export function PatientsView({
 
                 {/* Quick actions */}
                 <div className="flex flex-wrap gap-2">
+                  {onOpenOcrScannerForPatient && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const p = selectedPatient;
+                        setSelectedPatient(null);
+                        onOpenOcrScannerForPatient(p);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                    >
+                      <ScanText className="w-3.5 h-3.5 text-white" />
+                      Scan Result (OCR) to Chart
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = selectedPatient;
+                      setSelectedPatient(null);
+                      setChartLauncherPatient(p);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-teal-clinical px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0A705C] cursor-pointer"
+                  >
+                    <Zap className="w-3.5 h-3.5 text-white" />
+                    Quick Chart Launcher
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1134,6 +1407,19 @@ export function PatientsView({
                   >
                     Filter in Records
                   </button>
+                  {onOpenWardOps && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPatient(null);
+                        onOpenWardOps();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Building2 className="w-3.5 h-3.5 text-teal-clinical" />
+                      Inpatient Care Hub
+                    </button>
+                  )}
                   {onOpenVault && (
                     <button
                       type="button"
@@ -1544,6 +1830,25 @@ export function PatientsView({
           patientSex={selectedPatient.sex}
           wardRoom={[selectedPatient.wardUnit, selectedPatient.bedLabel].filter(Boolean).join(' / ')}
           onClose={() => setThermalLabelOpen(false)}
+          onToast={onToast}
+        />
+      )}
+
+      {chartLauncherPatient && (
+        <PatientChartLauncherModal
+          currentUser={currentUser}
+          branding={branding}
+          initialPatient={chartLauncherPatient}
+          onClose={() => setChartLauncherPatient(null)}
+          onLaunchTemplate={(code, patient) => {
+            if (onLaunchTemplateForPatient) {
+              onLaunchTemplateForPatient(code, patient);
+            } else {
+              onStartFormForPatient(patient);
+            }
+          }}
+          onOpenDocument={(docId) => onOpenDocument?.(docId)}
+          onBrowseAllFormsForPatient={(patient) => onStartFormForPatient(patient)}
           onToast={onToast}
         />
       )}

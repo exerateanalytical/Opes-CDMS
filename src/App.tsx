@@ -3,19 +3,24 @@ import {onAuthStateChanged, type User} from 'firebase/auth';
 import {
   AlertTriangle,
   BarChart3,
+  BedDouble,
   BookOpen,
   BookText,
   Briefcase,
   Building2,
+  CalendarDays,
   Check,
   CheckSquare,
   ChevronDown,
   ChevronRight,
   ClipboardList,
   Code2,
+  Compass,
   Copy,
   CreditCard,
   Download,
+  Eye,
+  FilePenLine,
   FilePlus2,
   FileSignature,
   FileStack,
@@ -24,15 +29,26 @@ import {
   FolderOpen,
   History,
   KeyRound,
+  Laptop,
   Layers,
   LayoutDashboard,
   LayoutTemplate,
   Link2,
   Loader2,
+  Lock,
+  MessageSquare,
+  Pill,
+  Printer,
   QrCode,
+  Rocket,
   ScanLine,
+  ScanText,
   Search,
+  Send,
+  Share2,
   ShieldCheck,
+  Smartphone,
+  Sparkles,
   Trash2,
   Upload,
   Users,
@@ -43,6 +59,7 @@ const AccountView = lazy(() => import('./components/AccountView.tsx').then((m) =
 const AdminPanelView = lazy(() => import('./components/AdminPanelView.tsx').then((m) => ({default: m.AdminPanelView})));
 const AnalyticsView = lazy(() => import('./components/AnalyticsView.tsx').then((m) => ({default: m.AnalyticsView})));
 const ApiSpecView = lazy(() => import('./components/ApiSpecView.tsx').then((m) => ({default: m.ApiSpecView})));
+const DesktopAppView = lazy(() => import('./components/DesktopAppView.tsx').then((m) => ({default: m.DesktopAppView})));
 const AuditView = lazy(() => import('./components/AuditView.tsx').then((m) => ({default: m.AuditView})));
 const BrandingView = lazy(() => import('./components/BrandingView.tsx').then((m) => ({default: m.BrandingView})));
 import {DocumentDeliveryModal} from './components/DocumentDeliveryModal.tsx';
@@ -52,6 +69,9 @@ const DocumentQrVerifyModal = lazy(() =>
 import {extractVerificationCode} from './shared/verification.ts';
 import {CommandPalette} from './components/CommandPalette.tsx';
 const DashboardView = lazy(() => import('./components/DashboardView.tsx').then((m) => ({default: m.DashboardView})));
+const ClinicalOcrScanModal = lazy(() =>
+  import('./components/ClinicalOcrScanModal.tsx').then((m) => ({default: m.ClinicalOcrScanModal})),
+);
 const DmsVaultView = lazy(() => import('./components/DmsVaultView.tsx').then((m) => ({default: m.DmsVaultView})));
 import type {DmsTabId} from './components/DmsVaultView.tsx';
 const EnterpriseDmsView = lazy(() => import('./components/EnterpriseDmsView.tsx').then((m) => ({default: m.EnterpriseDmsView})));
@@ -79,6 +99,9 @@ const PublicWhatIsOpesView = lazy(() =>
 const PublicResearchSuiteView = lazy(() =>
   import('./components/PublicResearchSuiteView.tsx').then((m) => ({default: m.PublicResearchSuiteView})),
 );
+const PublicMobileDesignView = lazy(() =>
+  import('./components/PublicMobileDesignView.tsx').then((m) => ({default: m.PublicMobileDesignView})),
+);
 const ResearchSuiteView = lazy(() =>
   import('./components/ResearchSuiteView.tsx').then((m) => ({default: m.ResearchSuiteView})),
 );
@@ -96,15 +119,44 @@ import {OpesBrandLockup} from './components/OpesBrandMark.tsx';
 import {ImportDocumentModal} from './components/ImportDocumentModal.tsx';
 import {LifecycleActionModal} from './components/LifecycleActionModal.tsx';
 import {LoginScreen, type DemoRoleKey, type MfaChallengeState} from './components/LoginScreen.tsx';
+import {AppSplashScreen} from './components/AppSplashScreen.tsx';
 import {MacroPickerModal} from './components/MacroPickerModal.tsx';
 import {OfflineSyncModal} from './components/OfflineSyncModal.tsx';
 const OperationsHubView = lazy(() => import('./components/OperationsHubView.tsx').then((m) => ({default: m.OperationsHubView})));
+const PatientChartLauncherModal = lazy(() => import('./components/PatientChartLauncherModal.tsx').then((m) => ({default: m.PatientChartLauncherModal})));
 const PatientsView = lazy(() => import('./components/PatientsView.tsx').then((m) => ({default: m.PatientsView})));
+const ClinicalWardOperationsView = lazy(() =>
+  import('./components/ClinicalWardOperationsView.tsx').then((m) => ({default: m.ClinicalWardOperationsView})),
+);
+const PharmacyView = lazy(() =>
+  import('./components/PharmacyView.tsx').then((m) => ({default: m.PharmacyView})),
+);
+import type {MessagingPrefillPayload} from './components/PharmacyView.tsx';
+const LabLisView = lazy(() =>
+  import('./components/LabLisView.tsx').then((m) => ({default: m.LabLisView})),
+);
+const DoctorScheduleView = lazy(() =>
+  import('./components/DoctorScheduleView.tsx').then((m) => ({default: m.DoctorScheduleView})),
+);
+const MessagingHubView = lazy(() =>
+  import('./components/MessagingHubView.tsx').then((m) => ({default: m.MessagingHubView})),
+);
+const PilotSetupWizardView = lazy(() =>
+  import('./components/PilotSetupWizardView.tsx').then((m) => ({default: m.PilotSetupWizardView})),
+);
+import {
+  DEFAULT_CARE_MODULE_FLAGS,
+  resolveCareModuleFlags,
+  type CareModuleFlagKey,
+} from './shared/care-modules.ts';
 import {PublicChrome} from './components/PublicChrome.tsx';
 import {PWAInstallButton} from './components/PWAInstallButton.tsx';
 import {PublicSite, type PublicPageId} from './components/PublicSite.tsx';
 const ReviewQueueView = lazy(() => import('./components/ReviewQueueView.tsx').then((m) => ({default: m.ReviewQueueView})));
 const SharedDocView = lazy(() => import('./components/SharedDocView.tsx').then((m) => ({default: m.SharedDocView})));
+const PublicReferralView = lazy(() => import('./components/PublicReferralView.tsx').then((m) => ({default: m.PublicReferralView})));
+const PublicRoiDeliveryView = lazy(() => import('./components/PublicRoiDeliveryView.tsx').then((m) => ({default: m.PublicRoiDeliveryView})));
+const CdmsCommandView = lazy(() => import('./components/CdmsCommandView.tsx').then((m) => ({default: m.CdmsCommandView})));
 import {StaffPinSwitcherModal} from './components/StaffPinSwitcherModal.tsx';
 const TemplateStudioView = lazy(() => import('./components/TemplateStudioView.tsx').then((m) => ({default: m.TemplateStudioView})));
 const VendorsContractsView = lazy(() => import('./components/VendorsContractsView.tsx').then((m) => ({default: m.VendorsContractsView})));
@@ -193,6 +245,7 @@ import {LANG_CHANGE_EVENT} from './shared/seo-i18n.ts';
 import {useLanguage} from './contexts/LanguageContext.tsx';
 import {
   canEditBranding,
+  canFinalizeDocument,
   canIssueAddendum,
   canVoidDocument,
   getDefaultRouteForRole,
@@ -217,16 +270,19 @@ import {
 import {
   ALL_DOC_TYPES,
   PAGE_SIZE,
-  getInitials,
   isFinalizedPatientClinicalRecord,
   type AppRoute,
   type LifecycleNavGroup,
   type LifecycleNavItem,
+  type NavGroupKey,
 } from './lib/workspace-helpers.ts';
 import {WorkspaceSidebar} from './components/workspace/WorkspaceSidebar.tsx';
+import {MobileNavDrawer} from './components/workspace/MobileNavDrawer.tsx';
 import {
-  SidebarCatalogDrillPanel,
-  SidebarCatalogTriggers,
+  WorkspaceWorkflowBar,
+  type RecentRouteEntry,
+} from './components/workspace/WorkspaceWorkflowBar.tsx';
+import {
   type CatalogFilterProps,
   type SidebarFilterPanel,
 } from './components/workspace/SidebarCatalogFilters.tsx';
@@ -239,9 +295,32 @@ import {MobileBottomNav} from './components/workspace/MobileBottomNav.tsx';
 export default function App() {
   const {t: tUi, dir} = useLanguage();
   const isOnline = useOnlineStatus();
+  const [ocrScanModalOpen, setOcrScanModalOpen] = useState(false);
+  const [ocrPrefillPatient, setOcrPrefillPatient] = useState<{
+    fullName?: string;
+    mrn?: string;
+    dateOfBirth?: string;
+    sex?: string;
+    wardUnit?: string;
+    bedLabel?: string;
+  } | null>(null);
   const [shareToken] = useState<string | null>(() => {
     try {
       return new URLSearchParams(window.location.search).get('share');
+    } catch {
+      return null;
+    }
+  });
+  const [referralToken] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('referral');
+    } catch {
+      return null;
+    }
+  });
+  const [roiToken] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('roi');
     } catch {
       return null;
     }
@@ -351,6 +430,24 @@ export default function App() {
   const [enterpriseDmsInitialTab, setEnterpriseDmsInitialTab] = useState<EnterpriseDmsTab>('deficiencies');
   const [researchInitialTab, setResearchInitialTab] = useState<'overview' | 'edc' | 'queries' | 'etmf' | 'gaps' | 'forms' | undefined>(undefined);
   const [researchInitialTabNonce, setResearchInitialTabNonce] = useState(0);
+  const [messagingPrefill, setMessagingPrefill] = useState<MessagingPrefillPayload | null>(null);
+  const [showAllNavModules, setShowAllNavModules] = useState(false);
+  const [careFlags, setCareFlags] = useState<Record<CareModuleFlagKey, boolean>>(DEFAULT_CARE_MODULE_FLAGS);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/public/platform-status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {featureFlags?: Record<string, boolean>} | null) => {
+        if (active && data?.featureFlags) {
+          setCareFlags(resolveCareModuleFlags(data.featureFlags));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const switchWorkspaceMode = (nextMode: 'clinical' | 'admin') => {
     setWorkspaceMode(nextMode);
@@ -372,6 +469,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [publicVerifyMode, setPublicVerifyMode] = useState(false);
+  const [loginSplashReplayNonce, setLoginSplashReplayNonce] = useState(0);
   const [language, setLanguage] = useState<'en' | 'fr'>(() => {
     try {
       if (getSavedFormLanguagePrefs().primaryLang === 'fr') return 'fr';
@@ -438,6 +536,8 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [recordStatusFilter, setRecordStatusFilter] = useState<string>('ALL');
+  const [sharedWithMeDocs, setSharedWithMeDocs] = useState<DocumentInstance[]>([]);
+  const [loadingSharedDocs, setLoadingSharedDocs] = useState(false);
 
   // Preview Modal
   const [previewTemplate, setPreviewTemplate] = useState<DocumentTemplate | null>(null);
@@ -477,6 +577,7 @@ export default function App() {
   const [versionModalOpen, setVersionModalOpen] = useState(false);
   const [versionSummary, setVersionSummary] = useState('');
   const [verifyInitialCode, setVerifyInitialCode] = useState('');
+  const [verifyScannerTrigger, setVerifyScannerTrigger] = useState(0);
   const [qrVerifyModalOpen, setQrVerifyModalOpen] = useState(false);
   const [showCollabMobile, setShowCollabMobile] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -507,8 +608,15 @@ export default function App() {
       return false;
     }
   });
-  const [navToolsOpen, setNavToolsOpen] = useState<boolean>(false);
-  const [navAdminOpen, setNavAdminOpen] = useState<boolean>(false);
+  const [openNavGroups, setOpenNavGroups] = useState<Record<NavGroupKey, boolean>>({
+    clinical: true,
+    forms: true,
+    records: false,
+    operations: false,
+    system: false,
+  });
+  const [recentRoutes, setRecentRoutes] = useState<RecentRouteEntry[]>([]);
+  const [routeHistory, setRouteHistory] = useState<AppRoute[]>([]);
   const [sidebarFilterPanel, setSidebarFilterPanel] = useState<SidebarFilterPanel>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [selectedRecordIds, setSelectedRecordIds] = useState<Set<number>>(() => new Set());
@@ -533,6 +641,7 @@ export default function App() {
   const [packetInitialPatientId, setPacketInitialPatientId] = useState<string>('');
   const [editorCopyLabel, setEditorCopyLabel] = useState<string>('');
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [patientLauncherOpen, setPatientLauncherOpen] = useState(false);
   const [focusPatientMrn, setFocusPatientMrn] = useState<string | null>(null);
   const [macrosList, setMacrosList] = useState<ClinicalMacro[]>([]);
   const [pendingSync, setPendingSync] = useState<{
@@ -1001,7 +1110,7 @@ export default function App() {
     setSearchingRecords(true);
     const params = new URLSearchParams({q: debouncedQuery});
     if (selectedDept !== 'ALL') params.set('department', selectedDept);
-    if (recordStatusFilter !== 'ALL') params.set('status', recordStatusFilter);
+    if (recordStatusFilter !== 'ALL' && recordStatusFilter !== 'SHARED') params.set('status', recordStatusFilter);
     void authFetch(`/api/v1/documents?${params.toString()}`, {signal: controller.signal})
       .then((res) => (res.ok ? (res.json() as Promise<{documents: DocumentInstance[]}>) : null))
       .then((data) => {
@@ -1019,6 +1128,20 @@ export default function App() {
       });
     return () => controller.abort();
   }, [activeSession, route, debouncedQuery, selectedDept, recordStatusFilter]);
+
+  useEffect(() => {
+    if (!activeSession || route !== 'records' || recordStatusFilter !== 'SHARED') return;
+    setLoadingSharedDocs(true);
+    void authFetch('/api/v1/documents/shared-with-me')
+      .then((res) => (res.ok ? (res.json() as Promise<{documents?: DocumentInstance[]}>) : null))
+      .then((data) => {
+        if (data?.documents) setSharedWithMeDocs(data.documents);
+      })
+      .catch(() => {
+        // ignore transient network errors
+      })
+      .finally(() => setLoadingSharedDocs(false));
+  }, [activeSession, route, recordStatusFilter]);
 
   useEffect(() => {
     if (activeSession) {
@@ -1143,14 +1266,57 @@ export default function App() {
       );
       showToast(`${payload.authorName} finalized and locked this document.`);
     },
+    onExternalSigned: (payload) => {
+      showToast(`${payload.signerName} submitted an external e-signature.`);
+      if (activeDocument?.id) {
+        void authFetch(`/api/v1/documents/${activeDocument.id}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: {document?: DocumentInstance; comments?: DocumentComment[]; versions?: DocumentVersion[]} | null) => {
+            if (d?.document) {
+              setActiveDocument(d.document);
+              setFormData((d.document.formData as Record<string, unknown>) ?? {});
+            }
+            if (d?.comments) setComments(d.comments);
+            if (d?.versions) setVersions(d.versions);
+          })
+          .catch(() => {});
+      }
+    },
+    onReconnectSync: () => {
+      if (!activeDocument?.id) return;
+      void authFetch(`/api/v1/documents/${activeDocument.id}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: {document?: DocumentInstance; comments?: DocumentComment[]; versions?: DocumentVersion[]} | null) => {
+          if (d?.document) {
+            setActiveDocument(d.document);
+            setFormData((d.document.formData as Record<string, unknown>) ?? {});
+          }
+          if (d?.comments) setComments(d.comments);
+          if (d?.versions) setVersions(d.versions);
+        })
+        .catch(() => {});
+    },
   });
 
   // Filtered Records (uses live server-side AJAX results when searching, with local fallback)
   const filteredDocuments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (route === 'records' && recordStatusFilter === 'SHARED') {
+      return sharedWithMeDocs.filter((doc) => {
+        if (selectedDept !== 'ALL' && doc.departmentCode !== selectedDept) return false;
+        if (!q) return true;
+        return (
+          doc.title.toLowerCase().includes(q) ||
+          doc.uid.toLowerCase().includes(q) ||
+          doc.templateCode.toLowerCase().includes(q) ||
+          doc.patientName.toLowerCase().includes(q) ||
+          doc.patientMrn.toLowerCase().includes(q)
+        );
+      });
+    }
     if (route === 'records' && debouncedQuery && searchedDocuments !== null) {
       return searchedDocuments;
     }
-    const q = searchQuery.trim().toLowerCase();
     return documents.filter((doc) => {
       if (selectedDept !== 'ALL' && doc.departmentCode !== selectedDept) return false;
       if (recordStatusFilter !== 'ALL' && doc.status !== recordStatusFilter) return false;
@@ -1163,7 +1329,7 @@ export default function App() {
         doc.patientMrn.toLowerCase().includes(q)
       );
     });
-  }, [documents, searchedDocuments, route, debouncedQuery, selectedDept, recordStatusFilter, searchQuery]);
+  }, [documents, sharedWithMeDocs, searchedDocuments, route, debouncedQuery, selectedDept, recordStatusFilter, searchQuery]);
 
   const finalizedVisibleRecords = useMemo(
     () => filteredDocuments.filter(isFinalizedPatientClinicalRecord),
@@ -1336,7 +1502,11 @@ export default function App() {
     showToast('Hospital letterhead, logo, and watermark updated.');
   };
 
-  const openDocument = async (docId: number, mode: 'fill' | 'blank' = 'fill') => {
+  const openDocument = async (
+    docId: number,
+    mode: 'fill' | 'blank' = 'fill',
+    presentationOverride?: 'edit' | 'document',
+  ) => {
     setErrorBanner(null);
     try {
       const res = await authFetch(`/api/v1/documents/${docId}`);
@@ -1352,7 +1522,9 @@ export default function App() {
       setVersions(data.versions);
       setComments(data.comments);
       setEditorMode(mode);
-      setEditorPresentation(data.document.status === 'DRAFT' ? 'edit' : 'document');
+      setEditorPresentation(
+        presentationOverride ?? (data.document.status === 'DRAFT' ? 'edit' : 'document'),
+      );
       const loadedData = (data.document.formData as Record<string, unknown>) ?? {};
       const docLocked =
         data.document.status === 'FINALIZED' ||
@@ -1451,6 +1623,38 @@ export default function App() {
     [showToast],
   );
 
+  const handleShareDocument = useCallback(
+    async (doc: DocumentInstance) => {
+      const url = buildDocumentUrl(doc.uid);
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({title: doc.title, url});
+          return;
+        } catch {
+          // Cancelled or unavailable — fall back to clipboard copy
+        }
+      }
+      await handleCopyDocumentLink(doc.uid);
+    },
+    [handleCopyDocumentLink],
+  );
+
+  const handleShareTemplate = useCallback(
+    async (tpl: DocumentTemplate) => {
+      const url = buildFormUrl(tpl.code);
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({title: tpl.title, url});
+          return;
+        } catch {
+          // Cancelled or unavailable — fall back to clipboard copy
+        }
+      }
+      await handleCopyFormLink(tpl.code);
+    },
+    [handleCopyFormLink],
+  );
+
   const openDocumentByUid = useCallback(
     async (uid: string, mode: 'fill' | 'blank' = 'fill') => {
       setErrorBanner(null);
@@ -1540,7 +1744,7 @@ export default function App() {
   // Keep the browser address bar synchronized with friendly form-code / document-UID URLs
   useEffect(() => {
     if (!activeSession || !deepLinkResolved) return;
-    if (publicSignToken || publicRoiPortal || shareToken) return;
+    if (publicSignToken || publicRoiPortal || shareToken || referralToken || roiToken) return;
     if (isPopstateRef.current) {
       isPopstateRef.current = false;
       return;
@@ -2360,7 +2564,7 @@ export default function App() {
     showToast(`Auto-filled vendor details for ${vendor.name}.`);
   };
 
-  const handleAddComment = async (payload: {body: string; sectionTitle?: string; mentionedEmails?: string[]}) => {
+  const handleAddComment = async (payload: {body: string; sectionTitle?: string; mentionedEmails?: string[]; parentCommentId?: number | null}) => {
     if (!activeDocument || !activeSession) return;
     const res = await authFetch(`/api/v1/documents/${activeDocument.id}/comments`, {
       method: 'POST',
@@ -2790,34 +2994,21 @@ export default function App() {
 
     if (primaryIds.has(activeKey)) return;
     if (
-      [
-        'intake-queue',
-        'capture-queue',
-        'packets',
-        'studio',
-        'hospital-book',
-        'dms-vault',
-      ].includes(activeKey)
+      ['templates', 'intake-queue', 'capture-queue', 'packets', 'studio', 'hospital-book'].includes(
+        activeKey,
+      )
     ) {
-      setNavToolsOpen(true);
+      setOpenNavGroups((prev) => (prev.forms ? prev : {...prev, forms: true}));
     } else if (
-      [
-        'queue',
-        'ops-hub',
-        'rcm-billing',
-        'vendors',
-        'enterprise-dms',
-        'enterprise-suite',
-        'research-suite',
-        'audit',
-        'verify',
-        'analytics',
-        'admin-panel',
-        'branding',
-        'api',
-      ].includes(activeKey)
+      ['dms-vault', 'enterprise-dms', 'research-suite', 'verify', 'audit', 'analytics'].includes(
+        activeKey,
+      )
     ) {
-      setNavAdminOpen(true);
+      setOpenNavGroups((prev) => (prev.records ? prev : {...prev, records: true}));
+    } else if (['ops-hub', 'rcm-billing', 'vendors'].includes(activeKey)) {
+      setOpenNavGroups((prev) => (prev.operations ? prev : {...prev, operations: true}));
+    } else if (['admin-panel', 'enterprise-suite', 'branding', 'api'].includes(activeKey)) {
+      setOpenNavGroups((prev) => (prev.system ? prev : {...prev, system: true}));
     }
   }, [route, enterpriseDmsInitialTab, currentUserProfile?.role]);
 
@@ -3185,11 +3376,74 @@ export default function App() {
     );
   }
 
+  // Mobile App Design & Interactive Live Preview (/mobile-design)
+  if (
+    publicPath === '/mobile-design' ||
+    publicPath === '/mobile-design/' ||
+    publicPath === '/mobile-app-design' ||
+    publicPath === '/mobile-app-design/' ||
+    publicPath === '/mobile' ||
+    publicPath === '/mobile/'
+  ) {
+    return (
+      <Suspense fallback={viewFallback}>
+        <PublicMobileDesignView
+          branding={branding}
+          onNavigate={navigatePublic}
+          onOpenLogin={() => navigatePublic(activeSession ? '/' : '/login')}
+          onOpenVerify={() => {
+            setPublicVerifyMode(true);
+            navigatePublic('/verify');
+          }}
+          onOpenHospitalBook={() => {
+            setPublicHospitalBookMode(true);
+            navigatePublic('/hospital-book');
+          }}
+          onOpenRoiPortal={() => navigatePublic('/roi-portal')}
+        />
+      </Suspense>
+    );
+  }
+
+  // Desktop Edition Download & 1-Year License Hub (/desktop)
+  if (publicPath === '/desktop' || publicPath === '/desktop/' || publicPath === '/desktop-app') {
+    return (
+      <Suspense fallback={viewFallback}>
+        <DesktopAppView
+          standalone
+          isAdmin={String(currentUserProfile?.role || '').trim().toUpperCase() === 'ADMIN'}
+          onBack={() => navigatePublic(activeSession ? '/' : '/login')}
+          onOpenLogin={activeSession ? undefined : () => navigatePublic('/login')}
+          totalTemplates={catalogSummary.totalTemplates || 1446}
+          totalDepartments={departments.length || 31}
+        />
+      </Suspense>
+    );
+  }
+
   // Public read-only shared document link (for external vendors/signees)
   if (shareToken) {
     return (
       <Suspense fallback={viewFallback}>
         <SharedDocView token={shareToken} />
+      </Suspense>
+    );
+  }
+
+  // Public verified cross-hospital referral packet viewer (no OPES account required)
+  if (referralToken) {
+    return (
+      <Suspense fallback={viewFallback}>
+        <PublicReferralView token={referralToken} />
+      </Suspense>
+    );
+  }
+
+  // Public authorized ROI delivery bundle & receipt confirmation (no OPES account required)
+  if (roiToken) {
+    return (
+      <Suspense fallback={viewFallback}>
+        <PublicRoiDeliveryView token={roiToken} />
       </Suspense>
     );
   }
@@ -3214,7 +3468,7 @@ export default function App() {
         onOpenRoiPortal={() => navigatePublic('/roi-portal')}
       >
         <Suspense fallback={viewFallback}>
-          <VerifyView initialCode={verifyInitialCode} />
+          <VerifyView initialCode={verifyInitialCode} autoStartScanner={verifyScannerTrigger} />
         </Suspense>
       </PublicChrome>
     );
@@ -3250,6 +3504,7 @@ export default function App() {
     const cleanPath = publicPath.replace(/\/+$/, '') || '/';
     if (cleanPath === '/login' || cleanPath === '/signin') {
       return (
+        <>
         <LoginScreen
           onStaffSignIn={handleStaffSignIn}
           onStaffMfaVerify={handleStaffMfaVerify}
@@ -3266,11 +3521,21 @@ export default function App() {
             setPublicHospitalBookMode(true);
             navigatePublic('/hospital-book');
           }}
+          onOpenDesktopApp={() => navigatePublic('/desktop')}
+          onReplaySplash={() => setLoginSplashReplayNonce((n) => n + 1)}
           authError={authError}
           branding={branding}
           totalTemplates={catalogSummary.totalTemplates || 1446}
           totalDepartments={departments.length || 31}
         />
+        {loginSplashReplayNonce > 0 && (
+          <AppSplashScreen
+            key={loginSplashReplayNonce}
+            forceVisible
+            onComplete={() => setLoginSplashReplayNonce(0)}
+          />
+        )}
+        </>
       );
     }
 
@@ -3339,63 +3604,77 @@ export default function App() {
   const isAdminRole = navRoleUpper === 'ADMIN';
 
   const navCatalogByKey: Record<string, LifecycleNavItem> = {
-    dashboard: {key: 'dashboard', id: 'dashboard', label: tUi('ws.navDashboard'), icon: LayoutDashboard, iconColor: 'text-blue-600', modeHint: 'clinical'},
+    dashboard: {key: 'dashboard', id: 'dashboard', label: tUi('ws.navDashboard'), icon: LayoutDashboard, iconColor: 'text-navy', modeHint: 'clinical', keywords: 'home overview kpi search'},
+    'ward-ops': {key: 'ward-ops', id: 'ward-ops', label: 'Inpatient Care Hub', icon: BedDouble, iconColor: 'text-navy', modeHint: 'clinical', keywords: 'beds sbar handover emar pharmacy triage cpoe lab imaging ward'},
+    pharmacy: {key: 'pharmacy', id: 'pharmacy', label: 'Pharmacy & Dispensing', icon: Pill, iconColor: 'text-navy', modeHint: 'clinical', keywords: 'dispense formulary inventory stock expiry allergy rx'},
+    'lab-lis': {key: 'lab-lis', id: 'lab-lis', label: 'Lab & LIS Workbench', icon: FlaskConical, iconColor: 'text-navy', modeHint: 'clinical', keywords: 'specimen barcode analyzer cbc critical result lis'},
+    schedule: {key: 'schedule', id: 'schedule', label: 'Doctor Schedule', icon: CalendarDays, iconColor: 'text-navy', modeHint: 'clinical', keywords: 'calendar booking appointments clinic outpatient'},
+    messaging: {key: 'messaging', id: 'messaging', label: 'SMS & WhatsApp Hub', icon: MessageSquare, iconColor: 'text-navy', keywords: 'reminders sms whatsapp delivery log patient alerts'},
+    'pilot-setup': {key: 'pilot-setup', id: 'pilot-setup', label: 'Pilot Setup Wizard', icon: Rocket, iconColor: 'text-navy', keywords: 'onboarding go-live demo pack pin branding checklist'},
+    patients: {key: 'patients', id: 'patients', label: tUi('ws.navPatients'), icon: Users, iconColor: 'text-navy', keywords: 'mrn dossier vitals news2 trends ward chart'},
     queue: {
       key: 'queue',
       id: 'queue',
       label: tUi('ws.navQueue'),
       icon: CheckSquare,
-      iconColor: 'text-emerald-600',
+      iconColor: 'text-navy',
       badgeCount: queuePendingCount > 0 ? queuePendingCount : undefined,
+      keywords: 'approval cosign signature pending review',
     },
-    'ops-hub': {key: 'ops-hub', id: 'ops-hub', label: tUi('ws.navOpsHub'), icon: Briefcase, iconColor: 'text-amber-600', modeHint: 'admin'},
-    'rcm-billing': {key: 'rcm-billing', id: 'rcm-billing', label: 'Billing & Claims (RCM)', icon: CreditCard, iconColor: 'text-emerald-600', modeHint: 'admin'},
+    records: {key: 'records', id: 'records', label: tUi('ws.navRecords'), icon: FolderOpen, iconColor: 'text-navy', keywords: 'drafts finalized clinical documents pdf zip'},
     templates: {
       key: 'templates',
       id: 'templates',
       label: tUi('ws.navTemplates'),
       icon: ClipboardList,
-      iconColor: 'text-indigo-600',
+      iconColor: 'text-navy',
       badgeCount: catalogSummary.totalTemplates > 0 ? catalogSummary.totalTemplates : undefined,
+      keywords: 'forms library catalog a4 a5 soap consent',
     },
-    patients: {key: 'patients', id: 'patients', label: tUi('ws.navPatients'), icon: Users, iconColor: 'text-teal-600'},
-    records: {key: 'records', id: 'records', label: tUi('ws.navRecords'), icon: FolderOpen, iconColor: 'text-emerald-600'},
-    'intake-queue': {key: 'intake-queue', id: 'intake-queue', label: tUi('ws.navIntakeQueue'), icon: QrCode, iconColor: 'text-teal-600'},
+    'intake-queue': {key: 'intake-queue', id: 'intake-queue', label: tUi('ws.navIntakeQueue'), icon: QrCode, iconColor: 'text-navy', keywords: 'waiting room qr kiosk registration'},
     'capture-queue': {
       key: 'capture-queue',
       id: 'enterprise-dms',
       label: tUi('dash.himStep1'),
       icon: ScanLine,
-      iconColor: 'text-cyan-600',
+      iconColor: 'text-navy',
       enterpriseTab: 'capture',
+      keywords: 'scan ocr batch indexing intake',
     },
-    packets: {key: 'packets', id: 'packets', label: tUi('ws.navPackets'), icon: FileStack, iconColor: 'text-sky-600'},
-    studio: {key: 'studio', id: 'studio', label: tUi('ws.navStudio'), icon: LayoutTemplate, iconColor: 'text-violet-600'},
-    'hospital-book': {key: 'hospital-book', id: 'hospital-book', label: tUi('ws.navHospitalBook'), icon: BookText, iconColor: 'text-teal-600'},
-    'dms-vault': {key: 'dms-vault', id: 'dms-vault', label: tUi('ws.navDmsVault'), icon: FolderArchive, iconColor: 'text-blue-600', dmsTab: 'vault'},
-    vendors: {key: 'vendors', id: 'vendors', label: tUi('ws.navVendors'), icon: FileSignature, iconColor: 'text-orange-600', modeHint: 'admin'},
+    packets: {key: 'packets', id: 'packets', label: tUi('ws.navPackets'), icon: FileStack, iconColor: 'text-navy', keywords: 'bundle combined pdf admission discharge'},
+    studio: {key: 'studio', id: 'studio', label: tUi('ws.navStudio'), icon: LayoutTemplate, iconColor: 'text-navy', keywords: 'builder custom template editor'},
+    'hospital-book': {key: 'hospital-book', id: 'hospital-book', label: tUi('ws.navHospitalBook'), icon: BookText, iconColor: 'text-navy', keywords: 'a5 booklet bilingual minsante'},
+    'dms-vault': {key: 'dms-vault', id: 'dms-vault', label: tUi('ws.navDmsVault'), icon: FolderArchive, iconColor: 'text-navy', dmsTab: 'vault', keywords: 'files uploads pdf consents policies roi'},
     'enterprise-dms': {
       key: 'enterprise-dms',
       id: 'enterprise-dms',
       label: tUi('ws.navHimGovernance'),
       icon: Layers,
-      iconColor: 'text-indigo-600',
+      iconColor: 'text-navy',
       enterpriseTab: 'deficiencies',
+      keywords: 'deficiencies legal holds retention disposition him',
     },
-    'enterprise-suite': {key: 'enterprise-suite', id: 'enterprise-suite', label: tUi('ws.navEnterpriseSuite'), icon: KeyRound, iconColor: 'text-amber-600'},
     'research-suite': {
       key: 'research-suite',
       id: 'research-suite',
       label: 'Research & Trials (EDC / eTMF)',
       icon: FlaskConical,
-      iconColor: 'text-teal-700',
+      iconColor: 'text-navy',
+      keywords: 'clinical trials edc etmf ecrf cdisc',
     },
-    audit: {key: 'audit', id: 'audit', label: tUi('ws.navAudit'), icon: History, iconColor: 'text-sky-600'},
-    verify: {key: 'verify', id: 'verify', label: tUi('ws.navVerify'), icon: ShieldCheck, iconColor: 'text-emerald-600'},
-    analytics: {key: 'analytics', id: 'analytics', label: tUi('ws.navAnalytics'), icon: BarChart3, iconColor: 'text-rose-600'},
-    'admin-panel': {key: 'admin-panel', id: 'admin-panel', label: tUi('ws.navAdminPanel'), icon: ShieldCheck, iconColor: 'text-rose-600'},
-    branding: {key: 'branding', id: 'branding', label: tUi('ws.navBranding'), icon: Building2, iconColor: 'text-teal-600'},
-    api: {key: 'api', id: 'api', label: tUi('ws.navApi'), icon: Code2, iconColor: 'text-blue-600'},
+    verify: {key: 'verify', id: 'verify', label: tUi('ws.navVerify'), icon: ShieldCheck, iconColor: 'text-navy', keywords: 'qr code sha256 authenticate verify'},
+    audit: {key: 'audit', id: 'audit', label: tUi('ws.navAudit'), icon: History, iconColor: 'text-navy', keywords: 'compliance logs events hipaa'},
+    analytics: {key: 'analytics', id: 'analytics', label: tUi('ws.navAnalytics'), icon: BarChart3, iconColor: 'text-navy', keywords: 'metrics charts turnaround reports'},
+    'ops-hub': {key: 'ops-hub', id: 'ops-hub', label: tUi('ws.navOpsHub'), icon: Briefcase, iconColor: 'text-navy', modeHint: 'admin', keywords: 'hr finance facilities it operations'},
+    'rcm-billing': {key: 'rcm-billing', id: 'rcm-billing', label: 'Billing & Claims (RCM)', icon: CreditCard, iconColor: 'text-navy', modeHint: 'admin', keywords: 'invoices insurance claims preauth'},
+    vendors: {key: 'vendors', id: 'vendors', label: tUi('ws.navVendors'), icon: FileSignature, iconColor: 'text-navy', modeHint: 'admin', keywords: 'suppliers contracts sla renewals'},
+    'enterprise-suite': {key: 'enterprise-suite', id: 'enterprise-suite', label: tUi('ws.navEnterpriseSuite'), icon: KeyRound, iconColor: 'text-navy', keywords: 'mfa sso empi workflows portals'},
+    'compliance-hub': {key: 'compliance-hub', id: 'compliance-hub', label: 'Compliance & Portability', icon: ShieldCheck, iconColor: 'text-teal-700', keywords: 'binders jci iso roi redaction referral exchange sla bridge packs'},
+    'ai-studio': {key: 'ai-studio', id: 'ai-studio', label: 'AI Studio', icon: Sparkles, iconColor: 'text-teal-700', keywords: 'ai pii redaction coach plain language referral summary form builder policy qa'},
+    'admin-panel': {key: 'admin-panel', id: 'admin-panel', label: tUi('ws.navAdminPanel'), icon: ShieldCheck, iconColor: 'text-navy', keywords: 'cpanel users campuses webhooks sms'},
+    'desktop-app': {key: 'desktop-app', id: 'desktop-app', label: 'Desktop App & Licenses', icon: Laptop, iconColor: 'text-teal-700', keywords: 'offline electron sqlite installer license opeslic opescdms sync'},
+    branding: {key: 'branding', id: 'branding', label: tUi('ws.navBranding'), icon: Building2, iconColor: 'text-navy', keywords: 'logo letterhead seal watermark'},
+    api: {key: 'api', id: 'api', label: tUi('ws.navApi'), icon: Code2, iconColor: 'text-navy', keywords: 'openapi webhooks fhir hl7 developers'},
   };
 
   const roleUpper = (currentUserProfile?.role || '').trim().toUpperCase();
@@ -3406,62 +3685,109 @@ export default function App() {
     'REGULATORY_INSPECTOR',
   ].includes(roleUpper);
   const isApiDevRole = roleUpper === 'API_DEVELOPER';
+  const isPharmacistRole = roleUpper === 'PHARMACIST';
+  const isLabTechRole = roleUpper === 'LAB_TECH' || roleUpper === 'LAB_SCIENTIST';
 
-  const primaryKeys: string[] = isResearchSuiteRole
-    ? ['research-suite', 'templates', 'patients', 'audit', 'verify']
+  const isNavKeyAllowedByFlags = (key: string): boolean => {
+    if (key === 'ward-ops') return careFlags.careWardOpsEnabled;
+    if (key === 'pharmacy') return careFlags.carePharmacyEnabled;
+    if (key === 'lab-lis') return careFlags.careLabLisEnabled;
+    if (key === 'schedule') return careFlags.careScheduleEnabled;
+    if (key === 'messaging') return careFlags.careMessagingEnabled;
+    if (key === 'rcm-billing') return careFlags.careRcmBillingEnabled;
+    return true;
+  };
+
+  const rawClinicalKeys: string[] = isResearchSuiteRole
+    ? ['research-suite', 'dashboard', 'patients', 'records', 'queue']
     : isApiDevRole
-      ? ['api', 'templates', 'verify', 'audit']
-      : isOpsRole
-        ? ['ops-hub', 'rcm-billing', 'dashboard', 'queue', 'templates', 'records', 'vendors', 'analytics']
-        : isAdminRole
-          ? ['dashboard', 'patients', 'templates', 'records', 'queue', 'admin-panel']
-          : ['dashboard', 'patients', 'templates', 'records', 'queue'];
+      ? ['api', 'dashboard', 'templates', 'verify', 'audit']
+      : isPharmacistRole
+        ? ['pharmacy', 'ward-ops', 'patients', 'messaging', 'dashboard', 'records']
+        : isLabTechRole
+          ? ['lab-lis', 'patients', 'messaging', 'dashboard', 'records']
+          : isOpsRole
+            ? ['ops-hub', 'rcm-billing', 'schedule', 'messaging', 'dashboard', 'records']
+            : ['dashboard', 'ward-ops', 'pharmacy', 'lab-lis', 'schedule', 'patients', 'queue', 'records', 'messaging'];
+  const clinicalKeys: string[] = rawClinicalKeys.filter(isNavKeyAllowedByFlags);
 
-  const primaryKeySet = new Set(primaryKeys);
-  const toolsKeys = [
-    'intake-queue',
-    'capture-queue',
-    'packets',
-    'studio',
-    'hospital-book',
-    'dms-vault',
-  ].filter((k) => !primaryKeySet.has(k));
+  const usedKeys = new Set(clinicalKeys);
+  const pickUnique = (keys: string[]) =>
+    keys
+      .filter((k) => {
+        if (!isNavKeyAllowedByFlags(k)) return false;
+        if (usedKeys.has(k)) return false;
+        usedKeys.add(k);
+        return true;
+      })
+      .map((k) => navCatalogByKey[k])
+      .filter(Boolean);
 
-  const adminKeys = [
-    'ops-hub',
-    'rcm-billing',
-    'vendors',
-    'enterprise-dms',
-    'enterprise-suite',
-    'research-suite',
-    'audit',
-    'verify',
-    'analytics',
-    ...(isAdminRole ? ['admin-panel'] : []),
-    'branding',
-    'api',
-  ].filter((k) => !primaryKeySet.has(k));
-
-  const lifecycleNavGroups: LifecycleNavGroup[] = [
+  const rawNavGroups: LifecycleNavGroup[] = [
     {
-      key: 'primary',
-      stage: tUi('ws.stageDaily'),
+      key: 'clinical',
+      stage: isPharmacistRole
+        ? 'Pharmacy Shift'
+        : isLabTechRole
+          ? 'Lab & LIS Shift'
+          : isOpsRole
+            ? 'Daily Operations'
+            : isResearchSuiteRole
+              ? 'Trials Workbench'
+              : 'Clinical Care',
       collapsible: false,
-      items: primaryKeys.map((k) => navCatalogByKey[k]).filter(Boolean),
+      items: clinicalKeys.map((k) => navCatalogByKey[k]).filter(Boolean),
     },
     {
-      key: 'tools',
-      stage: tUi('ws.stageCapture'),
+      key: 'forms',
+      stage: 'Forms & Capture',
       collapsible: true,
-      items: toolsKeys.map((k) => navCatalogByKey[k]).filter(Boolean),
+      items: pickUnique(['queue', 'records', 'templates', 'capture-queue', 'intake-queue', 'packets', 'studio', 'hospital-book']),
     },
     {
-      key: 'admin',
-      stage: tUi('ws.stageGovernance'),
+      key: 'records',
+      stage: 'Records & Governance',
       collapsible: true,
-      items: adminKeys.map((k) => navCatalogByKey[k]).filter(Boolean),
+      items: pickUnique(['compliance-hub', 'ai-studio', 'dms-vault', 'enterprise-dms', 'research-suite', 'verify', 'audit', 'analytics']),
+    },
+    {
+      key: 'operations',
+      stage: 'Hospital Operations',
+      collapsible: true,
+      items: pickUnique(['ops-hub', 'rcm-billing', 'vendors']),
+    },
+    {
+      key: 'system',
+      stage: 'System & Setup',
+      collapsible: true,
+      items: pickUnique([
+        'pilot-setup',
+        ...(isAdminRole ? ['admin-panel'] : []),
+        'desktop-app',
+        'enterprise-suite',
+        'branding',
+        'api',
+      ]),
     },
   ];
+  const roleAllowedGroupKeys = new Set<NavGroupKey>(
+    showAllNavModules || isAdminRole || !roleUpper
+      ? ['clinical', 'forms', 'records', 'operations', 'system']
+      : isPharmacistRole || isLabTechRole
+        ? ['clinical', 'system']
+        : isOpsRole
+          ? ['clinical', 'operations', 'records', 'system']
+          : isResearchSuiteRole
+            ? ['clinical', 'records']
+            : ['clinical', 'forms', 'records', 'system'],
+  );
+  const lifecycleNavGroups: LifecycleNavGroup[] = rawNavGroups.filter(
+    (g) => g.items.length > 0 && roleAllowedGroupKeys.has(g.key),
+  );
+
+  const toggleNavGroup = (groupKey: NavGroupKey) => {
+    setOpenNavGroups((prev) => ({...prev, [groupKey]: !prev[groupKey]}));
+  };
 
   const isNavItemActive = (item: LifecycleNavItem): boolean => {
     if (item.key === 'capture-queue') {
@@ -3568,6 +3894,7 @@ export default function App() {
     dashboard: tUi('ws.stageDaily'),
     queue: tUi('ws.stageDaily'),
     'ops-hub': tUi('ws.stageDaily'),
+    'ward-ops': tUi('ws.stageDaily'),
     templates: tUi('ws.stageCapture'),
     packets: tUi('ws.stageCapture'),
     studio: tUi('ws.stageCapture'),
@@ -3580,6 +3907,8 @@ export default function App() {
     'enterprise-dms':
       enterpriseDmsInitialTab === 'capture' ? tUi('ws.stageCapture') : tUi('ws.stageGovernance'),
     'enterprise-suite': tUi('ws.stageGovernance'),
+    'compliance-hub': tUi('ws.stageGovernance'),
+    'ai-studio': tUi('ws.stageGovernance'),
     'research-suite': tUi('ws.stageGovernance'),
     audit: tUi('ws.stageGovernance'),
     verify: tUi('ws.stageGovernance'),
@@ -3590,17 +3919,26 @@ export default function App() {
     'admin-panel': tUi('ws.stageSetup'),
     'intake-queue': tUi('ws.stageCapture'),
     'rcm-billing': tUi('ws.stageDaily'),
+    pharmacy: tUi('ws.stageDaily'),
+    'lab-lis': tUi('ws.stageDaily'),
+    schedule: tUi('ws.stageDaily'),
+    messaging: tUi('ws.stageDaily'),
+    'pilot-setup': tUi('ws.stageSetup'),
+    'desktop-app': tUi('ws.stageSetup'),
   };
 
   const routeTitle: Record<AppRoute, string> = {
     dashboard: tUi('ws.navDashboard'),
     'ops-hub': tUi('ws.navOpsHub'),
+    'ward-ops': 'Inpatient Care Hub',
     'rcm-billing': 'Hospital Billing & Insurance Claims (RCM)',
     vendors: tUi('ws.navVendors'),
     'dms-vault': tUi('ws.navDmsVault'),
     'enterprise-dms':
       enterpriseDmsInitialTab === 'capture' ? tUi('dash.himStep1') : tUi('ws.navHimGovernance'),
     'enterprise-suite': tUi('ws.navEnterpriseSuite'),
+    'compliance-hub': 'Compliance & Portability Hub',
+    'ai-studio': 'Document-Governance AI Studio',
     'research-suite': 'Clinical Research & Trials Suite (EDC + eTMF)',
     templates: (() => {
       const parts = [tUi('ws.navTemplates')];
@@ -3629,42 +3967,80 @@ export default function App() {
     audit: tUi('ws.navAudit'),
     'admin-panel': tUi('ws.navAdminPanel'),
     'intake-queue': tUi('ws.navIntakeQueue'),
+    pharmacy: 'Pharmacy & Dispensing',
+    'lab-lis': 'Lab Analyzer & LIS Workbench',
+    schedule: 'Doctor Schedule & Outpatient Calendar',
+    messaging: 'Patient SMS & WhatsApp Hub',
+    'pilot-setup': 'Hospital Pilot Setup Wizard',
+    'desktop-app': 'Desktop App & 1-Year Licenses',
   };
 
   const displayName = activeSession.displayName || activeSession.email?.split('@')[0] || tUi('ws.clinician');
+  const staffRoleDisplay = currentUserProfile?.role
+    ? currentUserProfile.role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+    : undefined;
   const isLocked = Boolean(activeDocument?.lockedAt);
   const totalPages = Math.max(1, Math.ceil(templateTotal / PAGE_SIZE));
   const rangeStart = templateTotal === 0 ? 0 : (templatePage - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(templatePage * PAGE_SIZE, templateTotal);
 
+  const navigateWorkspaceRoute = (nextRoute: AppRoute, options?: {skipHistory?: boolean}) => {
+    const label = routeTitle[nextRoute] || nextRoute;
+    if (!options?.skipHistory && nextRoute !== route) {
+      setRouteHistory((prev) => [...prev.slice(-14), route]);
+    }
+    if (nextRoute !== 'editor') {
+      setRecentRoutes((prev) => {
+        const deduped = prev.filter((item) => item.route !== nextRoute);
+        return [{route: nextRoute, label}, ...deduped].slice(0, 6);
+      });
+    }
+    const owningGroup = lifecycleNavGroups.find((g) => g.items.some((item) => item.id === nextRoute));
+    if (owningGroup && owningGroup.collapsible) {
+      setOpenNavGroups((prev) => (prev[owningGroup.key] ? prev : {...prev, [owningGroup.key]: true}));
+    }
+    setRoute(nextRoute);
+  };
+
+  const handleGoBack = () => {
+    if (routeHistory.length === 0) {
+      navigateWorkspaceRoute(route === 'editor' ? (activeDocument ? 'records' : 'templates') : 'dashboard', {skipHistory: true});
+      return;
+    }
+    const previous = routeHistory[routeHistory.length - 1];
+    setRouteHistory((prev) => prev.slice(0, -1));
+    navigateWorkspaceRoute(previous, {skipHistory: true});
+  };
+
   return (
     <div dir={dir} className="workspace-glass-shell min-h-screen w-full max-w-full overflow-x-clip flex bg-white text-slate-900">
-      {/* Desktop Simplified Role-Aware Sidebar (hidden on Admin cPanel so only one sidebar renders) */}
+      {/* Desktop Grouped Role-Aware Sidebar (hidden on Admin cPanel so only one sidebar renders) */}
       {route !== 'admin-panel' && (
         <WorkspaceSidebar
           branding={branding}
           sidebarCollapsed={sidebarCollapsed}
           lifecycleNavGroups={lifecycleNavGroups}
-          navToolsOpen={navToolsOpen}
-          navAdminOpen={navAdminOpen}
-          onToggleTools={() => setNavToolsOpen((v) => !v)}
-          onToggleAdmin={() => setNavAdminOpen((v) => !v)}
+          openGroups={openNavGroups}
+          onToggleGroup={toggleNavGroup}
           isNavItemActive={isNavItemActive}
-          onNavItemClick={handleLifecycleNavClick}
+          onNavItemClick={(item) => {
+            handleLifecycleNavClick(item, false);
+            navigateWorkspaceRoute(item.id);
+          }}
           queuePendingCount={queuePendingCount}
           route={route}
-          onOpenAccount={() => setRoute('account')}
+          onOpenAccount={() => navigateWorkspaceRoute('account')}
           displayName={displayName}
           userEmail={activeSession.email ?? ''}
+          roleLabel={staffRoleDisplay}
           onOpenPinSwitch={() => setPinModalOpen(true)}
           onSignOut={() => void handleSignOut()}
           catalogFilter={catalogFilterProps}
           onExpandSidebar={expandDesktopSidebar}
           onOpenDocs={() => navigatePublic('/docs')}
           onOpenHowTo={() => navigatePublic('/how-to')}
-          onOpenApi={() => {
-            setRoute('api');
-          }}
+          roleFilterActive={!showAllNavModules}
+          onToggleRoleFilter={() => setShowAllNavModules((v) => !v)}
         />
       )}
 
@@ -3678,8 +4054,10 @@ export default function App() {
           onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebarCollapsed={toggleSidebarCollapsed}
+          canGoBack={routeHistory.length > 0}
+          onGoBack={handleGoBack}
           onNavigateRoute={(nextRoute) => {
-            setRoute(nextRoute);
+            navigateWorkspaceRoute(nextRoute);
             setMobileMenuOpen(false);
           }}
           institutions={institutions}
@@ -3710,246 +4088,94 @@ export default function App() {
             setSelectedType('ALL');
             setSearchQuery(initialQuery);
             setDebouncedQuery(initialQuery);
-            setRoute('templates');
+            navigateWorkspaceRoute('templates');
           }}
           onOpenTemplate={(tpl) => openTemplate(tpl, 'fill')}
           onOpenDocument={(docId) => void openDocument(docId, 'fill')}
           onOpenPatient={(mrn) => {
             if (mrn) setFocusPatientMrn(mrn);
-            setRoute('patients');
+            navigateWorkspaceRoute('patients');
           }}
+          onOpenPatientLauncher={() => setPatientLauncherOpen(true)}
           onOpenVault={() => {
             setDmsInitialTab('vault');
-            setRoute('dms-vault');
+            navigateWorkspaceRoute('dms-vault');
           }}
           onOpenDmsPolicies={() => {
             setDmsInitialTab('policies');
-            setRoute('dms-vault');
+            navigateWorkspaceRoute('dms-vault');
           }}
           onOpenPalette={() => setCommandPaletteOpen(true)}
           onStartNewForm={() => {
             setSelectedDept('ALL');
             setSelectedType('ALL');
-            setRoute('templates');
+            navigateWorkspaceRoute('templates');
           }}
+          displayName={displayName}
+          onOpenAccount={() => navigateWorkspaceRoute('account')}
+          onOpenQrScanner={() => {
+            setVerifyScannerTrigger((n) => n + 1);
+            navigateWorkspaceRoute('verify');
+          }}
+          onOpenOcrScanner={() => setOcrScanModalOpen(true)}
         />
 
-        {/* Responsive Mobile Slide-Over Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="no-print lg:hidden fixed inset-0 z-50 flex">
-            <div
-              className="fixed inset-0 bg-slate-900/40"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-hidden="true"
-            />
-            <div className="relative z-10 w-[85vw] max-w-xs glass-chrome h-full flex flex-col border-e border-slate-200">
-              <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-200 shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  {branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl ? (
-                    <OpesBrandLockup markSize={26} />
-                  ) : (
-                    <>
-                      <HospitalSeal size={28} src={branding.logoDataUrl} alt={branding.hospitalName} />
-                      <span className="font-display text-sm font-bold text-navy-hover truncate">
-                        {branding.hospitalName}
-                      </span>
-                    </>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close navigation"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-md text-slate-600 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+        {/* Desktop 1-Click Clinical Shift Strip & Recent Views Trail */}
+        <WorkspaceWorkflowBar
+          route={route}
+          queuePendingCount={queuePendingCount}
+          recentRoutes={recentRoutes}
+          onNavigate={navigateWorkspaceRoute}
+          onOpenPalette={() => setCommandPaletteOpen(true)}
+        />
 
-              {sidebarFilterPanel !== null ? (
-                <SidebarCatalogDrillPanel
-                  catalog={catalogFilterProps}
-                  onAfterSelect={() => setMobileMenuOpen(false)}
-                />
-              ) : (
-                <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
-                  {institutions.length >= 2 && (
-                    <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700">
-                      <Building2 className="w-4 h-4 text-teal-600 shrink-0" />
-                      <select
-                        value={activeTenantId ?? ''}
-                        onChange={(e) => {
-                          const nextId = e.target.value ? Number(e.target.value) : null;
-                          setActiveTenantId(nextId);
-                          try {
-                            if (nextId) window.localStorage.setItem('opes.activeTenantId.v1', String(nextId));
-                            else window.localStorage.removeItem('opes.activeTenantId.v1');
-                          } catch {
-                            // ignore
-                          }
-                          const chosen = institutions.find((i) => i.id === nextId);
-                          void refreshPatientsAndQueue();
-                          void refreshCatalog();
-                          setQueueRefreshTick((t) => t + 1);
-                          showToast(
-                            chosen ? `Switched active campus to ${chosen.name}.` : 'Showing all hospital campuses.',
-                          );
-                        }}
-                        className="flex-1 bg-transparent text-xs font-semibold text-navy focus:outline-none"
-                      >
-                        <option value="">{tUi('ws.campusAll')} ({institutions.length})</option>
-                        {institutions.map((inst) => (
-                          <option key={inst.id} value={inst.id}>
-                            {inst.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  {lifecycleNavGroups.map((group) => {
-                    const isOpen =
-                      !group.collapsible || (group.key === 'tools' ? navToolsOpen : navAdminOpen);
-                    const toggleGroup = () => {
-                      if (group.key === 'tools') setNavToolsOpen((v) => !v);
-                      else if (group.key === 'admin') setNavAdminOpen((v) => !v);
-                    };
-                    return (
-                      <div key={group.key}>
-                        <div
-                          className={`space-y-0.5 ${group.key !== 'primary' ? 'pt-3 border-t border-slate-100' : ''}`}
-                        >
-                          {group.collapsible ? (
-                            <button
-                              type="button"
-                              onClick={toggleGroup}
-                              aria-expanded={isOpen}
-                              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:text-navy rounded-md cursor-pointer"
-                            >
-                              <span className="truncate">{group.stage}</span>
-                              {isOpen ? (
-                                <ChevronDown className="w-4 h-4 shrink-0 text-slate-400" />
-                              ) : (
-                                <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 rtl:rotate-180" />
-                              )}
-                            </button>
-                          ) : (
-                            <div className="px-2.5 pb-1 text-xs font-semibold text-slate-500">
-                              {group.stage}
-                            </div>
-                          )}
-                          {isOpen &&
-                            group.items.map((item) => {
-                              const Icon = item.icon;
-                              const active = isNavItemActive(item);
-                              return (
-                                <button
-                                  key={item.key}
-                                  type="button"
-                                  onClick={() => handleLifecycleNavClick(item, true)}
-                                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer ${
-                                    active
-                                      ? 'bg-navy text-white'
-                                      : 'text-slate-700 hover:bg-slate-100'
-                                  }`}
-                                >
-                                  <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-white' : item.iconColor || 'text-blue-600'}`} />
-                                  <span className="flex-1 text-start truncate">{item.label}</span>
-                                  {typeof item.badgeCount === 'number' && (
-                                    <span
-                                      className={`text-xs font-mono tabular-nums ${
-                                        active ? 'text-slate-200' : 'text-slate-400'
-                                      }`}
-                                    >
-                                      {item.badgeCount.toLocaleString()}
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                        </div>
-                        {group.key === 'primary' && (
-                          <div className="mt-3">
-                            <SidebarCatalogTriggers
-                              catalog={catalogFilterProps}
-                              onExpandAndOpen={(panel) => setSidebarFilterPanel(panel)}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </nav>
-              )}
-
-              <div className="p-3 border-t border-slate-200 space-y-2.5 shrink-0">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      setRoute('api');
-                    }}
-                    className={`flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md border text-xs font-semibold cursor-pointer ${
-                      route === 'api'
-                        ? 'border-navy bg-navy text-white'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Code2 className={`w-3.5 h-3.5 ${route === 'api' ? 'text-white' : 'text-cyan-700'}`} />
-                    <span>API</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      navigatePublic('/docs');
-                    }}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    <BookOpen className="w-3.5 h-3.5 text-teal-700" />
-                    <span>Docs</span>
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setRoute('account');
-                  }}
-                  className="w-full flex items-center gap-2.5 p-1.5 rounded-md text-start hover:bg-slate-50 cursor-pointer"
-                >
-                  <div className="w-8 h-8 rounded-full bg-navy text-white text-xs font-semibold flex items-center justify-center shrink-0">
-                    {getInitials(displayName)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-slate-900 truncate">{displayName}</div>
-                    <div className="text-xs text-slate-500 truncate">{activeSession.email}</div>
-                  </div>
-                </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      setPinModalOpen(true);
-                    }}
-                    className="flex-1 px-2.5 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-                  >
-                    {tUi('ws.wardPin')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleSignOut()}
-                    className="flex-1 px-3 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
-                  >
-                    {tUi('ws.signOutShort')}
-                  </button>
-                </div>
-                <PWAInstallButton />
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Grouped, Searchable Mobile Hamburger Navigation Drawer */}
+        <MobileNavDrawer
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          branding={branding}
+          route={route}
+          lifecycleNavGroups={lifecycleNavGroups}
+          openGroups={openNavGroups}
+          onToggleGroup={toggleNavGroup}
+          isNavItemActive={isNavItemActive}
+          onNavItemClick={(item, closeMobile) => {
+            handleLifecycleNavClick(item, closeMobile);
+            navigateWorkspaceRoute(item.id);
+          }}
+          catalogFilter={catalogFilterProps}
+          institutions={institutions}
+          activeTenantId={activeTenantId}
+          onChangeTenantId={(nextId, chosenName) => {
+            setActiveTenantId(nextId);
+            try {
+              if (nextId) window.localStorage.setItem('opes.activeTenantId.v1', String(nextId));
+              else window.localStorage.removeItem('opes.activeTenantId.v1');
+            } catch {
+              // ignore
+            }
+            void refreshPatientsAndQueue();
+            void refreshCatalog();
+            setQueueRefreshTick((t) => t + 1);
+            showToast(
+              chosenName ? `Switched active campus to ${chosenName}.` : 'Showing all hospital campuses.',
+            );
+          }}
+          onOpenOcrScanner={() => setOcrScanModalOpen(true)}
+          onStartNewForm={() => {
+            setSelectedDept('ALL');
+            setSelectedType('ALL');
+            navigateWorkspaceRoute('templates');
+          }}
+          onOpenDocs={() => navigatePublic('/docs')}
+          onOpenHowTo={() => navigatePublic('/how-to')}
+          onOpenAccount={() => navigateWorkspaceRoute('account')}
+          onOpenPinSwitch={() => setPinModalOpen(true)}
+          onSignOut={() => void handleSignOut()}
+          displayName={displayName}
+          userEmail={activeSession.email ?? ''}
+          roleLabel={staffRoleDisplay}
+        />
 
         {/* Error / Info Banner */}
         {errorBanner && (
@@ -3967,7 +4193,7 @@ export default function App() {
         )}
 
         {/* Viewport Content */}
-        <main className="flex-1 min-w-0 pb-16 lg:pb-0">
+        <main className="flex-1 min-w-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
           <Suspense fallback={viewFallback}>
           {route === 'dashboard' && (
             <div className="space-y-4">
@@ -4016,11 +4242,15 @@ export default function App() {
                   setPreviewMode('blank');
                   setPreviewTemplate(tpl);
                 }}
-                onOpenDocumentEditor={(docId) => void openDocument(docId, 'fill')}
+                onOpenDocumentEditor={(docId) => void openDocument(docId, 'fill', 'edit')}
+                onPreviewDocument={(docId) => void openDocument(docId, 'fill', 'document')}
+                onShareDocument={(doc) => void handleShareDocument(doc)}
+                onShareTemplate={(tpl) => void handleShareTemplate(tpl)}
                 onOpenPatient={(mrn) => {
                   if (mrn) setFocusPatientMrn(mrn);
                   setRoute('patients');
                 }}
+                onOpenPatientLauncher={() => setPatientLauncherOpen(true)}
                 onOpenVault={() => {
                   setDmsInitialTab('vault');
                   setRoute('dms-vault');
@@ -4037,9 +4267,17 @@ export default function App() {
                 onOpenQueue={() => setRoute('queue')}
                 queuePendingCount={queuePendingCount}
                 onDownloadTemplatePdf={(tpl) => void handleDownloadTemplatePdf(tpl)}
+                onDownloadRecordPdf={(doc) => void handleDownloadRecordPdf(doc)}
                 onOpenFormSuggestions={() =>
                   setFormSuggestionModal({open: true, mode: 'NEW_FORM', template: null})
                 }
+                onOpenOcrScanner={() => setOcrScanModalOpen(true)}
+                onOpenWardOps={careFlags.careWardOpsEnabled ? () => navigateWorkspaceRoute('ward-ops') : undefined}
+                onOpenPharmacy={careFlags.carePharmacyEnabled ? () => navigateWorkspaceRoute('pharmacy') : undefined}
+                onOpenLabLis={careFlags.careLabLisEnabled ? () => navigateWorkspaceRoute('lab-lis') : undefined}
+                onOpenSchedule={careFlags.careScheduleEnabled ? () => navigateWorkspaceRoute('schedule') : undefined}
+                onOpenMessaging={careFlags.careMessagingEnabled ? () => navigateWorkspaceRoute('messaging') : undefined}
+                onOpenPilotSetup={isAdminRole ? () => navigateWorkspaceRoute('pilot-setup') : undefined}
                 branding={branding}
                 language={language}
               />
@@ -4056,6 +4294,10 @@ export default function App() {
               userName={displayName}
               userRole={currentUserProfile?.role ?? 'CLINICIAN'}
               onOpenDocument={(docId) => void openDocument(docId, 'fill')}
+              onOpenOcrScanner={() => {
+                setOcrPrefillPatient(null);
+                setOcrScanModalOpen(true);
+              }}
               onToast={showToast}
               onNotificationsChanged={() => setQueueRefreshTick((t) => t + 1)}
             />
@@ -4084,6 +4326,28 @@ export default function App() {
                   setDmsInitialTab('vault');
                   setRoute('dms-vault');
                 }}
+              />
+            </div>
+          )}
+
+          {route === 'compliance-hub' && (
+            <div className="w-full max-w-[1600px] mx-auto">
+              <CdmsCommandView initialTab="overview" initialTabNonce={1} />
+            </div>
+          )}
+
+          {route === 'ai-studio' && (
+            <div className="w-full max-w-[1600px] mx-auto">
+              <CdmsCommandView initialTab="ai" initialTabNonce={2} />
+            </div>
+          )}
+
+          {route === 'desktop-app' && (
+            <div className="w-full max-w-[1600px] mx-auto">
+              <DesktopAppView
+                isAdmin={isAdminRole}
+                totalTemplates={catalogSummary.totalTemplates || 1446}
+                totalDepartments={departments.length || 31}
               />
             </div>
           )}
@@ -4263,7 +4527,7 @@ export default function App() {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pb-1">
                 <div className="flex items-center gap-1.5 overflow-x-auto">
-                  {(['ALL', 'DRAFT', 'IN_REVIEW', 'FINALIZED', 'VOID'] as const).map((status) => (
+                  {(['ALL', 'SHARED', 'DRAFT', 'IN_REVIEW', 'FINALIZED', 'VOID'] as const).map((status) => (
                     <button
                       key={status}
                       type="button"
@@ -4274,7 +4538,11 @@ export default function App() {
                           : 'bg-white border border-navy/30 text-navy hover:bg-navy/5'
                       }`}
                     >
-                      {status === 'ALL' ? 'All Statuses' : STATUS_LABELS[status]}
+                      {status === 'ALL'
+                        ? 'All Statuses'
+                        : status === 'SHARED'
+                          ? `Shared with me${loadingSharedDocs ? '…' : sharedWithMeDocs.length > 0 ? ` (${sharedWithMeDocs.length})` : ''}`
+                          : STATUS_LABELS[status]}
                     </button>
                   ))}
                 </div>
@@ -4354,41 +4622,101 @@ export default function App() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => void openDocument(doc.id, 'fill')}
-                            className="px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                            onClick={() => void openDocument(doc.id, 'fill', 'document')}
+                            className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                           >
-                            Open
+                            <Eye className="w-3.5 h-3.5 text-navy" />
+                            Preview
                           </button>
                           <button
                             type="button"
-                            onClick={() => void handleCloneDocument(doc)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
-                            title={`Clone ${doc.uid} into a fresh editable draft`}
+                            onClick={() => void openDocument(doc.id, 'fill', doc.status === 'FINALIZED' || doc.status === 'VOID' ? 'document' : 'edit')}
+                            className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                           >
-                            <Copy className="w-3.5 h-3.5 text-navy" />
-                            Clone
+                            <FilePenLine className="w-3.5 h-3.5 text-white" />
+                            {doc.status === 'FINALIZED' || doc.status === 'VOID' ? 'Open' : 'Edit'}
                           </button>
                           <button
                             type="button"
                             disabled={downloadingKey === `doc-${doc.id}`}
                             onClick={() => void handleDownloadRecordPdf(doc)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                            className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5 text-navy" />
                             {downloadingKey === `doc-${doc.id}` ? 'Saving…' : 'PDF'}
                           </button>
                           <button
                             type="button"
-                            onClick={() => void handleCopyDocumentLink(doc.uid)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                            onClick={() => void openDocument(doc.id, 'blank', 'document')}
+                            className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5 text-navy" />
+                            Print
+                          </button>
+                          {doc.status === 'DRAFT' && !doc.lockedAt && (
+                            canFinalizeDocument(currentUserProfile?.role) ? (
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void handleFinalizeDoc(doc)}
+                                className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-navy bg-slate-50 text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                              >
+                                <Lock className="w-3.5 h-3.5 text-navy" />
+                                Publish
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void handleSubmitForReview(doc)}
+                                className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-navy bg-slate-50 text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                              >
+                                <Send className="w-3.5 h-3.5 text-navy" />
+                                Submit
+                              </button>
+                            )
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleShareDocument(doc)}
+                            className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                           >
                             {copiedLinkKey === `doc:${doc.uid.toUpperCase()}` ? (
-                              <Check className="w-3.5 h-3.5 text-teal-clinical" />
+                              <Check className="w-3.5 h-3.5 text-navy" />
                             ) : (
-                              <Link2 className="w-3.5 h-3.5 text-navy" />
+                              <Share2 className="w-3.5 h-3.5 text-navy" />
                             )}
-                            {copiedLinkKey === `doc:${doc.uid.toUpperCase()}` ? 'Copied' : 'Link'}
+                            {copiedLinkKey === `doc:${doc.uid.toUpperCase()}` ? 'Copied' : 'Share'}
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleCloneDocument(doc)}
+                            className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                            title={`Clone ${doc.uid} into a fresh editable draft`}
+                          >
+                            <Copy className="w-3.5 h-3.5 text-navy" />
+                            Clone
+                          </button>
+                          {doc.status === 'FINALIZED' && canIssueAddendum(currentUserProfile?.role) && (
+                            <button
+                              type="button"
+                              onClick={() => setLifecycleModal({mode: 'addendum', doc})}
+                              className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                            >
+                              <FilePlus2 className="w-3.5 h-3.5 text-navy" />
+                              Addendum
+                            </button>
+                          )}
+                          {doc.status !== 'VOID' && canVoidDocument(currentUserProfile?.role) && (
+                            <button
+                              type="button"
+                              onClick={() => setLifecycleModal({mode: 'void', doc})}
+                              className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+                            >
+                              <AlertTriangle className="w-3.5 h-3.5 text-red-700" />
+                              Void
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -4603,6 +4931,7 @@ export default function App() {
           {route === 'queue' && (
             <ReviewQueueView
               currentUser={currentUserProfile}
+              branding={branding}
               refreshTick={queueRefreshTick}
               onOpenDocument={(docId) => void openDocument(docId, 'fill')}
               onFinalize={handleFinalizeDoc}
@@ -4636,13 +4965,13 @@ export default function App() {
                   setSelectedDept(deptCode);
                   setSelectedType('ALL');
                   setTemplatePage(1);
-                  setRoute('templates');
+                  navigateWorkspaceRoute('templates');
                 }}
-                onOpenVendors={() => setRoute('vendors')}
-                onOpenQueue={() => setRoute('queue')}
+                onOpenVendors={() => navigateWorkspaceRoute('vendors')}
+                onOpenQueue={() => navigateWorkspaceRoute('queue')}
                 onOpenRecords={(status) => {
                   if (status) setRecordStatusFilter(status);
-                  setRoute('records');
+                  navigateWorkspaceRoute('records');
                 }}
                 onToast={showToast}
               />
@@ -4684,26 +5013,55 @@ export default function App() {
               onClearInitialSelectedMrn={() => setFocusPatientMrn(null)}
               onStartFormForPatient={(patient) => {
                 setPendingPatientAutofill(patient);
-                setRoute('templates');
+                navigateWorkspaceRoute('templates');
                 showToast(`Select a template to start a form for ${patient.fullName}.`);
+              }}
+              onLaunchTemplateForPatient={(code, patient) => {
+                const prefill: Record<string, unknown> = {
+                  patient_name: patient.fullName,
+                  patient_mrn: patient.mrn,
+                  ...(patient.dateOfBirth ? {patient_dob: patient.dateOfBirth} : {}),
+                  ...(patient.sex ? {patient_sex: patient.sex, sex: patient.sex} : {}),
+                  ...(patient.phone ? {patient_phone: patient.phone, phone: patient.phone} : {}),
+                  ...(patient.address ? {patient_address: patient.address} : {}),
+                  ...(patient.bloodGroup ? {blood_group: patient.bloodGroup} : {}),
+                  ...(patient.allergies ? {allergies: patient.allergies} : {}),
+                };
+                void openTemplateByCode(code, prefill);
               }}
               onFilterRecordsByMrn={(mrn) => {
                 setSearchQuery(mrn);
                 setRecordStatusFilter('ALL');
-                setRoute('records');
+                navigateWorkspaceRoute('records');
               }}
               onOpenDocument={(docId) => void openDocument(docId, 'fill')}
+              onOpenOcrScannerForPatient={(patient) => {
+                setOcrPrefillPatient(
+                  patient
+                    ? {
+                        fullName: patient.fullName,
+                        mrn: patient.mrn,
+                        dateOfBirth: patient.dateOfBirth,
+                        sex: patient.sex,
+                        wardUnit: patient.wardUnit,
+                        bedLabel: patient.bedLabel,
+                      }
+                    : null,
+                );
+                setOcrScanModalOpen(true);
+              }}
+              onOpenWardOps={careFlags.careWardOpsEnabled ? () => navigateWorkspaceRoute('ward-ops') : undefined}
               onOpenVault={() => {
                 setDmsInitialTab('vault');
-                setRoute('dms-vault');
+                navigateWorkspaceRoute('dms-vault');
               }}
               onOpenCaptureQueue={() => {
                 setEnterpriseDmsInitialTab('capture');
-                setRoute('enterprise-dms');
+                navigateWorkspaceRoute('enterprise-dms');
               }}
               onBuildPacketForPatient={(patient) => {
                 setPacketInitialPatientId(String(patient.id));
-                setRoute('packets');
+                navigateWorkspaceRoute('packets');
                 showToast(`Selected ${patient.fullName} for Visit Packet builder.`);
               }}
               onToast={showToast}
@@ -4711,9 +5069,179 @@ export default function App() {
             />
           )}
 
+          {route === 'ward-ops' &&
+            (careFlags.careWardOpsEnabled ? (
+              <ClinicalWardOperationsView
+                patients={patientsList}
+                onOpenPatientChart={(mrn) => {
+                  setFocusPatientMrn(mrn);
+                  navigateWorkspaceRoute('patients');
+                }}
+                onOpenOcrScanner={(patient) => {
+                  setOcrPrefillPatient(
+                    patient
+                      ? {
+                          fullName: patient.fullName,
+                          mrn: patient.mrn,
+                          dateOfBirth: patient.dateOfBirth,
+                          sex: patient.sex,
+                          wardUnit: patient.wardUnit,
+                          bedLabel: patient.bedLabel,
+                        }
+                      : null,
+                  );
+                  setOcrScanModalOpen(true);
+                }}
+                onRefreshPatients={() => void refreshPatientsAndQueue()}
+                onToast={showToast}
+              />
+            ) : (
+              <DisabledCareModuleNotice
+                label="Inpatient Care Hub (Beds & SBAR)"
+                isAdmin={isAdminRole}
+                onReturn={() => navigateWorkspaceRoute('dashboard')}
+                onManage={() => navigateWorkspaceRoute('pilot-setup')}
+              />
+            ))}
+
           {route === 'rcm-billing' && (
             <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
-              <RcmBillingView onToast={showToast} />
+              {careFlags.careRcmBillingEnabled ? (
+                <RcmBillingView onToast={showToast} />
+              ) : (
+                <DisabledCareModuleNotice
+                  label="Hospital Billing & Claims (RCM)"
+                  isAdmin={isAdminRole}
+                  onReturn={() => navigateWorkspaceRoute('dashboard')}
+                  onManage={() => navigateWorkspaceRoute('pilot-setup')}
+                />
+              )}
+            </div>
+          )}
+
+          {route === 'pharmacy' && (
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
+              {careFlags.carePharmacyEnabled ? (
+                <PharmacyView
+                  onOpenMessaging={
+                    careFlags.careMessagingEnabled
+                      ? (prefill) => {
+                          setMessagingPrefill(prefill);
+                          navigateWorkspaceRoute('messaging');
+                        }
+                      : undefined
+                  }
+                  onOpenPatientChart={(mrn) => {
+                    setFocusPatientMrn(mrn);
+                    navigateWorkspaceRoute('patients');
+                  }}
+                  onToast={showToast}
+                />
+              ) : (
+                <DisabledCareModuleNotice
+                  label="Pharmacy & Dispensing"
+                  isAdmin={isAdminRole}
+                  onReturn={() => navigateWorkspaceRoute('dashboard')}
+                  onManage={() => navigateWorkspaceRoute('pilot-setup')}
+                />
+              )}
+            </div>
+          )}
+
+          {route === 'lab-lis' && (
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
+              {careFlags.careLabLisEnabled ? (
+                <LabLisView
+                  onOpenMessaging={
+                    careFlags.careMessagingEnabled
+                      ? (prefill) => {
+                          setMessagingPrefill(prefill);
+                          navigateWorkspaceRoute('messaging');
+                        }
+                      : undefined
+                  }
+                  onOpenPatientChart={(mrn) => {
+                    setFocusPatientMrn(mrn);
+                    navigateWorkspaceRoute('patients');
+                  }}
+                  onToast={showToast}
+                />
+              ) : (
+                <DisabledCareModuleNotice
+                  label="Lab Analyzer & LIS Workbench"
+                  isAdmin={isAdminRole}
+                  onReturn={() => navigateWorkspaceRoute('dashboard')}
+                  onManage={() => navigateWorkspaceRoute('pilot-setup')}
+                />
+              )}
+            </div>
+          )}
+
+          {route === 'schedule' && (
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
+              {careFlags.careScheduleEnabled ? (
+                <DoctorScheduleView
+                  onOpenMessaging={
+                    careFlags.careMessagingEnabled
+                      ? (prefill) => {
+                          setMessagingPrefill(prefill);
+                          navigateWorkspaceRoute('messaging');
+                        }
+                      : undefined
+                  }
+                  onOpenPatientChart={(mrn) => {
+                    setFocusPatientMrn(mrn);
+                    navigateWorkspaceRoute('patients');
+                  }}
+                  onToast={showToast}
+                />
+              ) : (
+                <DisabledCareModuleNotice
+                  label="Doctor Schedule & Outpatient Calendar"
+                  isAdmin={isAdminRole}
+                  onReturn={() => navigateWorkspaceRoute('dashboard')}
+                  onManage={() => navigateWorkspaceRoute('pilot-setup')}
+                />
+              )}
+            </div>
+          )}
+
+          {route === 'messaging' && (
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
+              {careFlags.careMessagingEnabled ? (
+                <MessagingHubView
+                  prefill={messagingPrefill}
+                  onClearPrefill={() => setMessagingPrefill(null)}
+                  onToast={showToast}
+                />
+              ) : (
+                <DisabledCareModuleNotice
+                  label="Patient SMS & WhatsApp Hub"
+                  isAdmin={isAdminRole}
+                  onReturn={() => navigateWorkspaceRoute('dashboard')}
+                  onManage={() => navigateWorkspaceRoute('pilot-setup')}
+                />
+              )}
+            </div>
+          )}
+
+          {route === 'pilot-setup' && (
+            <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
+              <PilotSetupWizardView
+                onNavigate={(next) => navigateWorkspaceRoute(next)}
+                onRefreshBranding={() => {
+                  void authFetch('/api/v1/branding')
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((d: {branding?: typeof branding} | null) => {
+                      if (d?.branding) setBranding(d.branding);
+                    })
+                    .catch(() => undefined);
+                }}
+                careFlags={careFlags}
+                isAdmin={isAdminRole}
+                onCareFlagsChanged={(next) => setCareFlags(next)}
+                onToast={showToast}
+              />
             </div>
           )}
 
@@ -4749,9 +5277,11 @@ export default function App() {
               exportMenuOpen={exportMenuOpen}
               resumedDraftBanner={resumedDraftBanner}
               collabMembers={collab.members}
+              collabConnected={collab.connected}
+              collabReconnecting={collab.reconnecting}
               collabClientId={collab.clientId}
               editorSheetRef={editorSheetRef}
-              onBack={() => setRoute(activeDocument ? 'records' : 'templates')}
+              onBack={handleGoBack}
               onSetEditorMode={setEditorMode}
               onSetEditorPresentation={setEditorPresentation}
               onSetEditorPaperSize={setEditorPaperSize}
@@ -4881,7 +5411,7 @@ export default function App() {
               }}
             />
           )}
-          {route === 'verify' && <VerifyView initialCode={verifyInitialCode} />}
+          {route === 'verify' && <VerifyView initialCode={verifyInitialCode} autoStartScanner={verifyScannerTrigger} />}
           {route === 'api' && <ApiSpecView currentUser={currentUserProfile} />}
           {route === 'audit' && <AuditView />}
           {route === 'admin-panel' && (
@@ -4934,16 +5464,18 @@ export default function App() {
           </Suspense>
         </main>
 
-        {/* Native Mobile Authenticated Bottom Tab Bar — Role-Aware, EXACTLY 4 tabs */}
+        {/* Native Mobile Authenticated Bottom Tab Bar — Role-Aware, 5 thumb-zone tabs */}
         <MobileBottomNav
           role={currentUserProfile?.role ?? ''}
           route={route}
           hasActiveDocument={Boolean(activeDocument)}
+          queuePendingCount={queuePendingCount}
           onSelectRoute={setRoute}
           onOpenTemplates={() => {
             setSelectedDept('ALL');
             setRoute('templates');
           }}
+          onOpenOcrScanner={() => setOcrScanModalOpen(true)}
         />
       </div>
 
@@ -5143,19 +5675,21 @@ export default function App() {
         patients={patientsList}
         documents={documents}
         totalTemplates={catalogSummary.totalTemplates || 1446}
+        careFlags={careFlags}
+        onOpenOcrScanner={() => setOcrScanModalOpen(true)}
         onNavigate={(targetRoute) => {
-          setRoute(targetRoute as AppRoute);
+          navigateWorkspaceRoute(targetRoute as AppRoute);
           setMobileMenuOpen(false);
         }}
         onOpenTemplate={(tpl) => openTemplate(tpl, 'fill')}
         onOpenDocument={(docId) => void openDocument(docId, 'fill')}
         onSelectPatient={(patient) => {
           setFocusPatientMrn(patient.mrn);
-          setRoute('patients');
+          navigateWorkspaceRoute('patients');
         }}
         onOpenVault={() => {
           setDmsInitialTab('vault');
-          setRoute('dms-vault');
+          navigateWorkspaceRoute('dms-vault');
         }}
       />
 
@@ -5182,6 +5716,37 @@ export default function App() {
           }}
           onToast={showToast}
         />
+      )}
+
+      {/* One-Click Patient-to-Chart Launcher & Requisition Packet PDF Modal */}
+      {patientLauncherOpen && (
+        <Suspense fallback={null}>
+          <PatientChartLauncherModal
+            currentUser={currentUserProfile}
+            branding={branding}
+            onClose={() => setPatientLauncherOpen(false)}
+            onLaunchTemplate={(code, patient) => {
+              const prefill: Record<string, unknown> = {
+                patient_name: patient.fullName,
+                patient_mrn: patient.mrn,
+                ...(patient.dateOfBirth ? {patient_dob: patient.dateOfBirth} : {}),
+                ...(patient.sex ? {patient_sex: patient.sex, sex: patient.sex} : {}),
+                ...(patient.phone ? {patient_phone: patient.phone, phone: patient.phone} : {}),
+                ...(patient.address ? {patient_address: patient.address} : {}),
+                ...(patient.bloodGroup ? {blood_group: patient.bloodGroup} : {}),
+                ...(patient.allergies ? {allergies: patient.allergies} : {}),
+              };
+              void openTemplateByCode(code, prefill);
+            }}
+            onOpenDocument={(docId) => void openDocument(docId, 'fill')}
+            onBrowseAllFormsForPatient={(patient) => {
+              setPendingPatientAutofill(patient);
+              setRoute('templates');
+              showToast(`Select a template to start a form for ${patient.fullName}.`);
+            }}
+            onToast={showToast}
+          />
+        </Suspense>
       )}
 
       {/* Offline IndexedDB Workspace & Conflict Sync Center */}
@@ -5236,8 +5801,8 @@ export default function App() {
 
       {/* Pre-Finalization Required Field & Signature Check Modal */}
       {finalizeConfirmState && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div>
@@ -5324,6 +5889,32 @@ export default function App() {
         </Suspense>
       )}
 
+      {/* Clinical Health Document OCR Scanner -> Review -> Convert to Ward & System */}
+      {ocrScanModalOpen && (
+        <Suspense fallback={null}>
+          <ClinicalOcrScanModal
+            open={ocrScanModalOpen}
+            hospitalName={branding.hospitalName}
+            templates={templates}
+            patients={patientsList}
+            initialPatient={ocrPrefillPatient}
+            onClose={() => {
+              setOcrScanModalOpen(false);
+              setOcrPrefillPatient(null);
+            }}
+            onSavedToWard={(result) => {
+              void refreshCatalog();
+              void refreshPatientsAndQueue();
+              setDraftsStripTick((t) => t + 1);
+              showToast(
+                `Saved ${result.document.uid} into ${result.wardUnit} (${result.document.verificationCode}).`,
+              );
+            }}
+            onOpenCreatedDocument={(docId) => void openDocument(docId, 'fill', 'edit')}
+          />
+        </Suspense>
+      )}
+
       {/* Offline Banner */}
       {!isOnline && (
         <div className="no-print fixed bottom-5 left-5 z-50 inline-flex items-center gap-2 rounded-md bg-navy px-3.5 py-2 text-xs font-medium text-white border border-navy">
@@ -5340,3 +5931,46 @@ export default function App() {
     </div>
   );
 }
+
+function DisabledCareModuleNotice({
+  label,
+  isAdmin,
+  onReturn,
+  onManage,
+}: {
+  label: string;
+  isAdmin: boolean;
+  onReturn: () => void;
+  onManage: () => void;
+}) {
+  return (
+    <div className="max-w-lg mx-auto my-12 bg-white border border-slate-200 rounded-md p-6 text-center space-y-3">
+      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        Optional Care Module · Turned Off
+      </div>
+      <h2 className="text-base font-bold text-navy">{label}</h2>
+      <p className="text-xs text-slate-600 leading-relaxed">
+        This optional module is currently switched off so OPES CDMS stays focused on clinical documents, scanning/OCR, e-signatures, and governance. No saved data was removed.
+      </p>
+      <div className="flex items-center justify-center gap-2 pt-2">
+        <button
+          type="button"
+          onClick={onReturn}
+          className="px-3.5 py-2 text-xs font-semibold text-white bg-navy hover:bg-navy-hover rounded-md cursor-pointer"
+        >
+          Back to Dashboard
+        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={onManage}
+            className="px-3.5 py-2 text-xs font-semibold text-navy bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
+          >
+            Manage Modules
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+

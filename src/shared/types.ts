@@ -213,8 +213,8 @@ export const DEFAULT_BRANDING: HospitalBranding = {
   address: 'Plot 14, Medical Innovation Boulevard, Central District',
   phone: '+1 (800) 555-0194',
   emergencyPhone: '+1 (800) 555-0911',
-  email: 'records@opescdms.org',
-  website: 'www.opescdms.org',
+  email: 'records@opescdms.com',
+  website: 'www.opescdms.com',
   licenseNumber: 'MOH-FAC-2026-0842',
   authorizationNumber: 'AUTH-OHS-2026-4410',
   regionalDelegation: '',
@@ -447,6 +447,7 @@ export interface DocumentVersion {
 export interface DocumentComment {
   id: number;
   documentId: number;
+  parentCommentId?: number | null;
   fieldKey?: string | null;
   sectionTitle?: string | null;
   body: string;
@@ -475,6 +476,7 @@ export interface CollaboratorPresence {
   role: string;
   color: string;
   activeFieldKey?: string | null;
+  canEdit?: boolean;
   joinedAt: string;
 }
 
@@ -657,6 +659,9 @@ export interface DocumentShareLink {
   recipientLabel: string;
   recipientEmail: string;
   allowSign?: boolean;
+  allowDownload?: boolean;
+  hasPasscode?: boolean;
+  maxViews?: number | null;
   signedAt?: string | null;
   signerName?: string;
   signerTitle?: string;

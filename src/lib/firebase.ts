@@ -12,6 +12,45 @@ let memoryStaffToken: string | null = null;
 let memoryStaffProfile: UserProfile | null = null;
 const staffListeners = new Set<(profile: UserProfile | null) => void>();
 
+// One-time secure in-memory session handoff when opened inside the OPES CDMS Expo mobile WebView
+(function hydrateNativeMobileSession() {
+  if (typeof window === 'undefined') return;
+  try {
+    const win = window as unknown as {
+      __OPES_NATIVE_SESSION__?: {token?: unknown; profile?: Partial<UserProfile>};
+    };
+    const handedOff = win.__OPES_NATIVE_SESSION__;
+    if (handedOff) {
+      delete win.__OPES_NATIVE_SESSION__;
+      if (
+        typeof handedOff.token === 'string' &&
+        handedOff.token.length > 10 &&
+        handedOff.profile &&
+        typeof handedOff.profile.email === 'string' &&
+        handedOff.profile.email.length > 0
+      ) {
+        memoryStaffToken = handedOff.token;
+        memoryStaffProfile = {
+          uid: handedOff.profile.uid || `staff:${handedOff.profile.email}`,
+          email: handedOff.profile.email,
+          displayName: handedOff.profile.displayName || handedOff.profile.email,
+          role: handedOff.profile.role || 'CLINICIAN',
+          departmentCode: handedOff.profile.departmentCode ?? 'MED',
+          jobTitle: handedOff.profile.jobTitle || '',
+          facility: handedOff.profile.facility || '',
+          education: handedOff.profile.education || '',
+          licenseNumber: handedOff.profile.licenseNumber || '',
+          licensingBody: handedOff.profile.licensingBody || '',
+          phone: handedOff.profile.phone || '',
+          signatureDataUrl: handedOff.profile.signatureDataUrl || '',
+        };
+      }
+    }
+  } catch {
+    // Ignore malformed or restricted host bridge objects
+  }
+})();
+
 export function setStaffSession(token: string, profile: UserProfile) {
   memoryStaffToken = token;
   memoryStaffProfile = profile;

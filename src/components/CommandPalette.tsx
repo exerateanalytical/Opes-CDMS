@@ -14,13 +14,16 @@ import {
   FlaskConical,
   FolderOpen,
   History,
+  Laptop,
   Layers,
   LayoutDashboard,
   LayoutTemplate,
   Loader2,
   Scale,
+  ScanText,
   Search,
   ShieldCheck,
+  Sparkles,
   UserCircle,
   Users,
   X,
@@ -30,6 +33,7 @@ import {authFetch} from '../lib/firebase.ts';
 import {AjaxSearchCache, HighlightText} from '../lib/search-utils.tsx';
 import {translateFormTitle} from '../shared/form-languages.ts';
 import type {DocumentInstance, DocumentTemplate, PatientRecord} from '../shared/types.ts';
+import type {CareModuleFlagKey} from '../shared/care-modules.ts';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -37,11 +41,13 @@ interface CommandPaletteProps {
   patients: PatientRecord[];
   documents: DocumentInstance[];
   totalTemplates?: number;
+  careFlags?: Partial<Record<CareModuleFlagKey, boolean>>;
   onNavigate: (route: string) => void;
   onOpenTemplate: (template: DocumentTemplate) => void;
   onOpenDocument: (docId: number) => void;
   onSelectPatient: (patient: PatientRecord) => void;
   onOpenVault?: () => void;
+  onOpenOcrScanner?: () => void;
 }
 
 interface RemoteSearchResponse {
@@ -87,8 +93,11 @@ interface PaletteItem {
 const paletteCache = new AjaxSearchCache<RemoteSearchResponse>(40, 25_000);
 
 const NAV_COMMANDS = [
+  {id: 'ocr-scan', label: 'Scan Results → Ward (OCR)', sub: 'Camera or PDF OCR scan, clinician review, save to ward & Word', icon: ScanText},
+  {id: 'ward-ops', label: 'Inpatient Care Hub (Beds, SBAR, eMAR, Triage, CPOE)', sub: 'Live bed transfers, shift handovers, pharmacy eMAR, ED triage & lab tracking', icon: Building2},
   {id: 'dashboard', label: 'Overview Dashboard', sub: 'Search, KPIs, and clinical records overview', icon: LayoutDashboard},
   {id: 'ops-hub', label: 'Operations Hub', sub: 'Hospital administration, HR, finance, IT, and facilities', icon: Briefcase},
+  {id: 'rcm-billing', label: 'Billing & Insurance Claims (RCM)', sub: 'Invoices, insurance claims, receipts & payment balances', icon: Briefcase},
   {id: 'hospital-book', label: 'Hospital Book Designer', sub: 'Bilingual A5 & 2×A5 printable patient booklets', icon: BookOpen},
   {id: 'templates', label: 'Templates Catalog', sub: 'Browse clinical and administrative templates', icon: ClipboardList},
   {id: 'intake-queue', label: 'Patient QR Intake Queue', sub: 'Generate waiting-room QR posters & convert submissions', icon: CheckSquare},
@@ -97,6 +106,9 @@ const NAV_COMMANDS = [
   {id: 'records', label: 'Clinical Records', sub: 'Active drafts, finalized charts, and bulk ZIP export', icon: FolderOpen},
   {id: 'dms-vault', label: 'DMS File Vault & OCR', sub: 'Uploaded PDFs, scanned consents, policies, and ROI', icon: FileArchive},
   {id: 'enterprise-dms', label: 'HIM Governance & Scan Queue', sub: 'Chart deficiencies, legal holds, retention, and indexing', icon: Scale},
+  {id: 'compliance-hub', label: 'Compliance & Portability Hub', sub: 'Audit binders, ROI redaction, referral exchange, SLA routing, EMR bridge & packs', icon: ShieldCheck},
+  {id: 'ai-studio', label: 'AI Studio (Document Governance)', sub: 'PII redaction scan, pre-sign coach, plain language, referrals, form builder & policy Q&A', icon: Sparkles},
+  {id: 'desktop-app', label: 'Desktop App & 1-Year Licenses', sub: 'Download offline Electron + SQLite installer kit & manage .opeslic keys', icon: Laptop},
   {id: 'enterprise-suite', label: 'Enterprise Suite', sub: 'MFA security, workflows, physical archive, EMPI, and portals', icon: Layers},
   {id: 'research-suite', label: 'Research & Trials (EDC / eTMF)', sub: 'Clinical trials, eCRFs, DIA Zones 01–11 eTMF, SDV & CDISC exports', icon: FlaskConical},
   {id: 'vendors', label: 'Vendors & Contracts', sub: 'Suppliers, maintenance SLAs, and renewal tracking', icon: Building2},
@@ -117,11 +129,13 @@ export function CommandPalette({
   patients,
   documents,
   totalTemplates = 1446,
+  careFlags,
   onNavigate,
   onOpenTemplate,
   onOpenDocument,
   onSelectPatient,
   onOpenVault,
+  onOpenOcrScanner,
 }: CommandPaletteProps) {
   const {t, primaryLang: lang, dir} = useLanguage();
   const [query, setQuery] = useState('');
@@ -222,12 +236,24 @@ export function CommandPalette({
     const q = query.trim().toLowerCase();
     const list: PaletteItem[] = [];
 
+    const isNavAllowed = (id: string) => {
+      if (id === 'ward-ops') return careFlags?.careWardOpsEnabled === true;
+      if (id === 'pharmacy') return careFlags?.carePharmacyEnabled === true;
+      if (id === 'lab-lis') return careFlags?.careLabLisEnabled === true;
+      if (id === 'schedule') return careFlags?.careScheduleEnabled === true;
+      if (id === 'messaging') return careFlags?.careMessagingEnabled === true;
+      if (id === 'rcm-billing') return careFlags?.careRcmBillingEnabled === true;
+      return true;
+    };
+
     const navMatches = NAV_COMMANDS.filter(
       (n) =>
-        !q ||
-        n.label.toLowerCase().includes(q) ||
-        navLabel(n.id, n.label).toLowerCase().includes(q) ||
-        n.sub.toLowerCase().includes(q),
+        isNavAllowed(n.id) &&
+        (n.id !== 'ocr-scan' || Boolean(onOpenOcrScanner)) &&
+        (!q ||
+          n.label.toLowerCase().includes(q) ||
+          navLabel(n.id, n.label).toLowerCase().includes(q) ||
+          n.sub.toLowerCase().includes(q)),
     ).slice(0, q ? 5 : 8);
 
     for (const n of navMatches) {
@@ -235,10 +261,19 @@ export function CommandPalette({
         id: `nav:${n.id}`,
         group: 'Navigation',
         title: navLabel(n.id, n.label),
-        subtitle: n.id === 'templates' ? `${totalTemplates.toLocaleString()}` : '',
+        subtitle:
+          n.id === 'templates'
+            ? `${totalTemplates.toLocaleString()}`
+            : n.id === 'ocr-scan'
+              ? n.sub
+              : '',
         icon: n.icon,
         action: () => {
-          onNavigate(n.id);
+          if (n.id === 'ocr-scan' && onOpenOcrScanner) {
+            onOpenOcrScanner();
+          } else {
+            onNavigate(n.id);
+          }
           onClose();
         },
       });
@@ -340,6 +375,7 @@ export function CommandPalette({
     onClose,
     onNavigate,
     onOpenDocument,
+    onOpenOcrScanner,
     onOpenTemplate,
     onOpenVault,
     onSelectPatient,
@@ -393,14 +429,17 @@ export function CommandPalette({
   return (
     <div
       dir={dir}
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-slate-900/50 px-4 pt-[12vh]"
+      className="fixed inset-0 z-[70] flex items-end sm:items-start justify-center bg-slate-900/35 px-0 sm:px-4 pt-0 sm:pt-[12vh]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-lg border border-slate-300 bg-white">
-        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-          <Search className="h-4 w-4 text-navy shrink-0" />
+      <div className="mobile-sheet-enter w-full sm:max-w-xl max-h-[88dvh] sm:max-h-none flex flex-col overflow-hidden rounded-t-3xl sm:rounded-lg border-t sm:border border-slate-300 bg-white">
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0" aria-hidden="true">
+          <span className="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+        <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-2.5 sm:py-3 shrink-0">
+          <Search className="h-5 w-5 sm:h-4 sm:w-4 text-navy shrink-0" />
           <input
             ref={inputRef}
             type="search"
@@ -409,9 +448,9 @@ export function CommandPalette({
             placeholder={t('pal.placeholder')}
             autoComplete="off"
             spellCheck={false}
-            className="flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 outline-none"
+            className="flex-1 min-h-[40px] sm:min-h-0 bg-transparent text-base sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none"
           />
-          {loadingRemote && <Loader2 className="h-4 w-4 animate-spin text-navy" />}
+          {loadingRemote && <Loader2 className="h-4 w-4 animate-spin text-navy shrink-0" />}
           {query && (
             <button
               type="button"
@@ -421,27 +460,27 @@ export function CommandPalette({
                 inputRef.current?.focus();
               }}
               aria-label={t('sig.clear')}
-              className="rounded p-1 hover:bg-slate-100 cursor-pointer"
+              className="inline-flex items-center justify-center w-10 h-10 sm:w-auto sm:h-auto rounded-xl sm:rounded p-1 hover:bg-slate-100 cursor-pointer"
             >
-              <X className="h-3.5 w-3.5 text-slate-500" />
+              <X className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-slate-500" />
             </button>
           )}
           <button
             type="button"
             onClick={onClose}
             aria-label={t('nav.closeMenu')}
-            className="rounded p-1 hover:bg-slate-100 cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 sm:w-auto sm:h-auto rounded-xl sm:rounded p-1 hover:bg-slate-100 cursor-pointer"
           >
-            <X className="h-4 w-4 text-navy" />
+            <X className="h-5 w-5 sm:h-4 sm:w-4 text-navy" />
           </button>
         </div>
 
         {/* Progress line during active AJAX request */}
-        <div className="h-0.5 w-full bg-slate-100 overflow-hidden">
+        <div className="h-0.5 w-full bg-slate-100 overflow-hidden shrink-0">
           {loadingRemote && <div className="h-full w-full bg-navy/35 transition-opacity" />}
         </div>
 
-        <div ref={listRef} className="max-h-[58vh] overflow-y-auto p-2">
+        <div ref={listRef} className="flex-1 max-h-[64dvh] sm:max-h-[58vh] overflow-y-auto overscroll-contain p-2">
           {items.length === 0 ? (
             <div className="py-10 text-center text-xs text-slate-500">
               {loadingRemote ? t('dash.searchingRepo') : t('pal.empty')}
@@ -452,7 +491,7 @@ export function CommandPalette({
               if (groupItems.length === 0) return null;
               return (
                 <div key={groupName} className="mb-2 last:mb-0">
-                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <div className="px-3 sm:px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold text-slate-400">
                     {groupLabel(groupName)}
                   </div>
                   {groupItems.map((item) => {
@@ -466,16 +505,16 @@ export function CommandPalette({
                         type="button"
                         onMouseEnter={() => setActiveIndex(globalIdx)}
                         onClick={item.action}
-                        className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-start transition-colors cursor-pointer ${
+                        className={`flex w-full min-h-[48px] sm:min-h-0 items-center justify-between gap-3 rounded-xl sm:rounded-md px-3 py-2.5 sm:py-2 text-start transition-colors active:scale-[0.99] cursor-pointer ${
                           active ? 'bg-navy text-white' : 'text-slate-800 hover:bg-slate-50'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-3 sm:gap-2.5 min-w-0">
                           <Icon
-                            className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-navy'}`}
+                            className={`h-[18px] w-[18px] sm:h-4 sm:w-4 shrink-0 ${active ? 'text-white' : 'text-navy'}`}
                           />
                           <div className="min-w-0">
-                            <div className={`truncate text-xs font-semibold ${active ? 'text-white' : 'text-navy'}`}>
+                            <div className={`truncate text-sm sm:text-xs font-semibold ${active ? 'text-white' : 'text-navy'}`}>
                               <HighlightText text={item.title} query={query} inverted={active} />
                             </div>
                             {item.subtitle && (
@@ -485,7 +524,7 @@ export function CommandPalette({
                             )}
                           </div>
                         </div>
-                        <ArrowRight className={`h-3.5 w-3.5 shrink-0 rtl:rotate-180 ${active ? 'text-white' : 'text-slate-300'}`} />
+                        <ArrowRight className={`h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0 rtl:rotate-180 ${active ? 'text-white' : 'text-slate-300'}`} />
                       </button>
                     );
                   })}
@@ -495,8 +534,9 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2 text-xs font-mono text-slate-500">
-          <span>{t('pal.footer')}</span>
+        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:pb-2 text-xs font-mono text-slate-500 shrink-0">
+          <span className="hidden sm:inline">{t('pal.footer')}</span>
+          <span className="sm:hidden font-sans text-slate-500">{t('search.quickJump')}</span>
           <span className="tabular-nums">
             {query.trim() && remote
               ? t('pal.matches', {count: remote.counts.total.toLocaleString()})

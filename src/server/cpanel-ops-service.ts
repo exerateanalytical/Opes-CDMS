@@ -35,6 +35,7 @@ import {SEO_BY_LANG} from '../shared/seo-i18n.ts';
 import {appendChainedAuditEvent} from './audit-chain.ts';
 import {redactLogValue} from './logger.ts';
 import {getHospitalBranding} from './repository.ts';
+import {CARE_MODULE_DEFINITIONS, DEFAULT_CARE_MODULE_FLAGS} from '../shared/care-modules.ts';
 
 // ─── Feature Flags & Maintenance Mode ───────────────────────────────────────
 
@@ -46,6 +47,8 @@ export const DEFAULT_FEATURE_FLAGS: Record<string, boolean> = {
   sealStudioEnabled: true,
   webhookDispatchEnabled: true,
   offlineSyncEnabled: true,
+  aiAssistEnabled: true,
+  ...DEFAULT_CARE_MODULE_FLAGS,
 };
 
 export const FEATURE_FLAG_METADATA: ReadonlyArray<{
@@ -88,6 +91,16 @@ export const FEATURE_FLAG_METADATA: ReadonlyArray<{
     label: 'Offline Bedside Sync',
     description: 'Enable local draft caching and reconnect queue synchronization.',
   },
+  {
+    key: 'aiAssistEnabled',
+    label: 'AI Document-Governance Assist',
+    description: 'Opt-in human-in-the-loop AI tools for PII detection, pre-sign coaching, plain-language summaries, referral handoffs, form drafting, and cited policy Q&A.',
+  },
+  ...CARE_MODULE_DEFINITIONS.map((m) => ({
+    key: m.flagKey,
+    label: `Optional Module: ${m.label}`,
+    description: m.description,
+  })),
 ];
 
 let cachedOpsState: {

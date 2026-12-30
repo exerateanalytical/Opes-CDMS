@@ -2,16 +2,18 @@
  * @module components/workspace/WorkspaceSidebar
  *
  * Collapsible, role-aware desktop navigation sidebar for OPES CDMS.
- * Renders hospital branding, grouped document-lifecycle navigation items,
- * PWA install prompt, staff profile shortcut, Ward PIN switch, and Sign Out.
+ * Organizes all workspace destinations into 5 logical domain accordions,
+ * eliminates duplicate footer API/marketing buttons, and keeps catalog drill-in
+ * cleanly tucked under Browse Library.
  */
-import {BookOpen, ChevronDown, ChevronRight, Code2, Compass, KeyRound, LogOut} from 'lucide-react';
+import {BookOpen, ChevronDown, ChevronRight, Compass, KeyRound, LogOut} from 'lucide-react';
 import {useLanguage} from '../../contexts/LanguageContext.tsx';
 import {
   getInitials,
   type AppRoute,
   type LifecycleNavGroup,
   type LifecycleNavItem,
+  type NavGroupKey,
 } from '../../lib/workspace-helpers.ts';
 import type {HospitalBranding} from '../../shared/types.ts';
 import {HospitalSeal} from '../HospitalSeal.tsx';
@@ -27,10 +29,8 @@ export interface WorkspaceSidebarProps {
   branding: HospitalBranding;
   sidebarCollapsed: boolean;
   lifecycleNavGroups: LifecycleNavGroup[];
-  navToolsOpen: boolean;
-  navAdminOpen: boolean;
-  onToggleTools: () => void;
-  onToggleAdmin: () => void;
+  openGroups: Record<NavGroupKey, boolean>;
+  onToggleGroup: (key: NavGroupKey) => void;
   isNavItemActive: (item: LifecycleNavItem) => boolean;
   onNavItemClick: (item: LifecycleNavItem) => void;
   queuePendingCount: number;
@@ -38,24 +38,24 @@ export interface WorkspaceSidebarProps {
   onOpenAccount: () => void;
   displayName: string;
   userEmail: string;
+  roleLabel?: string;
   onOpenPinSwitch: () => void;
   onSignOut: () => void;
   catalogFilter: CatalogFilterProps;
   onExpandSidebar: () => void;
   onOpenDocs?: () => void;
   onOpenHowTo?: () => void;
-  onOpenApi?: () => void;
+  roleFilterActive?: boolean;
+  onToggleRoleFilter?: () => void;
 }
 
-/** Desktop role-aware sidebar component extracted from App.tsx. */
+/** Desktop role-aware sidebar component with 5 grouped domain sections. */
 export function WorkspaceSidebar({
   branding,
   sidebarCollapsed,
   lifecycleNavGroups,
-  navToolsOpen,
-  navAdminOpen,
-  onToggleTools,
-  onToggleAdmin,
+  openGroups,
+  onToggleGroup,
   isNavItemActive,
   onNavItemClick,
   queuePendingCount,
@@ -63,13 +63,15 @@ export function WorkspaceSidebar({
   onOpenAccount,
   displayName,
   userEmail,
+  roleLabel,
   onOpenPinSwitch,
   onSignOut,
   catalogFilter,
   onExpandSidebar,
   onOpenDocs,
   onOpenHowTo,
-  onOpenApi,
+  roleFilterActive,
+  onToggleRoleFilter,
 }: WorkspaceSidebarProps) {
   const {t} = useLanguage();
   const showDrillPanel = !sidebarCollapsed && catalogFilter.panel !== null;
@@ -77,9 +79,10 @@ export function WorkspaceSidebar({
   return (
     <aside
       className={`no-print hidden lg:flex lg:flex-col shrink-0 glass-chrome border-e border-slate-200 sticky top-0 h-screen transition-[width] duration-150 ${
-        sidebarCollapsed ? 'lg:w-[68px]' : 'lg:w-64 xl:w-72'
+        sidebarCollapsed ? 'lg:w-[68px]' : 'lg:w-64 xl:w-[268px]'
       }`}
     >
+      {/* Brand Header */}
       <div
         className={`h-14 flex items-center border-b border-slate-200 shrink-0 ${
           sidebarCollapsed ? 'justify-center px-2' : 'px-4 gap-2.5'
@@ -88,61 +91,76 @@ export function WorkspaceSidebar({
         {sidebarCollapsed ? (
           <HospitalSeal size={30} src={branding.logoDataUrl} alt={branding.hospitalName} />
         ) : branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl ? (
-          <OpesBrandLockup markSize={28} />
+          <OpesBrandLockup markSize={26} />
         ) : (
           <>
-            <HospitalSeal size={30} src={branding.logoDataUrl} alt={branding.hospitalName} />
-            <span className="font-display text-sm font-bold tracking-tight text-navy-hover truncate">
+            <HospitalSeal size={28} src={branding.logoDataUrl} alt={branding.hospitalName} />
+            <span className="font-display text-sm font-bold tracking-tight text-navy truncate">
               {branding.hospitalName}
             </span>
           </>
         )}
       </div>
 
+      {/* Main Grouped Navigation */}
       {showDrillPanel ? (
         <SidebarCatalogDrillPanel catalog={catalogFilter} />
       ) : (
         <nav
-          className={`flex-1 py-3 space-y-4 overflow-y-auto ${sidebarCollapsed ? 'px-2' : 'px-3'}`}
+          className={`flex-1 py-3 space-y-3 overflow-y-auto ${sidebarCollapsed ? 'px-2' : 'px-3'}`}
           aria-label="Workspace navigation"
         >
-          {lifecycleNavGroups.map((group) => {
+          {!sidebarCollapsed && onToggleRoleFilter && (
+            <button
+              type="button"
+              onClick={onToggleRoleFilter}
+              className="w-full flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold rounded-md border border-slate-200 bg-slate-50/70 text-slate-600 hover:text-navy hover:border-slate-300 transition-colors cursor-pointer"
+            >
+              <span>{roleFilterActive ? `Role view${roleLabel ? ` · ${roleLabel}` : ''}` : 'Showing all modules'}</span>
+              <span className="text-teal-clinical">{roleFilterActive ? 'Show all' : 'Focus'}</span>
+            </button>
+          )}
+          {lifecycleNavGroups.map((group, groupIndex) => {
+            const hasActiveChild = group.items.some((item) => isNavItemActive(item));
             const isOpen =
-              !group.collapsible ||
-              sidebarCollapsed ||
-              (group.key === 'tools' ? navToolsOpen : navAdminOpen);
-            const toggleGroup = () => {
-              if (group.key === 'tools') onToggleTools();
-              else if (group.key === 'admin') onToggleAdmin();
-            };
+              !group.collapsible || sidebarCollapsed || openGroups[group.key];
             return (
               <div key={group.key}>
                 <div
                   className={`space-y-0.5 ${
-                    group.key !== 'primary' && !sidebarCollapsed ? 'pt-3 border-t border-slate-100' : ''
+                    groupIndex > 0 && !sidebarCollapsed ? 'pt-2.5 border-t border-slate-100' : ''
                   }`}
                 >
                   {!sidebarCollapsed &&
                     (group.collapsible ? (
                       <button
                         type="button"
-                        onClick={toggleGroup}
+                        onClick={() => onToggleGroup(group.key)}
                         aria-expanded={isOpen}
-                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1 text-xs font-semibold text-slate-500 hover:text-navy rounded-md transition-colors cursor-pointer"
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                          hasActiveChild
+                            ? 'text-navy'
+                            : 'text-slate-500 hover:text-navy'
+                        }`}
                       >
                         <span className="truncate">{group.stage}</span>
-                        {isOpen ? (
-                          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                        ) : (
-                          <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400 rtl:rotate-180" />
-                        )}
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                            {group.items.length}
+                          </span>
+                          {isOpen ? (
+                            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 rtl:rotate-180" />
+                          )}
+                        </span>
                       </button>
                     ) : (
                       <div className="px-2.5 pb-1 text-xs font-semibold text-slate-500">
                         {group.stage}
                       </div>
                     ))}
-                  {sidebarCollapsed && group.key !== 'primary' && (
+                  {sidebarCollapsed && groupIndex > 0 && (
                     <div className="my-2 border-t border-slate-100" aria-hidden="true" />
                   )}
                   {isOpen &&
@@ -168,7 +186,7 @@ export function WorkspaceSidebar({
                         >
                           <Icon
                             className={`w-[18px] h-[18px] shrink-0 ${
-                              active ? 'text-white' : item.iconColor || 'text-blue-600'
+                              active ? 'text-white' : item.iconColor || 'text-navy'
                             }`}
                           />
                           {!sidebarCollapsed && (
@@ -187,7 +205,7 @@ export function WorkspaceSidebar({
                           )}
                           {sidebarCollapsed && item.key === 'queue' && queuePendingCount > 0 && (
                             <span
-                              className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-rose-500"
+                              className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-navy"
                               aria-hidden="true"
                             />
                           )}
@@ -195,8 +213,8 @@ export function WorkspaceSidebar({
                       );
                     })}
                 </div>
-                {group.key === 'primary' && (
-                  <div className="mt-3">
+                {groupIndex === 0 && (
+                  <div className="mt-2.5">
                     <SidebarCatalogTriggers
                       catalog={catalogFilter}
                       collapsed={sidebarCollapsed}
@@ -213,53 +231,29 @@ export function WorkspaceSidebar({
         </nav>
       )}
 
-      <div className="p-3 border-t border-slate-200 space-y-2 shrink-0">
-        {(onOpenDocs || onOpenHowTo || onOpenApi) && (
-          <div className={`flex ${sidebarCollapsed ? 'flex-col gap-1.5' : 'items-center gap-1.5'}`}>
-            {onOpenApi && (
-              <button
-                type="button"
-                onClick={onOpenApi}
-                title="EMR / IHIS Clinical Forms API"
-                aria-label="EMR / IHIS Clinical Forms API"
-                className={`flex items-center justify-center rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
-                  route === 'api'
-                    ? 'border-navy bg-navy text-white'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy'
-                } ${
-                  sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2 py-1.5 text-xs font-semibold'
-                }`}
-              >
-                <Code2 className={`w-3.5 h-3.5 shrink-0 ${route === 'api' ? 'text-white' : 'text-cyan-700'}`} />
-                {!sidebarCollapsed && <span className="truncate">API</span>}
-              </button>
-            )}
+      {/* Quiet Staff Footer (zero duplicate API/marketing buttons) */}
+      <div className="p-3 border-t border-slate-200 space-y-2 shrink-0 bg-slate-50/40">
+        {!sidebarCollapsed && (onOpenDocs || onOpenHowTo) && (
+          <div className="flex items-center gap-2.5 px-1.5 pb-1 text-xs text-slate-500">
             {onOpenDocs && (
               <button
                 type="button"
                 onClick={onOpenDocs}
-                title="Documentation Portal (13 Chapters)"
-                aria-label="Documentation Portal"
-                className={`flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy transition-colors whitespace-nowrap cursor-pointer ${
-                  sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2 py-1.5 text-xs font-semibold'
-                }`}
+                className="inline-flex items-center gap-1 hover:text-navy transition-colors cursor-pointer whitespace-nowrap"
               >
-                <BookOpen className="w-3.5 h-3.5 shrink-0 text-teal-700" />
-                {!sidebarCollapsed && <span className="truncate">Docs</span>}
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span>Docs</span>
               </button>
             )}
+            {onOpenDocs && onOpenHowTo && <span aria-hidden="true">·</span>}
             {onOpenHowTo && (
               <button
                 type="button"
                 onClick={onOpenHowTo}
-                title="How-To Playbooks (16 SOPs)"
-                aria-label="How-To Playbooks"
-                className={`flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy transition-colors whitespace-nowrap cursor-pointer ${
-                  sidebarCollapsed ? 'w-full p-2' : 'flex-1 gap-1.5 px-2 py-1.5 text-xs font-semibold'
-                }`}
+                className="inline-flex items-center gap-1 hover:text-navy transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Compass className="w-3.5 h-3.5 shrink-0 text-sky-700" />
-                {!sidebarCollapsed && <span className="truncate">How-To</span>}
+                <Compass className="w-3.5 h-3.5 shrink-0" />
+                <span>SOP Guides</span>
               </button>
             )}
           </div>
@@ -273,15 +267,17 @@ export function WorkspaceSidebar({
           title={sidebarCollapsed ? `${displayName} · ${t('ws.navAccount')}` : t('ws.navAccount')}
           className={`w-full flex items-center rounded-md text-start transition-colors cursor-pointer ${
             sidebarCollapsed ? 'justify-center p-1' : 'gap-2.5 p-1.5'
-          } ${route === 'account' ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
+          } ${route === 'account' ? 'bg-slate-200/60' : 'hover:bg-slate-100'}`}
         >
-          <div className="w-8 h-8 rounded-full bg-navy text-white text-xs font-semibold flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-md bg-navy text-white text-xs font-semibold flex items-center justify-center shrink-0">
             {getInitials(displayName)}
           </div>
           {!sidebarCollapsed && (
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-slate-900 truncate">{displayName}</div>
-              <div className="text-xs text-slate-500 truncate">{userEmail}</div>
+              <div className="text-xs text-slate-500 truncate">
+                {roleLabel ? `${roleLabel} · ${userEmail}` : userEmail}
+              </div>
             </div>
           )}
         </button>
@@ -292,7 +288,7 @@ export function WorkspaceSidebar({
             onClick={onOpenPinSwitch}
             title={t('ws.wardPinTitle')}
             aria-label={t('ws.wardPin')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-navy transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-navy hover:text-navy transition-colors cursor-pointer ${
               sidebarCollapsed ? 'w-full px-2' : 'flex-1 px-2.5'
             }`}
           >
@@ -304,7 +300,7 @@ export function WorkspaceSidebar({
             onClick={onSignOut}
             title={t('ws.signOut')}
             aria-label={t('ws.signOut')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-navy transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-navy hover:text-navy transition-colors cursor-pointer ${
               sidebarCollapsed ? 'w-full px-2' : 'flex-1 px-2.5'
             }`}
           >

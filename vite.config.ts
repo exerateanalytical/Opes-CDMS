@@ -12,7 +12,7 @@ const PWA_MANIFEST = {
   description:
     'Healthcare Document Management System (DMS) for clinical forms, admin workflows, QR-verified printouts, e-signatures, versioning, and offline access.',
   theme_color: '#0F2942',
-  background_color: '#F8FAFC',
+  background_color: '#FFFFFF',
   display: 'standalone' as const,
   start_url: '/',
   scope: '/',

@@ -1,0 +1,906 @@
+/**
+ * @module server/routes/desktop-routes
+ *
+ * Offline Desktop App (Electron + SQLite), 1-Year Ed25519 License Authority,
+ * and idempotent delta sync API targeting `https://opescdms.com`.
+ *
+ * All endpoints use standard REST + JSON contracts so the exact same desktop
+ * installer works seamlessly against Node.js today and Java Spring Boot later.
+ */
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import JSZip from 'jszip';
+import {and, desc, eq, gt} from 'drizzle-orm';
+import {z} from 'zod';
+import {db} from '../../db/index.ts';
+import {departments, documentInstances, documentTemplates} from '../../db/schema.ts';
+import {requireAuth, type AuthRequest} from '../../middleware/auth.ts';
+import {appendChainedAuditEvent} from '../audit-chain.ts';
+import {getCurrentTenantId} from '../tenant-context.ts';
+import {
+  DEFAULT_DESKTOP_SYNC_ENDPOINT,
+  DESKTOP_APP_VERSION,
+  DESKTOP_MIN_SUPPORTED_VERSION,
+  getLicensePublicKeyInfo,
+  issueDesktopLicense,
+  listDesktopLicenses,
+  revokeDesktopLicense,
+  signDesktopUpdateManifest,
+  verifyDesktopLicenseCertificate,
+} from '../services/opes-license-service.ts';
+import {createRateLimiter} from './route-context.ts';
+
+const desktopSyncLimiter = createRateLimiter(60, 60_000);
+const desktopDownloadLimiter = createRateLimiter(12, 60_000);
+const licenseVerifyLimiter = createRateLimiter(40, 60_000);
+const onboardLimiter = createRateLimiter(10, 60_000);
+
+const hospitalOnboardSchema = z.object({
+  hospitalName: z.string().trim().min(2).max(160),
+  facilityCategory: z.string().trim().max(80).optional().default('General Hospital'),
+  adminName: z.string().trim().min(2).max(120),
+  adminEmail: z.string().trim().email().max(160),
+  country: z.string().trim().max(80).optional().default(''),
+  estimatedWorkstations: z.number().int().min(1).max(2000).optional().default(5),
+  enableLanCollaboration: z.boolean().optional().default(true),
+  deviceFingerprint: z.string().trim().max(128).optional().default(''),
+});
+
+const verifySyncSchema = z.object({
+  licenseId: z.string().trim().min(4).max(80).optional().default(''),
+  deviceId: z.string().trim().min(2).max(120).optional().default('desktop-client'),
+  offlineDaysUsed: z.number().int().min(0).max(3650).optional().default(0),
+  pendingDocumentCount: z.number().int().min(0).max(100000).optional().default(0),
+});
+
+const issueLicenseSchema = z.object({
+  organizationName: z.string().trim().min(2).max(160),
+  licensedToEmail: z.string().trim().email().max(160).optional().or(z.literal('')),
+  maxSeats: z.number().int().min(1).max(5000).optional().default(5),
+  deviceFingerprint: z.string().trim().max(128).optional().default(''),
+  validityDays: z.number().int().min(1).max(1095).optional().default(365),
+  syncEndpoint: z
+    .string()
+    .trim()
+    .max(240)
+    .optional()
+    .refine(
+      (val) => !val || /^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/.test(val) || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(val),
+      'Sync endpoint must be an HTTPS URL (or http://localhost for local testing).',
+    ),
+});
+
+const revokeLicenseSchema = z.object({
+  reason: z.string().trim().max(240).optional().default('Revoked by administrator'),
+});
+
+const verifyLicenseSchema = z.object({
+  certificate: z.unknown(),
+  deviceFingerprint: z.string().trim().max(128).optional(),
+  lastSeenUtc: z.string().trim().max(64).optional(),
+});
+
+const syncPushDocSchema = z.object({
+  uid: z.string().trim().min(4).max(120),
+  templateCode: z.string().trim().min(2).max(64),
+  title: z.string().trim().max(240).optional(),
+  patientName: z.string().max(160).optional().default(''),
+  patientMrn: z.string().max(64).optional().default(''),
+  patientDob: z.string().max(32).optional().default(''),
+  encounterNumber: z.string().max(64).optional().default(''),
+  status: z.enum(['DRAFT', 'IN_REVIEW', 'FINALIZED']).optional().default('DRAFT'),
+  formData: z.record(z.string(), z.unknown()).default({}),
+  clientUpdatedAt: z.string().max(64),
+  baseVersionNumber: z.number().int().min(0).optional(),
+});
+
+const syncPushSchema = z.object({
+  deviceId: z.string().trim().min(2).max(120).optional().default('desktop-client'),
+  documents: z.array(syncPushDocSchema).max(50).default([]),
+});
+
+function isAdminUser(req: AuthRequest): boolean {
+  const role = String((req.user as {role?: string} | undefined)?.role || '').toUpperCase();
+  return role === 'ADMIN' || role === 'SUPER_ADMIN' || role === 'PLATFORM_ADMIN';
+}
+
+function actorFromReq(req: AuthRequest) {
+  const u = req.user as {name?: string; email?: string; uid?: string} | undefined;
+  return {
+    name: u?.name || u?.email || 'Administrator',
+    email: u?.email || 'admin@opescdms.com',
+  };
+}
+
+const desktopUpdatesLimiter = createRateLimiter(60, 60_000);
+
+const DESKTOP_BUNDLE_FILES = [
+  'package.json',
+  'config.json',
+  'README.md',
+  'Install-OPES-CDMS-Windows.bat',
+  'Install-OPES-CDMS-Mac.command',
+  'install-opes-cdms-linux.sh',
+  'electron/main.cjs',
+  'electron/preload.cjs',
+  'electron/db.cjs',
+  'electron/license.cjs',
+  'electron/sync.cjs',
+  'electron/lan-peer.cjs',
+  'electron/updater.cjs',
+  'electron/splash.html',
+  'renderer/index.html',
+] as const;
+
+export function createDesktopRouter(withSeed: express.RequestHandler) {
+  const router = express.Router();
+
+  // Public key & desktop metadata (safe to expose publicly — public key only)
+  router.get('/api/v1/desktop/public-key', (_req, res) => {
+    res.json(getLicensePublicKeyInfo());
+  });
+
+  // Ed25519-signed Desktop Release & Form Catalog Update Manifest
+  router.get('/api/v1/desktop/updates/latest', desktopUpdatesLimiter, withSeed, async (req, res) => {
+    try {
+      const [deptRows, templateRows] = await Promise.all([
+        db.select({code: departments.code}).from(departments),
+        db
+          .select({code: documentTemplates.code, updatedAt: documentTemplates.updatedAt})
+          .from(documentTemplates)
+          .where(eq(documentTemplates.status, 'ACTIVE'))
+          .orderBy(desc(documentTemplates.updatedAt)),
+      ]);
+      const host = req.get('host') || '';
+      const proto = req.headers['x-forwarded-proto'] ? String(req.headers['x-forwarded-proto']).split(',')[0] : req.protocol;
+      const origin = host ? `${proto}://${host}` : DEFAULT_DESKTOP_SYNC_ENDPOINT;
+      const latestCatalogTs = templateRows[0]?.updatedAt?.toISOString() || new Date().toISOString();
+
+      const signed = signDesktopUpdateManifest({
+        version: DESKTOP_APP_VERSION,
+        minSupportedVersion: DESKTOP_MIN_SUPPORTED_VERSION,
+        channel: 'stable',
+        publishedAt: latestCatalogTs,
+        syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+        downloadUrl: `${origin}/api/v1/desktop/download`,
+        catalogUpdateUrl: `${origin}/api/v1/desktop/updates/catalog`,
+        releasesFeedUrl: `${DEFAULT_DESKTOP_SYNC_ENDPOINT}/api/v1/desktop/updates/releases`,
+        templateCount: templateRows.length,
+        departmentCount: deptRows.length,
+        releaseNotes: [
+          'Includes all 1,446+ clinical forms across 31 departments for offline SQLite use.',
+          'Ed25519-signed auto-update checks and SHA-256-verified clinical form catalog updates.',
+          'Offline LAN collaboration with Desktop & Mobile peers using HMAC-SHA256 pairing.',
+          '7-day online verification check-in with read-only export preserved on expiry.',
+        ],
+      });
+
+      res.json(signed);
+    } catch {
+      res.status(500).json({error: 'Unable to sign update manifest.'});
+    }
+  });
+
+  // SHA-256-verified clinical form catalog delta update (non-PHI template definitions only)
+  router.get('/api/v1/desktop/updates/catalog', desktopUpdatesLimiter, withSeed, async (req, res) => {
+    try {
+      const sinceRaw = String(req.query['since'] || '').trim();
+      const parsedSince = sinceRaw ? new Date(sinceRaw) : null;
+      const validSince = parsedSince && Number.isFinite(parsedSince.getTime()) ? parsedSince : null;
+
+      const templateCondition = validSince
+        ? and(eq(documentTemplates.status, 'ACTIVE'), gt(documentTemplates.updatedAt, validSince))
+        : eq(documentTemplates.status, 'ACTIVE');
+
+      const [deptRows, templateRows] = await Promise.all([
+        db
+          .select({
+            code: departments.code,
+            name: departments.name,
+            description: departments.description,
+            floorWing: departments.floorWing,
+            sortOrder: departments.sortOrder,
+          })
+          .from(departments)
+          .orderBy(departments.sortOrder, departments.code),
+        db
+          .select({
+            code: documentTemplates.code,
+            title: documentTemplates.title,
+            departmentCode: documentTemplates.departmentCode,
+            documentType: documentTemplates.documentType,
+            category: documentTemplates.category,
+            currentVersion: documentTemplates.currentVersion,
+            status: documentTemplates.status,
+            pageSize: documentTemplates.pageSize,
+            orientation: documentTemplates.orientation,
+            description: documentTemplates.description,
+            retentionYears: documentTemplates.retentionYears,
+            requiresCosign: documentTemplates.requiresCosign,
+            schemaJson: documentTemplates.schemaJson,
+            updatedAt: documentTemplates.updatedAt,
+          })
+          .from(documentTemplates)
+          .where(templateCondition)
+          .orderBy(documentTemplates.departmentCode, documentTemplates.code),
+      ]);
+
+      const payloadJson = JSON.stringify({departments: deptRows, templates: templateRows});
+      const payloadSha256 = crypto.createHash('sha256').update(payloadJson, 'utf8').digest('hex');
+
+      res.json({
+        version: DESKTOP_APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        since: validSince ? validSince.toISOString() : null,
+        counts: {
+          departments: deptRows.length,
+          templates: templateRows.length,
+        },
+        payloadSha256,
+        departments: deptRows,
+        templates: templateRows,
+      });
+    } catch {
+      res.status(500).json({error: 'Unable to fetch catalog updates.'});
+    }
+  });
+
+  // Download OPES CDMS Desktop v1.0.0 Starter Kit (.zip) with pre-seeded templates catalog
+  router.get('/api/v1/desktop/download', desktopDownloadLimiter, withSeed, async (_req, res) => {
+    try {
+      const baseDir = path.resolve(process.cwd(), 'desktop-app');
+      const zip = new JSZip();
+      const rootFolder = zip.folder(`opes-cdms-desktop-v${DESKTOP_APP_VERSION}`)!;
+
+      for (const relPath of DESKTOP_BUNDLE_FILES) {
+        const resolved = path.resolve(baseDir, relPath);
+        if (!resolved.startsWith(baseDir + path.sep)) continue;
+        if (fs.existsSync(resolved)) {
+          const isExec = relPath.endsWith('.command') || relPath.endsWith('.sh');
+          rootFolder.file(
+            relPath,
+            fs.readFileSync(resolved),
+            isExec ? {unixPermissions: '755'} : undefined,
+          );
+        }
+      }
+
+      // Include bundled brand mark & login backdrop if available
+      const brandCandidates: Array<{src: string; dest: string}> = [
+        {src: 'src/assets/images/opes_cdms_logo_mark.png', dest: 'assets/opes-logo-mark.png'},
+        {src: 'src/assets/images/opes_cdms_seal_official.png', dest: 'assets/opes-seal.png'},
+        {src: 'public/icon.svg', dest: 'assets/icon.svg'},
+        {src: 'public/favicon.png', dest: 'assets/icon.png'},
+        {src: '.github/workflows/desktop-release.yml', dest: '.github/workflows/desktop-release.yml'},
+      ];
+      for (const asset of brandCandidates) {
+        const resolved = path.resolve(process.cwd(), asset.src);
+        if (resolved.startsWith(process.cwd() + path.sep) && fs.existsSync(resolved)) {
+          rootFolder.file(asset.dest, fs.readFileSync(resolved));
+        }
+      }
+
+      // Pre-seed all departments + clinical form templates for 100% offline desktop DB bootstrap
+      const [deptRows, templateRows] = await Promise.all([
+        db
+          .select({
+            code: departments.code,
+            name: departments.name,
+            description: departments.description,
+            floorWing: departments.floorWing,
+            sortOrder: departments.sortOrder,
+          })
+          .from(departments)
+          .orderBy(departments.sortOrder, departments.code),
+        db
+          .select({
+            code: documentTemplates.code,
+            title: documentTemplates.title,
+            departmentCode: documentTemplates.departmentCode,
+            documentType: documentTemplates.documentType,
+            category: documentTemplates.category,
+            currentVersion: documentTemplates.currentVersion,
+            status: documentTemplates.status,
+            pageSize: documentTemplates.pageSize,
+            orientation: documentTemplates.orientation,
+            description: documentTemplates.description,
+            retentionYears: documentTemplates.retentionYears,
+            requiresCosign: documentTemplates.requiresCosign,
+            schemaJson: documentTemplates.schemaJson,
+          })
+          .from(documentTemplates)
+          .where(eq(documentTemplates.status, 'ACTIVE'))
+          .orderBy(documentTemplates.departmentCode, documentTemplates.code),
+      ]);
+
+      const keyInfo = getLicensePublicKeyInfo();
+      rootFolder.file('keys/license-public-key.pem', keyInfo.publicKeyPem);
+      rootFolder.file(
+        'seed/templates-catalog.json',
+        JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          version: DESKTOP_APP_VERSION,
+          syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+          keyId: keyInfo.keyId,
+          counts: {
+            departments: deptRows.length,
+            templates: templateRows.length,
+          },
+          departments: deptRows,
+          templates: templateRows,
+        }),
+      );
+
+      // Update config.json inside the zip with the authoritative live syncEndpoint & keyId
+      rootFolder.file(
+        'config.json',
+        JSON.stringify(
+          {
+            productName: 'OPES CDMS Desktop',
+            version: DESKTOP_APP_VERSION,
+            syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+            apiBase: `${DEFAULT_DESKTOP_SYNC_ENDPOINT}/api/v1`,
+            updatesEnabled: true,
+            updateManifestUrl: `${DEFAULT_DESKTOP_SYNC_ENDPOINT}/api/v1/desktop/updates/latest`,
+            updateReleasesUrl: `${DEFAULT_DESKTOP_SYNC_ENDPOINT}/api/v1/desktop/updates/releases`,
+            catalogUpdateUrl: `${DEFAULT_DESKTOP_SYNC_ENDPOINT}/api/v1/desktop/updates/catalog`,
+            licenseKeyId: keyInfo.keyId,
+            licenseValidityDays: 365,
+            graceMode: 'read-only-export',
+            offlineDatabaseFile: 'opes-cdms-local.db',
+            bundledTemplateCount: templateRows.length,
+            bundledDepartmentCount: deptRows.length,
+          },
+          null,
+          2,
+        ),
+      );
+
+      const zipBuffer = await zip.generateAsync({
+        type: 'nodebuffer',
+        compression: 'DEFLATE',
+        compressionOptions: {level: 6},
+      });
+
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="opes-cdms-desktop-v${DESKTOP_APP_VERSION}.zip"`,
+      );
+      res.setHeader('Content-Length', String(zipBuffer.length));
+      res.setHeader('X-OPES-Template-Count', String(templateRows.length));
+      res.send(zipBuffer);
+    } catch (error) {
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'Unable to build desktop bundle.',
+      });
+    }
+  });
+
+  // Public offline-style license verification check (returns verification status only)
+  router.post('/api/v1/desktop/licenses/verify', licenseVerifyLimiter, async (req, res) => {
+    const parsed = verifyLicenseSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: 'Invalid verification payload.'});
+      return;
+    }
+    try {
+      const verdict = await verifyDesktopLicenseCertificate({
+        certificate: parsed.data.certificate,
+        deviceFingerprint: parsed.data.deviceFingerprint,
+        lastSeenUtc: parsed.data.lastSeenUtc,
+        checkRevocation: true,
+      });
+      res.json(verdict);
+    } catch {
+      res.status(500).json({error: 'Unable to verify license certificate.'});
+    }
+  });
+
+  // Admin: list issued 1-year desktop licenses
+  router.get('/api/v1/desktop/licenses', requireAuth, async (req: AuthRequest, res) => {
+    if (!isAdminUser(req)) {
+      res.status(403).json({error: 'Administrator access required to view desktop licenses.'});
+      return;
+    }
+    try {
+      const tenantId = getCurrentTenantId();
+      const rows = await listDesktopLicenses(tenantId);
+      const keyInfo = getLicensePublicKeyInfo();
+      res.json({
+        keyInfo,
+        licenses: rows.map((row) => ({
+          id: row.id,
+          licenseId: row.licenseId,
+          keyId: row.keyId,
+          organizationName: row.organizationName,
+          licensedToEmail: row.licensedToEmail,
+          maxSeats: row.maxSeats,
+          deviceFingerprint: row.deviceFingerprint,
+          syncEndpoint: row.syncEndpoint,
+          features: row.featuresJson,
+          status: row.status,
+          revokedReason: row.revokedReason,
+          issuedByEmail: row.issuedByEmail,
+          issuedAt: row.issuedAt,
+          expiresAt: row.expiresAt,
+          certificate: {
+            payload: JSON.parse(row.canonicalPayload),
+            canonicalPayload: row.canonicalPayload,
+            signatureB64: row.signatureB64,
+            publicKeyPem: keyInfo.publicKeyPem,
+          },
+        })),
+      });
+    } catch {
+      res.status(500).json({error: 'Failed to load desktop licenses.'});
+    }
+  });
+
+  // Admin: issue a new 1-year Ed25519 desktop license certificate (.opeslic)
+  router.post('/api/v1/desktop/licenses', requireAuth, async (req: AuthRequest, res) => {
+    if (!isAdminUser(req)) {
+      res.status(403).json({error: 'Administrator access required to issue desktop licenses.'});
+      return;
+    }
+    const parsed = issueLicenseSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: parsed.error.issues[0]?.message || 'Invalid license request.'});
+      return;
+    }
+    try {
+      const actor = actorFromReq(req);
+      const tenantId = getCurrentTenantId();
+      const issued = await issueDesktopLicense({
+        organizationName: parsed.data.organizationName,
+        licensedToEmail: parsed.data.licensedToEmail || '',
+        tenantId,
+        maxSeats: parsed.data.maxSeats,
+        deviceFingerprint: parsed.data.deviceFingerprint,
+        validityDays: parsed.data.validityDays,
+        syncEndpoint: parsed.data.syncEndpoint || DEFAULT_DESKTOP_SYNC_ENDPOINT,
+        issuedByEmail: actor.email,
+      });
+
+      await appendChainedAuditEvent({
+        action: 'DESKTOP_LICENSE_ISSUED',
+        actorName: actor.name,
+        actorEmail: actor.email,
+        details: {
+          licenseId: issued.record.licenseId,
+          organizationName: issued.record.organizationName,
+          maxSeats: issued.record.maxSeats,
+          syncEndpoint: issued.record.syncEndpoint,
+          expiresAt: issued.record.expiresAt.toISOString(),
+          deviceBound: Boolean(issued.record.deviceFingerprint),
+        },
+      }).catch(() => {});
+
+      res.status(201).json({
+        license: {
+          id: issued.record.id,
+          licenseId: issued.record.licenseId,
+          keyId: issued.record.keyId,
+          organizationName: issued.record.organizationName,
+          licensedToEmail: issued.record.licensedToEmail,
+          maxSeats: issued.record.maxSeats,
+          deviceFingerprint: issued.record.deviceFingerprint,
+          syncEndpoint: issued.record.syncEndpoint,
+          features: issued.record.featuresJson,
+          status: issued.record.status,
+          issuedAt: issued.record.issuedAt,
+          expiresAt: issued.record.expiresAt,
+        },
+        certificate: issued.certificate,
+      });
+    } catch {
+      res.status(500).json({error: 'Unable to issue desktop license.'});
+    }
+  });
+
+  // Admin: revoke an issued desktop license
+  router.post(
+    '/api/v1/desktop/licenses/:licenseId/revoke',
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      if (!isAdminUser(req)) {
+        res.status(403).json({error: 'Administrator access required to revoke desktop licenses.'});
+        return;
+      }
+      const parsed = revokeLicenseSchema.safeParse(req.body || {});
+      const reason = parsed.success ? parsed.data.reason : 'Revoked by administrator';
+      try {
+        const tenantId = getCurrentTenantId();
+        const result = await revokeDesktopLicense({
+          licenseId: String(req.params['licenseId'] || ''),
+          reason,
+          tenantId,
+        });
+        if (result === 'FORBIDDEN') {
+          res.status(403).json({error: 'Cannot revoke a license belonging to another tenant.'});
+          return;
+        }
+        if (!result) {
+          res.status(404).json({error: 'Desktop license not found.'});
+          return;
+        }
+        const actor = actorFromReq(req);
+        await appendChainedAuditEvent({
+          action: 'DESKTOP_LICENSE_REVOKED',
+          actorName: actor.name,
+          actorEmail: actor.email,
+          details: {licenseId: result.licenseId, reason},
+        }).catch(() => {});
+
+        res.json({
+          licenseId: result.licenseId,
+          status: result.status,
+          revokedReason: result.revokedReason,
+          revokedAt: result.revokedAt,
+        });
+      } catch {
+        res.status(500).json({error: 'Unable to revoke desktop license.'});
+      }
+    },
+  );
+
+  // Authenticated delta sync PUSH (Desktop -> opescdms.com) with conflict detection
+  router.post('/api/v1/desktop/sync/push', requireAuth, desktopSyncLimiter, withSeed, async (req: AuthRequest, res) => {
+    const parsed = syncPushSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: parsed.error.issues[0]?.message || 'Invalid sync batch payload.'});
+      return;
+    }
+
+    const actor = actorFromReq(req);
+    const tenantId = getCurrentTenantId();
+    const accepted: Array<{uid: string; versionNumber: number; action: 'CREATED' | 'UPDATED'}> = [];
+    const conflicts: Array<{uid: string; reason: string; serverVersionNumber: number; serverUpdatedAt: string}> = [];
+
+    for (const docItem of parsed.data.documents) {
+      try {
+        const [template] = await db
+          .select({
+            id: documentTemplates.id,
+            code: documentTemplates.code,
+            title: documentTemplates.title,
+            departmentCode: documentTemplates.departmentCode,
+            documentType: documentTemplates.documentType,
+            currentVersion: documentTemplates.currentVersion,
+          })
+          .from(documentTemplates)
+          .where(eq(documentTemplates.code, docItem.templateCode))
+          .limit(1);
+
+        if (!template) {
+          conflicts.push({
+            uid: docItem.uid,
+            reason: `Template ${docItem.templateCode} not found on server.`,
+            serverVersionNumber: 0,
+            serverUpdatedAt: new Date().toISOString(),
+          });
+          continue;
+        }
+
+        const [existing] = await db
+          .select()
+          .from(documentInstances)
+          .where(eq(documentInstances.uid, docItem.uid))
+          .limit(1);
+
+        if (existing) {
+          if (tenantId !== null && existing.tenantId !== null && existing.tenantId !== tenantId) {
+            conflicts.push({
+              uid: docItem.uid,
+              reason: 'Tenant ownership mismatch.',
+              serverVersionNumber: existing.versionNumber,
+              serverUpdatedAt: existing.updatedAt.toISOString(),
+            });
+            continue;
+          }
+          if (
+            typeof docItem.baseVersionNumber === 'number' &&
+            existing.versionNumber > docItem.baseVersionNumber
+          ) {
+            conflicts.push({
+              uid: docItem.uid,
+              reason: 'Newer version exists on opescdms.com. Review before overwriting.',
+              serverVersionNumber: existing.versionNumber,
+              serverUpdatedAt: existing.updatedAt.toISOString(),
+            });
+            continue;
+          }
+          const nextVersion = existing.versionNumber + 1;
+          const contentHash = crypto
+            .createHash('sha256')
+            .update(JSON.stringify(docItem.formData))
+            .digest('hex');
+
+          await db
+            .update(documentInstances)
+            .set({
+              patientName: docItem.patientName || existing.patientName,
+              patientMrn: docItem.patientMrn || existing.patientMrn,
+              patientDob: docItem.patientDob || existing.patientDob,
+              encounterNumber: docItem.encounterNumber || existing.encounterNumber,
+              status: existing.status === 'FINALIZED' ? 'FINALIZED' : docItem.status,
+              formData: docItem.formData,
+              contentHash,
+              versionNumber: nextVersion,
+              updatedAt: new Date(),
+            })
+            .where(eq(documentInstances.id, existing.id));
+
+          accepted.push({uid: docItem.uid, versionNumber: nextVersion, action: 'UPDATED'});
+        } else {
+          const verificationCode = `OPES-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+          const contentHash = crypto
+            .createHash('sha256')
+            .update(JSON.stringify(docItem.formData))
+            .digest('hex');
+
+          await db.insert(documentInstances).values({
+            uid: docItem.uid,
+            templateId: template.id,
+            templateCode: template.code,
+            templateVersion: template.currentVersion,
+            title: docItem.title || template.title,
+            departmentCode: template.departmentCode,
+            documentType: template.documentType,
+            patientName: docItem.patientName,
+            patientMrn: docItem.patientMrn,
+            patientDob: docItem.patientDob,
+            encounterNumber: docItem.encounterNumber,
+            status: docItem.status,
+            workflowStage: docItem.status,
+            versionNumber: 1,
+            formData: docItem.formData,
+            verificationCode,
+            contentHash,
+            authorName: actor.name,
+            authorEmail: actor.email,
+            tenantId,
+          });
+
+          accepted.push({uid: docItem.uid, versionNumber: 1, action: 'CREATED'});
+        }
+      } catch {
+        conflicts.push({
+          uid: docItem.uid,
+          reason: 'Unable to save document during sync.',
+          serverVersionNumber: 0,
+          serverUpdatedAt: new Date().toISOString(),
+        });
+      }
+    }
+
+    if (accepted.length > 0) {
+      await appendChainedAuditEvent({
+        action: 'DESKTOP_SYNC_PUSH',
+        actorName: actor.name,
+        actorEmail: actor.email,
+        details: {
+          deviceId: parsed.data.deviceId,
+          acceptedCount: accepted.length,
+          conflictCount: conflicts.length,
+        },
+      }).catch(() => {});
+    }
+
+    res.json({
+      serverTime: new Date().toISOString(),
+      syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+      accepted,
+      conflicts,
+    });
+  });
+
+  // Authenticated delta sync PULL (opescdms.com -> Desktop)
+  router.get('/api/v1/desktop/sync/pull', requireAuth, desktopSyncLimiter, withSeed, async (req: AuthRequest, res) => {
+    const sinceRaw = String(req.query['since'] || '').trim();
+    const parsedSince = sinceRaw ? new Date(sinceRaw) : null;
+    const validSince = parsedSince && Number.isFinite(parsedSince.getTime()) ? parsedSince : null;
+    const tenantId = getCurrentTenantId();
+
+    try {
+      const docCondition =
+        tenantId !== null
+          ? validSince
+            ? and(eq(documentInstances.tenantId, tenantId), gt(documentInstances.updatedAt, validSince))
+            : eq(documentInstances.tenantId, tenantId)
+          : validSince
+            ? gt(documentInstances.updatedAt, validSince)
+            : undefined;
+
+      const templateCondition = validSince
+        ? and(eq(documentTemplates.status, 'ACTIVE'), gt(documentTemplates.updatedAt, validSince))
+        : eq(documentTemplates.status, 'ACTIVE');
+
+      const [updatedDocuments, updatedTemplates] = await Promise.all([
+        db
+          .select({
+            uid: documentInstances.uid,
+            templateCode: documentInstances.templateCode,
+            title: documentInstances.title,
+            departmentCode: documentInstances.departmentCode,
+            patientName: documentInstances.patientName,
+            patientMrn: documentInstances.patientMrn,
+            status: documentInstances.status,
+            versionNumber: documentInstances.versionNumber,
+            formData: documentInstances.formData,
+            updatedAt: documentInstances.updatedAt,
+          })
+          .from(documentInstances)
+          .where(docCondition)
+          .orderBy(desc(documentInstances.updatedAt))
+          .limit(100),
+        db
+          .select({
+            code: documentTemplates.code,
+            title: documentTemplates.title,
+            departmentCode: documentTemplates.departmentCode,
+            documentType: documentTemplates.documentType,
+            category: documentTemplates.category,
+            currentVersion: documentTemplates.currentVersion,
+            description: documentTemplates.description,
+            pageSize: documentTemplates.pageSize,
+            updatedAt: documentTemplates.updatedAt,
+          })
+          .from(documentTemplates)
+          .where(templateCondition)
+          .orderBy(desc(documentTemplates.updatedAt))
+          .limit(validSince ? 200 : 100),
+      ]);
+
+      res.json({
+        serverTime: new Date().toISOString(),
+        syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+        since: validSince ? validSince.toISOString() : null,
+        documents: updatedDocuments,
+        templates: updatedTemplates,
+      });
+    } catch {
+      res.status(500).json({error: 'Unable to pull sync updates.'});
+    }
+  });
+
+  // Hospital Online Onboarding (instant start online + optional 1-year or 7-day verification cert + LAN pairing key)
+  router.post('/api/v1/desktop/onboard-hospital', onboardLimiter, async (req: AuthRequest, res) => {
+    const parsed = hospitalOnboardSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: parsed.error.issues[0]?.message || 'Invalid onboarding details.'});
+      return;
+    }
+    try {
+      const authenticatedAdmin = Boolean(req.user) && isAdminUser(req);
+      const actor = req.user
+        ? actorFromReq(req)
+        : {name: parsed.data.adminName, email: parsed.data.adminEmail};
+      const validityDays = authenticatedAdmin ? 365 : 7;
+      const tenantId = req.user ? getCurrentTenantId() : null;
+
+      // Generate a cryptographically random hospital LAN pairing secret (for offline same-network collaboration)
+      const pairingCode = String(crypto.randomInt(100000, 999999));
+      const lanClusterKey = crypto.randomBytes(16).toString('hex').toUpperCase();
+
+      const issued = await issueDesktopLicense({
+        organizationName: parsed.data.hospitalName,
+        licensedToEmail: parsed.data.adminEmail,
+        tenantId,
+        maxSeats: parsed.data.estimatedWorkstations,
+        deviceFingerprint: parsed.data.deviceFingerprint,
+        validityDays,
+        syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+        features: parsed.data.enableLanCollaboration
+          ? [
+              'offline-templates',
+              'offline-documents',
+              'local-audit-chain',
+              'pdf-print-export',
+              'qr-verification',
+              'online-sync',
+              'lan-peer-collab',
+            ]
+          : [
+              'offline-templates',
+              'offline-documents',
+              'local-audit-chain',
+              'pdf-print-export',
+              'qr-verification',
+              'online-sync',
+            ],
+        issuedByEmail: actor.email,
+      });
+
+      await appendChainedAuditEvent({
+        action: 'HOSPITAL_ONBOARDED',
+        actorName: actor.name,
+        actorEmail: actor.email,
+        details: {
+          licenseId: issued.record.licenseId,
+          hospitalName: parsed.data.hospitalName,
+          facilityCategory: parsed.data.facilityCategory,
+          country: parsed.data.country,
+          estimatedWorkstations: parsed.data.estimatedWorkstations,
+          verificationMode: authenticatedAdmin ? 'VERIFIED_ANNUAL' : 'TRIAL_7_DAY_SYNC_REQUIRED',
+          lanEnabled: parsed.data.enableLanCollaboration,
+        },
+      }).catch(() => {});
+
+      res.status(201).json({
+        verificationMode: authenticatedAdmin ? 'VERIFIED_ANNUAL' : 'TRIAL_7_DAY_SYNC_REQUIRED',
+        syncRequiredWithinDays: authenticatedAdmin ? 365 : 7,
+        syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+        hospital: {
+          name: parsed.data.hospitalName,
+          facilityCategory: parsed.data.facilityCategory,
+          adminName: parsed.data.adminName,
+          adminEmail: parsed.data.adminEmail,
+          country: parsed.data.country,
+          workstations: parsed.data.estimatedWorkstations,
+        },
+        lanCollaboration: {
+          enabled: parsed.data.enableLanCollaboration,
+          discoveryPort: 41234,
+          syncPort: 47821,
+          pairingCode,
+          clusterKey: lanClusterKey,
+          qrPayload: JSON.stringify({
+            type: 'OPES-LAN-PAIR',
+            hospital: parsed.data.hospitalName,
+            port: 47821,
+            pairingCode,
+            syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+          }),
+        },
+        license: {
+          licenseId: issued.record.licenseId,
+          validityDays,
+          maxSeats: issued.record.maxSeats,
+          expiresAt: issued.record.expiresAt,
+        },
+        certificate: issued.certificate,
+      });
+    } catch {
+      res.status(500).json({error: 'Unable to complete hospital onboarding.'});
+    }
+  });
+
+  // Authenticated 7-day offline check-in & account verification acknowledgment
+  router.post('/api/v1/desktop/verify-sync', requireAuth, desktopSyncLimiter, async (req: AuthRequest, res) => {
+    const parsed = verifySyncSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      res.status(400).json({error: 'Invalid verification sync payload.'});
+      return;
+    }
+    const actor = actorFromReq(req);
+    const verifiedAt = new Date().toISOString();
+    const nextCheckInAt = new Date(Date.now() + 7 * 86_400_000).toISOString();
+
+    await appendChainedAuditEvent({
+      action: 'DESKTOP_ACCOUNT_VERIFIED_SYNC',
+      actorName: actor.name,
+      actorEmail: actor.email,
+      details: {
+        licenseId: parsed.data.licenseId || 'UNLINKED',
+        deviceId: parsed.data.deviceId,
+        offlineDaysUsed: parsed.data.offlineDaysUsed,
+        pendingDocumentCount: parsed.data.pendingDocumentCount,
+      },
+    }).catch(() => {});
+
+    res.json({
+      verified: true,
+      accountEmail: actor.email,
+      accountName: actor.name,
+      syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
+      verifiedAt,
+      nextCheckInDueAt: nextCheckInAt,
+      message: 'Account verified and offline sync window reset for 7 days.',
+    });
+  });
+
+  return router;
+}

@@ -28,6 +28,7 @@ export type AppRoute =
   | 'records'
   | 'queue'
   | 'patients'
+  | 'ward-ops'
   | 'analytics'
   | 'editor'
   | 'branding'
@@ -39,7 +40,15 @@ export type AppRoute =
   | 'admin-panel'
   | 'intake-queue'
   | 'rcm-billing'
-  | 'research-suite';
+  | 'research-suite'
+  | 'pharmacy'
+  | 'lab-lis'
+  | 'schedule'
+  | 'messaging'
+  | 'pilot-setup'
+  | 'compliance-hub'
+  | 'ai-studio'
+  | 'desktop-app';
 
 /** Single role-filtered navigation destination inside the workspace sidebar. */
 export interface LifecycleNavItem {
@@ -52,11 +61,15 @@ export interface LifecycleNavItem {
   enterpriseTab?: EnterpriseDmsTab;
   dmsTab?: DmsTabId;
   modeHint?: 'clinical' | 'admin';
+  keywords?: string;
 }
 
-/** Collapsible or pinned stage group displayed inside the workspace sidebar. */
+/** Semantic navigation domain group keys for sidebar and hamburger drawer accordions. */
+export type NavGroupKey = 'clinical' | 'forms' | 'records' | 'operations' | 'system';
+
+/** Collapsible or pinned domain group displayed inside the workspace sidebar & mobile drawer. */
 export interface LifecycleNavGroup {
-  key: 'primary' | 'tools' | 'admin';
+  key: NavGroupKey;
   stage: string;
   collapsible: boolean;
   items: LifecycleNavItem[];

@@ -2,22 +2,31 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BedDouble,
   Building2,
+  CalendarDays,
   CheckCircle2,
   Clock,
   Download,
   Eye,
   FileArchive,
+  FilePenLine,
   FilePlus2,
+  FlaskConical,
   GitBranch,
   Lightbulb,
   Loader2,
   Lock,
+  MessageSquare,
+  Pill,
   Printer,
   RefreshCw,
+  Rocket,
   Scale,
   ScanLine,
+  ScanText,
   Search,
+  Share2,
   ShieldCheck,
   Stethoscope,
   Users,
@@ -123,14 +132,26 @@ interface DashboardViewProps {
   onOpenTemplateEditor: (tpl: DocumentTemplate, mode: 'fill' | 'blank') => void;
   onPreviewTemplate: (tpl: DocumentTemplate) => void;
   onOpenDocumentEditor: (docId: number) => void;
+  onPreviewDocument?: (docId: number) => void;
+  onShareDocument?: (doc: DocumentInstance) => void;
+  onShareTemplate?: (tpl: DocumentTemplate) => void;
   onOpenPatient?: (mrn: string) => void;
+  onOpenPatientLauncher?: () => void;
   onOpenVault?: () => void;
   onOpenEnterpriseDms?: (tab: EnterpriseDmsTab) => void;
   onOpenResearchSuite?: (tab: 'overview' | 'edc' | 'queries' | 'etmf' | 'gaps' | 'forms') => void;
   onOpenQueue?: () => void;
   queuePendingCount?: number;
   onDownloadTemplatePdf?: (tpl: DocumentTemplate) => void;
+  onDownloadRecordPdf?: (doc: DocumentInstance) => void;
   onOpenFormSuggestions?: () => void;
+  onOpenOcrScanner?: () => void;
+  onOpenWardOps?: () => void;
+  onOpenPharmacy?: () => void;
+  onOpenLabLis?: () => void;
+  onOpenSchedule?: () => void;
+  onOpenMessaging?: () => void;
+  onOpenPilotSetup?: () => void;
   branding?: HospitalBranding;
   language?: 'en' | 'fr';
 }
@@ -177,14 +198,26 @@ export function DashboardView({
   onOpenTemplateEditor,
   onPreviewTemplate,
   onOpenDocumentEditor,
+  onPreviewDocument,
+  onShareDocument,
+  onShareTemplate,
   onOpenPatient,
+  onOpenPatientLauncher,
   onOpenVault,
   onOpenEnterpriseDms,
   onOpenResearchSuite,
   onOpenQueue,
   queuePendingCount,
   onDownloadTemplatePdf,
+  onDownloadRecordPdf,
   onOpenFormSuggestions,
+  onOpenOcrScanner,
+  onOpenWardOps,
+  onOpenPharmacy,
+  onOpenLabLis,
+  onOpenSchedule,
+  onOpenMessaging,
+  onOpenPilotSetup,
   branding: _branding,
   language: _language,
 }: DashboardViewProps) {
@@ -201,6 +234,8 @@ export function DashboardView({
   const [retryTick, setRetryTick] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => readRecentSearches());
   const [govSummary, setGovSummary] = useState<DmsGovernanceSummary | null>(null);
+  const [deptTab, setDeptTab] = useState<'clinical' | 'admin' | 'research'>('clinical');
+  const [showAllDepts, setShowAllDepts] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -460,10 +495,10 @@ export function DashboardView({
 
   return (
     <div dir={dir} className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
-      {/* Greeting & Quick Controls */}
+      {/* Greeting & Focused Shift Controls (Setup/Governance actions belong in sidebar, not shift header) */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-navy tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-navy tracking-tight">
             {t('dash.welcomeBack', {name: userName.split(' ')[0] || t('ws.clinician')})}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -474,141 +509,189 @@ export function DashboardView({
             })}
           </p>
         </div>
-        <div className="hidden sm:flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenBranding}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
-          >
-            <Building2 className="w-3.5 h-3.5 text-teal-600" />
-            {t('dash.letterheadSeal')}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenVerify}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            {t('dash.verifyQr')}
-          </button>
-          {onOpenFormSuggestions && (
+        <div className="flex items-center gap-2 shrink-0">
+          {onOpenOcrScanner && (
             <button
               type="button"
-              onClick={onOpenFormSuggestions}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
+              onClick={onOpenOcrScanner}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Lightbulb className="w-3.5 h-3.5 text-teal-600" />
-              Suggest Form / Field
+              <ScanText className="w-3.5 h-3.5 text-teal-clinical" />
+              <span>Scan Results → Ward</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => onOpenTemplates('ALL')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FilePlus2 className="w-3.5 h-3.5 text-white" />
-            {t('dash.browseLibrary')}
+            <span>{t('dash.browseLibrary')}</span>
           </button>
         </div>
       </div>
 
-      {/* Mobile-App 2-Column Quick Actions */}
-      <div className="grid grid-cols-2 gap-2.5 sm:hidden">
-        {[
-          {
-            label: t('ws.tabForms'),
-            sub: `${totalTemplates.toLocaleString()}`,
-            icon: FilePlus2,
-            color: 'text-indigo-600',
-            onClick: () => onOpenTemplates('ALL'),
-          },
-          {
-            label: t('ws.tabRecords'),
-            sub: `${finalizedCount}`,
-            icon: CheckCircle2,
-            color: 'text-emerald-600',
-            onClick: () => onOpenRecords('ALL'),
-          },
-          {
-            label: t('dash.scopeVault'),
-            sub: t('ws.navDmsVault'),
-            icon: FileArchive,
-            color: 'text-blue-600',
-            onClick: () => onOpenVault?.(),
-          },
-          {
-            label: t('dash.verifyQr'),
-            sub: t('ws.navVerify'),
-            icon: ShieldCheck,
-            color: 'text-teal-600',
-            onClick: onOpenVerify,
-          },
-        ].map((tile) => {
-          const Icon = tile.icon;
-          return (
-            <button
-              key={tile.label}
-              type="button"
-              onClick={tile.onClick}
-              className="bg-white border border-slate-200 rounded-md p-3 flex items-center gap-2.5 text-start active:border-navy cursor-pointer"
-            >
-              <Icon className={`w-5 h-5 shrink-0 ${tile.color}`} />
-              <span className="min-w-0">
-                <span className="block text-xs font-semibold text-navy truncate">{tile.label}</span>
-                <span className="block text-xs text-slate-500 truncate tabular-nums">{tile.sub}</span>
+      {/* Clinical Shift Workflow Launchpad (4 high-frequency daily actions) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        {onOpenWardOps && (
+          <button
+            type="button"
+            onClick={onOpenWardOps}
+            className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
+          >
+            <BedDouble className="w-5 h-5 text-navy shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-semibold text-navy truncate">Inpatient Care Hub</div>
+              <div className="text-xs text-slate-500 mt-0.5 truncate">Beds · SBAR · eMAR · Triage</div>
+            </div>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => (onOpenPatientLauncher ? onOpenPatientLauncher() : onOpenRecords('ALL'))}
+          className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
+        >
+          <Users className="w-5 h-5 text-navy shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-semibold text-navy truncate">Patient-to-Chart</div>
+            <div className="text-xs text-slate-500 mt-0.5 truncate">Pre-fill forms &amp; packets</div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => (onOpenQueue ? onOpenQueue() : onOpenRecords('IN_REVIEW'))}
+          className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
+        >
+          <CheckCircle2 className="w-5 h-5 text-teal-clinical shrink-0 mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs sm:text-sm font-semibold text-navy truncate">{t('ws.navQueue')}</span>
+              <span className="font-mono text-xs font-bold tabular-nums text-teal-clinical shrink-0">
+                {queuePendingCount ?? reviewCount}
               </span>
-            </button>
-          );
-        })}
+            </div>
+            <div className="text-xs text-slate-500 mt-0.5 truncate">Pending approvals &amp; co-sign</div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => (onOpenVault ? onOpenVault() : onOpenRecords('ALL'))}
+          className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
+        >
+          <FileArchive className="w-5 h-5 text-navy shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-semibold text-navy truncate">{t('ws.navDmsVault')}</div>
+            <div className="text-xs text-slate-500 mt-0.5 truncate">Uploaded PDFs, OCR &amp; ROI</div>
+          </div>
+        </button>
       </div>
 
-      {/* BIG CLINICAL & ADMINISTRATIVE AJAX SEARCH ENGINE */}
+      {/* Fast Pilot Department Shortcuts */}
+      {(onOpenPharmacy || onOpenLabLis || onOpenSchedule || onOpenMessaging || onOpenPilotSetup) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenPharmacy && (
+            <button
+              type="button"
+              onClick={onOpenPharmacy}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
+            >
+              <Pill className="w-3.5 h-3.5 text-teal-clinical" />
+              Pharmacy &amp; Dispensing
+            </button>
+          )}
+          {onOpenLabLis && (
+            <button
+              type="button"
+              onClick={onOpenLabLis}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
+            >
+              <FlaskConical className="w-3.5 h-3.5 text-teal-clinical" />
+              Lab &amp; LIS
+            </button>
+          )}
+          {onOpenSchedule && (
+            <button
+              type="button"
+              onClick={onOpenSchedule}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
+            >
+              <CalendarDays className="w-3.5 h-3.5 text-teal-clinical" />
+              Doctor Schedule
+            </button>
+          )}
+          {onOpenMessaging && (
+            <button
+              type="button"
+              onClick={onOpenMessaging}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-teal-clinical" />
+              SMS &amp; WhatsApp
+            </button>
+          )}
+          {onOpenPilotSetup && (
+            <button
+              type="button"
+              onClick={onOpenPilotSetup}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-slate-50 border border-slate-200 rounded-md hover:border-navy cursor-pointer"
+            >
+              <Rocket className="w-3.5 h-3.5 text-navy" />
+              Pilot Setup Wizard
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Full workspace dashboard sections (available on mobile, tablet & desktop) */}
+      <div className="space-y-5 sm:space-y-6">
+      {/* CALM ARCHITECTURAL CLINICAL SEARCH WORKBENCH */}
       <section
         ref={searchContainerRef}
-        className="relative bg-navy rounded-md px-4 sm:px-8 py-5 sm:py-8 text-white"
+        className="relative bg-slate-50 border border-slate-200 rounded-md px-4 sm:px-6 py-4 sm:py-5 text-slate-900"
         aria-label={t('dash.quickSearchTitle')}
       >
-        <div className="max-w-3xl mx-auto space-y-3 sm:space-y-4">
-          <div className="text-start sm:text-center space-y-1">
-            <h2 className="text-base sm:text-2xl font-bold tracking-tight text-white">
-              {t('dash.quickSearchTitle')}
-            </h2>
-            <p className="hidden sm:block text-xs sm:text-sm text-slate-200">
-              {t('dash.quickSearchSub', {count: totalTemplates.toLocaleString()})}
-            </p>
-          </div>
-
-          {/* Scope Tabs — single scrollable row on mobile */}
-          <div className="flex items-center sm:justify-center gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1">
-            {SCOPE_TAB_KEYS.map((tab) => {
-              const active = searchScope === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setSearchScope(tab.id);
-                    if (searchQuery.trim() || tab.id !== 'ALL') {
-                      setResultsOpen(true);
-                    }
-                    searchInputRef.current?.focus();
-                  }}
-                  className={`px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-white text-navy'
-                      : 'bg-navy-hover text-slate-100 hover:bg-[#1F4A73]'
-                  }`}
-                >
-                  {t(tab.key)}
-                </button>
-              );
-            })}
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-navy">
+                {t('dash.quickSearchTitle')}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {t('dash.quickSearchSub', {count: totalTemplates.toLocaleString()})}
+              </p>
+            </div>
+            {/* Scope Tabs — clean segmented controls */}
+            <div className="tab-strip flex items-center gap-1 overflow-x-auto pb-0.5">
+              {SCOPE_TAB_KEYS.map((tab) => {
+                const active = searchScope === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setSearchScope(tab.id);
+                      if (searchQuery.trim() || tab.id !== 'ALL') {
+                        setResultsOpen(true);
+                      }
+                      searchInputRef.current?.focus();
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-navy text-white'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:border-navy hover:text-navy'
+                    }`}
+                  >
+                    {t(tab.key)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Main Large AJAX Search Input */}
           <form onSubmit={handleSearchSubmit} className="relative" role="search">
             <Search
-              className="w-5 h-5 text-navy absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -628,7 +711,7 @@ export function DashboardView({
               aria-expanded={resultsOpen}
               autoComplete="off"
               spellCheck={false}
-              className="w-full h-13 sm:h-14 ps-12 pe-12 sm:pe-28 rounded-md bg-white text-slate-900 placeholder:text-slate-500 text-sm sm:text-base font-medium border border-slate-300 focus:outline-none focus:border-slate-400"
+              className="w-full h-11 sm:h-12 ps-10 pe-12 sm:pe-28 rounded-md bg-white text-slate-900 placeholder:text-slate-400 text-sm font-medium border border-slate-300 focus:outline-none focus:border-navy"
             />
             <div className="absolute end-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
               {searching ? (
@@ -1131,9 +1214,9 @@ export function DashboardView({
           </form>
 
           {/* Popular Quick Queries */}
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-slate-200">
-            <span className="text-slate-300">{t('dash.quickSearchLabel')}</span>
-            {QUICK_SEARCHES.map((term) => (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+            <span className="font-medium text-slate-600">{t('dash.quickSearchLabel')}</span>
+            {QUICK_SEARCHES.slice(0, 6).map((term) => (
               <button
                 key={term}
                 type="button"
@@ -1143,7 +1226,7 @@ export function DashboardView({
                   setResultsOpen(true);
                   searchInputRef.current?.focus();
                 }}
-                className="underline decoration-slate-400/70 hover:text-white cursor-pointer"
+                className="text-navy hover:underline cursor-pointer"
               >
                 {term}
               </button>
@@ -1152,15 +1235,15 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Metrics Strip (2 cols on mobile, 4 on desktop — crisp white cards, bare full-color icons) */}
+      {/* Metrics Strip (2 cols on mobile, 4 on desktop — flat monochrome) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <button
           type="button"
           onClick={() => onOpenTemplates('ALL')}
           className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
-            <FilePlus2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+            <FilePlus2 className="w-3.5 h-3.5 text-navy shrink-0" />
             <span className="truncate">{t('dash.masterTemplates')}</span>
           </div>
           <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
@@ -1176,8 +1259,8 @@ export function DashboardView({
           onClick={onOpenNotes}
           className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
-            <Stethoscope className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+            <Stethoscope className="w-3.5 h-3.5 text-navy shrink-0" />
             <span className="truncate">{t('dash.doctorsNotes')}</span>
           </div>
           <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
@@ -1191,8 +1274,8 @@ export function DashboardView({
           onClick={() => onOpenTemplates('HR')}
           className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
-            <Building2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+            <Building2 className="w-3.5 h-3.5 text-navy shrink-0" />
             <span className="truncate">{t('dash.adminHr')}</span>
           </div>
           <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
@@ -1208,8 +1291,8 @@ export function DashboardView({
           onClick={() => onOpenRecords('FINALIZED')}
           className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-1.5 text-xs sm:text-xs text-slate-500">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+            <ShieldCheck className="w-3.5 h-3.5 text-navy shrink-0" />
             <span className="truncate">{t('dash.finalized')}</span>
           </div>
           <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
@@ -1375,32 +1458,74 @@ export function DashboardView({
               </div>
             ) : (
               documents.slice(0, 6).map((doc) => (
-                <button
+                <div
                   key={doc.id}
-                  type="button"
-                  onClick={() => onOpenDocumentEditor(doc.id)}
-                  className="w-full px-5 py-3.5 text-start hover:bg-slate-50/80 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                  className="px-4 sm:px-5 py-3 space-y-2 hover:bg-slate-50/80 transition-colors"
                 >
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <DocumentTypeIcon type={doc.documentType} className={`w-4 h-4 shrink-0 mt-0.5 ${getDocumentTypeIconColor(doc.documentType)}`} />
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900 truncate">
-                        {translateFormTitle(doc.title, lang)}
+                  <div className="flex items-start justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onOpenDocumentEditor(doc.id)}
+                      className="flex items-start gap-2.5 min-w-0 flex-1 text-start cursor-pointer"
+                    >
+                      <DocumentTypeIcon type={doc.documentType} className="w-4 h-4 shrink-0 mt-0.5 text-navy" />
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-900 truncate">
+                          {translateFormTitle(doc.title, lang)}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5 truncate">
+                          {doc.patientName || t('dash.operational')} ·{' '}
+                          <span dir="ltr" className="font-mono tabular-nums">{doc.patientMrn || doc.uid}</span> ·{' '}
+                          {doc.departmentCode}
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5 truncate">
-                        {doc.patientName || t('dash.operational')} ·{' '}
-                        <span dir="ltr" className="font-mono tabular-nums">{doc.patientMrn || doc.uid}</span> ·{' '}
-                        {doc.departmentCode}
+                    </button>
+                    <div className="text-end shrink-0">
+                      <DocumentStatusBadge recordKey={doc.id} status={doc.status} />
+                      <div className="text-xs font-mono tabular-nums text-slate-400">
+                        v{doc.versionNumber}
                       </div>
                     </div>
                   </div>
-                  <div className="text-end shrink-0">
-                    <DocumentStatusBadge recordKey={doc.id} status={doc.status} />
-                    <div className="text-xs font-mono tabular-nums text-slate-400">
-                      v{doc.versionNumber}
-                    </div>
+                  <div className="flex flex-wrap items-center gap-1.5 ps-6">
+                    <button
+                      type="button"
+                      onClick={() => (onPreviewDocument ? onPreviewDocument(doc.id) : onOpenDocumentEditor(doc.id))}
+                      className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-navy" />
+                      Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenDocumentEditor(doc.id)}
+                      className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                    >
+                      <FilePenLine className="w-3.5 h-3.5 text-white" />
+                      {doc.status === 'FINALIZED' || doc.status === 'VOID' ? 'Open' : 'Edit'}
+                    </button>
+                    {onDownloadRecordPdf && (
+                      <button
+                        type="button"
+                        onClick={() => onDownloadRecordPdf(doc)}
+                        className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5 text-navy" />
+                        PDF
+                      </button>
+                    )}
+                    {onShareDocument && (
+                      <button
+                        type="button"
+                        onClick={() => onShareDocument(doc)}
+                        className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+                      >
+                        <Share2 className="w-3.5 h-3.5 text-navy" />
+                        Share
+                      </button>
+                    )}
                   </div>
-                </button>
+                </div>
               ))
             )}
           </div>
@@ -1408,12 +1533,12 @@ export function DashboardView({
 
         {/* Frequently Used Templates */}
         <section className="min-w-0 lg:col-span-5 bg-white border border-slate-200 rounded-md overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
             <h2 className="text-sm font-bold text-navy">{t('dash.quickStartForms')}</h2>
             <button
               type="button"
               onClick={() => onOpenTemplates('ALL')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-clinical hover:text-navy hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-navy hover:underline cursor-pointer"
             >
               {t('dash.browseAll')}
               <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -1425,14 +1550,14 @@ export function DashboardView({
               return (
                 <div
                   key={tpl.code}
-                  className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70"
+                  className="px-4 sm:px-5 py-3 space-y-2 hover:bg-slate-50/70"
                 >
                   <button
                     type="button"
                     onClick={() => onOpenTemplateEditor(tpl, 'fill')}
-                    className="text-start min-w-0 flex-1 cursor-pointer group flex items-start gap-2.5"
+                    className="w-full text-start min-w-0 cursor-pointer group flex items-start gap-2.5"
                   >
-                    <DocumentTypeIcon type={tpl.documentType} className={`w-4 h-4 shrink-0 mt-0.5 ${getDocumentTypeIconColor(tpl.documentType)}`} />
+                    <DocumentTypeIcon type={tpl.documentType} className="w-4 h-4 shrink-0 mt-0.5 text-navy" />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-slate-900 truncate group-hover:text-navy group-hover:underline">
                         {translateFormTitle(tpl.title, lang)}
@@ -1442,167 +1567,55 @@ export function DashboardView({
                       </div>
                     </div>
                   </button>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 ps-6">
                     <button
                       type="button"
                       onClick={() => onPreviewTemplate(tpl)}
                       title="Preview form"
-                      className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 border border-slate-200 bg-white text-blue-600 hover:border-navy hover:bg-slate-50 rounded-sm cursor-pointer transition-colors"
+                      className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-navy rounded-sm cursor-pointer"
                       aria-label={`Preview ${tpl.title}`}
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5 text-navy" />
+                      Preview
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenTemplateEditor(tpl, 'fill')}
+                      className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 bg-navy text-xs font-semibold text-white hover:bg-navy-hover rounded-sm cursor-pointer"
+                    >
+                      <FilePenLine className="w-3.5 h-3.5 text-white" />
+                      Fill
+                    </button>
+                    {onDownloadTemplatePdf && (
+                      <button
+                        type="button"
+                        onClick={() => onDownloadTemplatePdf(tpl)}
+                        title="Save PDF"
+                        className="min-h-[32px] inline-flex items-center gap-1 px-2 py-1 border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-navy rounded-sm cursor-pointer"
+                        aria-label={`Download PDF ${tpl.title}`}
+                      >
+                        <Download className="w-3.5 h-3.5 text-navy" />
+                        PDF
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onOpenTemplateEditor(tpl, 'blank')}
                       title="Print Blank Copy"
-                      className="min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 border border-slate-200 bg-white text-slate-700 hover:border-navy hover:bg-slate-50 rounded-sm cursor-pointer transition-colors"
+                      className="min-h-[32px] inline-flex items-center justify-center p-1.5 border border-slate-200 bg-white text-navy hover:border-navy rounded-sm cursor-pointer"
                       aria-label={`Print blank ${tpl.title}`}
                     >
-                      <Printer className="w-3.5 h-3.5" />
+                      <Printer className="w-3.5 h-3.5 text-navy" />
                     </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </div>
-
-      {/* Browse by Hospital Department — Administration & Operational */}
-      {adminDepts.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-navy">
-                {t('dash.adminSectionTitle')}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {t('dash.adminSectionSub')}
-              </p>
-            </div>
-            <span className="text-xs text-slate-500 tabular-nums shrink-0">
-              {adminDepts.length} · {t('dash.scopeDepartments')} · {adminTemplatesCount}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-            {adminDepts.map((dept) => (
-              <button
-                key={dept.code}
-                type="button"
-                onClick={() => onOpenTemplates(dept.code)}
-                className="min-w-0 w-full group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
-              >
-                <DepartmentIcon
-                  code={dept.code}
-                  className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-1.5">
-                    <span className="text-xs sm:text-sm font-semibold text-navy leading-snug line-clamp-2 sm:line-clamp-1">
-                      {translateDepartmentName(dept.name, lang)}
-                    </span>
-                    <span dir="ltr" className="text-xs sm:text-xs font-mono tabular-nums text-teal-clinical font-semibold shrink-0">
-                      {dept.templateCount ?? 0}
-                    </span>
-                  </div>
-                  <p className="hidden sm:block text-xs text-slate-500 mt-1 line-clamp-2">{dept.description}</p>
-                  <div dir="ltr" className="text-xs sm:text-xs font-mono text-slate-400 mt-1 sm:mt-2 truncate">{dept.code} · {dept.floorWing}</div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Browse by Hospital Department — Clinical Research & Trials (EDC & eTMF) */}
-      {researchDepts.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-navy">
-                Clinical Research &amp; Trials (EDC &amp; eTMF)
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Jump straight into live studies, automated gap scanning, DIA eTMF Zones 01–11, or eCRF templates.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {onOpenResearchSuite && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => onOpenResearchSuite('overview')}
-                    className="h-7 px-2.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
-                  >
-                    Open Studies
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenResearchSuite('gaps')}
-                    className="h-7 px-2.5 rounded-sm border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 whitespace-nowrap cursor-pointer"
-                  >
-                    Gap Scanner
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenResearchSuite('forms')}
-                    className="h-7 px-2.5 rounded-sm border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
-                  >
-                    Templates
-                  </button>
-                </>
-              )}
-              <span className="text-xs text-slate-500 tabular-nums shrink-0">
-                {researchDepts.length} · {t('dash.scopeDepartments')} · {researchTemplatesCount}
-              </span>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-            {researchDepts.map((dept) => {
-              const targetTab = dept.code === 'ETMF' ? 'etmf' : 'edc';
-              return (
-                <div
-                  key={dept.code}
-                  className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3 sm:p-4 hover:border-navy transition-colors flex flex-col justify-between gap-2.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onOpenTemplates(dept.code)}
-                    className="w-full text-start flex items-start gap-2.5 sm:gap-3 cursor-pointer group"
-                  >
-                    <DepartmentIcon
-                      code={dept.code}
-                      className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-1.5">
-                        <span className="text-xs sm:text-sm font-semibold text-navy group-hover:underline leading-snug line-clamp-2 sm:line-clamp-1">
-                          {translateDepartmentName(dept.name, lang)}
-                        </span>
-                        <span dir="ltr" className="text-xs font-mono tabular-nums text-indigo-700 font-semibold shrink-0">
-                          {dept.templateCount ?? 0}
-                        </span>
-                      </div>
-                      <p className="hidden sm:block text-xs text-slate-500 mt-1 line-clamp-2">{dept.description}</p>
-                      <div dir="ltr" className="text-xs font-mono text-slate-400 mt-1 truncate">{dept.code} · {dept.floorWing}</div>
-                    </div>
-                  </button>
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => onOpenTemplates(dept.code)}
-                      className="font-semibold text-slate-600 hover:text-navy hover:underline cursor-pointer"
-                    >
-                      Browse {dept.templateCount ?? 0} templates
-                    </button>
-                    {onOpenResearchSuite && (
+                    {onShareTemplate && (
                       <button
                         type="button"
-                        onClick={() => onOpenResearchSuite(targetTab)}
-                        className="font-semibold text-indigo-700 hover:text-indigo-900 hover:underline cursor-pointer"
+                        onClick={() => onShareTemplate(tpl)}
+                        title="Share form link"
+                        className="min-h-[32px] inline-flex items-center justify-center p-1.5 border border-slate-200 bg-white text-navy hover:border-navy rounded-sm cursor-pointer"
+                        aria-label={`Share ${tpl.title}`}
                       >
-                        {dept.code === 'ETMF' ? 'Open eTMF Vault →' : 'Open EDC Studies →'}
+                        <Share2 className="w-3.5 h-3.5 text-navy" />
                       </button>
                     )}
                   </div>
@@ -1611,49 +1624,175 @@ export function DashboardView({
             })}
           </div>
         </section>
-      )}
+      </div>
 
-      {/* Browse by Hospital Department — Clinical Departments */}
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-navy">{t('dash.clinicalSectionTitle')}</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {t('dash.clinicalSectionSub')}
-            </p>
+      {/* Compact Tabbed Department Explorer (replaces 31-card wall) */}
+      <section className="bg-white border border-slate-200 rounded-md overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-bold text-navy me-2">Browse by Department</h2>
+            <div className="inline-flex items-center gap-1 p-0.5 rounded-md border border-slate-200 bg-white">
+              <button
+                type="button"
+                onClick={() => {
+                  setDeptTab('clinical');
+                  setShowAllDepts(false);
+                }}
+                className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
+                  deptTab === 'clinical' ? 'bg-navy text-white' : 'text-slate-600 hover:text-navy'
+                }`}
+              >
+                Clinical ({clinicalDepts.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeptTab('admin');
+                  setShowAllDepts(false);
+                }}
+                className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
+                  deptTab === 'admin' ? 'bg-navy text-white' : 'text-slate-600 hover:text-navy'
+                }`}
+              >
+                Operations ({adminDepts.length})
+              </button>
+              {researchDepts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeptTab('research');
+                    setShowAllDepts(false);
+                  }}
+                  className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
+                    deptTab === 'research' ? 'bg-navy text-white' : 'text-slate-600 hover:text-navy'
+                  }`}
+                >
+                  Research ({researchDepts.length})
+                </button>
+              )}
+            </div>
           </div>
-          <span className="text-xs text-slate-500 tabular-nums shrink-0">
-            {clinicalDepts.length} · {t('dash.scopeDepartments')} · {clinicalTemplatesCount}
-          </span>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-          {clinicalDepts.map((dept) => (
+
+          <div className="flex items-center gap-3 text-xs">
+            {deptTab === 'research' && onOpenResearchSuite && (
+              <button
+                type="button"
+                onClick={() => onOpenResearchSuite('overview')}
+                className="font-semibold text-navy hover:underline cursor-pointer"
+              >
+                Open EDC / eTMF Suite →
+              </button>
+            )}
             <button
-              key={dept.code}
               type="button"
-              onClick={() => onOpenTemplates(dept.code)}
-              className="min-w-0 w-full group bg-white border border-slate-200 rounded-md p-3 sm:p-4 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3"
+              onClick={() => onOpenTemplates('ALL')}
+              className="font-semibold text-teal-clinical hover:text-navy hover:underline cursor-pointer"
             >
-              <DepartmentIcon
-                code={dept.code}
-                className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-1.5">
-                  <span className="text-xs sm:text-sm font-semibold text-navy leading-snug line-clamp-2 sm:line-clamp-1">
-                    {translateDepartmentName(dept.name, lang)}
-                  </span>
-                  <span dir="ltr" className="text-xs sm:text-xs font-mono tabular-nums text-teal-clinical font-semibold shrink-0">
-                    {dept.templateCount ?? 0}
-                  </span>
-                </div>
-                <p className="hidden sm:block text-xs text-slate-500 mt-1 line-clamp-2">{dept.description}</p>
-                <div dir="ltr" className="text-xs sm:text-xs font-mono text-slate-400 mt-1 sm:mt-2 truncate">{dept.code} · {dept.floorWing}</div>
-              </div>
+              {t('dash.browseAll')}
             </button>
-          ))}
+          </div>
         </div>
+
+        {(() => {
+          const activeList =
+            deptTab === 'admin'
+              ? adminDepts
+              : deptTab === 'research'
+                ? researchDepts
+                : clinicalDepts;
+          const visibleList = showAllDepts ? activeList : activeList.slice(0, 6);
+          const hiddenCount = Math.max(0, activeList.length - visibleList.length);
+
+          return (
+            <div className="p-4 sm:p-5 space-y-3">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+                {visibleList.map((dept) => (
+                  <button
+                    key={dept.code}
+                    type="button"
+                    onClick={() => onOpenTemplates(dept.code)}
+                    className="min-w-0 w-full group bg-white border border-slate-200 rounded-md p-3 sm:p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-2.5"
+                  >
+                    <DepartmentIcon
+                      code={dept.code}
+                      className={`w-5 h-5 shrink-0 mt-0.5 ${getDepartmentIconColor(dept.code)}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-1.5">
+                        <span className="text-xs sm:text-sm font-semibold text-navy leading-snug line-clamp-1">
+                          {translateDepartmentName(dept.name, lang)}
+                        </span>
+                        <span dir="ltr" className="text-xs font-mono tabular-nums text-teal-clinical font-semibold shrink-0">
+                          {dept.templateCount ?? 0}
+                        </span>
+                      </div>
+                      <div dir="ltr" className="text-xs font-mono text-slate-400 mt-0.5 truncate">
+                        {dept.code} · {dept.floorWing}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <div>
+                  {hiddenCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllDepts(true)}
+                      className="font-semibold text-navy hover:underline cursor-pointer"
+                    >
+                      Show all {activeList.length} departments (+{hiddenCount} more)
+                    </button>
+                  ) : activeList.length > 6 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllDepts(false)}
+                      className="font-semibold text-slate-600 hover:text-navy hover:underline cursor-pointer"
+                    >
+                      Show fewer
+                    </button>
+                  ) : (
+                    <span className="tabular-nums">
+                      {activeList.length} {t('dash.scopeDepartments')} · {totalTemplates.toLocaleString()} forms
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {onOpenFormSuggestions && (
+                    <button
+                      type="button"
+                      onClick={onOpenFormSuggestions}
+                      className="inline-flex items-center gap-1 hover:text-navy cursor-pointer"
+                    >
+                      <Lightbulb className="w-3.5 h-3.5" />
+                      <span>Suggest Form / Field</span>
+                    </button>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={onOpenVerify}
+                    className="hover:text-navy cursor-pointer"
+                  >
+                    {t('dash.verifyQr')}
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={onOpenBranding}
+                    className="hover:text-navy cursor-pointer"
+                  >
+                    {t('dash.letterheadSeal')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </section>
+      </div>
     </div>
   );
 }

@@ -49,6 +49,7 @@ export function createRateLimiter(maxRequests: number, windowMs: number) {
 
 export const publicVerifyLimiter = createRateLimiter(60, 60_000);
 export const aiSuggestLimiter = createRateLimiter(30, 60_000);
+export const ocrScanLimiter = createRateLimiter(20, 5 * 60_000);
 export const staffAuthLimiter = createRateLimiter(25, 60_000);
 
 /** MIME types safe for sandboxed inline browser preview (never SVG or HTML). */
@@ -218,6 +219,7 @@ export const updateDocumentSchema = z.object({
 
 export const commentSchema = z.object({
   body: z.string().min(1).max(1500),
+  parentCommentId: z.number().int().positive().nullable().optional(),
   fieldKey: z.string().max(100).nullable().optional(),
   sectionTitle: z.string().max(160).nullable().optional(),
   mentionedEmails: z.array(z.string().max(160)).max(20).optional(),

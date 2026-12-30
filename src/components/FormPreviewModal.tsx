@@ -1,6 +1,6 @@
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {useEffect, useRef, useState} from 'react';
-import {Check, Download, FileCode2, FilePenLine, Link2, Loader2, Printer, QrCode, UserCheck, X} from 'lucide-react';
+import {Check, Download, FileCode2, FilePenLine, Link2, Loader2, Printer, QrCode, Share2, UserCheck, X} from 'lucide-react';
 import {downloadClinicalHtmlSnapshot} from '../lib/clinical-html.ts';
 import {buildFormPath, buildFormUrl, copyTextToClipboard} from '../lib/form-urls.ts';
 import {applyPrintPageSize} from '../lib/print-utils.ts';
@@ -210,6 +210,19 @@ export function FormPreviewModal({
     }
   };
 
+  const handleShareLink = async () => {
+    const url = buildFormUrl(template.code);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({title: template.title, url});
+        return;
+      } catch {
+        // User cancelled or share unsupported — fall back to clipboard copy
+      }
+    }
+    await handleCopyLink();
+  };
+
   const fieldCount = template.schemaJson.sections.reduce((acc, s) => acc + s.fields.length, 0);
   const hasRegisterTable = template.schemaJson.sections.some((sec) =>
     sec.fields.some(
@@ -334,7 +347,7 @@ export function FormPreviewModal({
 
   return (
     <div
-      className="preview-modal-portal print-modal-root fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-6 overflow-y-auto"
+      className="preview-modal-portal print-modal-root fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-slate-900/50 p-0 sm:p-6 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={`${translateUiText('Preview', langPrefs.primaryLang)} ${translateFormTitle(template.title, langPrefs.primaryLang)}`}
@@ -344,25 +357,33 @@ export function FormPreviewModal({
     >
       <div
         className={`print-modal-card glass-modal-surface w-full ${
-          effectiveOrientation === 'LANDSCAPE' || hasRegisterTable ? 'max-w-[98vw]' : 'max-w-[1120px]'
-        } max-h-[94vh] bg-white border border-slate-200 rounded-lg shadow-2xl flex flex-col overflow-hidden`}
+          effectiveOrientation === 'LANDSCAPE' || hasRegisterTable ? 'sm:max-w-[98vw]' : 'sm:max-w-[1120px]'
+        } h-[100dvh] sm:h-auto sm:max-h-[94vh] bg-white border-0 sm:border sm:border-slate-200 rounded-none sm:rounded-lg flex flex-col overflow-hidden`}
       >
-        {/* Modal Control Header */}
-        <div className="no-print px-3 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 glass-chrome shrink-0">
+        {/* Modal Control Header — compact 2-row chrome on mobile so document fills screen */}
+        <div className="no-print px-3 sm:px-5 py-2.5 sm:py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 glass-chrome shrink-0 safe-pt">
           <div className="flex items-start gap-2.5 min-w-0 flex-1">
-            <DocumentTypeIcon type={template.documentType} className="w-5 h-5 text-navy shrink-0 mt-0.5" />
+            <DocumentTypeIcon type={template.documentType} className="w-4 h-4 sm:w-5 sm:h-5 text-navy shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-navy leading-snug break-words">
+              <h2 className="text-sm font-bold text-navy leading-snug truncate sm:break-words sm:whitespace-normal">
                 {translateFormTitle(template.title, langPrefs.primaryLang)}
               </h2>
-              <p className="text-xs font-mono text-slate-500 tabular-nums mt-0.5">
-                {formPath} · {translateDocType(template.documentType, langPrefs.primaryLang, DOCUMENT_TYPE_LABELS[template.documentType])} ·{' '}
-                {formatPaperDimensionsLabel(paperSize, effectiveOrientation)} · {fieldCount} {translateUiText('Fields', langPrefs.primaryLang).toLowerCase()} · v{template.currentVersion} · {(template.downloadCount ?? 0).toLocaleString()} {translateUiText('Downloads', langPrefs.primaryLang).toLowerCase()}
+              <p className="text-[11px] sm:text-xs font-mono text-slate-500 tabular-nums mt-0.5 truncate sm:whitespace-normal">
+                {template.code} · {formatPaperDimensionsLabel(paperSize, effectiveOrientation)} · {fieldCount} {translateUiText('Fields', langPrefs.primaryLang).toLowerCase()} · v{template.currentVersion}
+                <span className="hidden sm:inline"> · {translateDocType(template.documentType, langPrefs.primaryLang, DOCUMENT_TYPE_LABELS[template.documentType])} · {(template.downloadCount ?? 0).toLocaleString()} {translateUiText('Downloads', langPrefs.primaryLang).toLowerCase()}</span>
               </p>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="sm:hidden p-2 -mr-1 text-navy hover:bg-slate-100 rounded-md cursor-pointer shrink-0"
+              aria-label={t('wsx.close')}
+            >
+              <X className="w-5 h-5 text-navy" />
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="tab-strip flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible pb-0.5 sm:pb-0 shrink-0 -mx-1 px-1 sm:mx-0 sm:px-0">
             {onSwitchFormCode &&
               (template.code === 'NURS-REG-HOSP-01' || template.code === 'NOTES-REG-CONS-01') && (
                 <button
@@ -374,20 +395,20 @@ export function FormPreviewModal({
                         : 'NURS-REG-HOSP-01',
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-teal-clinical bg-teal-50 text-xs font-semibold text-navy hover:bg-teal-100 whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-sm border border-slate-300 bg-slate-50 text-xs font-semibold text-navy hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {template.code === 'NURS-REG-HOSP-01'
-                    ? "Switch to Doctor's Consultation Book (3×A4)"
-                    : 'Switch to Admission Register (24-Col)'}
+                    ? "Doctor's Book (3×A4)"
+                    : 'Admission Register'}
                 </button>
               )}
 
             {/* Digital Fill / Blank Toggle */}
-            <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-sm">
+            <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-sm shrink-0">
               <button
                 type="button"
                 onClick={() => setMode('fill')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 py-1.5 sm:py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
                   mode === 'fill' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
                 }`}
               >
@@ -396,7 +417,7 @@ export function FormPreviewModal({
               <button
                 type="button"
                 onClick={() => setMode('blank')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-sm whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 py-1.5 sm:py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
                   mode === 'blank' ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
                 }`}
               >
@@ -404,30 +425,32 @@ export function FormPreviewModal({
               </button>
             </div>
 
-            <LanguagePairPicker
-              compact
-              primaryLang={langPrefs.primaryLang}
-              secondaryLang={langPrefs.secondaryLang}
-              onChange={(primary: FormLanguageCode, secondary: FormLanguageCode | null) => {
-                setLangPrefs({primaryLang: primary, secondaryLang: secondary});
-                saveFormLanguagePrefs(primary, secondary);
-                emitLanguageChange(primary, secondary);
-                setPreviewFormData((prev) => ({
-                  ...prev,
-                  __lang: {primary, secondary},
-                }));
-              }}
-            />
+            <div className="shrink-0">
+              <LanguagePairPicker
+                compact
+                primaryLang={langPrefs.primaryLang}
+                secondaryLang={langPrefs.secondaryLang}
+                onChange={(primary: FormLanguageCode, secondary: FormLanguageCode | null) => {
+                  setLangPrefs({primaryLang: primary, secondaryLang: secondary});
+                  saveFormLanguagePrefs(primary, secondary);
+                  emitLanguageChange(primary, secondary);
+                  setPreviewFormData((prev) => ({
+                    ...prev,
+                    __lang: {primary, secondary},
+                  }));
+                }}
+              />
+            </div>
 
             {/* Paper Size Toggle: A4, A5, 3×A4 Long Book, 4×A4 Long Book */}
-            <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-sm">
+            <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-sm shrink-0">
               {PAPER_SIZE_LIST.map((size) => (
                 <button
                   key={size}
                   type="button"
                   title={PAPER_SIZE_SPECS[size].label}
                   onClick={() => setPaperSize(size)}
-                  className={`px-2 py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
+                  className={`px-2 py-1.5 sm:py-1 text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer ${
                     paperSize === size ? 'bg-navy text-white' : 'text-navy hover:bg-slate-200/70'
                   }`}
                 >
@@ -439,7 +462,7 @@ export function FormPreviewModal({
             <button
               type="button"
               onClick={() => void handleCopyLink()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
               title={`Copy direct link (${formPath})`}
             >
               {copiedLink ? (
@@ -453,10 +476,10 @@ export function FormPreviewModal({
             <button
               type="button"
               onClick={() => setQrModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-teal-600/40 bg-white text-xs font-semibold text-teal-800 hover:bg-teal-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
               title="Generate instant QR code & verify live document authenticity"
             >
-              <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+              <QrCode className="w-3.5 h-3.5 text-navy" />
               {savedPreviewDoc?.verificationCode ? `QR · ${savedPreviewDoc.verificationCode}` : 'QR & Verify'}
             </button>
 
@@ -464,7 +487,7 @@ export function FormPreviewModal({
               type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownloadPdf()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-teal-clinical text-xs font-semibold text-white hover:bg-[#0A705C] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
               title={`Download formatted ${paperSize} PDF`}
             >
               {downloading === 'pdf' ? (
@@ -479,7 +502,7 @@ export function FormPreviewModal({
               type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownloadHtml()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
               title="Download standalone formatted HTML file (exact layout offline)"
             >
               {downloading === 'html' ? (
@@ -493,7 +516,7 @@ export function FormPreviewModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5 text-navy" />
               Print {PAPER_SIZE_SPECS[paperSize].shortLabel} {effectiveOrientation === 'LANDSCAPE' ? 'Landscape' : ''}
@@ -509,7 +532,7 @@ export function FormPreviewModal({
                   mode === 'fill' ? previewFormData : undefined,
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap shrink-0 cursor-pointer"
             >
               <FilePenLine className="w-3.5 h-3.5 text-white" />
               Save / Full Editor
@@ -518,7 +541,7 @@ export function FormPreviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-navy hover:bg-slate-100 rounded-sm cursor-pointer"
+              className="hidden sm:inline-flex p-1.5 text-navy hover:bg-slate-100 rounded-sm cursor-pointer shrink-0"
               aria-label={t('wsx.close')}
             >
               <X className="w-4 h-4 text-navy" />
@@ -569,10 +592,10 @@ export function FormPreviewModal({
           </div>
         )}
 
-        {/* Scrollable Sheet Preview */}
+        {/* Scrollable Sheet Preview — horizontal & vertical scrolling on mobile */}
         <div
           ref={sheetContainerRef}
-          className="flex-1 overflow-y-auto print:overflow-visible bg-white p-3 sm:p-6 lg:p-8 print:bg-white print:p-0"
+          className="flex-1 overflow-auto print:overflow-visible bg-slate-50 sm:bg-white p-2 sm:p-6 lg:p-8 print:bg-white print:p-0"
         >
           <ClinicalFormRenderer
             template={template}
@@ -595,6 +618,56 @@ export function FormPreviewModal({
               }))
             }
           />
+        </div>
+
+        {/* Sticky Mobile Bottom Action Bar (flat monochrome) */}
+        <div className="no-print sm:hidden border-t border-slate-200 bg-white px-2 py-2 safe-pb shrink-0">
+          <div className="grid grid-cols-4 gap-1.5">
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-md border border-slate-200 bg-white text-navy text-[11px] font-semibold active:bg-slate-100 cursor-pointer"
+            >
+              <Printer className="w-4 h-4 text-navy" />
+              <span>Print</span>
+            </button>
+            <button
+              type="button"
+              disabled={downloading !== null}
+              onClick={() => void handleDownloadPdf()}
+              className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-md bg-navy text-white text-[11px] font-semibold disabled:opacity-60 cursor-pointer"
+            >
+              {downloading === 'pdf' ? (
+                <Loader2 className="w-4 h-4 text-white animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 text-white" />
+              )}
+              <span>{downloading === 'pdf' ? 'Saving…' : 'Save PDF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleShareLink()}
+              className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-md border border-slate-200 bg-white text-navy text-[11px] font-semibold active:bg-slate-100 cursor-pointer"
+            >
+              {copiedLink ? <Check className="w-4 h-4 text-navy" /> : <Share2 className="w-4 h-4 text-navy" />}
+              <span>{copiedLink ? 'Copied' : 'Share'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenInEditor(
+                  template,
+                  mode,
+                  paperSize,
+                  mode === 'fill' ? previewFormData : undefined,
+                )
+              }
+              className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-md border border-navy bg-slate-50 text-navy text-[11px] font-semibold active:bg-slate-200 cursor-pointer"
+            >
+              <FilePenLine className="w-4 h-4 text-navy" />
+              <span>Edit / Save</span>
+            </button>
+          </div>
         </div>
       </div>
 

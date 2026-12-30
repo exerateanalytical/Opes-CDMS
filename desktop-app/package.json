@@ -1,0 +1,80 @@
+{
+  "name": "opes-cdms-desktop",
+  "version": "1.0.0",
+  "description": "OPES CDMS installable offline-first desktop application with bundled SQLite database, 1,446+ clinical forms, Ed25519 1-year licensing, and opescdms.com account sync.",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "rebuild": "electron-rebuild -f -w better-sqlite3",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.4.0",
+    "electron-builder": "^25.1.8",
+    "@electron/rebuild": "^3.7.1"
+  },
+  "build": {
+    "appId": "com.opescdms.desktop",
+    "productName": "OPES CDMS",
+    "copyright": "Copyright © OPES Health Systems (opeshealthsystems.com)",
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://opescdms.com/api/v1/desktop/updates/releases"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "renderer/**/*",
+      "seed/**/*",
+      "keys/**/*",
+      "assets/**/*",
+      "config.json"
+    ],
+    "extraResources": [
+      {
+        "from": "seed",
+        "to": "seed"
+      },
+      {
+        "from": "keys",
+        "to": "keys"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "OPES CDMS"
+    },
+    "mac": {
+      "category": "public.app-category.medical",
+      "target": ["dmg"],
+      "icon": "assets/icon.png"
+    },
+    "linux": {
+      "category": "Office",
+      "target": ["AppImage", "deb"],
+      "icon": "assets/icon.png"
+    }
+  }
+}

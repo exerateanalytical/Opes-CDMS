@@ -108,11 +108,11 @@ export function SidebarCatalogTriggers({
         >
           <FolderKanban
             className={`w-[18px] h-[18px] shrink-0 ${
-              activeTypeLabel ? 'text-white' : 'text-indigo-600'
+              activeTypeLabel ? 'text-white' : 'text-navy'
             }`}
           />
           {activeTypeLabel && (
-            <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-teal-400" />
+            <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-navy" />
           )}
         </button>
         <button
@@ -128,11 +128,11 @@ export function SidebarCatalogTriggers({
         >
           <Building2
             className={`w-[18px] h-[18px] shrink-0 ${
-              activeDeptLabel ? 'text-white' : 'text-teal-600'
+              activeDeptLabel ? 'text-white' : 'text-navy'
             }`}
           />
           {activeDeptLabel && (
-            <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-teal-400" />
+            <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-navy" />
           )}
         </button>
       </div>
@@ -153,11 +153,11 @@ export function SidebarCatalogTriggers({
             : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
         }`}
       >
-        <FolderKanban className="w-[18px] h-[18px] shrink-0 text-indigo-600" />
+        <FolderKanban className="w-[18px] h-[18px] shrink-0 text-navy" />
         <div className="flex-1 min-w-0 text-start">
           <div className="truncate">{ui('Document Type')}</div>
           {activeTypeLabel && (
-            <div className="text-[11px] font-semibold text-teal-clinical truncate">
+            <div className="text-[11px] font-semibold text-navy truncate">
               {activeTypeLabel}
             </div>
           )}
@@ -170,15 +170,15 @@ export function SidebarCatalogTriggers({
         onClick={() => onExpandAndOpen('departments')}
         className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer ${
           activeDeptLabel
-            ? 'bg-navy/5 text-navy border border-navy/15'
+            ? 'bg-slate-100 text-navy border border-slate-200'
             : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
         }`}
       >
-        <Building2 className="w-[18px] h-[18px] shrink-0 text-teal-600" />
+        <Building2 className="w-[18px] h-[18px] shrink-0 text-navy" />
         <div className="flex-1 min-w-0 text-start">
           <div className="truncate">{ui('Department')}</div>
           {activeDeptLabel ? (
-            <div className="text-[11px] font-semibold text-teal-clinical truncate">
+            <div className="text-[11px] font-semibold text-navy truncate">
               {activeDeptLabel}
             </div>
           ) : null}

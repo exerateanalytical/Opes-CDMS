@@ -145,6 +145,19 @@ export function AdminCpanelDeepSection({onNotice}: AdminCpanelDeepSectionProps) 
   const [sendingWh, setSendingWh] = useState(false);
   const [retryingId, setRetryingId] = useState<number | null>(null);
 
+  // SMS & WhatsApp Clinical Messaging Gateway
+  const [smsStatus, setSmsStatus] = useState<{
+    smsProvider: string;
+    smsConfigured: boolean;
+    whatsappConfigured: boolean;
+    expoPushEnabled: boolean;
+    fromIdentifier: string;
+  } | null>(null);
+  const [smsTo, setSmsTo] = useState('');
+  const [smsChannel, setSmsChannel] = useState<'SMS' | 'WHATSAPP'>('SMS');
+  const [smsBody, setSmsBody] = useState('OPES CDMS test clinical alert: SMS gateway verified.');
+  const [sendingSms, setSendingSms] = useState(false);
+
   const loadSessions = useCallback(async () => {
     setLoading(true);
     try {
@@ -158,6 +171,46 @@ export function AdminCpanelDeepSection({onNotice}: AdminCpanelDeepSectionProps) 
       setLoading(false);
     }
   }, [includeRevoked, onNotice]);
+
+  useEffect(() => {
+    if (tab !== 'webhooks') return;
+    void apiFetch<{
+      messaging?: {
+        smsProvider: string;
+        smsConfigured: boolean;
+        whatsappConfigured: boolean;
+        expoPushEnabled: boolean;
+        fromIdentifier: string;
+      };
+    }>('/api/v1/ops/messaging-status')
+      .then((res) => setSmsStatus(res.messaging ?? null))
+      .catch(() => setSmsStatus(null));
+  }, [tab]);
+
+  const handleSendTestSms = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!smsTo.trim() || !smsBody.trim()) return;
+    setSendingSms(true);
+    try {
+      const res = await authFetch('/api/v1/ops/send-sms', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({to: smsTo.trim(), body: smsBody.trim(), channel: smsChannel}),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        delivered?: boolean;
+        provider?: string;
+        error?: string;
+      };
+      if (res.ok && data.delivered) {
+        onNotice('ok', `Test ${smsChannel} dispatched via ${data.provider || 'gateway'}.`);
+      } else {
+        onNotice('err', data.error || 'SMS gateway not configured — add Twilio or Africa’s Talking env vars.');
+      }
+    } finally {
+      setSendingSms(false);
+    }
+  };
 
   const loadFailedLogins = useCallback(async () => {
     setLoading(true);
@@ -990,6 +1043,61 @@ export function AdminCpanelDeepSection({onNotice}: AdminCpanelDeepSectionProps) 
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* SMS & WhatsApp Clinical Messaging Gateway */}
+          <div className="rounded-md border border-slate-200 bg-white p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wide text-navy">
+                  SMS &amp; WhatsApp Clinical Messaging Gateway
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Patient reminders, critical lab escalation SMS, and WhatsApp alerts via Twilio or Africa&apos;s Talking.
+                </p>
+              </div>
+              {smsStatus && (
+                <div className="font-mono text-[11px] text-slate-600">
+                  Provider: <strong className="text-navy uppercase">{smsStatus.smsProvider}</strong> · SMS:{' '}
+                  <strong>{smsStatus.smsConfigured ? 'Ready' : 'Env Required'}</strong> · WhatsApp:{' '}
+                  <strong>{smsStatus.whatsappConfigured ? 'Ready' : 'Env Required'}</strong> · Expo Push:{' '}
+                  <strong>{smsStatus.expoPushEnabled ? 'Active' : 'Off'}</strong>
+                </div>
+              )}
+            </div>
+            <form onSubmit={(e) => void handleSendTestSms(e)} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
+              <input
+                type="text"
+                required
+                value={smsTo}
+                onChange={(e) => setSmsTo(e.target.value)}
+                placeholder="Recipient E.164 (+2376... / +1...)"
+                className="h-9 px-3 rounded-md border border-slate-300 font-mono"
+              />
+              <select
+                value={smsChannel}
+                onChange={(e) => setSmsChannel(e.target.value as 'SMS' | 'WHATSAPP')}
+                className="h-9 px-2.5 rounded-md border border-slate-300 bg-white font-semibold"
+              >
+                <option value="SMS">SMS Channel</option>
+                <option value="WHATSAPP">WhatsApp (Twilio)</option>
+              </select>
+              <input
+                type="text"
+                required
+                value={smsBody}
+                onChange={(e) => setSmsBody(e.target.value)}
+                placeholder="Test message text"
+                className="h-9 px-3 rounded-md border border-slate-300"
+              />
+              <button
+                type="submit"
+                disabled={sendingSms}
+                className="h-9 px-4 rounded-md bg-navy text-white font-semibold hover:bg-navy-hover disabled:opacity-50 cursor-pointer"
+              >
+                {sendingSms ? 'Sending…' : `Send Test ${smsChannel}`}
+              </button>
+            </form>
           </div>
         </div>
       )}

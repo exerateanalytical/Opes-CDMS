@@ -1,15 +1,18 @@
 /**
  * @module components/workspace/MobileBottomNav
  *
- * Role-aware 4-tab fixed mobile navigation bar for OPES CDMS (< 1024px viewports).
- * Adapts tabs cleanly for Administrators, Hospital Operations staff, and Clinicians.
+ * Role-aware fixed mobile navigation bar for OPES CDMS (< 1024px viewports).
+ * Surfaces the highest-frequency bedside workflows (Home, Inpatient Ward Hub,
+ * center OCR Scan, Patients, Records) cleanly within the thumb zone.
  */
 import {
+  BedDouble,
   Briefcase,
   CheckSquare,
   ClipboardList,
   FolderOpen,
   LayoutDashboard,
+  ScanText,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -20,45 +23,56 @@ export interface MobileBottomNavProps {
   role: string;
   route: AppRoute;
   hasActiveDocument: boolean;
+  queuePendingCount?: number;
   onSelectRoute: (route: AppRoute) => void;
   onOpenTemplates: () => void;
+  onOpenOcrScanner?: () => void;
 }
 
-/** Fixed 4-tab mobile navigation bar extracted from App.tsx. */
+/** Fixed native-feel thumb-zone mobile navigation bar. */
 export function MobileBottomNav({
   role,
   route,
   hasActiveDocument,
+  queuePendingCount = 0,
   onSelectRoute,
   onOpenTemplates,
+  onOpenOcrScanner,
 }: MobileBottomNavProps) {
   const {t} = useLanguage();
   const roleUpper = role.toUpperCase();
 
-  const tabs =
+  type TabItem = {
+    key: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    active: boolean;
+    badge?: number;
+    accent?: boolean;
+    onClick: () => void;
+  };
+
+  const tabs: TabItem[] =
     roleUpper === 'ADMIN'
       ? [
           {
             key: 'admin-panel',
             label: t('ws.tabAdmin'),
             icon: ShieldCheck,
-            activeColor: 'text-rose-600',
             active: route === 'admin-panel',
             onClick: () => onSelectRoute('admin-panel'),
           },
           {
-            key: 'dashboard',
-            label: t('ws.tabHome'),
-            icon: LayoutDashboard,
-            activeColor: 'text-blue-600',
-            active: route === 'dashboard',
-            onClick: () => onSelectRoute('dashboard'),
+            key: 'ward-ops',
+            label: 'Ward Hub',
+            icon: BedDouble,
+            active: route === 'ward-ops',
+            onClick: () => onSelectRoute('ward-ops'),
           },
           {
             key: 'templates',
             label: t('ws.tabForms'),
             icon: ClipboardList,
-            activeColor: 'text-indigo-600',
             active: route === 'templates' || (route === 'editor' && !hasActiveDocument),
             onClick: onOpenTemplates,
           },
@@ -66,7 +80,6 @@ export function MobileBottomNav({
             key: 'records',
             label: t('ws.tabRecords'),
             icon: FolderOpen,
-            activeColor: 'text-emerald-600',
             active: route === 'records' || (route === 'editor' && hasActiveDocument),
             onClick: () => onSelectRoute('records'),
           },
@@ -81,7 +94,6 @@ export function MobileBottomNav({
               key: 'ops-hub',
               label: t('ws.tabOps'),
               icon: Briefcase,
-              activeColor: 'text-amber-600',
               active: route === 'ops-hub',
               onClick: () => onSelectRoute('ops-hub'),
             },
@@ -89,15 +101,14 @@ export function MobileBottomNav({
               key: 'queue',
               label: t('ws.tabQueue'),
               icon: CheckSquare,
-              activeColor: 'text-emerald-600',
               active: route === 'queue',
+              badge: queuePendingCount,
               onClick: () => onSelectRoute('queue'),
             },
             {
               key: 'templates',
               label: t('ws.tabForms'),
               icon: ClipboardList,
-              activeColor: 'text-indigo-600',
               active: route === 'templates' || (route === 'editor' && !hasActiveDocument),
               onClick: onOpenTemplates,
             },
@@ -105,7 +116,6 @@ export function MobileBottomNav({
               key: 'records',
               label: t('ws.tabRecords'),
               icon: FolderOpen,
-              activeColor: 'text-blue-600',
               active: route === 'records' || (route === 'editor' && hasActiveDocument),
               onClick: () => onSelectRoute('records'),
             },
@@ -115,23 +125,20 @@ export function MobileBottomNav({
               key: 'dashboard',
               label: t('ws.tabHome'),
               icon: LayoutDashboard,
-              activeColor: 'text-blue-600',
               active: route === 'dashboard',
               onClick: () => onSelectRoute('dashboard'),
             },
             {
-              key: 'templates',
-              label: t('ws.tabForms'),
-              icon: ClipboardList,
-              activeColor: 'text-indigo-600',
-              active: route === 'templates' || (route === 'editor' && !hasActiveDocument),
-              onClick: onOpenTemplates,
+              key: 'ward-ops',
+              label: 'Ward Hub',
+              icon: BedDouble,
+              active: route === 'ward-ops',
+              onClick: () => onSelectRoute('ward-ops'),
             },
             {
               key: 'patients',
               label: t('ws.tabPatients'),
               icon: Users,
-              activeColor: 'text-teal-600',
               active: route === 'patients',
               onClick: () => onSelectRoute('patients'),
             },
@@ -139,36 +146,79 @@ export function MobileBottomNav({
               key: 'records',
               label: t('ws.tabRecords'),
               icon: FolderOpen,
-              activeColor: 'text-emerald-600',
               active: route === 'records' || (route === 'editor' && hasActiveDocument),
               onClick: () => onSelectRoute('records'),
             },
           ];
 
+  const finalTabs: TabItem[] = onOpenOcrScanner
+    ? [
+        tabs[0],
+        tabs[1],
+        {
+          key: 'ocr-scan',
+          label: 'Scan OCR',
+          icon: ScanText,
+          active: false,
+          accent: true,
+          onClick: onOpenOcrScanner,
+        },
+        tabs[2],
+        tabs[3],
+      ]
+    : tabs;
+
   return (
     <nav
       aria-label="Mobile workspace navigation"
-      className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 glass-chrome border-t border-slate-200 grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
+      className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 safe-pb"
     >
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
-        return (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={tab.onClick}
-            className={`relative h-14 flex flex-col items-center justify-center gap-1 px-1 text-xs transition-colors cursor-pointer min-w-0 ${
-              tab.active ? 'text-navy font-semibold' : 'text-slate-500 font-medium'
-            }`}
-          >
-            {tab.active && (
-              <span className="absolute top-0 inset-x-4 h-0.5 bg-navy" aria-hidden="true" />
-            )}
-            <Icon className={`w-5 h-5 shrink-0 ${tab.active ? tab.activeColor : 'text-slate-500'}`} />
-            <span className="leading-none max-w-full truncate">{tab.label}</span>
-          </button>
-        );
-      })}
+      <div className={`grid ${finalTabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4'} h-[58px] px-1`}>
+        {finalTabs.map((tab) => {
+          const Icon = tab.icon;
+          const badgeCount = tab.badge ?? 0;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={tab.onClick}
+              aria-current={tab.active ? 'page' : undefined}
+              className={`relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 px-1 transition-transform duration-150 active:scale-[0.95] cursor-pointer min-w-0 ${
+                tab.accent
+                  ? 'text-navy font-semibold'
+                  : tab.active
+                    ? 'text-navy font-semibold'
+                    : 'text-slate-500 font-medium'
+              }`}
+            >
+              <span
+                className={`relative inline-flex items-center justify-center w-11 h-7 rounded-md transition-colors duration-150 ${
+                  tab.accent
+                    ? 'bg-navy text-white'
+                    : tab.active
+                      ? 'bg-slate-100'
+                      : 'bg-transparent'
+                }`}
+              >
+                <Icon
+                  className={`w-[19px] h-[19px] shrink-0 ${
+                    tab.accent ? 'text-white' : tab.active ? 'text-navy' : 'text-slate-500'
+                  }`}
+                  strokeWidth={tab.active || tab.accent ? 2.15 : 1.75}
+                />
+                {badgeCount > 0 && (
+                  <span className="absolute -top-1 -end-1 min-w-[16px] h-[16px] px-1 rounded-full bg-navy text-white text-[10px] leading-none font-mono font-bold tabular-nums flex items-center justify-center">
+                    {badgeCount > 99 ? '99+' : badgeCount}
+                  </span>
+                )}
+              </span>
+              <span className="mobile-tab-caption max-w-full truncate whitespace-nowrap">
+                {tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
 }

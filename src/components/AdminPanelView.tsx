@@ -282,6 +282,12 @@ export function AdminPanelView({
   const [section, setSection] = useState<AdminSection>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarQuery, setSidebarQuery] = useState('');
+  const [openAdminGroups, setOpenAdminGroups] = useState<Record<string, boolean>>({
+    Core: true,
+    'Content & Inbox': true,
+    'Governance & cPanel': false,
+    System: false,
+  });
   const [csvImportMode, setCsvImportMode] = useState<'staff' | 'patients' | null>(null);
   const [notice, setNotice] = useState<{tone: 'ok' | 'err'; text: string} | null>(null);
 
@@ -885,11 +891,11 @@ export function AdminPanelView({
     {
       heading: 'Core',
       items: [
-        {id: 'overview', label: t('adm.tabOverview'), icon: LayoutDashboard, color: 'text-blue-600'},
-        {id: 'forms', label: t('adm.tabForms'), icon: FileText, color: 'text-indigo-600'},
-        {id: 'departments', label: 'Departments', icon: Layers, color: 'text-cyan-600'},
-        {id: 'users', label: t('adm.tabUsers'), icon: Users, color: 'text-teal-600'},
-        {id: 'institutions', label: t('adm.tabInstitutions'), icon: Building2, color: 'text-emerald-600'},
+        {id: 'overview', label: t('adm.tabOverview'), icon: LayoutDashboard, color: 'text-navy'},
+        {id: 'forms', label: t('adm.tabForms'), icon: FileText, color: 'text-navy'},
+        {id: 'departments', label: 'Departments', icon: Layers, color: 'text-navy'},
+        {id: 'users', label: t('adm.tabUsers'), icon: Users, color: 'text-navy'},
+        {id: 'institutions', label: t('adm.tabInstitutions'), icon: Building2, color: 'text-navy'},
       ],
     },
     {
@@ -899,42 +905,46 @@ export function AdminPanelView({
           id: 'inbox',
           label: 'Inbox & Messages',
           icon: Inbox,
-          color: 'text-rose-600',
+          color: 'text-teal-clinical',
           badge: overview?.counts.contactQueued || 0,
         },
         {
           id: 'suggestions',
           label: 'Suggestions Queue',
           icon: Lightbulb,
-          color: 'text-amber-600',
+          color: 'text-teal-clinical',
           badge: overview?.counts.pendingSuggestions || 0,
         },
-        {id: 'blog', label: t('adm.tabBlog'), icon: Newspaper, color: 'text-amber-700'},
+        {id: 'blog', label: t('adm.tabBlog'), icon: Newspaper, color: 'text-navy'},
       ],
     },
     {
       heading: 'Governance & cPanel',
       items: [
-        {id: 'billing', label: t('adm.tabBilling'), icon: CreditCard, color: 'text-violet-600'},
-        {id: 'audit', label: 'Audit & Hash Chain', icon: ScrollText, color: 'text-slate-700'},
+        {id: 'billing', label: t('adm.tabBilling'), icon: CreditCard, color: 'text-navy'},
+        {id: 'audit', label: 'Audit & Hash Chain', icon: ScrollText, color: 'text-navy'},
         ...(branding && onSaveBranding
-          ? [{id: 'branding' as AdminSection, label: 'Branding & Seals', icon: Palette, color: 'text-indigo-700'}]
+          ? [{id: 'branding' as AdminSection, label: 'Branding & Seals', icon: Palette, color: 'text-navy'}]
           : []),
         ...(currentUser
-          ? [{id: 'security' as AdminSection, label: 'Security & Enterprise', icon: Lock, color: 'text-teal-700'}]
+          ? [{id: 'security' as AdminSection, label: 'Security & Enterprise', icon: Lock, color: 'text-teal-clinical'}]
           : []),
       ],
     },
     {
       heading: 'System',
       items: [
-        {id: 'platform-audit', label: 'Platform Audit', icon: ShieldCheck, color: 'text-teal-700'},
-        {id: 'content-cms', label: 'FAQ & How-To CMS', icon: BookOpen, color: 'text-emerald-700'},
-        {id: 'cpanel-deep', label: 'Sessions, Flags & Logs', icon: KeyRound, color: 'text-rose-700'},
-        {id: 'ops', label: t('adm.tabOps'), icon: Server, color: 'text-sky-600'},
+        {id: 'platform-audit', label: 'Platform Audit', icon: ShieldCheck, color: 'text-teal-clinical'},
+        {id: 'content-cms', label: 'FAQ & How-To CMS', icon: BookOpen, color: 'text-navy'},
+        {id: 'cpanel-deep', label: 'Sessions, Flags & Logs', icon: KeyRound, color: 'text-navy'},
+        {id: 'ops', label: t('adm.tabOps'), icon: Server, color: 'text-navy'},
       ],
     },
   ];
+
+  const toggleAdminGroup = (heading: string) => {
+    setOpenAdminGroups((prev) => ({...prev, [heading]: !prev[heading]}));
+  };
 
   const filteredUsers = usersList.filter((u) => {
     if (usersRoleFilter !== 'ALL' && u.role !== usersRoleFilter) return false;
@@ -1029,9 +1039,9 @@ export function AdminPanelView({
           <nav
             id="admin-mobile-nav-drawer"
             aria-label="Admin sections mobile menu"
-            className="border-t border-slate-200 bg-slate-50 p-3 max-h-[70vh] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3"
+            className="border-t border-slate-200 bg-slate-50 p-3 max-h-[72vh] overflow-y-auto space-y-2.5"
           >
-            <div className="col-span-full relative">
+            <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -1054,54 +1064,73 @@ export function AdminPanelView({
               )}
             </div>
             {filteredSidebarGroups.length === 0 ? (
-              <div className="col-span-full text-xs text-slate-500 px-2 py-3">
+              <div className="text-xs text-slate-500 px-2 py-3">
                 No sections match &ldquo;{sidebarQuery}&rdquo;.
               </div>
-            ) : filteredSidebarGroups.map((group) => (
-              <div key={group.heading} className="space-y-1">
-                <div className="px-2 text-[11px] font-semibold text-slate-500">
-                  {group.heading}
-                </div>
-                <div className="space-y-0.5">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = section === item.id;
-                    return (
+            ) : (
+              <div className="space-y-1.5">
+                {filteredSidebarGroups.map((group) => {
+                  const hasActive = group.items.some((item) => item.id === section);
+                  const isOpen = Boolean(trimmedNavQuery) || hasActive || Boolean(openAdminGroups[group.heading]);
+                  return (
+                    <div key={group.heading} className="rounded-md border border-slate-200 bg-white overflow-hidden">
                       <button
-                        key={item.id}
                         type="button"
-                        onClick={() => {
-                          setSection(item.id);
-                          setNotice(null);
-                          setMobileNavOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-[40px] rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-navy text-white font-semibold'
-                            : 'text-slate-700 hover:bg-white border border-transparent hover:border-slate-200'
-                        }`}
+                        onClick={() => toggleAdminGroup(group.heading)}
+                        aria-expanded={isOpen}
+                        className="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                       >
-                        <span className="flex items-center gap-2 min-w-0">
-                          <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : item.color}`} />
-                          <span className="truncate">{item.label}</span>
+                        <span>{group.heading}</span>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
+                          {group.items.length}
+                          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                         </span>
-                        {typeof item.badge === 'number' && item.badge > 0 && (
-                          <span
-                            className={`text-[11px] font-mono font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
-                              active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
                       </button>
-                    );
-                  })}
-                </div>
+                      {isOpen && (
+                        <div className="border-t border-slate-100 p-1.5 space-y-0.5">
+                          {group.items.map((item) => {
+                            const Icon = item.icon;
+                            const active = section === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  setSection(item.id);
+                                  setNotice(null);
+                                  setMobileNavOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-[40px] rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                                  active
+                                    ? 'bg-navy text-white font-semibold'
+                                    : 'text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : item.color}`} />
+                                  <span className="truncate">{item.label}</span>
+                                </span>
+                                {typeof item.badge === 'number' && item.badge > 0 && (
+                                  <span
+                                    className={`text-[11px] font-mono font-bold tabular-nums ${
+                                      active ? 'text-white/90' : 'text-teal-clinical'
+                                    }`}
+                                  >
+                                    {item.badge}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
             {onBackToWorkspace && (
-              <div className="col-span-full pt-2 mt-1 border-t border-slate-200">
+              <div className="pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => {
@@ -1161,44 +1190,54 @@ export function AdminPanelView({
             <div className="px-3 py-6 text-center text-xs text-slate-500">
               No sections match &ldquo;{sidebarQuery}&rdquo;.
             </div>
-          ) : filteredSidebarGroups.map((group) => (
-            <div key={group.heading} className="space-y-0.5">
-              <div className="px-3 pb-1 text-[11px] font-semibold text-slate-400">
-                {group.heading}
-              </div>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = section === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setSection(item.id);
-                      setNotice(null);
-                    }}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[38px] rounded-md text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                      active ? 'bg-navy text-white font-semibold' : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : item.color}`} />
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                    {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span
-                        className={`text-[11px] font-mono font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
-                          active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {item.badge}
+          ) : filteredSidebarGroups.map((group) => {
+            const hasActive = group.items.some((item) => item.id === section);
+            const isOpen = Boolean(trimmedNavQuery) || hasActive || Boolean(openAdminGroups[group.heading]);
+            return (
+              <div key={group.heading} className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => toggleAdminGroup(group.heading)}
+                  aria-expanded={isOpen}
+                  className="w-full px-3 py-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-500 hover:text-navy rounded-md cursor-pointer"
+                >
+                  <span>{group.heading}</span>
+                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isOpen && group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = section === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setSection(item.id);
+                        setNotice(null);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[38px] rounded-md text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        active ? 'bg-navy text-white font-semibold' : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : item.color}`} />
+                        <span className="truncate">{item.label}</span>
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+                      {typeof item.badge === 'number' && item.badge > 0 && (
+                        <span
+                          className={`text-[11px] font-mono font-bold tabular-nums ${
+                            active ? 'text-white/90' : 'text-teal-clinical'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
         <div className="px-4 py-3 border-t border-slate-200 text-[11px] text-slate-500 shrink-0 truncate">
           Signed in as <span className="font-medium text-navy">{currentUserEmail}</span>

@@ -584,6 +584,10 @@ export async function uploadVaultFile(input: {
   tags?: string[];
   retentionYears?: number;
   runOcr?: boolean;
+  precomputedOcr?: {
+    ocrText: string;
+    summary: string;
+  };
   binderId?: number | null;
   actorName: string;
   actorEmail: string;
@@ -618,7 +622,11 @@ export async function uploadVaultFile(input: {
     ? input.tags.map((t) => t.trim().toLowerCase()).filter(Boolean)
     : [];
 
-  if (input.runOcr) {
+  if (input.precomputedOcr && (input.precomputedOcr.ocrText.trim() || input.precomputedOcr.summary.trim())) {
+    ocrText = input.precomputedOcr.ocrText.trim();
+    ocrSummary = input.precomputedOcr.summary.trim();
+    ocrStatus = 'COMPLETED';
+  } else if (input.runOcr) {
     try {
       const ocr = await extractDocumentOcr({
         base64Data: cleanBase64,

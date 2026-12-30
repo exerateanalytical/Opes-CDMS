@@ -16,7 +16,9 @@ import {
   Lightbulb,
   Link2,
   Loader2,
+  Printer,
   Search,
+  Share2,
   Star,
   X,
 } from 'lucide-react';
@@ -419,14 +421,14 @@ export function CatalogDirectoryPanel({
                         <button
                           type="button"
                           onClick={() => onOpenTemplate(tpl, 'fill')}
-                          className="px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
                         >
                           {ui('Fill Form')}
                         </button>
                         <button
                           type="button"
                           onClick={() => onPreviewTemplate(tpl)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                          className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5 text-navy" />
                           {ui('Preview')}
@@ -435,7 +437,7 @@ export function CatalogDirectoryPanel({
                           type="button"
                           disabled={downloadingKey === `tpl-${tpl.code}`}
                           onClick={() => onDownloadTemplatePdf(tpl)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                          className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5 text-navy" />
                           {downloadingKey === `tpl-${tpl.code}` ? 'PDF…' : 'PDF'}
@@ -443,14 +445,15 @@ export function CatalogDirectoryPanel({
                         <button
                           type="button"
                           onClick={() => onOpenTemplate(tpl, 'blank')}
-                          className="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                          className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                         >
-                          {ui('Blank')}
+                          <Printer className="w-3.5 h-3.5 text-navy" />
+                          {ui('Print')}
                         </button>
                         <button
                           type="button"
                           onClick={() => onToggleFavorite(tpl.code)}
-                          className="inline-flex items-center justify-center p-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer"
+                          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer"
                           aria-label={`Toggle favorite for ${translatedTitle}`}
                         >
                           <Star
@@ -462,15 +465,16 @@ export function CatalogDirectoryPanel({
                         <button
                           type="button"
                           onClick={() => onCopyFormLink(tpl.code)}
-                          className="inline-flex items-center justify-center p-1.5 rounded-md border border-slate-200 bg-white text-navy hover:bg-slate-100 cursor-pointer"
-                          title={`Copy direct URL (${buildFormPath(tpl.code)})`}
-                          aria-label={ui('Link')}
+                          className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                          title={`Share direct URL (${buildFormPath(tpl.code)})`}
+                          aria-label={ui('Share')}
                         >
                           {copiedLinkKey === `form:${tpl.code.toUpperCase()}` ? (
-                            <Check className="w-3.5 h-3.5 text-teal-clinical" />
+                            <Check className="w-3.5 h-3.5 text-navy" />
                           ) : (
-                            <Link2 className="w-3.5 h-3.5 text-navy" />
+                            <Share2 className="w-3.5 h-3.5 text-navy" />
                           )}
+                          <span>{copiedLinkKey === `form:${tpl.code.toUpperCase()}` ? ui('Copied') : ui('Share')}</span>
                         </button>
                       </div>
                     </div>

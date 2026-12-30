@@ -1,4 +1,4 @@
-import {createHash, randomBytes} from 'node:crypto';
+import {createHash, randomBytes, scryptSync, timingSafeEqual} from 'node:crypto';
 import {and, asc, desc, eq, ilike, isNull, or, sql} from 'drizzle-orm';
 import {db} from '../db/index.ts';
 import {appendChainedAuditEvent} from './audit-chain.ts';
@@ -41,6 +41,30 @@ let opsSeedPromise: Promise<void> | null = null;
 
 function hashShareToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
+}
+
+export function hashSharePasscode(passcode: string): string {
+  const clean = passcode.trim();
+  if (!clean) return '';
+  const salt = randomBytes(16).toString('hex');
+  const derived = scryptSync(clean, salt, 32).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+export function verifySharePasscode(passcode: string, storedHash: string): boolean {
+  if (!storedHash) return true;
+  const clean = passcode.trim();
+  if (!clean) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  if (!salt || !keyHex) return false;
+  try {
+    const derived = scryptSync(clean, salt, 32);
+    const expected = Buffer.from(keyHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
 }
 
 function addDaysIso(days: number): string {
@@ -853,6 +877,9 @@ export async function listDocumentShareLinks(documentId: number): Promise<Docume
     recipientLabel: r.recipientLabel,
     recipientEmail: r.recipientEmail,
     allowSign: r.allowSign,
+    allowDownload: r.allowDownload,
+    hasPasscode: Boolean(r.passcodeHash),
+    maxViews: r.maxViews ?? null,
     signedAt: r.signedAt ? r.signedAt.toISOString() : null,
     signerName: r.signerName,
     signerTitle: r.signerTitle,
@@ -873,6 +900,9 @@ export async function createDocumentShareLink(input: {
   recipientEmail: string;
   expiresInDays: number;
   allowSign?: boolean;
+  allowDownload?: boolean;
+  passcode?: string;
+  maxViews?: number | null;
   actor: {name: string; email: string};
 }): Promise<{link: DocumentShareLink; token: string}> {
   const token = randomBytes(24).toString('base64url');
@@ -880,6 +910,12 @@ export async function createDocumentShareLink(input: {
   const days = Math.min(90, Math.max(1, Number(input.expiresInDays) || 7));
   const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   const allowSign = Boolean(input.allowSign);
+  const allowDownload = input.allowDownload !== false;
+  const passcodeHash = input.passcode?.trim() ? hashSharePasscode(input.passcode.trim()) : '';
+  const maxViews =
+    typeof input.maxViews === 'number' && Number.isInteger(input.maxViews) && input.maxViews > 0
+      ? Math.min(1000, input.maxViews)
+      : null;
 
   const [row] = await db
     .insert(documentShareLinks)
@@ -889,6 +925,9 @@ export async function createDocumentShareLink(input: {
       recipientLabel: input.recipientLabel.trim() || 'External Recipient',
       recipientEmail: input.recipientEmail.trim(),
       allowSign,
+      allowDownload,
+      passcodeHash,
+      maxViews,
       expiresAt,
       createdByName: input.actor.name,
       createdByEmail: input.actor.email,
@@ -900,7 +939,14 @@ export async function createDocumentShareLink(input: {
     action: 'SHARE_LINK_CREATED',
     actorName: input.actor.name,
     actorEmail: input.actor.email,
-    details: {recipientLabel: row.recipientLabel, allowSign, expiresAt: expiresAt.toISOString()},
+    details: {
+      recipientLabel: row.recipientLabel,
+      allowSign,
+      allowDownload,
+      hasPasscode: Boolean(passcodeHash),
+      maxViews,
+      expiresAt: expiresAt.toISOString(),
+    },
   });
 
   return {
@@ -911,6 +957,9 @@ export async function createDocumentShareLink(input: {
       recipientLabel: row.recipientLabel,
       recipientEmail: row.recipientEmail,
       allowSign: row.allowSign,
+      allowDownload: row.allowDownload,
+      hasPasscode: Boolean(row.passcodeHash),
+      maxViews: row.maxViews ?? null,
       signedAt: null,
       signerName: '',
       signerTitle: '',
@@ -941,7 +990,7 @@ export async function revokeDocumentShareLink(documentId: number, shareId: numbe
   return rows.length > 0;
 }
 
-export async function resolvePublicShareLink(rawToken: string) {
+export async function resolvePublicShareLink(rawToken: string, passcode?: string) {
   const clean = rawToken.trim();
   if (!clean || clean.length < 16 || clean.length > 128) return null;
   const tokenHash = hashShareToken(clean);
@@ -952,6 +1001,25 @@ export async function resolvePublicShareLink(rawToken: string) {
   if (!link) return null;
   if (link.revokedAt) return {error: 'REVOKED' as const};
   if (link.expiresAt.getTime() < Date.now()) return {error: 'EXPIRED' as const};
+  if (link.maxViews && link.maxViews > 0 && link.viewCount >= link.maxViews) {
+    return {error: 'LIMIT_REACHED' as const};
+  }
+  if (link.passcodeHash) {
+    if (!passcode?.trim()) {
+      return {
+        error: 'PASSCODE_REQUIRED' as const,
+        recipientLabel: link.recipientLabel,
+        expiresAt: link.expiresAt.toISOString(),
+      };
+    }
+    if (!verifySharePasscode(passcode, link.passcodeHash)) {
+      return {
+        error: 'INVALID_PASSCODE' as const,
+        recipientLabel: link.recipientLabel,
+        expiresAt: link.expiresAt.toISOString(),
+      };
+    }
+  }
 
   const [doc] = await db.select().from(documentInstances).where(eq(documentInstances.id, link.documentId));
   if (!doc) return null;
@@ -961,7 +1029,7 @@ export async function resolvePublicShareLink(rawToken: string) {
 
   await db
     .update(documentShareLinks)
-    .set({viewCount: link.viewCount + 1})
+    .set({viewCount: sql`${documentShareLinks.viewCount} + 1`})
     .where(eq(documentShareLinks.id, link.id));
 
   return {
@@ -995,6 +1063,9 @@ export async function resolvePublicShareLink(rawToken: string) {
       recipientLabel: link.recipientLabel,
       recipientEmail: link.recipientEmail,
       allowSign: link.allowSign,
+      allowDownload: link.allowDownload,
+      hasPasscode: Boolean(link.passcodeHash),
+      maxViews: link.maxViews ?? null,
       signedAt: link.signedAt ? link.signedAt.toISOString() : null,
       signerName: link.signerName,
       signerTitle: link.signerTitle,
@@ -1031,6 +1102,7 @@ export async function signPublicShareLink(
     signerEmail: string;
     signatureDataUrl: string;
     signerNote: string;
+    passcode?: string;
   },
 ): Promise<
   | {
@@ -1044,7 +1116,17 @@ export async function signPublicShareLink(
       signerNote: string;
       signatureFieldKey: string;
     }
-  | {error: 'NOT_FOUND' | 'REVOKED' | 'EXPIRED' | 'SIGNING_DISABLED' | 'ALREADY_SIGNED' | 'INVALID_SIGNATURE'}
+  | {
+      error:
+        | 'NOT_FOUND'
+        | 'REVOKED'
+        | 'EXPIRED'
+        | 'SIGNING_DISABLED'
+        | 'ALREADY_SIGNED'
+        | 'INVALID_SIGNATURE'
+        | 'PASSCODE_REQUIRED'
+        | 'INVALID_PASSCODE';
+    }
 > {
   const clean = rawToken.trim();
   if (!clean || clean.length < 16 || clean.length > 128) return {error: 'NOT_FOUND'};
@@ -1061,6 +1143,10 @@ export async function signPublicShareLink(
   if (!link) return {error: 'NOT_FOUND'};
   if (link.revokedAt) return {error: 'REVOKED'};
   if (link.expiresAt.getTime() < Date.now()) return {error: 'EXPIRED'};
+  if (link.passcodeHash) {
+    if (!input.passcode?.trim()) return {error: 'PASSCODE_REQUIRED'};
+    if (!verifySharePasscode(input.passcode, link.passcodeHash)) return {error: 'INVALID_PASSCODE'};
+  }
   if (!link.allowSign) return {error: 'SIGNING_DISABLED'};
   if (link.signedAt) return {error: 'ALREADY_SIGNED'};
 

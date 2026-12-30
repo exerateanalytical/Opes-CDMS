@@ -1,5 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import {AppSplashScreen} from './components/AppSplashScreen.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import {LanguageProvider} from './contexts/LanguageContext.tsx';
 import './index.css';
@@ -35,6 +36,7 @@ try {
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     <LanguageProvider>
+      <AppSplashScreen />
       <App />
     </LanguageProvider>
   </ErrorBoundary>,

@@ -1,0 +1,9 @@
+{
+  "productName": "OPES CDMS Desktop",
+  "version": "1.0.0",
+  "syncEndpoint": "https://opescdms.com",
+  "apiBase": "https://opescdms.com/api/v1",
+  "licenseValidityDays": 365,
+  "graceMode": "read-only-export",
+  "offlineDatabaseFile": "opes-cdms-local.db"
+}

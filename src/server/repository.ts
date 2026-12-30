@@ -44,6 +44,7 @@ import {
   maskPatientName,
 } from './hash.ts';
 import {getPolicyAlertsForUser} from './dms-repository.ts';
+import {enforceRoutingRuleOnSubmit} from './services/opes-routing-enforcer.ts';
 
 function sanitizeDbError(context: string, error: unknown): never {
   console.error(`Database error [${context}]:`, error);
@@ -1379,6 +1380,259 @@ export async function createBatchRequisitionPacket(input: {
   }
 }
 
+export async function getRequisitionPacketById(
+  packetId: string,
+  viewer?: {role: string; email: string},
+) {
+  try {
+    const cleanId = packetId.trim().toUpperCase();
+    if (!cleanId) return null;
+
+    const [rawDocs, opsRows] = await Promise.all([
+      db
+        .select()
+        .from(documentInstances)
+        .where(
+          sql`upper(coalesce(${documentInstances.approvalMeta}->'requisitionPacket'->>'packetId', '')) = ${cleanId}`,
+        )
+        .orderBy(documentInstances.id),
+      db
+        .select({restrictHrFinance: opsSettings.restrictHrFinance})
+        .from(opsSettings)
+        .where(eq(opsSettings.slug, 'default'))
+        .limit(1),
+    ]);
+
+    if (rawDocs.length === 0) return null;
+
+    const restrictHrFin = opsRows[0]?.restrictHrFinance ?? true;
+    const viewerEmailLower = (viewer?.email ?? '').toLowerCase();
+    const visibleDocs =
+      restrictHrFin && viewer
+        ? rawDocs.filter((d) =>
+            canAccessSensitiveDept(
+              viewer.role,
+              d.departmentCode,
+              Boolean(d.authorEmail && d.authorEmail.toLowerCase() === viewerEmailLower),
+            ),
+          )
+        : rawDocs;
+
+    if (visibleDocs.length === 0) return null;
+
+    visibleDocs.sort((a, b) => {
+      const ma = (a.approvalMeta as {requisitionPacket?: {itemIndex?: number}} | null)
+        ?.requisitionPacket?.itemIndex ?? 999;
+      const mb = (b.approvalMeta as {requisitionPacket?: {itemIndex?: number}} | null)
+        ?.requisitionPacket?.itemIndex ?? 999;
+      return ma - mb || a.id - b.id;
+    });
+
+    const codes = Array.from(new Set(visibleDocs.map((d) => d.templateCode)));
+    const tplRows =
+      codes.length > 0
+        ? await db
+            .select()
+            .from(documentTemplates)
+            .where(inArray(documentTemplates.code, codes))
+        : [];
+
+    const templatesByCode: Record<string, typeof documentTemplates.$inferSelect> = {};
+    for (const tpl of tplRows) {
+      templatesByCode[tpl.code] = tpl;
+    }
+
+    const firstMeta = (
+      visibleDocs[0].approvalMeta as {requisitionPacket?: RequisitionPacketMeta} | null
+    )?.requisitionPacket;
+
+    return {
+      packetId: cleanId,
+      meta: firstMeta ?? {
+        packetId: cleanId,
+        priority: 'ROUTINE' as const,
+        clinicalIndication: '',
+        orderingDepartment: visibleDocs[0].departmentCode,
+        itemIndex: 1,
+        itemCount: visibleDocs.length,
+        createdAt: visibleDocs[0].createdAt.toISOString(),
+        createdByName: visibleDocs[0].authorName,
+        createdByEmail: visibleDocs[0].authorEmail,
+      },
+      documents: visibleDocs,
+      templatesByCode,
+    };
+  } catch (error) {
+    sanitizeDbError('getRequisitionPacketById', error);
+  }
+}
+
+export async function getPatientChartLauncherData(input: {
+  mrn: string;
+  userEmail: string;
+  userRole: string;
+}) {
+  try {
+    const cleanMrn = input.mrn.trim();
+    if (!cleanMrn) return null;
+
+    const [patientRows, rawDocs, favRows, opsRows] = await Promise.all([
+      db
+        .select()
+        .from(patients)
+        .where(sql`lower(${patients.mrn}) = ${cleanMrn.toLowerCase()}`)
+        .limit(1),
+      db
+        .select()
+        .from(documentInstances)
+        .where(sql`lower(${documentInstances.patientMrn}) = ${cleanMrn.toLowerCase()}`)
+        .orderBy(desc(documentInstances.updatedAt))
+        .limit(40),
+      db
+        .select({templateCode: userFavoriteTemplates.templateCode})
+        .from(userFavoriteTemplates)
+        .where(sql`lower(${userFavoriteTemplates.userEmail}) = ${input.userEmail.toLowerCase()}`)
+        .orderBy(desc(userFavoriteTemplates.createdAt))
+        .limit(12),
+      db
+        .select({restrictHrFinance: opsSettings.restrictHrFinance})
+        .from(opsSettings)
+        .where(eq(opsSettings.slug, 'default'))
+        .limit(1),
+    ]);
+
+    const restrictHrFin = opsRows[0]?.restrictHrFinance ?? true;
+    const viewerEmailLower = input.userEmail.toLowerCase();
+    const visibleDocs = restrictHrFin
+      ? rawDocs.filter((d) =>
+          canAccessSensitiveDept(
+            input.userRole,
+            d.departmentCode,
+            Boolean(d.authorEmail && d.authorEmail.toLowerCase() === viewerEmailLower),
+          ),
+        )
+      : rawDocs;
+
+    // Group requisition packets linked to this patient
+    const packetMap = new Map<
+      string,
+      {
+        packetId: string;
+        priority: 'ROUTINE' | 'URGENT' | 'STAT';
+        clinicalIndication: string;
+        itemCount: number;
+        departments: string[];
+        createdAt: string;
+        createdByName: string;
+        documentIds: number[];
+      }
+    >();
+
+    for (const doc of visibleDocs) {
+      const meta = (doc.approvalMeta as {requisitionPacket?: RequisitionPacketMeta} | null)
+        ?.requisitionPacket;
+      if (!meta?.packetId) continue;
+      const existing = packetMap.get(meta.packetId);
+      if (existing) {
+        if (!existing.documentIds.includes(doc.id)) existing.documentIds.push(doc.id);
+        if (!existing.departments.includes(doc.departmentCode)) {
+          existing.departments.push(doc.departmentCode);
+        }
+      } else {
+        packetMap.set(meta.packetId, {
+          packetId: meta.packetId,
+          priority: meta.priority || 'ROUTINE',
+          clinicalIndication: meta.clinicalIndication || '',
+          itemCount: meta.itemCount || 1,
+          departments: [doc.departmentCode],
+          createdAt: meta.createdAt || doc.createdAt.toISOString(),
+          createdByName: meta.createdByName || doc.authorName,
+          documentIds: [doc.id],
+        });
+      }
+    }
+
+    const recentPackets = Array.from(packetMap.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+
+    // Build quick-launch template codes: patient's recent templates -> user favorites -> clinical defaults
+    const orderedCodes: string[] = [];
+    const seen = new Set<string>();
+    const pushCode = (code: string, _source?: string) => {
+      const upper = code.trim().toUpperCase();
+      if (!upper || seen.has(upper)) return;
+      seen.add(upper);
+      orderedCodes.push(upper);
+    };
+
+    const patientRecentSet = new Set<string>();
+    for (const d of visibleDocs) {
+      if (d.departmentCode === 'HR' || d.departmentCode === 'FIN' || d.departmentCode === 'INV') continue;
+      patientRecentSet.add(d.templateCode.toUpperCase());
+      pushCode(d.templateCode);
+      if (orderedCodes.length >= 6) break;
+    }
+
+    const favSet = new Set(favRows.map((f) => f.templateCode.toUpperCase()));
+    for (const fav of favRows) {
+      pushCode(fav.templateCode);
+      if (orderedCodes.length >= 12) break;
+    }
+
+    const defaults = ['ER-TRI-001', 'LAB-REQ-001', 'RAD-REQ-001', 'PHARM-RX-001', 'NOTES-REG-CONS-01'];
+    for (const def of defaults) {
+      pushCode(def);
+    }
+
+    const tplRows =
+      orderedCodes.length > 0
+        ? await db
+            .select({
+              id: documentTemplates.id,
+              code: documentTemplates.code,
+              title: documentTemplates.title,
+              departmentCode: documentTemplates.departmentCode,
+              documentType: documentTemplates.documentType,
+              category: documentTemplates.category,
+            })
+            .from(documentTemplates)
+            .where(
+              and(
+                eq(documentTemplates.status, 'ACTIVE'),
+                inArray(documentTemplates.code, orderedCodes),
+              ),
+            )
+        : [];
+
+    const tplMap = new Map(tplRows.map((t) => [t.code.toUpperCase(), t]));
+    const quickTemplates = orderedCodes
+      .map((code) => {
+        const tpl = tplMap.get(code);
+        if (!tpl) return null;
+        return {
+          ...tpl,
+          source: patientRecentSet.has(code)
+            ? ('PATIENT_RECENT' as const)
+            : favSet.has(code)
+              ? ('FAVORITE' as const)
+              : ('SUGGESTED' as const),
+        };
+      })
+      .filter((t): t is NonNullable<typeof t> => Boolean(t))
+      .slice(0, 10);
+
+    return {
+      patient: patientRows[0] ?? null,
+      recentDocuments: visibleDocs.slice(0, 8),
+      recentPackets: recentPackets.slice(0, 6),
+      quickTemplates,
+    };
+  } catch (error) {
+    sanitizeDbError('getPatientChartLauncherData', error);
+  }
+}
+
 export async function updateDocumentContent(input: {
   id: number;
   formData: Record<string, unknown>;
@@ -1907,6 +2161,7 @@ export async function listComments(documentId: number) {
 
 export async function addComment(input: {
   documentId: number;
+  parentCommentId?: number | null;
   fieldKey?: string | null;
   sectionTitle?: string | null;
   body: string;
@@ -1924,6 +2179,7 @@ export async function addComment(input: {
       .insert(documentComments)
       .values({
         documentId: input.documentId,
+        parentCommentId: input.parentCommentId ?? null,
         fieldKey: input.fieldKey ?? null,
         sectionTitle: input.sectionTitle ?? null,
         body: input.body.trim(),
@@ -1941,6 +2197,7 @@ export async function addComment(input: {
       actorEmail: input.authorEmail,
       details: {
         commentId: comment.id,
+        parentCommentId: input.parentCommentId ?? null,
         sectionTitle: input.sectionTitle ?? null,
         mentionedEmails: cleanMentions,
       },
@@ -2463,7 +2720,18 @@ export async function submitDocumentForReview(input: {
       actorEmail: input.actorEmail,
     }).catch(() => {});
 
-    return {outcome: 'updated' as const, document: updated};
+    // Enforce Leadership conditional routing & delegation rules directly on the document
+    const appliedRule = await enforceRoutingRuleOnSubmit({
+      documentId: updated.id,
+      documentUid: updated.uid,
+      documentTitle: updated.title,
+      departmentCode: updated.departmentCode,
+      documentType: updated.documentType,
+      currentApprovalMeta: (updated.approvalMeta ?? {}) as Record<string, unknown>,
+      actorEmail: input.actorEmail,
+    }).catch(() => null);
+
+    return {outcome: 'updated' as const, document: appliedRule ? {...updated, requiresCosign: true} : updated, appliedRule};
   } catch (error) {
     sanitizeDbError('submitDocumentForReview', error);
   }
@@ -2864,6 +3132,7 @@ export async function listNotificationsForUser(user: {
               'COMMENT_ADDED',
               'SUBMITTED_FOR_REVIEW',
               'EXTERNAL_ESIGNED',
+              'DOCUMENT_SHARED',
             ]),
           )
           .orderBy(desc(auditEvents.createdAt))
@@ -2904,6 +3173,7 @@ export async function listNotificationsForUser(user: {
         | 'CONTRACT_EXPIRY'
         | 'LICENSE_EXPIRY'
         | 'EXTERNAL_ESIGNED'
+        | 'SHARED'
         | 'POLICY_ACK_NEEDED'
         | 'POLICY_REVIEW_DUE';
       title: string;
@@ -3089,6 +3359,25 @@ export async function listNotificationsForUser(user: {
           actionRequired: true,
           createdAt: ev.createdAt.toISOString(),
         });
+      } else if (ev.action === 'DOCUMENT_SHARED') {
+        const targetEmail = String(details['granteeValue'] ?? '').toLowerCase();
+        const targetType = String(details['granteeType'] ?? 'USER_EMAIL');
+        const isRecipient =
+          (targetType === 'USER_EMAIL' && targetEmail === emailLower) ||
+          (targetType === 'ROLE' && targetEmail === user.role.toLowerCase());
+        if (isRecipient) {
+          items.push({
+            id: `event:${ev.id}`,
+            kind: 'SHARED',
+            title: `${ev.actorName} shared ${linked?.uid ?? 'a form'} with you`,
+            subtitle: `${linked?.title ?? 'Clinical form'} · Access: ${String(details['permission'] ?? 'VIEW')}${details['note'] ? ` · "${String(details['note'])}"` : ''}`,
+            documentId: ev.documentId,
+            documentUid: linked?.uid ?? null,
+            departmentCode: linked?.departmentCode ?? null,
+            actionRequired: true,
+            createdAt: ev.createdAt.toISOString(),
+          });
+        }
       }
     }
 

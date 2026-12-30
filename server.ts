@@ -37,6 +37,8 @@ import {
 import {createEnterpriseSuiteRouter} from './src/server/enterprise-suite-routes.ts';
 import {logger, requestCorrelationMiddleware} from './src/server/logger.ts';
 import {createCapturePkiRouter} from './src/server/routes/capture-pki-routes.ts';
+import {createClinicalOcrRouter} from './src/server/routes/clinical-ocr-routes.ts';
+import {createClinicalOperationsRouter} from './src/server/routes/clinical-operations-routes.ts';
 import {createCorePlatformRouter} from './src/server/routes/core-platform-routes.ts';
 import {createDmsVaultRouter} from './src/server/routes/dms-vault-routes.ts';
 import {createDocumentsOpsRouter} from './src/server/routes/documents-ops-routes.ts';
@@ -44,6 +46,12 @@ import {createFormSuggestionsRouter} from './src/server/routes/form-suggestions-
 import {createIndustryLeaderRouter} from './src/server/routes/industry-leader-routes.ts';
 import {createDeveloperApiRouter} from './src/server/routes/developer-api-routes.ts';
 import {createResearchSuiteRouter} from './src/server/routes/research-suite-routes.ts';
+import {createCdmsLeadershipRouter, runAutomatedSlaEscalationScan} from './src/server/routes/cdms-leadership-routes.ts';
+import {createAiGovernanceRouter} from './src/server/routes/ai-governance-routes.ts';
+import {createDesktopRouter} from './src/server/routes/desktop-routes.ts';
+import {withAdvisoryLock} from './src/server/services/distributed-lock.ts';
+import {generateExecutiveComplianceDigest} from './src/server/services/opes-executive-digest.ts';
+import {runRetentionColdArchiveScan} from './src/server/services/opes-retention-scheduler.ts';
 import {enqueueBackgroundJob, processPendingJobBatch} from './src/server/job-queue.ts';
 import {
   dmsSchedulerStatus,
@@ -68,13 +76,72 @@ app.use(express.json({limit: '18mb'}));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   const forwardedProto = String(req.headers['x-forwarded-proto'] || req.protocol || '').toLowerCase();
   if (process.env['NODE_ENV'] === 'production' && (req.secure || forwardedProto.includes('https'))) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   next();
+});
+
+// Allowlisted CORS for https://opescdms.com and Expo mobile clients (never wildcard on auth routes)
+const ALLOWED_MOBILE_ORIGINS = new Set<string>([
+  'https://opescdms.com',
+  'https://www.opescdms.com',
+  'https://opescdms.org',
+  'https://www.opescdms.org',
+  'http://localhost:8081',
+  'http://127.0.0.1:8081',
+  'http://localhost:19006',
+  'http://localhost:3000',
+]);
+app.use('/api', (req, res, next) => {
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+  if (origin && ALLOWED_MOBILE_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Tenant-Id, X-Request-Id, X-Share-Passcode, X-Referral-Passcode, X-Roi-Passcode');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
+// iOS Universal Links & Android App Links verification manifests for the OPES CDMS Expo mobile app
+app.get('/.well-known/apple-app-site-association', (_req, res) => {
+  const teamId = (process.env['APPLE_TEAM_ID'] || '').trim() || 'TEAMIDPLACEHOLDER';
+  res.setHeader('Content-Type', 'application/json');
+  res.json({
+    applinks: {
+      apps: [],
+      details: [
+        {
+          appID: `${teamId}.com.opescdms.app`,
+          paths: ['/records/*', '/documents/*', '/patients/*', '/forms/*', '/verify*', '/ward-ops*', '/billing*'],
+        },
+      ],
+    },
+  });
+});
+
+app.get('/.well-known/assetlinks.json', (_req, res) => {
+  const fingerprint = (process.env['ANDROID_APP_SHA256_CERT_FINGERPRINT'] || '').trim();
+  res.setHeader('Content-Type', 'application/json');
+  res.json([
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: 'com.opescdms.app',
+        sha256_cert_fingerprints: fingerprint ? [fingerprint] : [],
+      },
+    },
+  ]);
 });
 
 // Resolve authenticated identity + authoritative multi-tenant SaaS context per API request
@@ -118,6 +185,7 @@ app.use('/api', async (req: express.Request, res: express.Response, next: expres
   const pathOnly = req.originalUrl.split('?')[0] || '';
   if (
     pathOnly === '/api/v1/health' ||
+    pathOnly === '/api/v1/mobile/ota-manifest' ||
     pathOnly.startsWith('/api/v1/auth/') ||
     pathOnly.startsWith('/api/v1/public/platform-status') ||
     pathOnly.startsWith('/api/v1/admin/')
@@ -149,6 +217,8 @@ app.use('/api', async (req: express.Request, res: express.Response, next: expres
 app.use(createCorePlatformRouter());
 app.use(createDocumentsOpsRouter());
 app.use(createDmsVaultRouter());
+app.use(createClinicalOcrRouter());
+app.use(createClinicalOperationsRouter());
 app.use(createCapturePkiRouter());
 app.use(createFormSuggestionsRouter());
 app.use(createAdminPlatformRouter(withSeed, publicVerifyLimiter, staffAuthLimiter));
@@ -159,6 +229,9 @@ app.use(createEnterpriseSuiteRouter(withSeed));
 app.use(createIndustryLeaderRouter(withSeed));
 app.use(createDeveloperApiRouter(withSeed));
 app.use(createResearchSuiteRouter(withSeed));
+app.use(createCdmsLeadershipRouter(withSeed));
+app.use(createAiGovernanceRouter(withSeed));
+app.use(createDesktopRouter(withSeed));
 app.use(createSeoAndPublicRouter(withSeed));
 
 const httpServer = http.createServer(app);
@@ -265,6 +338,7 @@ async function start(): Promise<void> {
   // Enterprise DMS Background Automation Daemons (Watched-Folder Scanner + SLA Escalation Engine)
   let watchedPollTimer: NodeJS.Timeout | null = null;
   let slaSweepTimer: NodeJS.Timeout | null = null;
+  let dailyGovernanceTimer: NodeJS.Timeout | null = null;
   let watchedPollBusy = false;
   let slaSweepBusy = false;
 
@@ -273,13 +347,15 @@ async function start(): Promise<void> {
       if (watchedPollBusy) return;
       watchedPollBusy = true;
       try {
-        await ensureSeeded();
-        const res = await ingestFromWatchedFolder({
-          actorName: 'DMS Watched-Folder Daemon',
-          actorEmail: 'daemon@opeshealthsystems.org',
+        await withAdvisoryLock('watched_folder_poll', async () => {
+          await ensureSeeded();
+          const res = await ingestFromWatchedFolder({
+            actorName: 'DMS Watched-Folder Daemon',
+            actorEmail: 'daemon@opeshealthsystems.org',
+          });
+          dmsSchedulerStatus.lastWatchedPollAt = new Date().toISOString();
+          dmsSchedulerStatus.lastWatchedIngestedCount = res.filesIngested;
         });
-        dmsSchedulerStatus.lastWatchedPollAt = new Date().toISOString();
-        dmsSchedulerStatus.lastWatchedIngestedCount = res.filesIngested;
       } catch (err) {
         logger.warn('dms_watched_folder_poll_skipped', {error: err});
       } finally {
@@ -291,13 +367,16 @@ async function start(): Promise<void> {
       if (slaSweepBusy) return;
       slaSweepBusy = true;
       try {
-        await ensureSeeded();
-        const res = await evaluateRoutingSlaAndRules({
-          actorName: 'DMS SLA Escalation Daemon',
-          actorEmail: 'daemon@opeshealthsystems.org',
+        await withAdvisoryLock('sla_escalation_sweep', async () => {
+          await ensureSeeded();
+          const res = await evaluateRoutingSlaAndRules({
+            actorName: 'DMS SLA Escalation Daemon',
+            actorEmail: 'daemon@opeshealthsystems.org',
+          });
+          dmsSchedulerStatus.lastSlaSweepAt = new Date().toISOString();
+          dmsSchedulerStatus.lastSlaEscalatedCount = res.escalatedCount;
+          await runAutomatedSlaEscalationScan().catch((e) => logger.warn('leadership_sla_scan_skipped', {error: e}));
         });
-        dmsSchedulerStatus.lastSlaSweepAt = new Date().toISOString();
-        dmsSchedulerStatus.lastSlaEscalatedCount = res.escalatedCount;
       } catch (err) {
         logger.warn('dms_sla_sweep_skipped', {error: err});
       } finally {
@@ -322,6 +401,30 @@ async function start(): Promise<void> {
       void runSlaSweep();
     }, dmsSchedulerStatus.slaSweepIntervalSec * 1000);
     slaSweepTimer.unref();
+
+    // Daily automated Retention Cold-Archive + Executive Compliance Digest scheduler (advisory-locked)
+    let lastDailyGovernanceMs = 0;
+    let dailyGovernanceBusy = false;
+    dailyGovernanceTimer = setInterval(() => {
+      if (dailyGovernanceBusy) return;
+      if (Date.now() - lastDailyGovernanceMs < 24 * 60 * 60 * 1000) return;
+      dailyGovernanceBusy = true;
+      void (async () => {
+        try {
+          await withAdvisoryLock('daily_governance_sweep', async () => {
+            await ensureSeeded();
+            await runRetentionColdArchiveScan({dryRun: false});
+            await generateExecutiveComplianceDigest({periodLabel: 'Automated Daily Compliance Digest'});
+            lastDailyGovernanceMs = Date.now();
+          });
+        } catch (err) {
+          logger.warn('daily_governance_job_skipped', {error: err});
+        } finally {
+          dailyGovernanceBusy = false;
+        }
+      })();
+    }, 60 * 60 * 1000);
+    dailyGovernanceTimer.unref();
   }
 
   // Durable PostgreSQL SKIP LOCKED Job Queue Worker (runs queued tasks & retries cleanly)
@@ -339,7 +442,7 @@ async function start(): Promise<void> {
   }, 45_000);
   queueWorkerTimer.unref();
 
-  // Scheduled platform backup daemon (checks every 15 min if enabled in cPanel)
+  // Scheduled platform backup daemon (checks every 15 min if enabled in cPanel, advisory-locked)
   let lastScheduledBackupMs = 0;
   let backupBusy = false;
   const backupTimer = setInterval(() => {
@@ -347,13 +450,15 @@ async function start(): Promise<void> {
     backupBusy = true;
     void (async () => {
       try {
-        const ops = await getCpanelOpsSettings();
-        if (!ops.backupScheduleEnabled) return;
-        const intervalMs = Math.max(1, ops.backupScheduleIntervalHours) * 60 * 60 * 1000;
-        if (Date.now() - lastScheduledBackupMs < intervalMs) return;
-        await ensureSeeded();
-        await createBackupSnapshot({triggerType: 'SCHEDULED', createdByEmail: 'scheduler@opeshealthsystems.org'});
-        lastScheduledBackupMs = Date.now();
+        await withAdvisoryLock('scheduled_platform_backup', async () => {
+          const ops = await getCpanelOpsSettings();
+          if (!ops.backupScheduleEnabled) return;
+          const intervalMs = Math.max(1, ops.backupScheduleIntervalHours) * 60 * 60 * 1000;
+          if (Date.now() - lastScheduledBackupMs < intervalMs) return;
+          await ensureSeeded();
+          await createBackupSnapshot({triggerType: 'SCHEDULED', createdByEmail: 'scheduler@opeshealthsystems.org'});
+          lastScheduledBackupMs = Date.now();
+        });
       } catch (err) {
         logger.warn('scheduled_backup_skipped', {error: err});
       } finally {
@@ -370,6 +475,7 @@ async function start(): Promise<void> {
     logger.info('server_shutdown_initiated', {signal});
     if (watchedPollTimer) clearInterval(watchedPollTimer);
     if (slaSweepTimer) clearInterval(slaSweepTimer);
+    if (dailyGovernanceTimer) clearInterval(dailyGovernanceTimer);
     clearInterval(queueWorkerTimer);
     clearInterval(backupTimer);
     for (const client of collabWss.clients) {

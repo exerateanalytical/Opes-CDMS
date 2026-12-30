@@ -159,7 +159,7 @@ export function ResumeDraftsStrip({
   };
 
   return (
-    <section className="rounded-xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-4 sm:p-5 shadow-xs">
+    <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-navy/8 border border-navy/15 flex items-center justify-center shrink-0">

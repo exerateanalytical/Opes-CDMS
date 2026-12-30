@@ -6,6 +6,7 @@ import {
   CheckSquare,
   ClipboardPlus,
   Clock,
+  Download,
   ExternalLink,
   Eye,
   FilePlus2,
@@ -18,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
+import {downloadRequisitionPacketPdf} from '../lib/requisition-packet-pdf.ts';
 import {
   canCosignDocument,
   canFinalizeDocument,
@@ -26,7 +28,7 @@ import {
   getRoleLabel,
   isReadOnlyInspectorRole,
 } from '../shared/permissions.ts';
-import type {DocumentInstance, UserProfile} from '../shared/types.ts';
+import type {DocumentInstance, HospitalBranding, UserProfile} from '../shared/types.ts';
 import {BatchRequisitionModal, type BatchRequisitionResult} from './BatchRequisitionModal.tsx';
 import {BulkCosignModal, type BulkCosignBatchResult} from './BulkCosignModal.tsx';
 import {DocumentStatusBadge} from './DocumentStatusBadge.tsx';
@@ -45,6 +47,7 @@ interface ReviewQueueResponse {
 
 interface ReviewQueueViewProps {
   currentUser: UserProfile | null;
+  branding?: HospitalBranding;
   refreshTick: number;
   onOpenDocument: (docId: number) => void;
   onFinalize: (doc: DocumentInstance) => Promise<void>;
@@ -121,6 +124,7 @@ function formatPreviewValue(val: unknown): string | null {
 
 export function ReviewQueueView({
   currentUser,
+  branding,
   refreshTick,
   onOpenDocument,
   onFinalize,
@@ -139,6 +143,7 @@ export function ReviewQueueView({
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [pdfBusyPacketId, setPdfBusyPacketId] = useState<string | null>(null);
 
   // Bulk co-sign state
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
@@ -331,6 +336,27 @@ export function ReviewQueueView({
       failed: result.failedCount,
       message: `Requisition packet ${result.packetId} (${result.priority}): ${result.createdCount} document${result.createdCount === 1 ? '' : 's'} ${result.submittedToQueue ? 'submitted to Review Queue' : 'saved as draft'}.`,
     });
+  };
+
+  const handleDownloadPacketPdf = async (packetId: string) => {
+    if (pdfBusyPacketId) return;
+    setPdfBusyPacketId(packetId);
+    try {
+      const out = await downloadRequisitionPacketPdf({packetId, branding});
+      setBulkSummary({
+        succeeded: out.docCount,
+        failed: 0,
+        message: `Downloaded combined PDF packet ${out.fileName} (${out.pageCount} pages, QR cover sheet included).`,
+      });
+    } catch (err) {
+      setBulkSummary({
+        succeeded: 0,
+        failed: 1,
+        message: err instanceof Error ? err.message : 'Unable to generate PDF packet.',
+      });
+    } finally {
+      setPdfBusyPacketId(null);
+    }
   };
 
   const previewIndex = previewDoc ? filtered.findIndex((d) => d.id === previewDoc.id) : -1;
@@ -757,7 +783,7 @@ export function ReviewQueueView({
                             )?.requisitionPacket;
                             if (!pkt?.packetId) return null;
                             return (
-                              <div className="mt-1 text-[11px] font-mono text-teal-800">
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-teal-800">
                                 <span
                                   className={
                                     pkt.priority === 'STAT'
@@ -768,8 +794,33 @@ export function ReviewQueueView({
                                   }
                                 >
                                   {pkt.priority}
-                                </span>{' '}
-                                · Packet {pkt.packetId} ({pkt.itemIndex}/{pkt.itemCount})
+                                </span>
+                                <span>
+                                  · Packet {pkt.packetId} ({pkt.itemIndex}/{pkt.itemCount})
+                                </span>
+                                <span
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void handleDownloadPacketPdf(pkt.packetId!);
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      void handleDownloadPacketPdf(pkt.packetId!);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm border border-teal-300 bg-teal-50 text-[10px] font-sans font-semibold text-teal-900 hover:bg-teal-100 cursor-pointer"
+                                >
+                                  {pdfBusyPacketId === pkt.packetId ? (
+                                    <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                                  ) : (
+                                    <Download className="w-2.5 h-2.5" />
+                                  )}
+                                  PDF Packet
+                                </span>
                               </div>
                             );
                           })()}
@@ -1064,6 +1115,21 @@ export function ReviewQueueView({
                           {pkt.itemNote && (
                             <div className="text-[11px] text-slate-600">Note: {pkt.itemNote}</div>
                           )}
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              disabled={pdfBusyPacketId === pkt.packetId}
+                              onClick={() => void handleDownloadPacketPdf(pkt.packetId!)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-teal-clinical text-[11px] font-semibold text-white hover:bg-[#0A705C] disabled:opacity-50 cursor-pointer"
+                            >
+                              {pdfBusyPacketId === pkt.packetId ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Download className="w-3 h-3" />
+                              )}
+                              Download Combined PDF Packet
+                            </button>
+                          </div>
                         </div>
                       )}
                       {att && (
@@ -1207,6 +1273,7 @@ export function ReviewQueueView({
       {requisitionModalOpen && (
         <BatchRequisitionModal
           currentUser={currentUser}
+          branding={branding}
           onClose={() => setRequisitionModalOpen(false)}
           onCreated={handleRequisitionPacketCreated}
           onOpenDocument={onOpenDocument}

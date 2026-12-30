@@ -36,6 +36,7 @@ interface NativeBarcodeDetectorConstructor {
 
 interface VerifyViewProps {
   initialCode?: string;
+  autoStartScanner?: number;
 }
 
 interface PkiVerifyResponse {
@@ -80,7 +81,7 @@ function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
-export function VerifyView({initialCode = ''}: VerifyViewProps) {
+export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewProps) {
   const {t, dir} = useLanguage();
   const [mode, setMode] = useState<'qr' | 'pki'>('qr');
   const [code, setCode] = useState(initialCode);
@@ -270,6 +271,23 @@ export function VerifyView({initialCode = ''}: VerifyViewProps) {
       void runVerify(normalized);
     }
   }, [initialCode]);
+
+  useEffect(() => {
+    let shouldAutoStart = autoStartScanner > 0;
+    try {
+      if (window.sessionStorage.getItem('opes.autoStartQrScan') === '1') {
+        window.sessionStorage.removeItem('opes.autoStartQrScan');
+        shouldAutoStart = true;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    if (shouldAutoStart) {
+      setMode('qr');
+      void startCameraScanner();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStartScanner]);
 
   return (
     <div dir={dir} className="w-full max-w-4xl mx-auto px-3 sm:px-5 lg:px-6 py-5 sm:py-8">

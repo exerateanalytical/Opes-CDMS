@@ -13,23 +13,28 @@ import {
   FolderKanban,
   GitCompareArrows,
   History,
+  KeyRound,
   Layers,
   Link2,
   Lock,
   MessageSquare,
   PenTool,
   Plus,
+  Reply,
   RotateCcw,
   Scale,
   ShieldCheck,
   Trash2,
   Unlock,
+  UserPlus,
+  Users,
   XCircle,
 } from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
 import {downloadBase64Pdf} from '../lib/dms-certificates-pdf.ts';
 import type {
   ApprovalStep,
+  CollaboratorPresence,
   DmsBinder,
   DocumentAclRecord,
   DocumentComment,
@@ -42,6 +47,15 @@ import type {
   WorkflowStage,
 } from '../shared/types.ts';
 import {WORKFLOW_STAGE_LABELS} from '../shared/types.ts';
+import {
+  COLLABORATOR_PERMISSION_PRESETS,
+  buildShareMessageTemplate,
+  computeShareLinkStatus,
+  getCollaboratorPermissionLabel,
+  getPresenceInitials,
+  getShareLinkStatusLabel,
+  groupCommentsByThread,
+} from '../shared/form-sharing.ts';
 import {
   canApproveDisposition,
   canApproveStep,
@@ -68,7 +82,10 @@ interface CollabDrawerProps {
   isSignedIn: boolean;
   currentUserRole?: string;
   currentUserEmail?: string;
-  onAddComment: (payload: {body: string; sectionTitle?: string; mentionedEmails?: string[]}) => Promise<void>;
+  collabMembers?: CollaboratorPresence[];
+  collabConnected?: boolean;
+  collabReconnecting?: boolean;
+  onAddComment: (payload: {body: string; sectionTitle?: string; mentionedEmails?: string[]; parentCommentId?: number | null}) => Promise<void>;
   onToggleResolve: (commentId: number, resolved: boolean) => Promise<void>;
   onRestoreVersion: (versionNumber: number) => Promise<void>;
   onCosign: () => Promise<void>;
@@ -91,6 +108,9 @@ export function CollabDrawer({
   isSignedIn,
   currentUserRole,
   currentUserEmail,
+  collabMembers = [],
+  collabConnected = false,
+  collabReconnecting = false,
   onAddComment,
   onToggleResolve,
   onRestoreVersion,
@@ -110,9 +130,13 @@ export function CollabDrawer({
   const [draftComment, setDraftComment] = useState('');
   const [selectedSection, setSelectedSection] = useState('');
   const [mentionedEmails, setMentionedEmails] = useState<string[]>([]);
+  const [commentFilter, setCommentFilter] = useState<'open' | 'resolved' | 'all'>('all');
+  const [replyTargetId, setReplyTargetId] = useState<number | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
   const [staffList, setStaffList] = useState<StaffMentionUser[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
 
   const [approvalSteps, setApprovalSteps] = useState<ApprovalStep[]>([]);
   const [workflowStage, setWorkflowStage] = useState<WorkflowStage>(doc.workflowStage ?? 'DRAFT');
@@ -124,12 +148,32 @@ export function CollabDrawer({
   const [approvalError, setApprovalError] = useState<string | null>(null);
   const [convertBusy, setConvertBusy] = useState<'GRN' | 'INVOICE' | null>(null);
 
+  // Internal Practitioner Sharing (collaborators via document_acls)
+  const [collaborators, setCollaborators] = useState<DocumentAclRecord[]>([]);
+  const [collabQuery, setCollabQuery] = useState('');
+  const [collabPermission, setCollabPermission] = useState<'VIEW' | 'EDIT' | 'ADMIN'>('VIEW');
+  const [collabExpiresDays, setCollabExpiresDays] = useState<string>('');
+  const [collabNote, setCollabNote] = useState('');
+  const [collabBusy, setCollabBusy] = useState(false);
+  const [collabNotice, setCollabNotice] = useState<string | null>(null);
+
+  // External Share Links
   const [shareLinks, setShareLinks] = useState<DocumentShareLink[]>([]);
   const [shareRecipient, setShareRecipient] = useState('');
   const [shareEmail, setShareEmail] = useState('');
   const [shareDays, setShareDays] = useState(7);
   const [shareAllowSign, setShareAllowSign] = useState(true);
+  const [shareAllowDownload, setShareAllowDownload] = useState(true);
+  const [sharePasscode, setSharePasscode] = useState('');
+  const [shareMaxViews, setShareMaxViews] = useState<string>('');
   const [latestShareUrl, setLatestShareUrl] = useState<string | null>(null);
+  const [latestShareMeta, setLatestShareMeta] = useState<{
+    recipientLabel: string;
+    expiresAt: string;
+    allowSign: boolean;
+    hasPasscode: boolean;
+  } | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
 
   const [bindersList, setBindersList] = useState<DmsBinder[]>([]);
@@ -171,10 +215,17 @@ export function CollabDrawer({
 
   const loadShares = useCallback(async () => {
     if (!isSignedIn) return;
-    const res = await authFetch(`/api/v1/documents/${doc.id}/shares`);
-    if (res.ok) {
-      const d = (await res.json()) as {links: DocumentShareLink[]};
+    const [linksRes, collabRes] = await Promise.all([
+      authFetch(`/api/v1/documents/${doc.id}/shares`),
+      authFetch(`/api/v1/documents/${doc.id}/collaborators`),
+    ]);
+    if (linksRes.ok) {
+      const d = (await linksRes.json()) as {links: DocumentShareLink[]};
       setShareLinks(d.links ?? []);
+    }
+    if (collabRes.ok) {
+      const c = (await collabRes.json()) as {collaborators?: DocumentAclRecord[]};
+      setCollaborators(c.collaborators ?? []);
     }
   }, [doc.id, isSignedIn]);
 
@@ -511,8 +562,14 @@ export function CollabDrawer({
 
   const handleCreateShare = async (e: React.FormEvent) => {
     e.preventDefault();
+    setShareError(null);
+    if (sharePasscode.trim() && sharePasscode.trim().length < 4) {
+      setShareError('Passcode must be at least 4 characters.');
+      return;
+    }
     setShareBusy(true);
     try {
+      const maxViewsNum = shareMaxViews.trim() ? Number(shareMaxViews.trim()) : null;
       const res = await authFetch(`/api/v1/documents/${doc.id}/shares`, {
         method: 'POST',
         body: JSON.stringify({
@@ -520,16 +577,29 @@ export function CollabDrawer({
           recipientEmail: shareEmail.trim(),
           expiresInDays: shareDays,
           allowSign: shareAllowSign,
+          allowDownload: shareAllowDownload,
+          passcode: sharePasscode.trim(),
+          maxViews: maxViewsNum && Number.isInteger(maxViewsNum) && maxViewsNum > 0 ? maxViewsNum : null,
         }),
       });
-      if (res.ok) {
-        const d = (await res.json()) as {token: string; link: DocumentShareLink};
-        const url = `${window.location.origin}/?share=${encodeURIComponent(d.token)}`;
-        setLatestShareUrl(url);
-        setShareRecipient('');
-        setShareEmail('');
-        await loadShares();
+      const d = (await res.json().catch(() => ({}))) as {token?: string; link?: DocumentShareLink; error?: string};
+      if (!res.ok || !d.token || !d.link) {
+        setShareError(d.error ?? 'Unable to generate share link.');
+        return;
       }
+      const url = `${window.location.origin}/?share=${encodeURIComponent(d.token)}`;
+      setLatestShareUrl(url);
+      setLatestShareMeta({
+        recipientLabel: d.link.recipientLabel,
+        expiresAt: d.link.expiresAt,
+        allowSign: Boolean(d.link.allowSign),
+        hasPasscode: Boolean(d.link.hasPasscode),
+      });
+      setShareRecipient('');
+      setShareEmail('');
+      setSharePasscode('');
+      setShareMaxViews('');
+      await loadShares();
     } finally {
       setShareBusy(false);
     }
@@ -538,6 +608,69 @@ export function CollabDrawer({
   const handleRevokeShare = async (shareId: number) => {
     const res = await authFetch(`/api/v1/documents/${doc.id}/shares/${shareId}`, {method: 'DELETE'});
     if (res.ok) await loadShares();
+  };
+
+  const handleShareWithColleague = async (targetEmail: string) => {
+    const clean = targetEmail.trim().toLowerCase();
+    if (!clean) return;
+    setCollabBusy(true);
+    setCollabNotice(null);
+    try {
+      const expDays = collabExpiresDays.trim() ? Number(collabExpiresDays.trim()) : null;
+      const res = await authFetch(`/api/v1/documents/${doc.id}/collaborators`, {
+        method: 'POST',
+        body: JSON.stringify({
+          granteeType: 'USER_EMAIL',
+          granteeValue: clean,
+          permission: collabPermission,
+          expiresInDays: expDays && Number.isInteger(expDays) && expDays > 0 ? expDays : null,
+          note: collabNote.trim(),
+        }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {error?: string};
+      if (!res.ok) {
+        setCollabNotice(body.error ?? 'Could not share form with colleague.');
+        return;
+      }
+      setCollabQuery('');
+      setCollabNote('');
+      setCollabExpiresDays('');
+      setCollabNotice(`Shared with ${clean} (${getCollaboratorPermissionLabel(collabPermission)}).`);
+      await loadShares();
+    } finally {
+      setCollabBusy(false);
+    }
+  };
+
+  const handleRevokeCollaborator = async (aclId: number) => {
+    const res = await authFetch(`/api/v1/documents/${doc.id}/collaborators/${aclId}`, {method: 'DELETE'});
+    if (res.ok) {
+      setCollabNotice('Collaborator access revoked.');
+      await loadShares();
+    }
+  };
+
+  const handleReplySubmit = async (parentId: number) => {
+    const text = replyDraft.trim();
+    if (!text || submitting) return;
+    setSubmitting(true);
+    try {
+      await onAddComment({body: text, parentCommentId: parentId});
+      setReplyDraft('');
+      setReplyTargetId(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCopyMessage = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedMsgId(id);
+      setTimeout(() => setCopiedMsgId(null), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   const isPoLike =
@@ -588,6 +721,40 @@ export function CollabDrawer({
         })}
       </div>
 
+      {/* Live Collaborator Presence Strip */}
+      <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              collabConnected ? 'bg-emerald-500' : collabReconnecting ? 'bg-amber-500 animate-pulse' : 'bg-slate-300'
+            }`}
+          />
+          <span className="font-semibold text-slate-700 truncate">
+            {collabConnected
+              ? collabMembers.length > 1
+                ? `${collabMembers.length} active now`
+                : 'Live sync ready'
+              : collabReconnecting
+                ? 'Reconnecting…'
+                : 'Offline / single view'}
+          </span>
+        </div>
+        {collabMembers.length > 0 && (
+          <div className="flex items-center -space-x-1.5 shrink-0">
+            {collabMembers.slice(0, 5).map((m) => (
+              <div
+                key={m.clientId}
+                title={`${m.name} (${m.role})${m.activeFieldKey ? ` — editing ${m.activeFieldKey}` : ''}${m.canEdit === false ? ' · view-only' : ''}`}
+                className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-[9px] font-bold text-white"
+                style={{backgroundColor: m.color || '#0F2942'}}
+              >
+                {getPresenceInitials(m.name)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Tab Body */}
       <div className="p-4 overflow-y-auto flex-1">
         {activeTab === 'comments' && (
@@ -615,7 +782,7 @@ export function CollabDrawer({
                     className="w-full rounded-md border border-slate-300 px-2.5 py-2 text-xs text-slate-900 focus:border-navy focus:outline-none resize-none"
                   />
                   {mentionSuggestions.length > 0 && (
-                    <div className="absolute left-0 right-0 bottom-full mb-1 z-20 rounded-md border border-slate-300 bg-white divide-y divide-slate-100">
+                    <div className="absolute left-0 right-0 bottom-full mb-1 z-20 rounded-md border border-slate-300 bg-white divide-y divide-slate-100 shadow-sm">
                       {mentionSuggestions.map((m) => (
                         <button
                           key={m.email}
@@ -649,38 +816,125 @@ export function CollabDrawer({
               </p>
             )}
 
-            {comments.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center">{t('wsx.collabNoComments')}</p>
-            ) : (
-              <ul className="space-y-3">
-                {comments.map((comment) => (
-                  <li
-                    key={comment.id}
-                    className={`pb-3 border-b border-slate-100 last:border-b-0 ${comment.resolved ? 'opacity-60' : ''}`}
+            {comments.length > 0 && (
+              <div className="flex items-center gap-1 border-b border-slate-100 pb-2">
+                {(['all', 'open', 'resolved'] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setCommentFilter(f)}
+                    className={`px-2 py-0.5 rounded-sm text-[11px] font-semibold cursor-pointer capitalize ${
+                      commentFilter === f ? 'bg-navy text-white' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
                   >
-                    <div className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className="font-semibold text-slate-900">{comment.authorName}</span>
-                      <span className="text-slate-400 font-mono tabular-nums">
-                        {new Date(comment.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}
-                      </span>
-                    </div>
-                    {comment.sectionTitle && (
-                      <div className="text-xs text-navy font-medium mt-0.5">{comment.sectionTitle}</div>
-                    )}
-                    <p className="text-xs text-slate-700 mt-1 leading-relaxed">{comment.body}</p>
-                    {isSignedIn && (
-                      <button
-                        type="button"
-                        onClick={() => onToggleResolve(comment.id, !comment.resolved)}
-                        className="mt-1.5 px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover cursor-pointer"
-                      >
-                        {comment.resolved ? 'Reopen' : 'Mark resolved'}
-                      </button>
-                    )}
-                  </li>
+                    {f === 'open'
+                      ? `Open (${comments.filter((c) => !c.resolved && !c.parentCommentId).length})`
+                      : f === 'resolved'
+                        ? `Resolved (${comments.filter((c) => c.resolved && !c.parentCommentId).length})`
+                        : 'All'}
+                  </button>
                 ))}
-              </ul>
+              </div>
             )}
+
+            {(() => {
+              const threads = groupCommentsByThread(comments).filter((th) => {
+                if (commentFilter === 'open') return !th.root.resolved;
+                if (commentFilter === 'resolved') return th.root.resolved;
+                return true;
+              });
+              if (threads.length === 0) {
+                return (
+                  <p className="text-xs text-slate-500 py-4 text-center">
+                    {comments.length === 0 ? t('wsx.collabNoComments') : 'No comments match this filter.'}
+                  </p>
+                );
+              }
+              return (
+                <ul className="space-y-3">
+                  {threads.map(({root, replies}) => (
+                    <li
+                      key={root.id}
+                      className={`pb-3 border-b border-slate-100 last:border-b-0 ${root.resolved ? 'opacity-65' : ''}`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <span className="font-semibold text-slate-900">{root.authorName}</span>
+                        <span className="text-slate-400 font-mono tabular-nums text-[11px]">
+                          {new Date(root.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}
+                        </span>
+                      </div>
+                      {root.sectionTitle && (
+                        <div className="text-[11px] text-teal-clinical font-semibold mt-0.5">{root.sectionTitle}</div>
+                      )}
+                      <p className="text-xs text-slate-700 mt-1 leading-relaxed">{root.body}</p>
+                      {replies.length > 0 && (
+                        <ul className="mt-2 pl-3 border-l-2 border-slate-200 space-y-2">
+                          {replies.map((rep) => (
+                            <li key={rep.id} className="text-xs">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="font-semibold text-navy">{rep.authorName}</span>
+                                <span className="text-[10px] font-mono text-slate-400 tabular-nums">
+                                  {new Date(rep.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}
+                                </span>
+                              </div>
+                              <p className="text-slate-700 mt-0.5 leading-relaxed">{rep.body}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {isSignedIn && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onToggleResolve(root.id, !root.resolved)}
+                            className="px-2 py-1 rounded-sm border border-slate-300 bg-white text-[11px] font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+                          >
+                            {root.resolved ? 'Reopen' : 'Resolve'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyTargetId(replyTargetId === root.id ? null : root.id);
+                              setReplyDraft('');
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                          >
+                            <Reply className="w-3 h-3" />
+                            Reply
+                          </button>
+                        </div>
+                      )}
+                      {replyTargetId === root.id && (
+                        <div className="mt-2 flex gap-1.5">
+                          <input
+                            type="text"
+                            autoFocus
+                            value={replyDraft}
+                            onChange={(e) => setReplyDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void handleReplySubmit(root.id);
+                              }
+                            }}
+                            placeholder="Write a threaded reply…"
+                            className="flex-1 min-w-0 rounded-md border border-slate-300 px-2 py-1 text-xs"
+                          />
+                          <button
+                            type="button"
+                            disabled={!replyDraft.trim() || submitting}
+                            onClick={() => void handleReplySubmit(root.id)}
+                            className="px-2.5 py-1 rounded-md bg-navy text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
+                          >
+                            Send
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
           </div>
         )}
 
@@ -1017,22 +1271,135 @@ export function CollabDrawer({
               </div>
             )}
 
+            {/* Internal Practitioner Sharing Hub */}
+            {isSignedIn && (
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
+                    <UserPlus className="w-3.5 h-3.5 text-navy" />
+                    Share with Colleague ({collaborators.length})
+                  </div>
+                  <Users className="w-3.5 h-3.5 text-slate-400" />
+                </div>
+                <p className="text-xs text-slate-600">
+                  Invite another clinician or care-team role to view, comment, edit in real time, or co-sign. They will be notified immediately.
+                </p>
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={collabQuery}
+                    onChange={(e) => setCollabQuery(e.target.value)}
+                    placeholder="Search staff name or type email…"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  {collabQuery.trim().length > 0 && (() => {
+                    const q = collabQuery.trim().toLowerCase();
+                    const matches = staffList
+                      .filter((s) => s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q))
+                      .slice(0, 4);
+                    return matches.length > 0 ? (
+                      <div className="rounded-md border border-slate-200 bg-white divide-y divide-slate-100">
+                        {matches.map((s) => (
+                          <button
+                            key={s.email}
+                            type="button"
+                            onClick={() => setCollabQuery(s.email)}
+                            className="w-full text-left px-2.5 py-1.5 hover:bg-slate-50 text-xs cursor-pointer"
+                          >
+                            <div className="font-semibold text-navy">{s.name}</div>
+                            <div className="text-[11px] text-slate-500">{s.email} · {s.role}</div>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null;
+                  })()}
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <select
+                      value={collabPermission}
+                      onChange={(e) => setCollabPermission(e.target.value as 'VIEW' | 'EDIT' | 'ADMIN')}
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+                    >
+                      {COLLABORATOR_PERMISSION_PRESETS.map((p) => (
+                        <option key={p.permission} value={p.permission}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={collabExpiresDays}
+                      onChange={(e) => setCollabExpiresDays(e.target.value)}
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+                    >
+                      <option value="">No expiry</option>
+                      <option value="7">7 days</option>
+                      <option value="30">30 days</option>
+                      <option value="90">90 days</option>
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    value={collabNote}
+                    onChange={(e) => setCollabNote(e.target.value)}
+                    placeholder="Optional handover note…"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={collabBusy || !collabQuery.trim().includes('@')}
+                    onClick={() => void handleShareWithColleague(collabQuery)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-navy py-1.5 text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-40 cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    {collabBusy ? 'Sharing…' : 'Grant Access & Notify'}
+                  </button>
+                </div>
+                {collabNotice && (
+                  <div className="rounded-md border border-teal-clinical/30 bg-white px-2.5 py-1.5 text-[11px] font-medium text-teal-clinical">
+                    {collabNotice}
+                  </div>
+                )}
+                {collaborators.length > 0 && (
+                  <ul className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-md">
+                    {collaborators.map((c) => (
+                      <li key={c.id} className="px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-navy truncate">{c.granteeValue}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {getCollaboratorPermissionLabel(c.permission)}
+                            {c.expiresAt ? ` · Exp ${new Date(c.expiresAt).toLocaleDateString()}` : ''}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleRevokeCollaborator(c.id)}
+                          className="text-red-700 hover:underline shrink-0 cursor-pointer"
+                          title="Revoke access"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             {/* External Share / E-Signature Link Generator */}
             {isSignedIn && (
               <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
                   <Link2 className="w-3.5 h-3.5 text-navy" />
-                  Share &amp; Request E-Signature
+                  External Link &amp; E-Signature
                 </div>
                 <p className="text-xs text-slate-600">
-                  Send an expiring link to a vendor, auditor, or new hire — optionally allowing them to draw &amp; submit a binding e-signature.
+                  Send an expiring link to an external specialist, vendor, or auditor — with optional passcode, view limit, and e-signature capture.
                 </p>
                 <form onSubmit={handleCreateShare} className="space-y-1.5">
                   <input
                     type="text"
                     value={shareRecipient}
                     onChange={(e) => setShareRecipient(e.target.value)}
-                    placeholder="Recipient / Vendor / Candidate name"
+                    placeholder="Recipient / Specialist / Vendor name"
                     className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
                   />
                   <div className="flex gap-1.5">
@@ -1054,6 +1421,25 @@ export function CollabDrawer({
                       <option value={90}>90d</option>
                     </select>
                   </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      type="password"
+                      value={sharePasscode}
+                      onChange={(e) => setSharePasscode(e.target.value)}
+                      placeholder="Passcode (opt, 4+ chars)"
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+                    />
+                    <select
+                      value={shareMaxViews}
+                      onChange={(e) => setShareMaxViews(e.target.value)}
+                      className="rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs"
+                    >
+                      <option value="">Unlimited views</option>
+                      <option value="1">One-time (1 view)</option>
+                      <option value="3">Max 3 views</option>
+                      <option value="10">Max 10 views</option>
+                    </select>
+                  </div>
                   <label className="flex items-center gap-1.5 text-xs text-navy font-medium pt-0.5 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1063,6 +1449,20 @@ export function CollabDrawer({
                     <PenTool className="w-3 h-3 text-navy" />
                     <span>Allow counterparty to draw &amp; submit e-signature</span>
                   </label>
+                  <label className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={shareAllowDownload}
+                      onChange={(e) => setShareAllowDownload(e.target.checked)}
+                    />
+                    <Download className="w-3 h-3 text-slate-600" />
+                    <span>Allow Print / Save PDF download</span>
+                  </label>
+                  {shareError && (
+                    <div className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-[11px] text-red-800">
+                      {shareError}
+                    </div>
+                  )}
                   <button
                     type="submit"
                     disabled={shareBusy}
@@ -1073,51 +1473,98 @@ export function CollabDrawer({
                 </form>
 
                 {latestShareUrl && (
-                  <div className="rounded-md border border-teal-clinical/40 bg-white p-2 space-y-1">
-                    <div className="text-xs font-semibold text-teal-clinical">Link ready — copy now (shown once)</div>
+                  <div className="rounded-md border border-teal-clinical/40 bg-white p-2 space-y-1.5">
+                    <div className="text-[11px] font-semibold text-teal-clinical">
+                      Link ready — copy now (token shown once)
+                    </div>
                     <div className="flex items-center gap-1.5">
-                      <input readOnly value={latestShareUrl} className="flex-1 min-w-0 font-mono text-xs bg-slate-50 px-1.5 py-1 border border-slate-200 rounded-md" />
+                      <input readOnly value={latestShareUrl} className="flex-1 min-w-0 font-mono text-[11px] bg-slate-50 px-1.5 py-1 border border-slate-200 rounded-md" />
                       <button
                         type="button"
                         onClick={() => void handleCopy(latestShareUrl)}
                         className="p-1.5 rounded-md bg-navy text-white cursor-pointer"
                         aria-label="Copy share URL"
+                        title="Copy link"
                       >
                         <Copy className="w-3 h-3 text-white" />
                       </button>
                     </div>
+                    {latestShareMeta && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopyMessage(
+                            'latest',
+                            buildShareMessageTemplate({
+                              recipientLabel: latestShareMeta.recipientLabel,
+                              documentTitle: doc.title,
+                              documentUid: doc.uid,
+                              shareUrl: latestShareUrl,
+                              expiresAtIso: latestShareMeta.expiresAt,
+                              allowSign: latestShareMeta.allowSign,
+                              hasPasscode: latestShareMeta.hasPasscode,
+                            }),
+                          )
+                        }
+                        className="w-full inline-flex items-center justify-center gap-1 rounded-md border border-slate-300 bg-slate-50 py-1 text-[11px] font-semibold text-navy hover:bg-slate-100 cursor-pointer"
+                      >
+                        {copiedMsgId === 'latest' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                        {copiedMsgId === 'latest' ? 'Copied message template' : 'Copy Email / WhatsApp Message'}
+                      </button>
+                    )}
                   </div>
                 )}
 
                 {shareLinks.length > 0 && (
                   <ul className="space-y-1.5 pt-1">
-                    {shareLinks.slice(0, 5).map((lk) => (
-                      <li key={lk.id} className="flex items-start justify-between gap-2 text-xs text-slate-600 border-t border-slate-200 pt-1.5">
-                        <div className="min-w-0">
-                          <div className="truncate">
-                            <span className="font-semibold text-navy">{lk.recipientLabel}</span> · {lk.viewCount} views · {lk.revokedAt ? 'Revoked' : `Exp ${new Date(lk.expiresAt).toLocaleDateString()}`}
-                          </div>
-                          {lk.signedAt ? (
-                            <div className="inline-flex items-center gap-1 text-teal-clinical font-semibold mt-0.5">
-                              <FileCheck2 className="w-3 h-3" />
-                              E-Signed by {lk.signerName} ({new Date(lk.signedAt).toLocaleDateString()})
+                    {shareLinks.slice(0, 8).map((lk) => {
+                      const status = computeShareLinkStatus(lk);
+                      const badgeCls =
+                        status === 'SIGNED'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : status === 'ACTIVE'
+                            ? 'bg-blue-50 text-blue-800 border-blue-200'
+                            : 'bg-slate-100 text-slate-600 border-slate-200';
+                      return (
+                        <li key={lk.id} className="flex items-start justify-between gap-2 text-xs text-slate-600 border-t border-slate-200 pt-1.5">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-navy truncate">{lk.recipientLabel}</span>
+                              <span className={`px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold ${badgeCls}`}>
+                                {getShareLinkStatusLabel(status)}
+                              </span>
+                              {lk.hasPasscode && (
+                                <span title="Passcode protected" className="text-slate-500">
+                                  <KeyRound className="w-3 h-3" />
+                                </span>
+                              )}
                             </div>
-                          ) : lk.allowSign && !lk.revokedAt ? (
-                            <div className="text-amber-800 font-medium mt-0.5">Awaiting counterparty e-signature</div>
-                          ) : null}
-                        </div>
-                        {!lk.revokedAt && (
-                          <button
-                            type="button"
-                            onClick={() => void handleRevokeShare(lk.id)}
-                            className="text-red-700 hover:underline cursor-pointer shrink-0"
-                            title="Revoke link"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        )}
-                      </li>
-                    ))}
+                            <div className="text-[11px] text-slate-500">
+                              {lk.viewCount}{lk.maxViews ? `/${lk.maxViews}` : ''} views · Exp {new Date(lk.expiresAt).toLocaleDateString()}
+                              {lk.allowDownload === false ? ' · no download' : ''}
+                            </div>
+                            {lk.signedAt ? (
+                              <div className="inline-flex items-center gap-1 text-teal-clinical font-semibold text-[11px]">
+                                <FileCheck2 className="w-3 h-3" />
+                                Signed by {lk.signerName} ({new Date(lk.signedAt).toLocaleDateString()})
+                              </div>
+                            ) : lk.allowSign && status === 'ACTIVE' ? (
+                              <div className="text-amber-800 font-medium text-[11px]">Awaiting e-signature</div>
+                            ) : null}
+                          </div>
+                          {!lk.revokedAt && status === 'ACTIVE' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleRevokeShare(lk.id)}
+                              className="text-red-700 hover:underline cursor-pointer shrink-0"
+                              title="Revoke link"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>

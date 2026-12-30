@@ -14,12 +14,12 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'bg-slate-100 text-slate-700 border-slate-200',
-  navy: 'bg-navy/10 text-navy border-navy/20',
-  clinical: 'bg-teal-clinical/10 text-teal-clinical border-teal-clinical/20',
-  success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  warning: 'bg-amber-50 text-amber-800 border-amber-200',
-  danger: 'bg-red-50 text-red-700 border-red-200',
+  neutral: 'bg-slate-50 text-slate-700 border-slate-200',
+  navy: 'bg-slate-100 text-navy border-slate-300',
+  clinical: 'bg-white text-navy border-slate-300',
+  success: 'bg-white text-navy border-slate-400',
+  warning: 'bg-slate-50 text-slate-800 border-slate-400',
+  danger: 'bg-slate-900 text-white border-slate-900',
 };
 
 /** Compact, hairline-bordered status badge. */
