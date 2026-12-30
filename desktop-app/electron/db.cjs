@@ -110,6 +110,24 @@ function verifyChainRows(rows) {
   return {valid: true, checked: rows.length, headHash: prev};
 }
 
+const ROLE_QUICK_KEYWORDS = {
+  LABORATORY: ['laboratory', 'lab ', 'hematology', 'biochemistry', 'microbiology', 'specimen'],
+  RADIOLOGY: ['radiology', 'imaging', 'x-ray', 'ultrasound', 'ct ', 'mri'],
+  PHARMACIST: ['prescription', 'pharmacy', 'medication', 'dispensing', 'drug', 'formulary'],
+  STATISTICIAN: ['register', 'report', 'statistic', 'mortality', 'surveillance', 'audit'],
+  STOCK_MANAGER: ['stock', 'inventory', 'supply', 'requisition', 'procurement', 'asset'],
+  HR_OFFICER: ['staff', 'leave', 'incident', 'credential', 'training', 'hr'],
+  PRINTING_HOUSE: ['certificate', 'discharge', 'consent', 'admission', 'prescription', 'report'],
+  DIRECTOR: ['report', 'mortality', 'incident', 'certificate', 'audit', 'discharge'],
+  SECRETARY: ['referral', 'certificate', 'appointment', 'admission', 'consent', 'memo'],
+  MIDWIFE: ['maternity', 'antenatal', 'delivery', 'partograph', 'postnatal', 'obstetric'],
+  SURGEON: ['surgical', 'operative', 'anesthesia', 'consent', 'checklist', 'post-op'],
+  NURSE: ['nursing', 'vitals', 'triage', 'medication', 'shift', 'care plan'],
+  FINANCE_BILLING: ['billing', 'invoice', 'claim', 'insurance', 'discharge', 'fee'],
+  RECORDS_OFFICER: ['admission', 'discharge', 'release of information', 'consent', 'register', 'certificate'],
+  QUALITY_COMPLIANCE: ['audit', 'incident', 'checklist', 'infection', 'safety', 'quality'],
+};
+
 const QUICK_LAUNCH_KEYWORDS = [
   'outpatient consultation',
   'inpatient admission',
@@ -119,12 +137,18 @@ const QUICK_LAUNCH_KEYWORDS = [
   'discharge summary',
 ];
 
-function pickQuickLaunchTemplates(allRows) {
+function pickQuickLaunchTemplates(allRows, roleCode) {
   const chosen = [];
   const used = new Set();
-  for (const kw of QUICK_LAUNCH_KEYWORDS) {
+  const roleKws = ROLE_QUICK_KEYWORDS[String(roleCode || '').toUpperCase()] || QUICK_LAUNCH_KEYWORDS;
+  for (const kw of [...roleKws, ...QUICK_LAUNCH_KEYWORDS]) {
+    if (chosen.length >= 6) break;
     const match = allRows.find(
-      (t) => !used.has(t.code) && `${t.title} ${t.category || ''}`.toLowerCase().includes(kw),
+      (t) =>
+        !used.has(t.code) &&
+        `${t.title} ${t.category || ''} ${t.document_type || ''} ${t.department_code || ''}`
+          .toLowerCase()
+          .includes(kw),
     );
     if (match) {
       chosen.push(match);
@@ -362,7 +386,7 @@ class JsonFallbackStore {
     };
   }
 
-  getQuickLaunchTemplates() {
+  getQuickLaunchTemplates(roleCode) {
     const all = Object.values(this.state.templates).map((t) => ({
       code: t.code,
       title: t.title,
@@ -372,7 +396,7 @@ class JsonFallbackStore {
       current_version: t.current_version,
       description: t.description,
     }));
-    return pickQuickLaunchTemplates(all);
+    return pickQuickLaunchTemplates(all, roleCode);
   }
 
   getTemplate(code) {
@@ -426,12 +450,23 @@ class JsonFallbackStore {
 
   verifyLocalStaffPin({staffId, pin}) {
     const ident = String(staffId || '').trim().toLowerCase();
+    if (!this._pinFailures) this._pinFailures = new Map();
+    const fail = this._pinFailures.get(ident);
+    if (fail && fail.count >= 5 && Date.now() - fail.lastAt < 60_000) {
+      const waitSec = Math.max(1, Math.ceil((60_000 - (Date.now() - fail.lastAt)) / 1000));
+      throw new Error(`Too many failed PIN attempts for this account. Please wait ${waitSec}s and try again.`);
+    }
     const rec =
       this.state.localStaff[ident] ||
       Object.values(this.state.localStaff).find((s) => String(s.username || '').toLowerCase() === ident);
     if (!rec || !verifyPinSecret(pin, rec.pin_salt, rec.pin_hash)) {
+      const prev = fail && Date.now() - fail.lastAt < 60_000 ? fail.count : 0;
+      this._pinFailures.set(ident, {count: prev + 1, lastAt: Date.now()});
+      this.appendAudit('LOCAL_STAFF_PIN_FAILED', ident || 'unknown', {attempts: prev + 1});
+      this.persist();
       return null;
     }
+    this._pinFailures.delete(ident);
     rec.last_login_at = new Date().toISOString();
     this.appendAudit('LOCAL_STAFF_SIGNED_IN', rec.staff_id, {role: rec.role});
     this.persist();
@@ -1175,31 +1210,43 @@ class LocalOpesDatabase {
     };
   }
 
-  getQuickLaunchTemplates() {
-    if (this.fallback) return this.fallback.getQuickLaunchTemplates();
+  getQuickLaunchTemplates(roleCode) {
+    if (this.fallback) return this.fallback.getQuickLaunchTemplates(roleCode);
     const all = this.db
       .prepare(
         'SELECT code, title, department_code, document_type, category, current_version, description FROM templates ORDER BY department_code, title',
       )
       .all();
-    return pickQuickLaunchTemplates(all);
+    return pickQuickLaunchTemplates(all, roleCode);
   }
 
-  getDashboardSummary() {
+  getDashboardSummary(roleCode) {
     const stats = this.getStats();
     const depts = this.listDepartments();
     const topDepartments = [...depts]
       .sort((a, b) => (b.template_count || 0) - (a.template_count || 0))
       .slice(0, 8);
-    const quickForms = this.getQuickLaunchTemplates();
+    const quickForms = this.getQuickLaunchTemplates(roleCode);
     const recentDocuments = this.listLocalDocuments(8);
-    const recentShared = this.listSharedFolderItems().slice(0, 5);
+    const allShared = this.listSharedFolderItems();
+    const recentShared = allShared.slice(0, 5);
+    const roleUp = String(roleCode || '').toUpperCase();
+    const assignedToDesk = roleUp
+      ? allShared.filter(
+          (item) =>
+            (item.target_desk === roleUp || item.target_desk === 'ALL_DEPARTMENTS') &&
+            item.status !== 'PRINTED' &&
+            item.status !== 'APPROVED',
+        )
+      : [];
     return {
       stats,
+      roleCode: roleUp,
       topDepartments,
       quickForms,
       recentDocuments,
       recentShared,
+      assignedToDeskCount: assignedToDesk.length,
     };
   }
 
@@ -1247,12 +1294,22 @@ class LocalOpesDatabase {
   verifyLocalStaffPin({staffId, pin}) {
     if (this.fallback) return this.fallback.verifyLocalStaffPin({staffId, pin});
     const id = String(staffId || '').trim().toLowerCase();
+    if (!this._pinFailures) this._pinFailures = new Map();
+    const fail = this._pinFailures.get(id);
+    if (fail && fail.count >= 5 && Date.now() - fail.lastAt < 60_000) {
+      const waitSec = Math.max(1, Math.ceil((60_000 - (Date.now() - fail.lastAt)) / 1000));
+      throw new Error(`Too many failed PIN attempts for this account. Please wait ${waitSec}s and try again.`);
+    }
     const row = this.db
       .prepare('SELECT * FROM local_staff WHERE staff_id = ? OR LOWER(username) = ? LIMIT 1')
       .get(id, id);
     if (!row || !verifyPinSecret(pin, row.pin_salt, row.pin_hash)) {
+      const prev = fail && Date.now() - fail.lastAt < 60_000 ? fail.count : 0;
+      this._pinFailures.set(id, {count: prev + 1, lastAt: Date.now()});
+      this.appendAudit('LOCAL_STAFF_PIN_FAILED', id || 'unknown', {attempts: prev + 1});
       return null;
     }
+    this._pinFailures.delete(id);
     const now = new Date().toISOString();
     this.db.prepare('UPDATE local_staff SET last_login_at = ? WHERE staff_id = ?').run(now, row.staff_id);
     this.appendAudit('LOCAL_STAFF_SIGNED_IN', row.staff_id, {role: row.role});

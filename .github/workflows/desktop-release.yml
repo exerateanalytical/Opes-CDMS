@@ -82,7 +82,7 @@ jobs:
           fi
           npm run ${{ matrix.script }}
 
-      - name: Verify built Windows executables
+      - name: Verify built Windows executables and auto-update feed
         if: matrix.platform == 'windows'
         shell: bash
         run: |
@@ -92,6 +92,7 @@ jobs:
             head -c 2 "$f" | grep -q "MZ"
             echo "Verified Windows PE executable: $f"
           done
+          test -s release/latest.yml && echo "Verified electron-updater feed: release/latest.yml"
 
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4

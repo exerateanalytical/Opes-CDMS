@@ -1,9 +1,11 @@
 {
   "productName": "OPES CDMS Desktop",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "syncEndpoint": "https://opescdms.com",
   "apiBase": "https://opescdms.com/api/v1",
   "updatesEnabled": true,
+  "autoDownloadUpdates": true,
+  "updateCheckIntervalMinutes": 240,
   "updateManifestUrl": "https://opescdms.com/api/v1/desktop/updates/latest",
   "updateReleasesUrl": "https://opescdms.com/api/v1/desktop/updates/releases",
   "catalogUpdateUrl": "https://opescdms.com/api/v1/desktop/updates/catalog",

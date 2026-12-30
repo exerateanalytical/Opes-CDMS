@@ -415,11 +415,50 @@ class WorkstationTrustAuthority {
     }
   }
 
+  verifyExternalSignedRecord(envelope) {
+    try {
+      if (!envelope || typeof envelope !== 'object') {
+        return {valid: false, reason: 'File is not a valid OPES CDMS signed record JSON.'};
+      }
+      const doc = envelope.record || envelope.document;
+      const trust = envelope.trustSeal || envelope.trust || {};
+      if (!doc || typeof doc !== 'object') {
+        return {valid: false, reason: 'Missing document payload in signed record.'};
+      }
+      const pubPem = trust.publicKeyPem || null;
+      const sigB64 = trust.signatureB64 || doc.doc_signature_b64 || '';
+      const expectedSha = trust.sha256 || doc.doc_sha256 || '';
+      if (!sigB64) {
+        return {valid: false, reason: 'Exported record does not contain an Ed25519 signature.'};
+      }
+      const verdict = this.verifyDocument(doc, sigB64, expectedSha, pubPem);
+      const sameWorkstation = Boolean(pubPem && pubPem.trim() === this.publicKeyPem.trim());
+      return {
+        ...verdict,
+        uid: doc.uid || '',
+        title: doc.title || doc.template_code || 'Clinical Document',
+        keyId: trust.keyId || doc.signer_key_id || verdict.keyId || 'Unknown',
+        signerKeyId: trust.keyId || doc.signer_key_id || 'Unknown',
+        signedAt: trust.signedAt || doc.signed_at || '',
+        sameWorkstation,
+        reason: verdict.valid
+          ? sameWorkstation
+            ? 'Authentic Ed25519 seal verified (signed by THIS workstation).'
+            : 'Authentic Ed25519 seal verified (signed by external workstation ' + (trust.keyId || 'OPES') + ').'
+          : verdict.reason,
+      };
+    } catch (err) {
+      return {valid: false, reason: err && err.message ? err.message : 'Unable to parse signed record.'};
+    }
+  }
+
   getInfo() {
     return {
       keyId: this.keyId,
       algorithm: 'Ed25519-SHA256',
       protectionMode: this.protectionMode,
+      keyProtection:
+        this.protectionMode === 'OS_SAFE_STORAGE' ? 'OS Keychain / Windows DPAPI' : 'Local File Mode 0600',
       publicKeyPem: this.publicKeyPem,
     };
   }

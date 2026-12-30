@@ -25,7 +25,7 @@ let updater = null;
 let sharedFolderDir = '';
 let runtimeConfig = {
   syncEndpoint: 'https://opescdms.com',
-  version: '1.0.4',
+  version: '1.0.5',
 };
 let sessionBearerToken = '';
 let sessionUserEmail = '';
@@ -101,6 +101,15 @@ function buildAppMenu() {
       label: 'File',
       submenu: [
         {
+          label: 'Save & Sign Current Document',
+          accelerator: 'CmdOrCtrl+S',
+          click: () => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('opes:trigger-save');
+            }
+          },
+        },
+        {
           label: 'Print Current Document / View',
           accelerator: 'CmdOrCtrl+P',
           click: () => {
@@ -140,9 +149,32 @@ function buildAppMenu() {
       submenu: [
         {
           label: 'Check for Updates',
-          click: () => {
-            if (updater) {
-              updater.checkForUpdates(getEffectiveSyncEndpoint()).catch(() => {});
+          click: async () => {
+            if (!updater) return;
+            try {
+              const res = await updater.checkForUpdates(getEffectiveSyncEndpoint());
+              if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send('opes:update-status', res.state);
+                dialog.showMessageBox(mainWindow, {
+                  type: 'info',
+                  title: 'OPES CDMS Auto-Update Check',
+                  message: res.updateAvailable
+                    ? `Update v${res.latestVersion} is available (Ed25519 verified).`
+                    : `OPES CDMS Desktop v${res.currentVersion} is up to date.`,
+                  detail: res.updateAvailable
+                    ? 'Open Sync & License (or click the Update banner) to download & restart.'
+                    : `Clinical form catalog: ${res.localTemplateCount} local / ${res.serverTemplateCount} server.`,
+                });
+              }
+            } catch (err) {
+              if (mainWindow && !mainWindow.isDestroyed()) {
+                dialog.showMessageBox(mainWindow, {
+                  type: 'warning',
+                  title: 'Update Check Offline',
+                  message: 'Unable to reach update server right now.',
+                  detail: (err && err.message) || 'Offline workspace continues normally.',
+                });
+              }
             }
           },
         },
@@ -152,7 +184,7 @@ function buildAppMenu() {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
               title: 'About OPES CDMS Desktop',
-              message: `OPES CDMS Desktop v${runtimeConfig.version || '1.0.4'}`,
+              message: `OPES CDMS Desktop v${runtimeConfig.version || '1.0.5'}`,
               detail:
                 'Powered by OPES Health Systems\n' +
                 `Workstation Trust Key: ${trustAuthority ? trustAuthority.keyId : 'Ed25519'}\n` +
@@ -193,8 +225,8 @@ function createMainWindow() {
   mainWindow = new BrowserWindow({
     width: 1320,
     height: 840,
-    minWidth: 960,
-    minHeight: 640,
+    minWidth: 820,
+    minHeight: 620,
     show: false,
     icon: getWindowIconPath(),
     backgroundColor: '#f5f7f9',
@@ -350,7 +382,7 @@ function registerIpc() {
     return {language: clean};
   });
 
-  ipcMain.handle('opes:dashboard-summary', () => localDb.getDashboardSummary());
+  ipcMain.handle('opes:dashboard-summary', () => localDb.getDashboardSummary(getActiveActorRole()));
   ipcMain.handle('opes:reports-analytics', () => localDb.getReportsAnalytics());
 
   ipcMain.handle('opes:list-staff', () => localDb.listLocalStaff());
@@ -421,6 +453,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('opes:lan-status', () => lanPeer.getStatus());
+  ipcMain.handle('opes:lan-set-autosync', (_evt, enabled) => lanPeer.setAutoSync(Boolean(enabled)));
 
   ipcMain.handle('opes:lan-sync-peer', async (_evt, payload = {}) =>
     lanPeer.syncWithPeer({
@@ -465,6 +498,69 @@ function registerIpc() {
     return trustAuthority.verifyDocument(doc, doc.doc_signature_b64, doc.doc_sha256);
   });
 
+  ipcMain.handle('opes:verify-external-file', async () => {
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select OPES CDMS Signed Clinical Record (.json) to Verify',
+      properties: ['openFile'],
+      filters: [{name: 'OPES Signed JSON Record', extensions: ['json']}],
+    });
+    if (picked.canceled || !picked.filePaths[0]) return {canceled: true};
+    const raw = fs.readFileSync(picked.filePaths[0], 'utf8');
+    const envelope = JSON.parse(raw);
+    const verdict = trustAuthority.verifyExternalSignedRecord(envelope);
+    localDb.appendAudit('EXTERNAL_SEAL_VERIFIED', getActiveActorId(), {
+      file: path.basename(picked.filePaths[0]),
+      valid: verdict.valid,
+      uid: verdict.uid || '',
+    });
+    return {canceled: false, filePath: picked.filePaths[0], verdict};
+  });
+
+  ipcMain.handle('opes:verify-qr-string', (_evt, rawQr) => {
+    const text = String(rawQr || '').trim();
+    if (!text) return {valid: false, reason: 'Paste or scan a QR verification link or Document UID first.'};
+    let uid = text;
+    let shaPrefix = '';
+    try {
+      const parsed = new URL(text);
+      uid = parsed.searchParams.get('uid') || parsed.searchParams.get('code') || text;
+      shaPrefix = parsed.searchParams.get('sha') || '';
+    } catch {
+      // Treat as raw UID
+    }
+    const doc = localDb.getLocalDocument(uid);
+    if (!doc) {
+      return {
+        valid: false,
+        reason: `No local document with UID "${uid}" found on this workstation. Import its signed .json file or sync over LAN/online first.`,
+      };
+    }
+    const verdict = trustAuthority.verifyDocument(doc, doc.doc_signature_b64, doc.doc_sha256);
+    const shaMatches = !shaPrefix || (doc.doc_sha256 && doc.doc_sha256.startsWith(shaPrefix));
+    return {
+      valid: verdict.valid && shaMatches,
+      uid: doc.uid,
+      title: doc.title,
+      departmentCode: doc.department_code,
+      patientName: doc.patient_name || '—',
+      status: doc.status,
+      versionNumber: doc.version_number || 1,
+      document: {
+        uid: doc.uid,
+        title: doc.title,
+        departmentCode: doc.department_code,
+        patientName: doc.patient_name || '—',
+        status: doc.status,
+      },
+      reason:
+        verdict.valid && shaMatches
+          ? `Authentic QR & Ed25519 seal verified for "${doc.title}" (${doc.uid}, v${doc.version_number}).`
+          : !shaMatches
+            ? 'QR code SHA-256 fingerprint does NOT match the stored document (document was modified after printing).'
+            : verdict.reason,
+    };
+  });
+
   ipcMain.handle('opes:delete-document', (_evt, uid) => localDb.deleteLocalDocument(uid, getActiveActorId()));
   ipcMain.handle('opes:list-documents', () => localDb.listLocalDocuments(150));
 
@@ -476,7 +572,26 @@ function registerIpc() {
 
   ipcMain.handle('opes:create-mobile-handoff', async (_evt, payload = {}) => {
     if (!lanPeer.running) lanPeer.start();
-    const handoff = lanPeer.createMobileHandoff(payload || {}, getActiveActorId());
+    const doc = payload.uid ? localDb.getLocalDocument(payload.uid) : null;
+    const tplCode = payload.templateCode || (doc && doc.template_code) || '';
+    const tpl = tplCode ? localDb.getTemplate(tplCode) : null;
+    const sections =
+      (Array.isArray(payload.sections) && payload.sections.length ? payload.sections : null) ||
+      (tpl && tpl.schemaJson && Array.isArray(tpl.schemaJson.sections) ? tpl.schemaJson.sections : []);
+    const hydrated = {
+      uid: payload.uid || (doc && doc.uid) || '',
+      templateCode: tplCode,
+      title: payload.title || (tpl && tpl.title) || (doc && doc.title) || 'Clinical Document',
+      departmentCode: payload.departmentCode || (tpl && tpl.department_code) || (doc && doc.department_code) || 'GEN',
+      patientName: payload.patientName !== undefined ? payload.patientName : (doc && doc.patient_name) || '',
+      patientMrn: payload.patientMrn !== undefined ? payload.patientMrn : (doc && doc.patient_mrn) || '',
+      patientDob: payload.patientDob !== undefined ? payload.patientDob : (doc && doc.patient_dob) || '',
+      encounterNumber: payload.encounterNumber !== undefined ? payload.encounterNumber : (doc && doc.encounter_number) || '',
+      status: payload.status || (doc && doc.status) || 'DRAFT',
+      formData: payload.formData || (doc && doc.formData) || {},
+      sections,
+    };
+    const handoff = lanPeer.createMobileHandoff(hydrated, getActiveActorId());
     const qrDataUrl = await generateQrDataUrl(handoff.url, 260);
     return {...handoff, qrDataUrl};
   });
@@ -661,6 +776,14 @@ function registerIpc() {
     } else if (mode === 'pii-scan') {
       endpoint = '/api/v1/ai-governance/pii-redaction-scan';
       body = {text: String(payload.text || '')};
+    } else if (mode === 'referral-summary') {
+      endpoint = '/api/v1/ai-governance/referral-summary';
+      body = {
+        packetCode: String(payload.packetCode || 'DESKTOP-REF'),
+        urgency: String(payload.urgency || 'ROUTINE'),
+        toFacilityName: String(payload.title || 'Receiving Hospital'),
+        clinicalSummary: String(payload.text || ''),
+      };
     } else if (mode === 'policy-qa') {
       endpoint = '/api/v1/ai-governance/policy-qa';
       body = {question: String(payload.question || payload.text || '')};
@@ -919,6 +1042,23 @@ function registerIpc() {
       syncGrace: localDb.getSyncGraceStatus(),
     };
   });
+
+  ipcMain.handle('opes:open-external', async (_evt, rawUrl) => {
+    const candidate = String(rawUrl || '').trim();
+    if (!candidate) return {ok: false, error: 'Empty URL.'};
+    let parsed;
+    try {
+      parsed = new URL(candidate);
+    } catch {
+      return {ok: false, error: 'Invalid URL.'};
+    }
+    const allowedProtocols = new Set(['https:', 'http:', 'mailto:']);
+    if (!allowedProtocols.has(parsed.protocol)) {
+      return {ok: false, error: 'Unsupported URL protocol.'};
+    }
+    await shell.openExternal(parsed.toString());
+    return {ok: true};
+  });
 }
 
 if (gotSingleLock) {
@@ -949,6 +1089,11 @@ if (gotSingleLock) {
           }
           return saved;
         },
+        onAutoSynced: (summary) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('opes:lan-auto-synced', summary);
+          }
+        },
       });
       updater = new DesktopUpdateService({
         app,
@@ -966,11 +1111,7 @@ if (gotSingleLock) {
       createSplashWindow();
       createMainWindow();
 
-      setTimeout(() => {
-        if (updater && updater.isAutoCheckEnabled()) {
-          updater.checkForUpdates(getEffectiveSyncEndpoint()).catch(() => {});
-        }
-      }, 15_000).unref();
+      updater.startAutoCheckLoop(() => getEffectiveSyncEndpoint());
     } catch (err) {
       dialog.showErrorBox(
         'OPES CDMS Desktop Startup Error',
@@ -981,6 +1122,7 @@ if (gotSingleLock) {
   });
 
   app.on('window-all-closed', () => {
+    if (updater) updater.stopAutoCheckLoop();
     if (lanPeer) lanPeer.stop();
     if (localDb) localDb.close();
     if (process.platform !== 'darwin') app.quit();

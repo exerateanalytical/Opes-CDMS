@@ -191,6 +191,15 @@
               <div class="brand-sub" id="sideHospitalName">Offline Workstation</div>
               <div class="brand-role mono" id="sideActiveRole">Role: Workstation</div>
             </div>
+            <button
+              type="button"
+              id="sidebarToggleBtn"
+              class="side-collapse-btn"
+              title="Toggle compact sidebar"
+              aria-label="Toggle compact sidebar"
+            >
+              ‹
+            </button>
           </div>
 
           <nav class="nav-section">
@@ -311,6 +320,15 @@
 
       <div class="main-col">
         <main class="main-scroll">
+          <div id="updateNoticeBar" class="update-bar hidden no-print" role="status">
+            <span id="updateNoticeText">A signed OPES CDMS Desktop update is ready.</span>
+            <div class="toolbar-controls">
+              <button type="button" id="updateBannerActionBtn" class="btn-sm btn-sm-primary" data-i18n="installUpdateNow">
+                Download &amp; Restart
+              </button>
+              <button type="button" id="updateBannerDismissBtn" class="btn-sm" data-i18n="dismissBtn">Later</button>
+            </div>
+          </div>
           <div id="syncBanner" class="alert hidden" role="status"></div>
 
           <!-- Panel 0: Clinical Dashboard Quick View -->
@@ -354,6 +372,15 @@
               <div class="kpi-cell kpi-cell-gold">
                 <div class="kpi-val mono" id="dashKpiGrace">7d</div>
                 <div class="kpi-label" id="dashKpiGraceSub">7-Day Verification Window</div>
+              </div>
+            </div>
+
+            <div id="dashRoleDeskBanner" class="alert ok hidden">
+              <div class="flex-between">
+                <span id="dashRoleDeskText">Files waiting for your desk in Shared Folder</span>
+                <button type="button" id="dashOpenMyDeskBtn" class="btn-sm btn-sm-primary" data-i18n="openMyDeskQueue">
+                  Open My Desk Queue
+                </button>
               </div>
             </div>
 
@@ -477,27 +504,41 @@
                 <div class="sub mono" id="editorSub">—</div>
               </div>
               <div class="toolbar-controls">
-                <button type="button" id="editorBackBtn" class="btn-sm">Back to Library</button>
+                <button type="button" id="editorBackBtn" class="btn-sm" data-i18n="backToLibrary">Back to Library</button>
                 <div class="mode-switch" role="tablist" aria-label="Document view mode">
-                  <button type="button" id="modeEditBtn" class="mode-btn active" role="tab">Edit Form</button>
-                  <button type="button" id="modePreviewBtn" class="mode-btn" role="tab">Print Preview A4</button>
+                  <button type="button" id="modeEditBtn" class="mode-btn active" role="tab" data-i18n="editForm">Edit Form</button>
+                  <button type="button" id="modePreviewBtn" class="mode-btn" role="tab" data-i18n="printPreviewA4">Print Preview A4</button>
                 </div>
-                <button type="button" id="editorSaveBtn" class="btn-sm btn-sm-teal">Save &amp; Sign</button>
-                <button type="button" id="editorMobileQrBtn" class="btn-sm btn-sm-primary">Continue on Mobile (QR)</button>
-                <button type="button" id="editorSendSharedBtn" class="btn-sm">Send to Shared Folder</button>
-                <button type="button" id="editorAiCheckBtn" class="btn-sm">AI Check</button>
-                <button type="button" id="editorVerifySealBtn" class="btn-sm">Verify Seal</button>
-                <button type="button" id="editorPrintBtn" class="btn-sm">Print A4</button>
-                <button type="button" id="editorPdfBtn" class="btn-sm">Export PDF</button>
-                <button type="button" id="editorJsonBtn" class="btn-sm">Export JSON</button>
+                <button type="button" id="editorSaveBtn" class="btn-sm btn-sm-teal" data-i18n="saveAndSign">Save &amp; Sign</button>
+                <button type="button" id="editorMobileQrBtn" class="btn-sm btn-sm-primary" data-i18n="continueOnMobile">Continue on Mobile (QR)</button>
+                <button type="button" id="editorSendSharedBtn" class="btn-sm" data-i18n="sendToShared">Send to Shared Folder</button>
+                <button type="button" id="editorAiCheckBtn" class="btn-sm" data-i18n="aiCheck">AI Check</button>
+                <button type="button" id="editorVerifySealBtn" class="btn-sm" data-i18n="verifySeal">Verify Seal</button>
+                <button type="button" id="editorPrintBtn" class="btn-sm" data-i18n="printA4">Print A4</button>
+                <button type="button" id="editorPdfBtn" class="btn-sm" data-i18n="exportPdf">Export PDF</button>
+                <button type="button" id="editorJsonBtn" class="btn-sm" data-i18n="exportJson">Export JSON</button>
               </div>
             </div>
 
+            <div id="editorGovernanceMeta" class="row-sub mono mb-8 no-print"></div>
+            <div id="editorDraftRecoveryBar" class="alert warn hidden no-print" role="status">
+              <div class="flex-between">
+                <span id="editorDraftRecoveryText">An unsaved local offline draft was recovered for this form.</span>
+                <div class="toolbar-controls">
+                  <button type="button" id="editorRestoreDraftBtn" class="btn-sm btn-sm-primary" data-i18n="restoreDraftBtn">
+                    Restore Draft
+                  </button>
+                  <button type="button" id="editorDiscardDraftBtn" class="btn-sm" data-i18n="discardDraftBtn">
+                    Discard
+                  </button>
+                </div>
+              </div>
+            </div>
             <div id="editorAiBanner" class="alert hidden no-print" role="status"></div>
 
             <div id="editorEditPane" class="no-print">
               <div class="editor-header-box">
-                <div class="editor-section-title">Patient &amp; Document Header</div>
+                <div class="editor-section-title" data-i18n="patientDocHeader">Patient &amp; Document Header</div>
                 <div class="grid-header">
                   <div>
                     <label for="edPatientName">Patient Full Name</label>
@@ -571,8 +612,8 @@
                 </div>
               </div>
               <div class="toolbar-controls">
-                <button type="button" id="refreshReportsBtn" class="btn-sm">Refresh Stats</button>
-                <button type="button" id="printReportsBtn" class="btn-sm btn-sm-primary">Print Report Summary</button>
+                <button type="button" id="refreshReportsBtn" class="btn-sm" data-i18n="refreshStatsBtn">Refresh Stats</button>
+                <button type="button" id="printReportsBtn" class="btn-sm btn-sm-primary" data-i18n="printReportSummaryBtn">Print Report Summary</button>
               </div>
             </div>
 
@@ -630,26 +671,31 @@
 
             <div class="grid-2">
               <form id="aiAssistForm" class="surface-box">
-                <div class="section-heading mb-8">Run Clinical AI Governance Assist</div>
-                <label for="aiModeSelect">Assistant Mode</label>
+                <div class="section-heading mb-8" data-i18n="runAiHeading">Run Clinical AI Governance Assist</div>
+                <label for="aiLoadDocSelect" data-i18n="loadSavedDocLabel">Load Saved Offline Document (Optional)</label>
+                <select id="aiLoadDocSelect">
+                  <option value="">— Paste text manually or pick a saved record —</option>
+                </select>
+                <label for="aiModeSelect" data-i18n="aiModeLabel">Assistant Mode</label>
                 <select id="aiModeSelect">
                   <option value="presign-coach">Pre-Sign Document Quality &amp; Completeness Coach</option>
                   <option value="plain-language">Plain-Language Patient Consent / Discharge Explainer</option>
+                  <option value="referral-summary">Clinical Referral &amp; Handoff Auto-Summary</option>
                   <option value="pii-scan">PII &amp; Patient Privacy Redaction Scan</option>
                   <option value="policy-qa">Hospital Policy &amp; Clinical Documentation Q&amp;A</option>
                 </select>
-                <label for="aiLangSelect">Output Language (Plain-Language Explainer)</label>
+                <label for="aiLangSelect" data-i18n="aiLangLabel">Output Language (Plain-Language Explainer)</label>
                 <select id="aiLangSelect">
                   <option value="English">English</option>
                   <option value="French">Français (French)</option>
                 </select>
-                <label for="aiDocTitleInput">Document Title / Context</label>
+                <label for="aiDocTitleInput" data-i18n="aiDocTitleLabel">Document Title / Context</label>
                 <input id="aiDocTitleInput" placeholder="e.g. Surgical Informed Consent or Discharge Summary" />
-                <label for="aiPromptInput">Clinical Draft Text or Policy Question</label>
+                <label for="aiPromptInput" data-i18n="aiPromptLabel">Clinical Draft Text or Policy Question</label>
                 <textarea id="aiPromptInput" rows="6" placeholder="Paste draft notes, consent wording, or ask a documentation policy question…"></textarea>
                 <div class="toolbar-controls">
-                  <button type="submit" class="btn-sm btn-sm-primary" id="aiRunBtn">Run Cloud AI Assist</button>
-                  <button type="button" class="btn-sm" id="aiLocalAuditBtn">Run Offline Local Rule Check</button>
+                  <button type="submit" class="btn-sm btn-sm-primary" id="aiRunBtn" data-i18n="runCloudAi">Run Cloud AI Assist</button>
+                  <button type="button" class="btn-sm" id="aiLocalAuditBtn" data-i18n="runOfflineCheck">Run Offline Local Rule Check</button>
                 </div>
               </form>
 
@@ -742,7 +788,7 @@
           <div id="panelSetup" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Hospital Setup, Staff Accounts (All 18 Roles) &amp; Online Sync</h2>
+                <h2 data-i18n="hospitalSetupHeading">Hospital Setup, Staff Accounts (All 18 Roles) &amp; Online Sync</h2>
                 <div class="sub">
                   Configure facility headers, local offline Username &amp; PIN accounts for every department role, and online sync at
                   <span class="mono" id="setupSyncHost">https://opescdms.com</span>
@@ -831,12 +877,12 @@
           <div id="panelLan" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Local Network (LAN) Collaboration &amp; Mobile QR Handoff</h2>
+                <h2 data-i18n="lanHeading">Local Network (LAN) Collaboration &amp; Mobile QR Handoff</h2>
                 <div class="sub">
                   Sync clinical documents &amp; Shared Folder files across hospital computers and continue open forms on Mobile over the same Wi-Fi
                 </div>
               </div>
-              <button type="button" id="refreshPeersBtn" class="btn-sm">Scan Network</button>
+              <button type="button" id="refreshPeersBtn" class="btn-sm" data-i18n="scanNetwork">Scan Network</button>
             </div>
             <div class="surface-box">
               <div class="kv-label">This Workstation LAN Hub &amp; 6-Digit Pairing Code</div>
@@ -844,6 +890,10 @@
               <div class="row-sub mt-6">
                 Enter this address and pairing code on another OPES Desktop computer or scan a document's Mobile QR code on the same hospital Wi-Fi.
               </div>
+              <label class="check-row mt-12">
+                <input id="lanAutoSyncToggle" type="checkbox" checked />
+                <span data-i18n="lanAutoSyncLabel">Automatically sync clinical documents &amp; Shared Folder every 45s with paired hospital computers on the same LAN</span>
+              </label>
             </div>
             <div class="surface-box">
               <div class="kv-label mb-8">Manual Pair &amp; Sync by IP Address (Hospital VLANs)</div>
@@ -871,12 +921,12 @@
           <div id="panelSync" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Online Sync, Updates &amp; 1-Year License</h2>
+                <h2 data-i18n="syncLicenseHeading">Online Sync, Auto-Updates &amp; 1-Year License</h2>
                 <div class="sub">
                   Synchronizes with <span class="mono" id="syncSubtitleUrl">https://opescdms.com</span> · Offline Ed25519 verification
                 </div>
               </div>
-              <button type="button" id="wsImportLicBtn" class="btn-sm btn-sm-primary">Import .opeslic License</button>
+              <button type="button" id="wsImportLicBtn" class="btn-sm btn-sm-primary" data-i18n="importLicenseShort">Import .opeslic License</button>
             </div>
             <div class="grid-2">
               <div class="surface-box">
@@ -893,19 +943,19 @@
             <div class="surface-box">
               <div class="flex-between">
                 <div>
-                  <div class="kv-label">Software &amp; Clinical Form Catalog Updates</div>
-                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.0.4</div>
+                  <div class="kv-label">Software &amp; Clinical Form Catalog Auto-Updates</div>
+                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.0.5</div>
                   <div class="row-sub mt-6" id="updDesc">Signed with Ed25519 · Catalog deltas verified with SHA-256</div>
                 </div>
                 <div class="toolbar-controls">
-                  <button type="button" id="checkUpdatesBtn" class="btn-sm">Check for Updates</button>
-                  <button type="button" id="updateCatalogBtn" class="btn-sm">Update Form Catalog</button>
-                  <button type="button" id="installUpdateBtn" class="btn-sm btn-sm-primary hidden">Download &amp; Install</button>
+                  <button type="button" id="checkUpdatesBtn" class="btn-sm" data-i18n="checkUpdatesBtn">Check for Updates</button>
+                  <button type="button" id="updateCatalogBtn" class="btn-sm" data-i18n="updateCatalogBtn">Update Form Catalog</button>
+                  <button type="button" id="installUpdateBtn" class="btn-sm btn-sm-primary hidden" data-i18n="installUpdateNow">Download &amp; Install</button>
                 </div>
               </div>
               <label class="check-row mt-12">
                 <input id="autoUpdateToggle" type="checkbox" checked />
-                <span>Automatically check for signed updates when online</span>
+                <span data-i18n="autoUpdateToggleLabel">Automatically check, download &amp; install signed updates (and clinical form updates) when online</span>
               </label>
               <div id="updFeedback" class="row-sub mt-8"></div>
             </div>
@@ -923,24 +973,36 @@
           <div id="panelAudit" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Workstation Trust, Audit Chain &amp; Offline Backup</h2>
+                <h2 data-i18n="trustAuditHeading">Workstation Trust, Audit Chain &amp; Offline Backup</h2>
                 <div class="sub">
-                  Ed25519 document signing identity, tamper-evident SHA-256 audit log, and checksummed offline backups
+                  Ed25519 document signing identity, external signed file &amp; QR verifier, tamper-evident SHA-256 audit log, and checksummed offline backups
                 </div>
               </div>
               <div class="toolbar-controls">
-                <button type="button" id="refreshAuditBtn" class="btn-sm">Verify Chain</button>
-                <button type="button" id="exportBackupBtn" class="btn-sm btn-sm-teal">Export Offline Backup (.json)</button>
-                <button type="button" id="importBackupBtn" class="btn-sm btn-sm-primary">Restore Backup (.json)</button>
+                <button type="button" id="verifyExternalDocBtn" class="btn-sm" data-i18n="verifyExternalBtn">Verify Signed File (.json)</button>
+                <button type="button" id="refreshAuditBtn" class="btn-sm" data-i18n="verifyChainBtn">Verify Chain</button>
+                <button type="button" id="exportBackupBtn" class="btn-sm btn-sm-teal" data-i18n="exportBackupBtn">Export Offline Backup (.json)</button>
+                <button type="button" id="importBackupBtn" class="btn-sm btn-sm-primary" data-i18n="restoreBackupBtn">Restore Backup (.json)</button>
               </div>
             </div>
 
-            <div class="surface-box">
-              <div class="kv-label">Workstation Cryptographic Document Trust Authority</div>
-              <div class="kv-value mono" id="trustKeySummary">Ed25519-SHA256 · Loading…</div>
-              <div class="row-sub mt-6" id="trustProtectionSummary">
-                Every clinical document saved or printed on this workstation is signed with an OS-protected Ed25519 key and embedded in its A4 QR code for instant offline verification.
+            <div class="grid-2">
+              <div class="surface-box">
+                <div class="kv-label">Workstation Cryptographic Document Trust Authority</div>
+                <div class="kv-value mono" id="trustKeySummary">Ed25519-SHA256 · Loading…</div>
+                <div class="row-sub mt-6" id="trustProtectionSummary">
+                  Every clinical document saved or printed on this workstation is signed with an OS-protected Ed25519 key and embedded in its A4 QR code for instant offline verification.
+                </div>
               </div>
+
+              <form id="qrVerifyForm" class="surface-box">
+                <div class="kv-label" data-i18n="qrVerifyLabel">Verify Document QR Code / Record UID</div>
+                <div class="endpoint-row">
+                  <input id="qrVerifyInput" placeholder="Scan or paste QR link or Record UID (DOC-…)" />
+                  <button type="submit" class="btn-sm btn-sm-primary" data-i18n="verifyNow">Verify</button>
+                </div>
+                <div id="qrVerifyResult" class="row-sub mt-8">Scan any printed OPES CDMS document QR code or paste its UID to verify authenticity offline.</div>
+              </form>
             </div>
 
             <div id="auditVerifyBanner" class="alert ok">Checking local SHA-256 audit chain integrity…</div>
@@ -955,42 +1017,183 @@
           <div id="panelAbout" class="hidden">
             <div class="topbar">
               <div>
-                <h2>About &amp; Contact</h2>
-                <div class="sub">OPES CDMS Desktop Edition · Powered by OPES Health Systems</div>
+                <h2 data-i18n="aboutContact">About &amp; Contact</h2>
+                <div class="sub" data-i18n="aboutSubtitle">
+                  OPES CDMS Desktop Edition · Engineered by Opes Health Systems
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <button
+                  type="button"
+                  class="btn-sm btn-sm-primary"
+                  data-open-url="https://www.opeshealthsystems.com"
+                  data-i18n="aboutVisitSite"
+                >
+                  Visit Website
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-sm-teal"
+                  data-open-url="https://wa.me/237670416238"
+                  data-i18n="aboutChatWhatsApp"
+                >
+                  Chat on WhatsApp
+                </button>
               </div>
             </div>
-            <div class="surface-box">
-              <div class="brand-row brand-row-dark">
-                <img src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
-                <div>
-                  <div class="brand-title-dark">OPES CDMS Desktop</div>
-                  <div class="brand-sub brand-sub-muted" id="aboutVersionLine">
-                    Version 1.0.4 · Powered by OPES Health Systems
+
+            <div class="about-grid">
+              <div class="surface-box about-org-card">
+                <div class="brand-row brand-row-dark">
+                  <img src="../assets/opes-logo-mark.png" alt="Opes Health Systems" />
+                  <div>
+                    <div class="brand-title-dark">Opes Health Systems · OPES CDMS</div>
+                    <div class="brand-sub brand-sub-muted" id="aboutVersionLine">
+                      Version 1.0.5 · Clinical Document Management System
+                    </div>
+                  </div>
+                </div>
+                <p class="about-copy">
+                  Built by <strong>Opes Health Systems</strong> for continuous, dependable hospital care. Includes all
+                  1,446+ structured clinical forms and reports across 31 departments offline in SQLite, 18 hospital
+                  staff roles, Ed25519 cryptographic document signing with A4 QR verification stamps, same-network
+                  Desktop-to-Mobile QR handoff, inter-department Shared Folder for Printing House &amp; review,
+                  automatic signed updates, and tamper-evident SHA-256 audit chaining.
+                </p>
+                <div class="about-metrics">
+                  <div class="about-metric-cell">
+                    <strong>1,446+</strong>
+                    <span data-i18n="aboutMetricForms">Offline Forms</span>
+                  </div>
+                  <div class="about-metric-cell">
+                    <strong>31</strong>
+                    <span data-i18n="aboutMetricDepts">Departments</span>
+                  </div>
+                  <div class="about-metric-cell">
+                    <strong>18</strong>
+                    <span data-i18n="aboutMetricRoles">Staff Roles</span>
+                  </div>
+                  <div class="about-metric-cell">
+                    <strong>Ed25519</strong>
+                    <span data-i18n="aboutMetricTrust">Document Seals</span>
                   </div>
                 </div>
               </div>
-              <p class="about-copy">
-                Clinical Document Management System built for continuous hospital care. Includes all 1,446+
-                structured clinical forms and reports across 31 departments offline in SQLite, 18 hospital staff
-                roles, Ed25519 cryptographic document signing with A4 QR verification stamps, same-network
-                Desktop-to-Mobile QR handoff, inter-department Shared Folder for Printing House &amp; review,
-                Cloud AI Clinical Governance Assist, tamper-evident SHA-256 audit chaining, and secure
-                synchronization with opescdms.com.
-              </p>
-            </div>
-            <div class="grid-2">
-              <div class="surface-box">
-                <div class="kv-label">Support &amp; Partnerships</div>
-                <div class="kv-value mb-8">OPES Health Systems</div>
-                <div class="row-sub mt-6">Email: <span class="mono text-navy">contact@opeshealthsystems.com</span></div>
-                <div class="row-sub mt-6">Phone / WhatsApp: <span class="mono text-navy">+237 670 41 62 38</span></div>
-                <div class="row-sub mt-6">Location: <span class="text-navy">Bonamousadi, Douala, Cameroon</span></div>
+
+              <div class="surface-box about-lead-card">
+                <div class="kv-label" data-i18n="aboutLeadershipLabel">Leadership &amp; Engineering</div>
+                <div class="about-lead-header">
+                  <div class="about-avatar" aria-hidden="true">JN</div>
+                  <div>
+                    <div class="about-lead-name">Jude Nshome</div>
+                    <div class="about-lead-role" data-i18n="aboutLeadRole">
+                      Lead Developer &amp; Founder · Opes Health Systems
+                    </div>
+                  </div>
+                </div>
+                <p class="about-copy">
+                  Jude Nshome leads the design and engineering of OPES CDMS and Opes Health Systems clinical
+                  infrastructure—delivering offline-first hospital workstations, standardized clinical forms, local
+                  hospital LAN collaboration, and verifiable medical record custody.
+                </p>
+                <div class="about-meta-list">
+                  <div class="about-meta-row">
+                    <span>Organization</span>
+                    <strong>Opes Health Systems</strong>
+                  </div>
+                  <div class="about-meta-row">
+                    <span>Lead Developer</span>
+                    <strong>Jude Nshome</strong>
+                  </div>
+                  <div class="about-meta-row">
+                    <span>Security Standard</span>
+                    <strong>Ed25519 · OS Keychain · SHA-256</strong>
+                  </div>
+                </div>
               </div>
-              <div class="surface-box">
-                <div class="kv-label">Official Websites &amp; Security Standards</div>
-                <div class="row-sub mt-6">Organization: <span class="mono text-navy">https://opeshealthsystems.com</span></div>
-                <div class="row-sub mt-6">Online Sync Portal: <span class="mono text-navy">https://opescdms.com</span></div>
-                <div class="row-sub mt-6">Security: <span class="text-navy">Ed25519 Document Seals · OS Keychain / DPAPI · SHA-256 Audit Chain</span></div>
+            </div>
+
+            <div class="surface-box">
+              <div class="flex-between mb-12">
+                <div>
+                  <div class="section-heading" data-i18n="aboutContactHeading">Direct Contact &amp; Hospital Support</div>
+                  <div class="row-sub" data-i18n="aboutContactSub">
+                    Reach Opes Health Systems for hospital onboarding, licensing, custom clinical forms, or technical support
+                  </div>
+                </div>
+              </div>
+              <div class="about-contact-grid">
+                <div class="about-contact-card">
+                  <div class="kv-label" data-i18n="aboutEmailLabel">Email</div>
+                  <div class="about-contact-val mono">contact@opeshealthsystems.com</div>
+                  <div class="row-sub">Hospital deployments, licensing &amp; support</div>
+                  <div class="about-contact-actions">
+                    <button
+                      type="button"
+                      class="btn-sm btn-sm-primary"
+                      data-open-url="mailto:contact@opeshealthsystems.com"
+                      data-i18n="aboutSendEmail"
+                    >
+                      Send Email
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sm"
+                      data-copy-text="contact@opeshealthsystems.com"
+                      data-i18n="aboutCopyBtn"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+
+                <div class="about-contact-card">
+                  <div class="kv-label" data-i18n="aboutWebsiteLabel">Website</div>
+                  <div class="about-contact-val mono">www.opeshealthsystems.com</div>
+                  <div class="row-sub">Official Opes Health Systems portal</div>
+                  <div class="about-contact-actions">
+                    <button
+                      type="button"
+                      class="btn-sm btn-sm-primary"
+                      data-open-url="https://www.opeshealthsystems.com"
+                      data-i18n="aboutVisitSite"
+                    >
+                      Visit Website
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sm"
+                      data-copy-text="https://www.opeshealthsystems.com"
+                      data-i18n="aboutCopyBtn"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+
+                <div class="about-contact-card">
+                  <div class="kv-label" data-i18n="aboutWhatsAppLabel">WhatsApp Direct Line</div>
+                  <div class="about-contact-val mono">+237 670 41 62 38</div>
+                  <div class="row-sub">Direct support &amp; demos (+237670416238)</div>
+                  <div class="about-contact-actions">
+                    <button
+                      type="button"
+                      class="btn-sm btn-sm-teal"
+                      data-open-url="https://wa.me/237670416238"
+                      data-i18n="aboutChatWhatsApp"
+                    >
+                      Chat on WhatsApp
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sm"
+                      data-copy-text="+237670416238"
+                      data-i18n="aboutCopyBtn"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1025,6 +1228,42 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- 4. Send Document to Shared Folder Destination Picker Modal -->
+    <div id="sendSharedModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="sendSharedTitle">
+      <form id="sendSharedForm" class="modal-card">
+        <div class="flex-between mb-12">
+          <div>
+            <h3 id="sendSharedTitle" class="section-heading" data-i18n="sendSharedModalTitle">Send Clinical Document PDF to Shared Folder</h3>
+            <div class="row-sub">Choose which hospital desk should print, review, approve, or collaborate on this document</div>
+          </div>
+          <button type="button" id="closeSendSharedBtn" class="btn-sm" data-i18n="closeBtn">Close</button>
+        </div>
+        <label for="sendSharedDesk">Destination Desk</label>
+        <select id="sendSharedDesk">
+          <option value="PRINTING_HOUSE">Printing House (To Print)</option>
+          <option value="DIRECTOR">Hospital / Medical Director</option>
+          <option value="SECRETARY">Executive Secretary</option>
+          <option value="HR_OFFICER">Human Resources (HR)</option>
+          <option value="STOCK_MANAGER">Stock / Inventory Stores</option>
+          <option value="LABORATORY">Laboratory</option>
+          <option value="PHARMACIST">Pharmacy</option>
+          <option value="STATISTICIAN">Medical Statistician</option>
+          <option value="RECORDS_OFFICER">Health Records / Archives</option>
+          <option value="FINANCE_BILLING">Finance &amp; Billing</option>
+          <option value="ALL_DEPARTMENTS">All Hospital Departments</option>
+        </select>
+        <label for="sendSharedPurpose">Action Needed</label>
+        <select id="sendSharedPurpose">
+          <option value="FOR_PRINTING">For Printing (Printing House)</option>
+          <option value="FOR_REVIEW">For Review / Approval</option>
+          <option value="FOR_COLLABORATION">For Team Collaboration</option>
+        </select>
+        <label for="sendSharedNote">Instructions / Copy Count / Review Note</label>
+        <input id="sendSharedNote" placeholder="e.g. Print 2 copies A4, or Please review &amp; approve" />
+        <button type="submit" class="primary mt-8" data-i18n="confirmSendShared">Generate A4 PDF &amp; Send to Shared Folder</button>
+      </form>
     </div>
 
     <script src="./app.js"></script>

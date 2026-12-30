@@ -2825,7 +2825,9 @@ export function PublicSite({
                 <div className="p-6 space-y-2 flex-1 flex flex-col justify-between">
                   <div className="space-y-1.5">
                     <h3 className="text-base font-bold text-navy">Jude Nshome</h3>
-                    <p className="text-xs font-semibold text-teal-clinical">{t('copy.founderRole')}</p>
+                    <p className="text-xs font-semibold text-teal-clinical">
+                      Lead Developer &amp; Founder · Opes Health Systems
+                    </p>
                     <p className="pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
                       {t('copy.founderBio')}
                     </p>
@@ -2865,6 +2867,67 @@ export function PublicSite({
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Direct Contact — Opes Health Systems */}
+          <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-5">
+            <div className="space-y-1">
+              <div className="text-xs font-semibold text-teal-clinical">Opes Health Systems</div>
+              <h2 className="font-display text-xl font-bold text-navy">Direct Contact &amp; Hospital Support</h2>
+              <p className="text-sm text-slate-600 max-w-2xl">
+                Connect directly with Opes Health Systems for hospital onboarding, offline Desktop Edition licensing,
+                custom clinical form engineering, or technical assistance.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-slate-100">
+              <a
+                href="mailto:contact@opeshealthsystems.com"
+                className="group border border-slate-200 rounded-md p-4 hover:border-navy transition-colors flex flex-col justify-between gap-2"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Email</span>
+                  <Mail className="w-4 h-4 text-navy" />
+                </div>
+                <div className="font-mono text-sm font-semibold text-navy group-hover:underline break-all">
+                  contact@opeshealthsystems.com
+                </div>
+                <span className="text-xs text-slate-500">Onboarding, licensing &amp; clinical inquiries</span>
+              </a>
+
+              <a
+                href="https://www.opeshealthsystems.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group border border-slate-200 rounded-md p-4 hover:border-navy transition-colors flex flex-col justify-between gap-2"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Website</span>
+                  <Globe className="w-4 h-4 text-navy" />
+                </div>
+                <div className="font-mono text-sm font-semibold text-navy group-hover:underline inline-flex items-center gap-1">
+                  <span>www.opeshealthsystems.com</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </div>
+                <span className="text-xs text-slate-500">Official Opes Health Systems portal</span>
+              </a>
+
+              <a
+                href="https://wa.me/237670416238"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group border border-slate-200 rounded-md p-4 hover:border-navy transition-colors flex flex-col justify-between gap-2"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>WhatsApp</span>
+                  <Phone className="w-4 h-4 text-teal-clinical" />
+                </div>
+                <div className="font-mono text-sm font-semibold text-navy group-hover:underline inline-flex items-center gap-1 tabular-nums">
+                  <span>+237 670 41 62 38</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </div>
+                <span className="text-xs text-slate-500">Direct WhatsApp support (+237670416238)</span>
+              </a>
             </div>
           </div>
 

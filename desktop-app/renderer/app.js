@@ -57,6 +57,71 @@ const I18N = {
     lanReadiness: 'Offline LAN Hub & Trust',
     offlineFormLibrary: 'Offline Clinical Form Library',
     savedOfflineDocs: 'Saved Offline Documents',
+    openMyDeskQueue: 'Open My Desk Queue',
+    backToLibrary: 'Back to Library',
+    editForm: 'Edit Form',
+    printPreviewA4: 'Print Preview A4',
+    saveAndSign: 'Save & Sign',
+    continueOnMobile: 'Continue on Mobile (QR)',
+    sendToShared: 'Send to Shared Folder',
+    aiCheck: 'AI Check',
+    verifySeal: 'Verify Seal',
+    printA4: 'Print A4',
+    exportPdf: 'Export PDF',
+    exportJson: 'Export JSON',
+    patientDocHeader: 'Patient & Document Header',
+    runAiHeading: 'Run Clinical AI Governance Assist',
+    loadSavedDocLabel: 'Load Saved Offline Document (Optional)',
+    aiModeLabel: 'Assistant Mode',
+    aiLangLabel: 'Output Language (Plain-Language Explainer)',
+    aiDocTitleLabel: 'Document Title / Context',
+    aiPromptLabel: 'Clinical Draft Text or Policy Question',
+    runCloudAi: 'Run Cloud AI Assist',
+    runOfflineCheck: 'Run Offline Local Rule Check',
+    lanHeading: 'Local Network (LAN) Collaboration & Mobile QR Handoff',
+    scanNetwork: 'Scan Network',
+    lanAutoSyncLabel:
+      'Automatically sync clinical documents & Shared Folder every 45s with paired hospital computers on the same LAN',
+    trustAuditHeading: 'Workstation Trust, Audit Chain & Offline Backup',
+    verifyExternalBtn: 'Verify Signed File (.json)',
+    verifyChainBtn: 'Verify Chain',
+    exportBackupBtn: 'Export Offline Backup (.json)',
+    restoreBackupBtn: 'Restore Backup (.json)',
+    qrVerifyLabel: 'Verify Document QR Code / Record UID',
+    verifyNow: 'Verify',
+    sendSharedModalTitle: 'Send Clinical Document PDF to Shared Folder',
+    closeBtn: 'Close',
+    confirmSendShared: 'Generate A4 PDF & Send to Shared Folder',
+    installUpdateNow: 'Download & Restart',
+    dismissBtn: 'Later',
+    restoreDraftBtn: 'Restore Draft',
+    discardDraftBtn: 'Discard',
+    refreshStatsBtn: 'Refresh Stats',
+    printReportSummaryBtn: 'Print Report Summary',
+    hospitalSetupHeading: 'Hospital Setup, Staff Accounts (All 18 Roles) & Online Sync',
+    syncLicenseHeading: 'Online Sync, Auto-Updates & 1-Year License',
+    importLicenseShort: 'Import .opeslic License',
+    checkUpdatesBtn: 'Check for Updates',
+    updateCatalogBtn: 'Update Form Catalog',
+    autoUpdateToggleLabel:
+      'Automatically check, download & install signed updates (and clinical form updates) when online',
+    aboutSubtitle: 'OPES CDMS Desktop Edition · Engineered by Opes Health Systems',
+    aboutVisitSite: 'Visit Website',
+    aboutChatWhatsApp: 'Chat on WhatsApp',
+    aboutMetricForms: 'Offline Forms',
+    aboutMetricDepts: 'Departments',
+    aboutMetricRoles: 'Staff Roles',
+    aboutMetricTrust: 'Document Seals',
+    aboutLeadershipLabel: 'Leadership & Engineering',
+    aboutLeadRole: 'Lead Developer & Founder · Opes Health Systems',
+    aboutContactHeading: 'Direct Contact & Hospital Support',
+    aboutContactSub:
+      'Reach Opes Health Systems for hospital onboarding, licensing, custom clinical forms, or technical support',
+    aboutEmailLabel: 'Email',
+    aboutSendEmail: 'Send Email',
+    aboutWebsiteLabel: 'Website',
+    aboutWhatsAppLabel: 'WhatsApp Direct Line',
+    aboutCopyBtn: 'Copy',
   },
   fr: {
     tagline: 'Système de Gestion des Documents Cliniques',
@@ -103,6 +168,71 @@ const I18N = {
     lanReadiness: 'Hub LAN & Confiance',
     offlineFormLibrary: 'Bibliothèque de formulaires hors ligne',
     savedOfflineDocs: 'Documents enregistrés hors ligne',
+    openMyDeskQueue: 'Ouvrir la file de mon service',
+    backToLibrary: 'Retour à la bibliothèque',
+    editForm: 'Modifier le formulaire',
+    printPreviewA4: 'Aperçu avant impression A4',
+    saveAndSign: 'Enregistrer & Sceller',
+    continueOnMobile: 'Continuer sur Mobile (QR)',
+    sendToShared: 'Envoyer au Dossier Partagé',
+    aiCheck: 'Vérification IA',
+    verifySeal: 'Vérifier le sceau',
+    printA4: 'Imprimer A4',
+    exportPdf: 'Exporter PDF',
+    exportJson: 'Exporter JSON',
+    patientDocHeader: 'En-tête Patient & Document',
+    runAiHeading: 'Lancer l’Assistant IA Clinique',
+    loadSavedDocLabel: 'Charger un document hors ligne enregistré (Optionnel)',
+    aiModeLabel: "Mode d'assistance",
+    aiLangLabel: 'Langue de sortie (Explication patient)',
+    aiDocTitleLabel: 'Titre du document / Contexte',
+    aiPromptLabel: 'Texte clinique ou question de politique hospitalière',
+    runCloudAi: 'Exécuter l’IA Cloud',
+    runOfflineCheck: 'Vérification locale hors ligne',
+    lanHeading: 'Collaboration Réseau Local (LAN) & Transfert Mobile QR',
+    scanNetwork: 'Scanner le réseau',
+    lanAutoSyncLabel:
+      'Synchroniser automatiquement les documents cliniques et le Dossier Partagé toutes les 45 s avec les postes appairés du même LAN',
+    trustAuditHeading: 'Confiance du poste, Chaîne d’audit & Sauvegarde',
+    verifyExternalBtn: 'Vérifier fichier signé (.json)',
+    verifyChainBtn: 'Vérifier la chaîne',
+    exportBackupBtn: 'Exporter sauvegarde (.json)',
+    restoreBackupBtn: 'Restaurer sauvegarde (.json)',
+    qrVerifyLabel: 'Vérifier un code QR ou identifiant UID',
+    verifyNow: 'Vérifier',
+    sendSharedModalTitle: 'Envoyer le PDF clinique au Dossier Partagé',
+    closeBtn: 'Fermer',
+    confirmSendShared: 'Générer le PDF A4 & Envoyer',
+    installUpdateNow: 'Télécharger & Redémarrer',
+    dismissBtn: 'Plus tard',
+    restoreDraftBtn: 'Restaurer le brouillon',
+    discardDraftBtn: 'Ignorer',
+    refreshStatsBtn: 'Actualiser',
+    printReportSummaryBtn: 'Imprimer le résumé',
+    hospitalSetupHeading: 'Configuration Hôpital, Comptes Staff (18 Rôles) & Synchro',
+    syncLicenseHeading: 'Synchro en ligne, Mises à jour auto & Licence 1 an',
+    importLicenseShort: 'Importer licence .opeslic',
+    checkUpdatesBtn: 'Vérifier les mises à jour',
+    updateCatalogBtn: 'Mettre à jour le catalogue',
+    autoUpdateToggleLabel:
+      'Vérifier, télécharger et installer automatiquement les mises à jour signées (et formulaires) en ligne',
+    aboutSubtitle: 'OPES CDMS Édition Bureau · Développé par Opes Health Systems',
+    aboutVisitSite: 'Visiter le site',
+    aboutChatWhatsApp: 'Discuter sur WhatsApp',
+    aboutMetricForms: 'Formulaires hors ligne',
+    aboutMetricDepts: 'Services',
+    aboutMetricRoles: 'Rôles Staff',
+    aboutMetricTrust: 'Sceaux numériques',
+    aboutLeadershipLabel: 'Direction & Ingénierie',
+    aboutLeadRole: 'Développeur Principal & Fondateur · Opes Health Systems',
+    aboutContactHeading: 'Contact Direct & Support Hospitalier',
+    aboutContactSub:
+      'Contactez Opes Health Systems pour le déploiement hospitalier, les licences, les formulaires personnalisés ou le support technique',
+    aboutEmailLabel: 'E-mail',
+    aboutSendEmail: 'Envoyer un e-mail',
+    aboutWebsiteLabel: 'Site web',
+    aboutWhatsAppLabel: 'Ligne directe WhatsApp',
+    aboutCopyBtn: 'Copier',
   },
 };
 
@@ -243,6 +373,7 @@ function switchPanel(name) {
   }
   if (name === 'ai') {
     refreshAiConnectionLabel();
+    loadAiSavedDocsDropdown().catch(() => {});
   }
   if (name === 'shared') {
     loadSharedFolder().catch((err) =>
@@ -286,6 +417,79 @@ function refreshAiConnectionLabel() {
   }
 }
 
+async function loadAiSavedDocsDropdown() {
+  const sel = $('aiLoadDocSelect');
+  if (!sel) return;
+  const prev = sel.value;
+  const docs = await window.opesDesktop.listLocalDocuments();
+  sel.textContent = '';
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = '— Paste text manually or pick a saved record (' + (docs ? docs.length : 0) + ') —';
+  sel.appendChild(blank);
+  for (const d of docs || []) {
+    const opt = document.createElement('option');
+    opt.value = d.uid;
+    opt.textContent =
+      d.title +
+      ' · ' +
+      (d.patient_name || d.uid) +
+      ' (' +
+      d.department_code +
+      ' · ' +
+      (d.status || 'DRAFT') +
+      ')';
+    sel.appendChild(opt);
+  }
+  if (prev && (docs || []).some((d) => d.uid === prev)) {
+    sel.value = prev;
+  }
+}
+
+let updateBannerDismissed = false;
+let draftAutosaveTimer = null;
+
+function getDraftStorageKey(templateCode, uid) {
+  return 'opes_draft_v1_' + String(templateCode || 'FORM') + '_' + String(uid || 'NEW');
+}
+
+function scheduleDraftAutosave() {
+  if (!activeEditor || !activeEditor.template) return;
+  clearTimeout(draftAutosaveTimer);
+  draftAutosaveTimer = setTimeout(() => {
+    try {
+      if (!activeEditor) return;
+      const key = getDraftStorageKey(activeEditor.template.code, activeEditor.uid);
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          savedAt: new Date().toISOString(),
+          patientName: $('edPatientName').value.trim(),
+          patientMrn: $('edPatientMrn').value.trim(),
+          patientDob: $('edPatientDob').value,
+          encounterNumber: $('edEncounter').value.trim(),
+          status: $('edStatus').value,
+          formData: activeEditor.formData,
+        }),
+      );
+      $('editorSaveHint').textContent =
+        'Autosaved local recovery draft at ' +
+        new Date().toLocaleTimeString() +
+        ' · Press Ctrl+S or click Save & Sign to seal in SQLite.';
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, 1500);
+}
+
+function clearDraftAutosave(templateCode, uid) {
+  try {
+    localStorage.removeItem(getDraftStorageKey(templateCode, uid));
+  } catch {
+    // ignore
+  }
+}
+
 function renderUpdateState(upd) {
   if (!upd) return;
   $('updTitle').textContent = 'OPES CDMS Desktop v' + upd.currentVersion;
@@ -297,11 +501,33 @@ function renderUpdateState(upd) {
   $('updDesc').textContent = checkedLabel + ' · Signed with Ed25519' + nativeMsg;
   $('autoUpdateToggle').checked = upd.autoCheckEnabled !== false;
   const installBtn = $('installUpdateBtn');
-  if (upd.native && (upd.native.state === 'available' || upd.native.state === 'downloaded')) {
+  const bar = $('updateNoticeBar');
+  const barText = $('updateNoticeText');
+  const barAction = $('updateBannerActionBtn');
+  const st = upd.native && upd.native.state;
+  if (st === 'available' || st === 'downloading' || st === 'downloaded') {
     installBtn.classList.remove('hidden');
     installBtn.textContent = upd.native.downloaded ? 'Restart to Install' : 'Download & Install';
+    if (!updateBannerDismissed) {
+      bar.classList.remove('hidden');
+      const ver = upd.native.availableVersion ? 'v' + upd.native.availableVersion : 'new version';
+      if (st === 'downloading') {
+        barText.textContent =
+          'Downloading signed OPES CDMS Desktop update (' + (upd.native.progressPercent || 0) + '%)…';
+        barAction.classList.add('hidden');
+      } else if (upd.native.downloaded) {
+        barText.textContent = 'Signed update ' + ver + ' downloaded and ready to install on restart.';
+        barAction.classList.remove('hidden');
+        barAction.textContent = 'Restart & Install Now';
+      } else {
+        barText.textContent = 'Signed OPES CDMS Desktop update ' + ver + ' is available (Ed25519 verified).';
+        barAction.classList.remove('hidden');
+        barAction.textContent = upd.packagedBinaryUpdater ? 'Download & Install' : 'Open Updates';
+      }
+    }
   } else {
     installBtn.classList.add('hidden');
+    bar.classList.add('hidden');
   }
 }
 
@@ -419,6 +645,7 @@ function renderStatus(state) {
     state.lan.localIp + ':' + state.lan.syncPort + '  ·  Pairing Code: ' + (state.lan.pairingCode || '—');
   $('lanHostInfo').textContent = lanText;
   $('dashLanSummary').textContent = lanText;
+  $('lanAutoSyncToggle').checked = state.lan.autoSyncEnabled !== false;
 
   $('footerSyncState').textContent =
     engine + ' · ' + tplCount.toLocaleString() + ' forms · ' + docCount + ' docs · ' + sharedCount + ' shared';
@@ -436,6 +663,20 @@ function renderStatus(state) {
 async function loadDashboard() {
   const summary = await window.opesDesktop.getDashboardSummary();
   if (!summary) return;
+
+  const deskBanner = $('dashRoleDeskBanner');
+  const assignedCount = Number(summary.assignedToDeskCount || 0);
+  if (assignedCount > 0) {
+    const roleLabel = summary.roleCode ? getRoleLabel(summary.roleCode) : 'your desk';
+    $('dashRoleDeskText').textContent =
+      assignedCount +
+      ' open file(s) waiting in the Shared Folder for ' +
+      roleLabel +
+      ' (print, review, or collaborate).';
+    deskBanner.classList.remove('hidden');
+  } else {
+    deskBanner.classList.add('hidden');
+  }
 
   const qGrid = $('dashQuickFormsGrid');
   qGrid.textContent = '';
@@ -619,6 +860,9 @@ function getFormSections(tpl) {
 
 function getTableColumns(field) {
   const type = field.type || 'items_table';
+  if (Array.isArray(field.tableHeaders) && field.tableHeaders.length) {
+    return field.tableHeaders.map((c) => (typeof c === 'string' ? c : c.label || c.key || 'Column'));
+  }
   if (Array.isArray(field.columns) && field.columns.length) {
     return field.columns.map((c) => (typeof c === 'string' ? c : c.label || c.key || 'Column'));
   }
@@ -653,6 +897,9 @@ function renderFieldControl(field, formData) {
   if (type === 'textarea') {
     const ta = document.createElement('textarea');
     ta.placeholder = field.placeholder || '';
+    if (field.rows && Number(field.rows) > 0) {
+      ta.rows = Math.min(16, Math.max(2, Number(field.rows)));
+    }
     ta.value = typeof val === 'string' ? val : '';
     ta.addEventListener('input', () => {
       formData[key] = ta.value;
@@ -832,6 +1079,16 @@ function renderFieldControl(field, formData) {
   inp.addEventListener('input', () => {
     formData[key] = inp.value;
   });
+  if (field.unit) {
+    const unitRow = document.createElement('div');
+    unitRow.className = 'field-unit-row';
+    const tag = document.createElement('span');
+    tag.className = 'field-unit-tag mono';
+    tag.textContent = String(field.unit);
+    unitRow.appendChild(inp);
+    unitRow.appendChild(tag);
+    return unitRow;
+  }
   return inp;
 }
 
@@ -908,12 +1165,20 @@ async function renderA4Preview() {
 
   const meta = document.createElement('div');
   meta.className = 'a4-meta-right mono';
-  for (const line of [
+  const gov = (tpl.schemaJson && typeof tpl.schemaJson === 'object' ? tpl.schemaJson : {}) || {};
+  const metaLines = [
     tpl.code + ' · v' + tpl.current_version,
     'Dept: ' + tpl.department_code + ' · ' + (tpl.page_size || 'A4'),
     'Status: ' + ($('edStatus').value || 'DRAFT') + ' · ' + new Date().toLocaleDateString(),
     uid ? 'UID: ' + uid : 'Draft · Unsaved',
-  ]) {
+  ];
+  if (gov.requiresCosign || gov.retentionYears) {
+    metaLines.push(
+      (gov.requiresCosign ? 'Co-Sign Required' : 'Single Sign') +
+        (gov.retentionYears ? ' · Retain ' + gov.retentionYears + ' yrs' : ''),
+    );
+  }
+  for (const line of metaLines) {
     const div = document.createElement('div');
     div.textContent = line;
     meta.appendChild(div);
@@ -1002,7 +1267,7 @@ async function renderA4Preview() {
         if (f.type === 'checkbox' || f.type === 'checklist_row') {
           td.textContent = rawVal ? '☑ Yes — ' + (f.description || 'Confirmed') : '☐ No / Not checked';
         } else if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
-          td.textContent = String(rawVal);
+          td.textContent = String(rawVal) + (f.unit ? ' ' + f.unit : '');
         } else {
           const blank = document.createElement('span');
           blank.className = 'a4-blank';
@@ -1156,6 +1421,18 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
       tpl.current_version +
       (existingDoc ? ' · Saved Record ' + existingDoc.uid : ' · New Offline Document');
 
+    const govSchema = (tpl.schemaJson && typeof tpl.schemaJson === 'object' ? tpl.schemaJson : {}) || {};
+    $('editorGovernanceMeta').textContent =
+      'Governance: ' +
+      (govSchema.requiresCosign ? 'Co-Signature Required' : 'Standard Clinician Sign-Off') +
+      ' · Retention: ' +
+      (govSchema.retentionYears ? govSchema.retentionYears + ' years' : 'Hospital policy default') +
+      ' · Page: ' +
+      (tpl.page_size || 'A4') +
+      ' (' +
+      (tpl.orientation || 'PORTRAIT') +
+      ')';
+
     $('edPatientName').value = existingDoc ? existingDoc.patient_name || '' : '';
     $('edPatientMrn').value = existingDoc ? existingDoc.patient_mrn || '' : '';
     $('edPatientDob').value = existingDoc ? existingDoc.patient_dob || '' : '';
@@ -1185,6 +1462,10 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
       const grid = document.createElement('div');
       grid.className = 'field-grid';
       for (const field of sec.fields || []) {
+        const key = field.key || field.id || field.label || 'field';
+        if (!existingDoc && formData[key] === undefined && field.defaultValue !== undefined) {
+          formData[key] = field.defaultValue;
+        }
         const grp = document.createElement('div');
         const isWide =
           field.span === 2 ||
@@ -1196,10 +1477,34 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
         lbl.textContent = (field.label || field.key || 'Field') + (field.required ? ' *' : '');
         grp.appendChild(lbl);
         grp.appendChild(renderFieldControl(field, formData));
+        if (field.helperText) {
+          const helper = document.createElement('div');
+          helper.className = 'field-helper';
+          helper.textContent = String(field.helperText);
+          grp.appendChild(helper);
+        }
         grid.appendChild(grp);
       }
       box.appendChild(grid);
       root.appendChild(box);
+    }
+
+    // Check if an unsaved offline recovery draft exists for this template/record
+    const recoveryBar = $('editorDraftRecoveryBar');
+    recoveryBar.classList.add('hidden');
+    try {
+      const rawDraft = localStorage.getItem(getDraftStorageKey(tpl.code, existingDoc ? existingDoc.uid : null));
+      if (rawDraft) {
+        const parsedDraft = JSON.parse(rawDraft);
+        if (parsedDraft && parsedDraft.savedAt) {
+          activeEditor.pendingRecoveredDraft = parsedDraft;
+          $('editorDraftRecoveryText').textContent =
+            'Recovered an unsaved offline draft from ' + new Date(parsedDraft.savedAt).toLocaleString() + '.';
+          recoveryBar.classList.remove('hidden');
+        }
+      }
+    } catch {
+      // ignore malformed local draft
     }
 
     switchPanel('editor');
@@ -1226,7 +1531,11 @@ async function saveActiveDocument() {
       status: $('edStatus').value,
       formData: activeEditor.formData,
     });
+    const prevUid = activeEditor.uid;
     activeEditor.uid = saved.uid;
+    clearDraftAutosave(activeEditor.template.code, prevUid);
+    clearDraftAutosave(activeEditor.template.code, saved.uid);
+    $('editorDraftRecoveryBar').classList.add('hidden');
     activeEditor.docMeta = {
       docSha256: saved.docSha256 || '',
       docSignatureB64: saved.docSignatureB64 || '',
@@ -1318,20 +1627,39 @@ function serializeActiveFormForAi() {
 function formatAiResponse(data) {
   if (!data) return 'No response returned.';
   if (typeof data === 'string') return data;
-  if (data.summary || data.explanation || data.answer || data.coaching) {
-    const parts = [];
-    if (data.summary) parts.push('Summary:\n' + data.summary);
-    if (data.coaching) parts.push(typeof data.coaching === 'string' ? data.coaching : JSON.stringify(data.coaching, null, 2));
-    if (data.explanation) parts.push(data.explanation);
-    if (data.answer) parts.push(data.answer);
-    if (Array.isArray(data.recommendations) && data.recommendations.length) {
-      parts.push('Recommendations:\n- ' + data.recommendations.join('\n- '));
+  const parts = [];
+  if (data.verdict) parts.push('Verdict: ' + String(data.verdict));
+  if (data.summary) parts.push('Summary:\n' + String(data.summary));
+  if (data.handoffSummary) parts.push('Clinical Handoff Summary:\n' + String(data.handoffSummary));
+  if (data.coaching) parts.push(typeof data.coaching === 'string' ? data.coaching : JSON.stringify(data.coaching, null, 2));
+  if (data.explanation) parts.push('Plain-Language Explanation:\n' + String(data.explanation));
+  if (data.answer) parts.push('Policy Answer:\n' + String(data.answer));
+  const listFields = [
+    ['issues', 'Documentation Issues'],
+    ['findings', 'Privacy / Compliance Findings'],
+    ['keyTakeaways', 'Key Takeaways'],
+    ['redFlags', 'Red Flags / Urgent Actions'],
+    ['recommendations', 'Recommendations'],
+    ['citations', 'Policy Citations'],
+  ];
+  for (const [field, heading] of listFields) {
+    if (Array.isArray(data[field]) && data[field].length) {
+      parts.push(
+        heading +
+          ':\n- ' +
+          data[field]
+            .map((item) => {
+              if (typeof item === 'string') return item;
+              if (item && typeof item === 'object') {
+                return item.message || item.detail || item.title || item.field || JSON.stringify(item);
+              }
+              return String(item);
+            })
+            .join('\n- '),
+      );
     }
-    if (Array.isArray(data.findings) && data.findings.length) {
-      parts.push('Findings:\n- ' + data.findings.map((f) => (typeof f === 'string' ? f : JSON.stringify(f))).join('\n- '));
-    }
-    return parts.join('\n\n');
   }
+  if (parts.length) return parts.join('\n\n');
   return JSON.stringify(data, null, 2);
 }
 
@@ -2044,6 +2372,7 @@ async function refreshPeers() {
   const lanText = lan.localIp + ':' + lan.syncPort + '  ·  Pairing Code: ' + (lan.pairingCode || '—');
   $('lanHostInfo').textContent = lanText;
   $('dashLanSummary').textContent = lanText;
+  $('lanAutoSyncToggle').checked = lan.autoSyncEnabled !== false;
   const list = $('peerList');
   list.textContent = '';
   if (!lan.peers || !lan.peers.length) {
@@ -2283,6 +2612,16 @@ function wireEventListeners() {
   // Dashboard quick actions
   $('dashNewDocBtn').addEventListener('click', () => switchPanel('forms'));
   $('dashSharedBtn').addEventListener('click', () => switchPanel('shared'));
+  $('dashOpenMyDeskBtn').addEventListener('click', () => {
+    const activeRole = (bootState && bootState.activeStaff && bootState.activeStaff.role) || '';
+    const filterEl = $('sharedFilterDesk');
+    if (activeRole && Array.from(filterEl.options).some((o) => o.value === activeRole)) {
+      filterEl.value = activeRole;
+    } else {
+      filterEl.value = '';
+    }
+    switchPanel('shared');
+  });
   $('dashViewAllFormsBtn').addEventListener('click', () => switchPanel('forms'));
   $('dashViewAllDraftsBtn').addEventListener('click', () => switchPanel('drafts'));
   $('dashOpenLanBtn').addEventListener('click', () => switchPanel('lan'));
@@ -2348,6 +2687,30 @@ function wireEventListeners() {
   });
 
   // AI Clinical Assistant Panel
+  $('aiLoadDocSelect').addEventListener('change', async (e) => {
+    const uid = e.target.value;
+    if (!uid) return;
+    try {
+      const doc = await window.opesDesktop.getLocalDocument(uid);
+      if (!doc) return;
+      $('aiDocTitleInput').value = doc.title || doc.template_code || 'Clinical Document';
+      const lines = [
+        'Record UID: ' + doc.uid,
+        'Template: ' + doc.title + ' (' + doc.template_code + ')',
+        'Department: ' + doc.department_code + ' | Status: ' + (doc.status || 'DRAFT'),
+        'Patient: ' + (doc.patient_name || '—') + ' | MRN: ' + (doc.patient_mrn || '—'),
+      ];
+      for (const [k, v] of Object.entries(doc.formData || {})) {
+        if (v !== undefined && v !== null && String(v).trim() !== '') {
+          lines.push(k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : String(v)));
+        }
+      }
+      $('aiPromptInput').value = lines.join('\n');
+    } catch (err) {
+      showNotice($('syncBanner'), (err && err.message) || 'Could not load saved document into AI Assist.', 'warn');
+    }
+  });
+
   $('aiAssistForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const promptText = $('aiPromptInput').value.trim();
@@ -2400,8 +2763,48 @@ function wireEventListeners() {
       (findings.length ? 'Findings:\n- ' + findings.join('\n- ') : 'No local completeness or PII warnings flagged.');
   });
 
-  // Audit & Backup
+  // Audit, External Trust Verifier & Backup
   $('refreshAuditBtn').addEventListener('click', () => loadAuditTrail());
+  $('verifyExternalDocBtn').addEventListener('click', async () => {
+    try {
+      const res = await window.opesDesktop.verifyExternalSignedFile();
+      if (res.canceled) return;
+      const v = res.verdict || res;
+      const keyLabel = v.keyId || v.signerKeyId || '';
+      showNotice(
+        $('auditVerifyBanner'),
+        (v.valid ? 'TRUSTED SIGNED RECORD: ' : 'UNTRUSTED / TAMPERED RECORD: ') +
+          (v.reason || 'Verification completed.') +
+          (v.uid ? ' · UID: ' + v.uid : '') +
+          (keyLabel ? ' · Signer Key: ' + keyLabel : '') +
+          (v.actualSha256 ? ' · SHA-256: ' + v.actualSha256.slice(0, 18) + '…' : ''),
+        v.valid ? 'ok' : 'err',
+      );
+    } catch (err) {
+      showNotice($('auditVerifyBanner'), (err && err.message) || 'Unable to verify external signed file.', 'err');
+    }
+  });
+  $('qrVerifyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = $('qrVerifyInput').value.trim();
+    if (!raw) {
+      $('qrVerifyResult').textContent = 'Paste a scanned QR link or Record UID (e.g. DOC-…) first.';
+      return;
+    }
+    try {
+      const res = await window.opesDesktop.verifyQrString(raw);
+      const docTitle = (res.document && res.document.title) || res.title || '';
+      const docDept = (res.document && res.document.departmentCode) || res.departmentCode || '';
+      $('qrVerifyResult').textContent =
+        (res.valid ? 'VERIFIED: ' : 'WARNING: ') +
+        res.reason +
+        (docTitle ? ' · ' + docTitle + (docDept ? ' (' + docDept + ')' : '') : '');
+      $('qrVerifyResult').className = res.valid ? 'row-sub mt-8 text-navy' : 'row-sub mt-8';
+      showNotice($('auditVerifyBanner'), res.reason, res.valid ? 'ok' : 'warn');
+    } catch (err) {
+      $('qrVerifyResult').textContent = (err && err.message) || 'QR verification failed.';
+    }
+  });
   $('exportBackupBtn').addEventListener('click', async () => {
     try {
       const res = await window.opesDesktop.exportOfflineBackup();
@@ -2465,7 +2868,7 @@ function wireEventListeners() {
   $('editorSaveBtn').addEventListener('click', saveActiveDocument);
   $('editorSaveBottomBtn').addEventListener('click', saveActiveDocument);
 
-  // Continue on Mobile (Same-Network QR Handoff)
+  // Continue on Mobile (Same-Network QR Handoff with full hydrated form & live edits)
   $('editorMobileQrBtn').addEventListener('click', async () => {
     if (!activeEditor) return;
     try {
@@ -2476,6 +2879,15 @@ function wireEventListeners() {
       const handoff = await window.opesDesktop.createMobileHandoff({
         uid: activeEditor.uid,
         templateCode: activeEditor.template.code,
+        title: activeEditor.template.title,
+        departmentCode: activeEditor.template.department_code,
+        patientName: $('edPatientName').value.trim(),
+        patientMrn: $('edPatientMrn').value.trim(),
+        patientDob: $('edPatientDob').value,
+        encounterNumber: $('edEncounter').value.trim(),
+        status: $('edStatus').value,
+        formData: activeEditor.formData,
+        sections: getFormSections(activeEditor.template),
       });
       $('mobileQrTitle').textContent = 'Continue "' + activeEditor.template.title + '" on Mobile';
       $('mobileQrImg').src = handoff.qrDataUrl;
@@ -2492,10 +2904,27 @@ function wireEventListeners() {
     $('mobileQrModal').classList.add('hidden');
   });
 
-  // Send Active Clinical Document PDF directly to Shared Folder (Printing House)
-  $('editorSendSharedBtn').addEventListener('click', async () => {
+  // Send Active Clinical Document PDF to any Shared Folder Destination Desk
+  $('editorSendSharedBtn').addEventListener('click', () => {
+    if (!activeEditor) return;
+    $('sendSharedTitle').textContent = 'Send "' + activeEditor.template.title + '" to Shared Folder';
+    $('sendSharedNote').value = 'Sent from Clinical Editor (' + activeEditor.template.code + ')';
+    $('sendSharedModal').classList.remove('hidden');
+  });
+
+  $('closeSendSharedBtn').addEventListener('click', () => {
+    $('sendSharedModal').classList.add('hidden');
+  });
+
+  $('sendSharedForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
     if (!activeEditor) return;
     try {
+      const targetDesk = $('sendSharedDesk').value || 'PRINTING_HOUSE';
+      const purpose = $('sendSharedPurpose').value || 'FOR_PRINTING';
+      const note = $('sendSharedNote').value.trim() || 'Sent from Clinical Editor (' + activeEditor.template.code + ')';
+      $('sendSharedModal').classList.add('hidden');
+
       if (!activeEditor.uid) {
         const saved = await saveActiveDocument();
         if (!saved) return;
@@ -2504,16 +2933,22 @@ function wireEventListeners() {
       await waitPaintFrames();
       const item = await window.opesDesktop.shareClinicalDocument({
         uid: activeEditor.uid,
-        targetDesk: 'PRINTING_HOUSE',
-        purpose: 'FOR_PRINTING',
-        note: 'Sent from Clinical Editor (' + activeEditor.template.code + ')',
+        targetDesk,
+        purpose,
+        note,
         landscape: String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
       });
       const refreshed = await window.opesDesktop.getBootstrap();
       renderStatus(refreshed);
       showNotice(
         $('syncBanner'),
-        'Sent A4 PDF "' + item.filename + '" to Shared Folder (Printing House) with SHA-256 verification.',
+        'Sent A4 PDF "' +
+          item.filename +
+          '" to Shared Folder (' +
+          (DESK_LABELS[targetDesk] || targetDesk) +
+          ' · ' +
+          (PURPOSE_LABELS[purpose] || purpose) +
+          ') with SHA-256 verification.',
         'ok',
       );
     } catch (err) {
@@ -2705,7 +3140,23 @@ function wireEventListeners() {
     showNotice($('syncBanner'), 'Signed out of online session. Local offline workspace remains ready.', 'ok');
   });
 
-  // LAN manual pairing
+  // LAN automatic background sync toggle & manual pairing
+  $('lanAutoSyncToggle').addEventListener('change', async (e) => {
+    try {
+      const status = await window.opesDesktop.setLanAutoSync(e.target.checked);
+      $('lanAutoSyncToggle').checked = status.autoSyncEnabled !== false;
+      showNotice(
+        $('syncBanner'),
+        status.autoSyncEnabled
+          ? 'Automatic 45s LAN collaboration sync enabled for same-hospital workstations.'
+          : 'Automatic LAN sync paused — manual peer sync remains available.',
+        'ok',
+      );
+    } catch (err) {
+      showNotice($('syncBanner'), (err && err.message) || 'Could not update LAN auto-sync setting.', 'warn');
+    }
+  });
+
   $('manualLanForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
@@ -2833,9 +3284,88 @@ function wireEventListeners() {
     }
   });
 
+  $('updateBannerActionBtn').addEventListener('click', async () => {
+    if (bootState && bootState.updates && bootState.updates.packagedBinaryUpdater) {
+      try {
+        await window.opesDesktop.installUpdate();
+      } catch (err) {
+        switchPanel('sync');
+        $('updFeedback').textContent = (err && err.message) || 'Open Sync & License to update.';
+      }
+    } else {
+      switchPanel('sync');
+    }
+  });
+
+  $('updateBannerDismissBtn').addEventListener('click', () => {
+    updateBannerDismissed = true;
+    $('updateNoticeBar').classList.add('hidden');
+  });
+
   $('autoUpdateToggle').addEventListener('change', async (e) => {
     const next = await window.opesDesktop.setAutoUpdate(e.target.checked);
     renderUpdateState(next);
+  });
+
+  // Compact responsive sidebar toggle
+  $('sidebarToggleBtn').addEventListener('click', () => {
+    const ws = $('workspaceView');
+    const collapsed = ws.classList.toggle('sidebar-collapsed');
+    $('sidebarToggleBtn').textContent = collapsed ? '›' : '‹';
+    try {
+      localStorage.setItem('opes_sidebar_collapsed', collapsed ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  });
+
+  // Delegated debounced autosave inside the clinical form editor + recovery actions
+  $('editorEditPane').addEventListener('input', scheduleDraftAutosave);
+  $('editorEditPane').addEventListener('change', scheduleDraftAutosave);
+
+  $('editorRestoreDraftBtn').addEventListener('click', () => {
+    if (!activeEditor || !activeEditor.pendingRecoveredDraft) return;
+    const d = activeEditor.pendingRecoveredDraft;
+    activeEditor.pendingRecoveredDraft = null;
+    $('editorDraftRecoveryBar').classList.add('hidden');
+    openFormEditor(
+      activeEditor.template.code,
+      {
+        uid: activeEditor.uid,
+        template_code: activeEditor.template.code,
+        patient_name: d.patientName || '',
+        patient_mrn: d.patientMrn || '',
+        patient_dob: d.patientDob || '',
+        encounter_number: d.encounterNumber || '',
+        status: d.status || 'DRAFT',
+        formData: d.formData || {},
+      },
+      'edit',
+    ).then(() => {
+      $('editorDraftRecoveryBar').classList.add('hidden');
+      showNotice($('editorAiBanner'), 'Restored your unsaved offline draft. Click Save & Sign to seal it.', 'ok');
+    });
+  });
+
+  $('editorDiscardDraftBtn').addEventListener('click', () => {
+    if (activeEditor) {
+      clearDraftAutosave(activeEditor.template.code, activeEditor.uid);
+      activeEditor.pendingRecoveredDraft = null;
+    }
+    $('editorDraftRecoveryBar').classList.add('hidden');
+  });
+
+  // Keyboard shortcuts: Ctrl/Cmd+S to Save & Sign active clinical doc, Escape to close modals
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's') {
+      if (activeEditor && !$('panelEditor').classList.contains('hidden')) {
+        e.preventDefault();
+        saveActiveDocument();
+      }
+    } else if (e.key === 'Escape') {
+      $('mobileQrModal').classList.add('hidden');
+      $('sendSharedModal').classList.add('hidden');
+    }
   });
 
   // Search, Department & Document Type filters
@@ -2852,6 +3382,36 @@ function wireEventListeners() {
   $('docTypeFilter').addEventListener('change', () => {
     loadTemplates($('searchInput').value, $('deptFilter').value, false, $('docTypeFilter').value).catch(() => {});
   });
+
+  // About & Contact panel: open external links (Website, Email, WhatsApp) and one-click Copy
+  $('panelAbout').addEventListener('click', async (e) => {
+    const openBtn = e.target.closest('[data-open-url]');
+    if (openBtn) {
+      const targetUrl = openBtn.getAttribute('data-open-url');
+      if (targetUrl && window.opesDesktop && typeof window.opesDesktop.openExternal === 'function') {
+        try {
+          const out = await window.opesDesktop.openExternal(targetUrl);
+          if (out && out.ok === false) {
+            showNotice($('syncBanner'), out.error || 'Unable to open external link.', 'warn');
+          }
+        } catch (err) {
+          showNotice($('syncBanner'), err.message || 'Unable to open external link.', 'warn');
+        }
+      }
+      return;
+    }
+    const copyBtn = e.target.closest('[data-copy-text]');
+    if (copyBtn) {
+      const text = copyBtn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showNotice($('syncBanner'), 'Copied to clipboard: ' + text, 'ok');
+      } catch {
+        showNotice($('syncBanner'), 'Contact value: ' + text, 'ok');
+      }
+    }
+  });
 }
 
 async function boot() {
@@ -2859,10 +3419,19 @@ async function boot() {
   updateGateClock();
   setInterval(updateGateClock, 30_000);
 
+  try {
+    if (localStorage.getItem('opes_sidebar_collapsed') === '1') {
+      $('workspaceView').classList.add('sidebar-collapsed');
+      $('sidebarToggleBtn').textContent = '›';
+    }
+  } catch {
+    // ignore
+  }
+
   if (!window.opesDesktop || typeof window.opesDesktop.getBootstrap !== 'function') {
     showNotice(
       $('gateNotice'),
-      'Desktop bridge failed to initialize (window.opesDesktop missing). Please reinstall OPES CDMS Desktop v1.0.4.',
+      'Desktop bridge failed to initialize (window.opesDesktop missing). Please reinstall OPES CDMS Desktop v1.0.5.',
       'warn',
     );
     return;
@@ -2875,6 +3444,13 @@ async function boot() {
     if (typeof window.opesDesktop.onTriggerPrint === 'function') {
       window.opesDesktop.onTriggerPrint(() => {
         triggerPrintActiveView();
+      });
+    }
+    if (typeof window.opesDesktop.onTriggerSave === 'function') {
+      window.opesDesktop.onTriggerSave(() => {
+        if (activeEditor && !$('panelEditor').classList.contains('hidden')) {
+          saveActiveDocument();
+        }
       });
     }
     if (typeof window.opesDesktop.onMobileDocUpdated === 'function') {
@@ -2893,6 +3469,34 @@ async function boot() {
           'Updated from Mobile over hospital Wi-Fi: ' + ((info && info.uid) || 'document') + ' saved & Ed25519-sealed.',
           'ok',
         );
+      });
+    }
+    if (typeof window.opesDesktop.onLanAutoSynced === 'function') {
+      window.opesDesktop.onLanAutoSynced(async (info) => {
+        const refreshed = await window.opesDesktop.getBootstrap();
+        renderStatus(refreshed);
+        if (!$('panelShared').classList.contains('hidden')) {
+          loadSharedFolder().catch(() => {});
+        }
+        if (!$('panelDrafts').classList.contains('hidden')) {
+          loadDrafts().catch(() => {});
+        }
+        const totalChanges =
+          Number((info && info.pushed) || 0) +
+          Number((info && info.pulled) || 0) +
+          Number((info && info.sharedPushed) || 0) +
+          Number((info && info.sharedPulled) || 0);
+        if (totalChanges > 0) {
+          showNotice(
+            $('syncBanner'),
+            'LAN auto-synced with ' +
+              ((info && info.peer) || 'hospital peer') +
+              ' (' +
+              totalChanges +
+              ' update(s) synced).',
+            'ok',
+          );
+        }
       });
     }
 

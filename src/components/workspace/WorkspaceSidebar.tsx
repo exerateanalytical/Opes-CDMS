@@ -6,7 +6,7 @@
  * eliminates duplicate footer API/marketing buttons, and keeps catalog drill-in
  * cleanly tucked under Browse Library.
  */
-import {BookOpen, ChevronDown, ChevronRight, Compass, KeyRound, LogOut} from 'lucide-react';
+import {BookOpen, ChevronDown, ChevronRight, Compass, Info, KeyRound, LogOut} from 'lucide-react';
 import {useLanguage} from '../../contexts/LanguageContext.tsx';
 import {
   getInitials,
@@ -45,6 +45,7 @@ export interface WorkspaceSidebarProps {
   onExpandSidebar: () => void;
   onOpenDocs?: () => void;
   onOpenHowTo?: () => void;
+  onOpenAbout?: () => void;
   roleFilterActive?: boolean;
   onToggleRoleFilter?: () => void;
 }
@@ -70,6 +71,7 @@ export function WorkspaceSidebar({
   onExpandSidebar,
   onOpenDocs,
   onOpenHowTo,
+  onOpenAbout,
   roleFilterActive,
   onToggleRoleFilter,
 }: WorkspaceSidebarProps) {
@@ -233,8 +235,8 @@ export function WorkspaceSidebar({
 
       {/* Quiet Staff Footer (zero duplicate API/marketing buttons) */}
       <div className="p-3 border-t border-slate-200 space-y-2 shrink-0 bg-slate-50/40">
-        {!sidebarCollapsed && (onOpenDocs || onOpenHowTo) && (
-          <div className="flex items-center gap-2.5 px-1.5 pb-1 text-xs text-slate-500">
+        {!sidebarCollapsed && (onOpenDocs || onOpenHowTo || onOpenAbout) && (
+          <div className="flex items-center gap-2 px-1.5 pb-1 text-xs text-slate-500 flex-wrap">
             {onOpenDocs && (
               <button
                 type="button"
@@ -253,7 +255,20 @@ export function WorkspaceSidebar({
                 className="inline-flex items-center gap-1 hover:text-navy transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Compass className="w-3.5 h-3.5 shrink-0" />
-                <span>SOP Guides</span>
+                <span>SOPs</span>
+              </button>
+            )}
+            {(onOpenDocs || onOpenHowTo) && onOpenAbout && <span aria-hidden="true">·</span>}
+            {onOpenAbout && (
+              <button
+                type="button"
+                onClick={onOpenAbout}
+                className={`inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                  route === 'about' ? 'text-navy font-semibold' : 'hover:text-navy'
+                }`}
+              >
+                <Info className="w-3.5 h-3.5 shrink-0" />
+                <span>About</span>
               </button>
             )}
           </div>

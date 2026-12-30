@@ -28,6 +28,7 @@ import {
   FolderArchive,
   FolderOpen,
   History,
+  Info,
   KeyRound,
   Laptop,
   Layers,
@@ -55,6 +56,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+const AboutView = lazy(() => import('./components/AboutView.tsx').then((m) => ({default: m.AboutView})));
 const AccountView = lazy(() => import('./components/AccountView.tsx').then((m) => ({default: m.AccountView})));
 const AdminPanelView = lazy(() => import('./components/AdminPanelView.tsx').then((m) => ({default: m.AdminPanelView})));
 const AnalyticsView = lazy(() => import('./components/AnalyticsView.tsx').then((m) => ({default: m.AnalyticsView})));
@@ -3675,6 +3677,7 @@ export default function App() {
     'desktop-app': {key: 'desktop-app', id: 'desktop-app', label: 'Desktop App & Licenses', icon: Laptop, iconColor: 'text-teal-700', keywords: 'offline electron sqlite installer license opeslic opescdms sync'},
     branding: {key: 'branding', id: 'branding', label: tUi('ws.navBranding'), icon: Building2, iconColor: 'text-navy', keywords: 'logo letterhead seal watermark'},
     api: {key: 'api', id: 'api', label: tUi('ws.navApi'), icon: Code2, iconColor: 'text-navy', keywords: 'openapi webhooks fhir hl7 developers'},
+    about: {key: 'about', id: 'about', label: 'About & Contact', icon: Info, iconColor: 'text-navy', keywords: 'about opes health systems jude nshome contact whatsapp email website'},
   };
 
   const roleUpper = (currentUserProfile?.role || '').trim().toUpperCase();
@@ -3767,6 +3770,7 @@ export default function App() {
         'enterprise-suite',
         'branding',
         'api',
+        'about',
       ]),
     },
   ];
@@ -3925,6 +3929,7 @@ export default function App() {
     messaging: tUi('ws.stageDaily'),
     'pilot-setup': tUi('ws.stageSetup'),
     'desktop-app': tUi('ws.stageSetup'),
+    about: tUi('ws.stageSetup'),
   };
 
   const routeTitle: Record<AppRoute, string> = {
@@ -3973,6 +3978,7 @@ export default function App() {
     messaging: 'Patient SMS & WhatsApp Hub',
     'pilot-setup': 'Hospital Pilot Setup Wizard',
     'desktop-app': 'Desktop App & 1-Year Licenses',
+    about: 'About Opes Health Systems',
   };
 
   const displayName = activeSession.displayName || activeSession.email?.split('@')[0] || tUi('ws.clinician');
@@ -4039,6 +4045,7 @@ export default function App() {
           onExpandSidebar={expandDesktopSidebar}
           onOpenDocs={() => navigatePublic('/docs')}
           onOpenHowTo={() => navigatePublic('/how-to')}
+          onOpenAbout={() => navigateWorkspaceRoute('about')}
           roleFilterActive={!showAllNavModules}
           onToggleRoleFilter={() => setShowAllNavModules((v) => !v)}
         />
@@ -4348,6 +4355,18 @@ export default function App() {
                 isAdmin={isAdminRole}
                 totalTemplates={catalogSummary.totalTemplates || 1446}
                 totalDepartments={departments.length || 31}
+              />
+            </div>
+          )}
+
+          {route === 'about' && (
+            <div className="w-full max-w-[1600px] mx-auto">
+              <AboutView
+                branding={branding}
+                totalTemplates={catalogSummary.totalTemplates || 1446}
+                totalDepartments={departments.length || 31}
+                onOpenDesktop={() => navigateWorkspaceRoute('desktop-app')}
+                onOpenVerify={() => navigateWorkspaceRoute('verify')}
               />
             </div>
           )}

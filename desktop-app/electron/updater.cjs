@@ -88,6 +88,8 @@ class DesktopUpdateService {
     this.getConfig = getConfig;
     this.onStatus = typeof onStatus === 'function' ? onStatus : () => {};
     this.nativeUpdater = null;
+    this.autoCheckStartupTimer = null;
+    this.autoCheckInterval = null;
     this.nativeStatus = {
       state: 'idle',
       progressPercent: 0,
@@ -100,7 +102,7 @@ class DesktopUpdateService {
 
   getCurrentVersion() {
     const cfg = this.getConfig() || {};
-    return String(cfg.version || this.app.getVersion() || '1.0.0');
+    return String(cfg.version || this.app.getVersion() || '1.0.5');
   }
 
   isAutoCheckEnabled() {
@@ -109,17 +111,54 @@ class DesktopUpdateService {
   }
 
   setAutoCheckEnabled(enabled) {
-    this.localDb.setMeta('auto_update_enabled', enabled ? 'true' : 'false');
+    const next = Boolean(enabled);
+    this.localDb.setMeta('auto_update_enabled', next ? 'true' : 'false');
+    if (this.nativeUpdater) {
+      this.nativeUpdater.autoDownload = next;
+      this.nativeUpdater.autoInstallOnAppQuit = next;
+    }
     return this.getState();
+  }
+
+  startAutoCheckLoop(getEndpoint, intervalMs = 4 * 60 * 60 * 1000) {
+    this.stopAutoCheckLoop();
+    const runCycle = async () => {
+      if (!this.isAutoCheckEnabled()) return;
+      try {
+        const endpoint = typeof getEndpoint === 'function' ? getEndpoint() : '';
+        const res = await this.checkForUpdates(endpoint);
+        if (res && res.catalogUpdateRecommended) {
+          await this.applyCatalogUpdate(endpoint).catch(() => {});
+        }
+      } catch {
+        // Offline or unreachable — retry silently on next cycle
+      }
+    };
+    this.autoCheckStartupTimer = setTimeout(runCycle, 15_000);
+    if (typeof this.autoCheckStartupTimer.unref === 'function') this.autoCheckStartupTimer.unref();
+    this.autoCheckInterval = setInterval(runCycle, intervalMs);
+    if (typeof this.autoCheckInterval.unref === 'function') this.autoCheckInterval.unref();
+  }
+
+  stopAutoCheckLoop() {
+    if (this.autoCheckStartupTimer) {
+      clearTimeout(this.autoCheckStartupTimer);
+      this.autoCheckStartupTimer = null;
+    }
+    if (this.autoCheckInterval) {
+      clearInterval(this.autoCheckInterval);
+      this.autoCheckInterval = null;
+    }
   }
 
   initNativeUpdater() {
     if (!this.app.isPackaged) return;
     try {
       const {autoUpdater} = require('electron-updater');
+      const autoEnabled = this.isAutoCheckEnabled();
       this.nativeUpdater = autoUpdater;
-      this.nativeUpdater.autoDownload = false;
-      this.nativeUpdater.autoInstallOnAppQuit = true;
+      this.nativeUpdater.autoDownload = autoEnabled;
+      this.nativeUpdater.autoInstallOnAppQuit = autoEnabled;
 
       this.nativeUpdater.on('checking-for-update', () => {
         this.emitNative({state: 'checking', message: 'Checking for desktop binary updates…'});
@@ -128,7 +167,9 @@ class DesktopUpdateService {
         this.emitNative({
           state: 'available',
           availableVersion: info && info.version ? String(info.version) : null,
-          message: `Desktop update v${info && info.version ? info.version : ''} is available.`,
+          message: autoEnabled
+            ? `Desktop update v${info && info.version ? info.version : ''} found — downloading automatically…`
+            : `Desktop update v${info && info.version ? info.version : ''} is available.`,
         });
       });
       this.nativeUpdater.on('update-not-available', () => {
@@ -219,8 +260,24 @@ class DesktopUpdateService {
       serverTemplateCount: manifest.templateCount,
     });
 
+    if (updateAvailable && (!this.nativeUpdater || this.nativeStatus.state === 'idle' || this.nativeStatus.state === 'up-to-date')) {
+      this.emitNative({
+        state: 'available',
+        availableVersion: manifest.version,
+        message: `Signed update v${manifest.version} is available (Ed25519 verified).`,
+      });
+    } else if (!updateAvailable && !this.nativeUpdater) {
+      this.emitNative({
+        state: 'up-to-date',
+        availableVersion: manifest.version,
+        message: `Up to date (v${currentVersion}) · Ed25519 verified.`,
+      });
+    }
+
     if (this.nativeUpdater && updateAvailable) {
       try {
+        this.nativeUpdater.autoDownload = this.isAutoCheckEnabled();
+        this.nativeUpdater.autoInstallOnAppQuit = this.isAutoCheckEnabled();
         if (isAllowedUpdateUrl(manifest.releasesFeedUrl)) {
           this.nativeUpdater.setFeedURL({provider: 'generic', url: manifest.releasesFeedUrl});
         }

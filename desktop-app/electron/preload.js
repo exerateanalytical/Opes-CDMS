@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('opesDesktop', {
   signInOfflinePin: (payload) => ipcRenderer.invoke('opes:verify-staff-pin', payload),
   lockWorkstation: () => ipcRenderer.invoke('opes:lock-workstation'),
   getLanStatus: () => ipcRenderer.invoke('opes:lan-status'),
+  setLanAutoSync: (enabled) => ipcRenderer.invoke('opes:lan-set-autosync', enabled),
   syncWithLanPeer: (payload) => ipcRenderer.invoke('opes:lan-sync-peer', payload),
   listDepartments: () => ipcRenderer.invoke('opes:list-departments'),
   searchTemplates: (payload) => ipcRenderer.invoke('opes:search-templates', payload),
@@ -22,6 +23,8 @@ contextBridge.exposeInMainWorld('opesDesktop', {
   getLocalDocument: (uid) => ipcRenderer.invoke('opes:get-document', uid),
   saveLocalDocument: (doc) => ipcRenderer.invoke('opes:save-document', doc),
   verifyLocalDocument: (uid) => ipcRenderer.invoke('opes:verify-document', uid),
+  verifyExternalSignedFile: () => ipcRenderer.invoke('opes:verify-external-file'),
+  verifyQrString: (qrText) => ipcRenderer.invoke('opes:verify-qr-string', qrText),
   deleteLocalDocument: (uid) => ipcRenderer.invoke('opes:delete-document', uid),
   listLocalDocuments: () => ipcRenderer.invoke('opes:list-documents'),
   generateQrDataUrl: (payload) => ipcRenderer.invoke('opes:generate-qr', payload),
@@ -54,6 +57,7 @@ contextBridge.exposeInMainWorld('opesDesktop', {
   installUpdate: () => ipcRenderer.invoke('opes:install-update'),
   applyCatalogUpdate: (payload) => ipcRenderer.invoke('opes:apply-catalog-update', payload),
   setAutoUpdate: (enabled) => ipcRenderer.invoke('opes:set-auto-update', enabled),
+  openExternal: (url) => ipcRenderer.invoke('opes:open-external', url),
   onUpdateStatus: (cb) => {
     const listener = (_evt, state) => cb(state);
     ipcRenderer.on('opes:update-status', listener);
@@ -64,9 +68,19 @@ contextBridge.exposeInMainWorld('opesDesktop', {
     ipcRenderer.on('opes:mobile-doc-updated', listener);
     return () => ipcRenderer.removeListener('opes:mobile-doc-updated', listener);
   },
+  onLanAutoSynced: (cb) => {
+    const listener = (_evt, summary) => cb(summary);
+    ipcRenderer.on('opes:lan-auto-synced', listener);
+    return () => ipcRenderer.removeListener('opes:lan-auto-synced', listener);
+  },
   onTriggerPrint: (cb) => {
     const listener = () => cb();
     ipcRenderer.on('opes:trigger-print', listener);
     return () => ipcRenderer.removeListener('opes:trigger-print', listener);
+  },
+  onTriggerSave: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on('opes:trigger-save', listener);
+    return () => ipcRenderer.removeListener('opes:trigger-save', listener);
   },
 });

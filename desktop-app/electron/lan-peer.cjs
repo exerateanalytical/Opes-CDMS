@@ -91,18 +91,65 @@ function resolveConfinedPath(baseDir, storedName) {
   return {safeName, resolved};
 }
 
+const TABLE_FIELD_TYPES = new Set([
+  'vitals_grid',
+  'lab_grid',
+  'items_table',
+  'medication_table',
+  'consultation_register_table',
+  'admission_register_table',
+]);
+
+function getMobileTableColumns(f) {
+  if (Array.isArray(f.tableHeaders) && f.tableHeaders.length) return f.tableHeaders.map((c) => String(c));
+  if (Array.isArray(f.columns) && f.columns.length) {
+    return f.columns.map((c) => (typeof c === 'string' ? c : c.label || c.key || 'Column'));
+  }
+  if (f.type === 'vitals_grid') return ['Time', 'BP (mmHg)', 'HR (bpm)', 'Temp (°C)', 'SpO2 (%)', 'RR'];
+  if (f.type === 'lab_grid') return ['Test / Analyte', 'Result', 'Units', 'Reference Range', 'Flag'];
+  if (f.type === 'medication_table') return ['Medication', 'Dose', 'Route', 'Frequency', 'Notes'];
+  if (f.type === 'consultation_register_table') {
+    return ['Date', 'Patient Name', 'MRN', 'Age / Sex', 'Chief Complaint / Dx', 'Plan'];
+  }
+  if (f.type === 'admission_register_table') {
+    return ['Date', 'Patient Name', 'MRN', 'Ward / Bed', 'Admission Diagnosis', 'Attending'];
+  }
+  return ['Item', 'Details', 'Quantity / Value', 'Remarks'];
+}
+
 function renderMobileHandoffPage(session, hospitalName, savedBanner = '') {
   const fieldsHtml = (session.sections || [])
     .map((sec) => {
       const items = (sec.fields || [])
-        .filter((f) => !['vitals_grid', 'lab_grid', 'items_table', 'medication_table', 'consultation_register_table', 'admission_register_table'].includes(f.type))
         .map((f) => {
           const key = f.key || f.id || f.label || 'field';
-          const val = session.formData && session.formData[key] !== undefined ? session.formData[key] : '';
+          const rawVal = session.formData && session.formData[key] !== undefined ? session.formData[key] : f.defaultValue ?? '';
           const fieldName = 'f_' + encodeURIComponent(key);
-          const lbl = escapeHtml(f.label || key);
+          const unitBadge = f.unit ? ` <span class="unit">(${escapeHtml(f.unit)})</span>` : '';
+          const helpLine = f.helperText ? `<div class="help">${escapeHtml(f.helperText)}</div>` : '';
+          const lbl = escapeHtml(f.label || key) + (f.required ? ' *' : '') + unitBadge;
+
+          if (TABLE_FIELD_TYPES.has(f.type)) {
+            const cols = getMobileTableColumns(f);
+            const rows = Array.isArray(rawVal) && rawVal.length ? rawVal : [{}];
+            const rowCards = rows
+              .map((rowObj, rIdx) => {
+                const cells = cols
+                  .map((col, cIdx) => {
+                    const cellName = `t_${encodeURIComponent(key)}__${rIdx}__${cIdx}`;
+                    const cv = rowObj && rowObj[col] !== undefined ? rowObj[col] : '';
+                    return `<label class="cell-lbl">${escapeHtml(col)}<input type="text" name="${cellName}" value="${escapeHtml(cv)}"/></label>`;
+                  })
+                  .join('');
+                return `<div class="tbl-row"><div class="tbl-row-head">Entry #${rIdx + 1}</div><div class="tbl-grid">${cells}</div></div>`;
+              })
+              .join('');
+            return `<div class="tbl-block"><div class="lbl">${lbl}</div>${helpLine}${rowCards}</div>`;
+          }
+
           if (f.type === 'textarea') {
-            return `<label class="lbl">${lbl}<textarea name="${fieldName}" rows="3">${escapeHtml(val)}</textarea></label>`;
+            const r = Number(f.rows) > 0 ? Math.min(Number(f.rows), 8) : 3;
+            return `<label class="lbl">${lbl}<textarea name="${fieldName}" rows="${r}" placeholder="${escapeHtml(f.placeholder || '')}">${escapeHtml(rawVal)}</textarea>${helpLine}</label>`;
           }
           if (f.type === 'select' && Array.isArray(f.options)) {
             const opts = ['<option value="">Select...</option>']
@@ -110,19 +157,31 @@ function renderMobileHandoffPage(session, hospitalName, savedBanner = '') {
                 f.options.map((o) => {
                   const ov = typeof o === 'string' ? o : o.value || o.label || '';
                   const ol = typeof o === 'string' ? o : o.label || ov;
-                  const sel = String(val) === String(ov) ? ' selected' : '';
+                  const sel = String(rawVal) === String(ov) ? ' selected' : '';
                   return `<option value="${escapeHtml(ov)}"${sel}>${escapeHtml(ol)}</option>`;
                 }),
               )
               .join('');
-            return `<label class="lbl">${lbl}<select name="${fieldName}">${opts}</select></label>`;
+            return `<label class="lbl">${lbl}<select name="${fieldName}">${opts}</select>${helpLine}</label>`;
+          }
+          if (f.type === 'radio') {
+            const opts = (Array.isArray(f.options) && f.options.length ? f.options : ['Yes', 'No', 'N/A'])
+              .map((o) => {
+                const ov = typeof o === 'string' ? o : o.value || o.label || '';
+                const ol = typeof o === 'string' ? o : o.label || ov;
+                const chk = String(rawVal) === String(ov) ? ' checked' : '';
+                return `<label class="rad-opt"><input type="radio" name="${fieldName}" value="${escapeHtml(ov)}"${chk}/> <span>${escapeHtml(ol)}</span></label>`;
+              })
+              .join('');
+            return `<div class="lbl">${lbl}<div class="rad-row">${opts}</div>${helpLine}</div>`;
           }
           if (f.type === 'checkbox' || f.type === 'checklist_row') {
-            const chk = val ? ' checked' : '';
-            return `<label class="chk"><input type="checkbox" name="${fieldName}" value="true"${chk}/> <span>${lbl}</span></label>`;
+            const chk = rawVal ? ' checked' : '';
+            return `<label class="chk"><input type="checkbox" name="${fieldName}" value="true"${chk}/> <span>${lbl}</span></label>${helpLine}`;
           }
           const inputType = f.type === 'date' || f.type === 'time' || f.type === 'number' ? f.type : 'text';
-          return `<label class="lbl">${lbl}<input type="${inputType}" name="${fieldName}" value="${escapeHtml(val)}"/></label>`;
+          const ph = f.type === 'signature' ? f.placeholder || 'Type clinician full name & credential' : f.placeholder || '';
+          return `<label class="lbl">${lbl}<input type="${inputType}" name="${fieldName}" placeholder="${escapeHtml(ph)}" value="${escapeHtml(rawVal)}"/>${helpLine}</label>`;
         })
         .join('');
       if (!items) return '';
@@ -144,10 +203,18 @@ function renderMobileHandoffPage(session, hospitalName, savedBanner = '') {
   .card{background:#fff;border:1px solid #d9e0e7;border-radius:8px;padding:14px;margin-bottom:12px;}
   .card h3{margin:0 0 10px;font-size:14px;color:#073656;border-bottom:1px solid #e9eef3;padding-bottom:6px;}
   .lbl{display:block;font-size:12.5px;font-weight:600;color:#17212b;margin-bottom:10px;}
+  .unit{color:#0f8b9d;font-weight:700;font-size:11.5px;}
+  .help{font-size:11.5px;font-weight:400;color:#526174;margin-top:3px;}
   input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
     display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #cbd2d5;border-radius:6px;font-size:15px;font-family:inherit;background:#fff;color:#172b4d;
   }
-  .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;}
+  .chk,.rad-opt{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:8px;font-weight:500;}
+  .rad-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;}
+  .tbl-block{margin-bottom:12px;}
+  .tbl-row{background:#f8fafc;border:1px solid #d9e0e7;border-radius:6px;padding:10px;margin-top:8px;}
+  .tbl-row-head{font-size:11.5px;font-weight:700;color:#073656;margin-bottom:6px;}
+  .tbl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;}
+  .cell-lbl{font-size:11.5px;font-weight:600;color:#334155;}
   .btn{width:100%;padding:13px;border:0;border-radius:7px;background:#0f8b9d;color:#fff;font-size:15px;font-weight:700;cursor:pointer;}
   footer{text-align:center;padding:14px;font-size:11.5px;color:#526174;}
 </style></head><body>
@@ -181,12 +248,13 @@ function renderMobileHandoffPage(session, hospitalName, savedBanner = '') {
 }
 
 class LanPeerService {
-  constructor({localDb, nodeId, getProfile, sharedFolderDir, onMobileDocumentSaved}) {
+  constructor({localDb, nodeId, getProfile, sharedFolderDir, onMobileDocumentSaved, onAutoSynced}) {
     this.localDb = localDb;
     this.nodeId = nodeId || `NODE-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     this.getProfile = getProfile;
     this.sharedFolderDir = sharedFolderDir || '';
     this.onMobileDocumentSaved = typeof onMobileDocumentSaved === 'function' ? onMobileDocumentSaved : null;
+    this.onAutoSynced = typeof onAutoSynced === 'function' ? onAutoSynced : null;
     this.peers = new Map();
     this.seenNonces = new Map();
     this.pairFailures = new Map();
@@ -194,6 +262,9 @@ class LanPeerService {
     this.udpSocket = null;
     this.httpServer = null;
     this.beaconTimer = null;
+    this.autoSyncTimer = null;
+    this.autoSyncEnabled = localDb.getMeta('lan_auto_sync') !== 'false';
+    this.lastAutoSyncAt = null;
     this.running = false;
     this.lastError = null;
   }
@@ -281,7 +352,42 @@ class LanPeerService {
       this.lastError = err.message || 'Unable to bind UDP discovery socket';
     }
 
+    this.startAutoSyncLoop();
     return this.getStatus();
+  }
+
+  setAutoSync(enabled) {
+    this.autoSyncEnabled = Boolean(enabled);
+    this.localDb.setMeta('lan_auto_sync', this.autoSyncEnabled ? 'true' : 'false');
+    if (this.autoSyncEnabled && this.running) {
+      this.startAutoSyncLoop();
+    } else if (this.autoSyncTimer) {
+      clearInterval(this.autoSyncTimer);
+      this.autoSyncTimer = null;
+    }
+    return this.getStatus();
+  }
+
+  startAutoSyncLoop() {
+    if (this.autoSyncTimer) clearInterval(this.autoSyncTimer);
+    if (!this.autoSyncEnabled) return;
+    this.autoSyncTimer = setInterval(async () => {
+      if (!this.running || !this.autoSyncEnabled) return;
+      this.prunePeers();
+      for (const peer of this.peers.values()) {
+        if (!peer.sameHospitalHint) continue;
+        try {
+          const out = await this.syncWithPeer({address: peer.address, syncPort: peer.syncPort});
+          this.lastAutoSyncAt = new Date().toISOString();
+          if (this.onAutoSynced && (out.pulled > 0 || out.sharedPulled > 0)) {
+            this.onAutoSynced(out);
+          }
+        } catch {
+          // Silent retry on next interval if peer requires manual pairing code
+        }
+      }
+    }, 45_000);
+    if (this.autoSyncTimer.unref) this.autoSyncTimer.unref();
   }
 
   stop() {
@@ -289,6 +395,10 @@ class LanPeerService {
     if (this.beaconTimer) {
       clearInterval(this.beaconTimer);
       this.beaconTimer = null;
+    }
+    if (this.autoSyncTimer) {
+      clearInterval(this.autoSyncTimer);
+      this.autoSyncTimer = null;
     }
     if (this.udpSocket) {
       try {
@@ -468,20 +578,42 @@ class LanPeerService {
             ? params.get('status')
             : 'DRAFT';
 
-          // Reset checkbox keys then apply submitted values
+          // Reset checkbox keys & build lookup for table fields
+          const tableFieldsByKey = new Map();
           for (const sec of sess.sections || []) {
             for (const f of sec.fields || []) {
               const key = f.key || f.id || f.label;
-              if (key && (f.type === 'checkbox' || f.type === 'checklist_row')) {
+              if (!key) continue;
+              if (f.type === 'checkbox' || f.type === 'checklist_row') {
                 sess.formData[key] = false;
+              } else if (TABLE_FIELD_TYPES.has(f.type)) {
+                tableFieldsByKey.set(key, getMobileTableColumns(f));
               }
             }
           }
+          const tableAccumulator = new Map();
           for (const [k, v] of params.entries()) {
             if (k.startsWith('f_')) {
               const fieldKey = decodeURIComponent(k.slice(2));
               sess.formData[fieldKey] = v === 'true' ? true : v;
+            } else if (k.startsWith('t_')) {
+              const parts = k.slice(2).split('__');
+              if (parts.length === 3) {
+                const fieldKey = decodeURIComponent(parts[0]);
+                const rowIdx = Number(parts[1]);
+                const colIdx = Number(parts[2]);
+                const cols = tableFieldsByKey.get(fieldKey);
+                if (cols && Number.isInteger(rowIdx) && cols[colIdx]) {
+                  if (!tableAccumulator.has(fieldKey)) tableAccumulator.set(fieldKey, []);
+                  const arr = tableAccumulator.get(fieldKey);
+                  while (arr.length <= rowIdx) arr.push({});
+                  arr[rowIdx][cols[colIdx]] = v;
+                }
+              }
             }
+          }
+          for (const [fieldKey, rows] of tableAccumulator.entries()) {
+            sess.formData[fieldKey] = rows;
           }
 
           const saved = this.onMobileDocumentSaved
@@ -755,7 +887,8 @@ class LanPeerService {
     const applied = this.localDb.applyRemotePeerDocuments(pullRes.documents || []);
 
     // Also exchange Shared Folder items (best-effort for backwards compatibility with older peers)
-    let sharedSynced = 0;
+    let sharedPushed = 0;
+    let sharedPulled = 0;
     try {
       const localShared = this.localDb.listSharedFolderItems().slice(0, 15).map((row) => {
         let fileBase64 = '';
@@ -790,7 +923,7 @@ class LanPeerService {
       });
       if (localShared.length) {
         const sp = await signedFetch('POST', '/lan/shared/push', {items: localShared});
-        sharedSynced += Number(sp.accepted || 0);
+        sharedPushed = Number(sp.accepted || 0);
       }
       const pullShared = await signedFetch('GET', '/lan/shared/pull', null);
       for (const it of pullShared.items || []) {
@@ -808,7 +941,7 @@ class LanPeerService {
           }
         }
         this.localDb.addSharedFolderItem({...it, storedName});
-        sharedSynced += 1;
+        sharedPulled += 1;
       }
     } catch {
       // Peer may be running an older version without Shared Folder endpoints
@@ -818,7 +951,9 @@ class LanPeerService {
       peer: `${address}:${Number(syncPort) || SYNC_PORT}`,
       pushed: (pushRes.accepted || []).length,
       pulled: applied.accepted.length,
-      sharedSynced,
+      sharedPushed,
+      sharedPulled,
+      sharedSynced: sharedPushed + sharedPulled,
       conflicts: (pushRes.conflicts || []).length + applied.conflicts.length,
     };
   }
@@ -834,6 +969,8 @@ class LanPeerService {
       discoveryPort: DISCOVERY_PORT,
       syncPort: SYNC_PORT,
       pairingCode: onboarding.lanPairingCode || '',
+      autoSyncEnabled: this.autoSyncEnabled,
+      lastAutoSyncAt: this.lastAutoSyncAt,
       peers: Array.from(this.peers.values()),
       activeMobileHandoffs: this.mobileSessions.size,
       lastError: this.lastError,
@@ -841,4 +978,4 @@ class LanPeerService {
   }
 }
 
-module.exports = {LanPeerService, DISCOVERY_PORT, SYNC_PORT, resolveConfinedPath};
+module.exports = {LanPeerService, DISCOVERY_PORT, SYNC_PORT, resolveConfinedPath, renderMobileHandoffPage};

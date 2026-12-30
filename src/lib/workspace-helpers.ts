@@ -48,7 +48,8 @@ export type AppRoute =
   | 'pilot-setup'
   | 'compliance-hub'
   | 'ai-studio'
-  | 'desktop-app';
+  | 'desktop-app'
+  | 'about';
 
 /** Single role-filtered navigation destination inside the workspace sidebar. */
 export interface LifecycleNavItem {

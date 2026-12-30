@@ -126,6 +126,7 @@ const DESKTOP_BUNDLE_FILES = [
   'electron/main.cjs',
   'electron/preload.js',
   'electron/db.cjs',
+  'electron/doc-security.cjs',
   'electron/license.cjs',
   'electron/sync.cjs',
   'electron/lan-peer.cjs',
@@ -137,6 +138,9 @@ const DESKTOP_BUNDLE_FILES = [
   'renderer/app.js',
   'assets/icon.ico',
 ] as const;
+
+const ALLOWED_RELEASE_FILENAME =
+  /^(?:latest(?:-mac|-linux)?\.yml|SHA256SUMS\.txt|OPES-CDMS-(?:Setup-|Portable-)?[0-9]+\.[0-9]+\.[0-9]+-[a-zA-Z0-9._-]+\.(?:exe|dmg|zip|AppImage|deb|blockmap))$/;
 
 export function createDesktopRouter(withSeed: express.RequestHandler) {
   const router = express.Router();
@@ -185,6 +189,37 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
     } catch {
       res.status(500).json({error: 'Unable to sign update manifest.'});
     }
+  });
+
+  // electron-updater generic binary release feed (latest.yml, blockmaps, installers, SHA256SUMS.txt)
+  router.get('/api/v1/desktop/updates/releases/:filename', desktopUpdatesLimiter, (req, res) => {
+    const filename = path.basename(String(req.params['filename'] || '').trim());
+    if (!ALLOWED_RELEASE_FILENAME.test(filename)) {
+      res.status(400).json({error: 'Invalid desktop release artifact filename.'});
+      return;
+    }
+
+    const localReleaseDir = path.resolve(process.cwd(), 'desktop-app', 'release');
+    const localCandidate = path.resolve(localReleaseDir, filename);
+    if (localCandidate.startsWith(localReleaseDir + path.sep) && fs.existsSync(localCandidate)) {
+      if (filename.endsWith('.yml')) res.setHeader('Content-Type', 'text/yaml; charset=utf-8');
+      else if (filename.endsWith('.txt')) res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.sendFile(localCandidate);
+      return;
+    }
+
+    const externalBase = String(process.env['OPES_DESKTOP_RELEASES_URL'] || '')
+      .trim()
+      .replace(/\/+$/, '');
+    if (externalBase && /^https:\/\/[a-zA-Z0-9.-]+(?:\/[^\s]*)?$/.test(externalBase)) {
+      res.redirect(302, `${externalBase}/${encodeURIComponent(filename)}`);
+      return;
+    }
+
+    res.status(404).json({
+      error: `Release artifact "${filename}" is not hosted on this node yet. Publish a desktop release via GitHub Actions or set OPES_DESKTOP_RELEASES_URL.`,
+      latestVersion: DESKTOP_APP_VERSION,
+    });
   });
 
   // SHA-256-verified clinical form catalog delta update (non-PHI template definitions only)
