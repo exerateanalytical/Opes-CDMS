@@ -1,5 +1,7 @@
 import type {DocumentTypeCode, TemplateField, TemplateSchema, TemplateSection} from '../shared/types.ts';
 import type {SeedDepartment, SeedTemplate} from './catalog-data.ts';
+import {RESEARCH_EXTRA_SECTIONS} from './research-suite-enrichment.ts';
+import {RESEARCH_DEEP_FILL_SECTIONS} from './research-suite-deep-fill.ts';
 
 export const RESEARCH_DEPARTMENTS: SeedDepartment[] = [
   {
@@ -41,6 +43,18 @@ const EDC_HEADER_SECTION: TemplateSection = {
       span: 2,
       options: ['Within Protocol Window', 'Out of Window — Minor Deviation', 'Unscheduled / Rescue Visit', 'Missed Visit'],
     },
+    {key: 'protocol_version', label: 'Protocol Version / Amendment #', type: 'text', required: true, placeholder: 'e.g. v2.0 · Amend 1'},
+    {key: 'country_code', label: 'Country / Region (ISO-3)', type: 'text', placeholder: 'e.g. CMR'},
+    {
+      key: 'crf_page_status',
+      label: 'eCRF Completion Status',
+      type: 'select',
+      required: true,
+      options: ['Initial Draft', 'Complete — Ready for SDV', 'Not Done — Reason Recorded', 'Query Pending', 'Locked'],
+    },
+    {key: 'alcoa_data_entry_dt', label: 'Source-to-EDC Entry Date/Time', type: 'text', placeholder: 'YYYY-MM-DD HH:MM'},
+    {key: 'data_entry_user', label: 'Entered By (Name & Delegated Role)', type: 'text', span: 2},
+    {key: 'cdisc_domain_ref', label: 'CDISC SDTM / CDASH Domain Ref', type: 'text', span: 2, placeholder: 'e.g. DM / MH / VS / LB / EX / AE'},
   ],
 };
 
@@ -71,6 +85,23 @@ const EDC_PART11_SIGNOFF: TemplateSection = {
     },
     {key: 'pi_sign_date', label: 'Investigator Review / Sign-Off Date', type: 'date'},
     {key: 'audit_change_reason', label: '21 CFR Part 11 Reason for Modification (if edited post-save)', type: 'text', span: 3, placeholder: 'Required when modifying previously submitted values'},
+    {key: 'sdv_cra_name', label: 'Monitoring CRA Name & ID', type: 'text'},
+    {key: 'signoff_sdv_date', label: 'CRA SDV Date', type: 'date'},
+    {
+      key: 'dm_review_status',
+      label: 'Data Management Review',
+      type: 'select',
+      options: ['Pending DM Review', 'DM Verified — Clean', 'DM Query Issued', 'Ready for DB Lock'],
+    },
+    {
+      key: 'query_status',
+      label: 'Open Data Queries',
+      type: 'select',
+      options: ['0 Open Queries', 'Open Query — Awaiting Site', 'Answered — Awaiting DM Closure'],
+    },
+    {key: 'crc_name_credentials', label: 'Coordinator Printed Name & Role', type: 'text', span: 2},
+    {key: 'crc_sign_date', label: 'Coordinator Entry Date', type: 'date'},
+    {key: 'pi_name_credentials', label: 'Investigator Printed Name & License', type: 'text'},
     {key: 'crc_signature', label: 'Clinical Research Coordinator / Data Entry Signature', type: 'signature', span: 2, required: true},
     {key: 'pi_signature', label: 'Principal Investigator / Sub-Investigator Signature', type: 'signature', span: 2},
   ],
@@ -102,6 +133,29 @@ const ETMF_HEADER_SECTION = (zoneCode: string, artifactCode: string, level: 'TRI
       options: ['Draft — In Preparation', 'Submitted for TMF QC Review', 'QC Approved — Inspection Ready', 'Superseded / Archived'],
       required: true,
     },
+    {
+      key: 'study_phase',
+      label: 'Trial Phase & Registry ID',
+      type: 'text',
+      placeholder: 'e.g. Phase III · PACTR2026...',
+    },
+    {
+      key: 'document_language',
+      label: 'Document Language / Translation',
+      type: 'select',
+      options: ['English (Original)', 'French (Original)', 'Bilingual EN / FR', 'Certified Translation Attached'],
+    },
+    {key: 'original_doc_date', label: 'Document Creation / Signed Date', type: 'date', required: true},
+    {key: 'filing_date', label: 'Date Filed Into eTMF (SLA Check)', type: 'date', required: true},
+    {key: 'artifact_effective_date', label: 'Effective / Implementation Date', type: 'date'},
+    {key: 'superseded_version_ref', label: 'Prior Superseded Version Ref', type: 'text', placeholder: 'e.g. None or v0.9 archived'},
+    {
+      key: 'artifact_confidentiality',
+      label: 'Access & Blinding Firewall Tier',
+      type: 'select',
+      options: ['Standard Site & Sponsor Team', 'Sponsor / QA Restricted', 'Unblinded Firewall Only', 'Public / Registry Copy'],
+    },
+    {key: 'physical_archive_ref', label: 'Physical Wet-Ink / ISF Binder Location', type: 'text', placeholder: 'e.g. ISF Binder A · Tab 05'},
   ],
 });
 
@@ -118,6 +172,17 @@ const ETMF_SIGNOFF_SECTION: TemplateSection = {
       type: 'select',
       options: ['Inspection-Critical (Tier 1)', 'Essential ICH-GCP Document (Tier 2)', 'Supporting Operational Record'],
     },
+    {key: 'author_name_title', label: 'Prepared By Name, Role & Organization', type: 'text', span: 2},
+    {key: 'author_sign_date', label: 'Author Sign-Off Date', type: 'date'},
+    {key: 'approver_sign_date', label: 'Approver Sign-Off Date', type: 'date'},
+    {key: 'approver_name_title', label: 'Approver Name, Role & Organization', type: 'text', span: 2},
+    {
+      key: 'wet_ink_verified',
+      label: 'Certified Copy verified true, complete & legible against original (ICH-GCP 4.9 / 5.5)',
+      type: 'checkbox',
+      span: 2,
+    },
+    {key: 'qc_deficiencies_note', label: 'QC Findings / Missing Elements / Remediation Due Date', type: 'text', span: 4},
     {key: 'author_sig', label: 'Prepared By / Site Investigator Signature', type: 'signature', span: 2, required: true},
     {key: 'approver_sig', label: 'Sponsor / QA / Regulatory Approver Signature', type: 'signature', span: 2, required: true},
   ],
@@ -134,7 +199,13 @@ function makeEdcTemplate(cfg: {
 }): SeedTemplate {
   const schemaJson: TemplateSchema = {
     hospitalBanner: `OPES Research Suite · Clinical Data Management (EDC) · ${cfg.code}`,
-    sections: [EDC_HEADER_SECTION, ...cfg.sections, EDC_PART11_SIGNOFF],
+    sections: [
+      EDC_HEADER_SECTION,
+      ...cfg.sections,
+      ...(RESEARCH_EXTRA_SECTIONS[cfg.code] ?? []),
+      ...(RESEARCH_DEEP_FILL_SECTIONS[cfg.code] ?? []),
+      EDC_PART11_SIGNOFF,
+    ],
     footerNote:
       'ICH-GCP E6(R3) & 21 CFR Part 11 Electronic Case Report Form (eCRF) · Audit-trailed & SHA-256 tamper sealed.',
   };
@@ -169,6 +240,8 @@ function makeEtmfTemplate(cfg: {
     sections: [
       ETMF_HEADER_SECTION(cfg.zoneCode, cfg.artifactCode, cfg.level),
       ...cfg.sections,
+      ...(RESEARCH_EXTRA_SECTIONS[cfg.code] ?? []),
+      ...(RESEARCH_DEEP_FILL_SECTIONS[cfg.code] ?? []),
       ETMF_SIGNOFF_SECTION,
     ],
     footerNote: `DIA TMF Reference Model v3.3.1 (${cfg.artifactCode}) · 21 CFR Part 11 / EU Annex 11 Inspection-Ready Record.`,
@@ -197,7 +270,7 @@ const f = (
 ): TemplateField => ({key, label, type, ...extra});
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 32 RESEARCH CDMS / EDC ELECTRONIC CASE REPORT FORMS (eCRFs)
+// 40 RESEARCH CDMS / EDC ELECTRONIC CASE REPORT FORMS (eCRFs)
 // ═════════════════════════════════════════════════════════════════════════════
 const EDC_TEMPLATES: SeedTemplate[] = [
   makeEdcTemplate({
@@ -312,7 +385,7 @@ const EDC_TEMPLATES: SeedTemplate[] = [
         fields: [
           f('any_mh', 'Any Relevant Past or Ongoing Medical History?', 'select', {options: ['Yes — Documented Below', 'No Significant Medical History'], span: 2, required: true}),
           f('drug_allergies', 'Known Drug / Vaccine Allergies (CRITICAL)', 'text', {span: 2, required: true, placeholder: 'NKDA or specify drug + reaction'}),
-          f('mh_entries', 'Conditions, Start Dates, Ongoing Status & MedDRA SOC', 'textarea', {rows: 5, span: 4, placeholder: 'Condition | Onset Date | Ongoing (Y/N) | Severity | Notes'}),
+          f('mh_entries', 'Medical Conditions & Chronic Illnesses Matrix (CDISC MH)', 'items_table', {span: 4, tableHeaders: ['Condition / Diagnosis', 'Body System (MedDRA SOC)', 'Onset Date (or Year)', 'Ongoing (Y/N) / End Date', 'Severity & Current Treatment']}),
           f('surgical_history', 'Prior Surgical Procedures & Dates', 'textarea', {rows: 2, span: 4}),
           f('reproductive_hx', 'Obstetric / Reproductive History (Gravida / Para / LMP)', 'text', {span: 4}),
         ],
@@ -430,6 +503,7 @@ const EDC_TEMPLATES: SeedTemplate[] = [
           f('lb_k', 'Serum Potassium (K⁺)', 'number', {unit: 'mmol/L', required: true}),
           f('lb_na', 'Serum Sodium (Na⁺)', 'number', {unit: 'mmol/L'}),
           f('lb_gluc', 'Blood Glucose', 'number', {unit: 'mg/dL'}),
+          f('lb_ldh', 'Lactate Dehydrogenase (LDH)', 'number', {unit: 'U/L'}),
           f('hys_law_alert', 'Potential Drug-Induced Liver Injury (Hy’s Law) Criteria Met?', 'select', {options: ['No', 'YES — Expedited 24-Hour Safety Report Required'], span: 4, required: true}),
         ],
       },
@@ -470,7 +544,7 @@ const EDC_TEMPLATES: SeedTemplate[] = [
           f('last_dose_time', 'Exact Last IP Dose Date & Time', 'text', {required: true, span: 2}),
           f('sample_matrix', 'Specimen Matrix', 'select', {options: ['K2-EDTA Plasma', 'Serum', 'Whole Blood / DBS', 'Urine', 'CSF'], required: true}),
           f('storage_temp', 'Freezer Storage Temp', 'select', {options: ['-80°C Ultra-Low', '-20°C', '2–8°C', 'Ambient DBS'], required: true}),
-          f('pk_timepoints', 'Nominal Timepoint | Actual Draw Time | Barcode ID | Centrifuge Time | Deviation', 'textarea', {rows: 5, span: 4, required: true}),
+          f('pk_timepoints', 'Serial PK / Biomarker Draw Timepoints Ledger', 'items_table', {required: true, span: 4, tableHeaders: ['Nominal Timepoint', 'Target Window', 'Actual Draw Date/Time', 'Volume (mL) / Centrifuge Time', 'Barcode ID / Freeze Time / Dev']}),
         ],
       },
     ],
@@ -529,7 +603,7 @@ const EDC_TEMPLATES: SeedTemplate[] = [
         fields: [
           f('any_conmeds', 'Any Prior or Concomitant Medications Taken?', 'select', {options: ['Yes — Listed Below', 'No Concomitant Medications'], span: 2, required: true}),
           f('prohibited_med_flag', 'Any Protocol-Prohibited Medication Taken?', 'select', {options: ['No', 'YES — File Protocol Deviation eCRF'], span: 2, required: true}),
-          f('cm_table', 'Medication Name (Generic) | Indication | Dose/Route/Freq | Start Date | End Date / Ongoing', 'textarea', {rows: 6, span: 4}),
+          f('cm_table', 'Prior & Concomitant Medications Structured Ledger (CDISC CM)', 'items_table', {span: 4, tableHeaders: ['Generic / Brand Name (WHO-DD)', 'Indication (Linked MH / AE)', 'Dose, Unit, Route & Freq', 'Start Date → End Date / Ongoing', 'Prohibited (Y/N) & Notes']}),
         ],
       },
     ],
@@ -701,7 +775,7 @@ const EDC_TEMPLATES: SeedTemplate[] = [
           f('target_sod_mm', 'Sum of Target Lesion Diameters (SoD)', 'number', {unit: 'mm', required: true}),
           f('new_lesions', 'Unequivocal New Lesions Identified?', 'select', {options: ['No', 'Yes — Progressive Disease'], required: true}),
           f('recist_overall', 'Overall Timepoint Response (RECIST 1.1)', 'select', {options: ['CR — Complete Response', 'PR — Partial Response', 'SD — Stable Disease', 'PD — Progressive Disease', 'NE — Not Evaluable'], required: true}),
-          f('lesion_measurements', 'Lesion ID | Organ Site | Baseline (mm) | Current (mm) | % Change', 'textarea', {rows: 4, span: 4}),
+          f('lesion_measurements', 'Target Lesions Measurement Table (Max 5 Total / 2 per Organ)', 'items_table', {span: 4, tableHeaders: ['Lesion ID & Organ Site', 'Laterality / Modality', 'Baseline (mm)', 'Nadir (mm) / Current (mm)', '% Change & Node Axis Note']}),
         ],
       },
     ],
@@ -980,6 +1054,7 @@ const EDC_TEMPLATES: SeedTemplate[] = [
           f('lar_relationship', 'Legal Relationship to Subject', 'text', {required: true}),
           f('assent_obtained', 'Pediatric / Subject Assent Obtained?', 'select', {options: ['Yes — Signed Written Assent', 'Yes — Verbal Assent Witnessed', 'Not Applicable (Age <7 or Comatose)'], required: true}),
           f('deferred_reconsent_due', 'Deferred Subject Personal Re-Consent Target Date', 'date'),
+          f('lar_interpreter_lang', 'Interpreter Language / Assent Version Date', 'text', {placeholder: 'e.g. N/A or French · v1.2'}),
           f('lar_notes', 'Capacity Assessment, Thumbprint / Witness Verification & Interpreter Details', 'textarea', {rows: 3, span: 4, required: true}),
         ],
       },
@@ -1248,7 +1323,7 @@ const ETMF_TEMPLATES: SeedTemplate[] = [
       f('pi_name', 'Delegating Principal Investigator', 'text', {span: 2, required: true}),
       f('doa_last_updated', 'Last Roster Review Date', 'date', {required: true}),
       f('active_staff_count', 'Total Delegated Staff', 'number', {required: true}),
-      f('doa_table', 'Staff Name | Role | Delegated Task Codes (1=ICF, 2=Exam, 3=eCRF, 4=IP, 5=Lab, 6=SAE) | Start Date | End Date | Initials', 'textarea', {rows: 6, span: 4, required: true}),
+      f('doa_table', 'Site Delegation of Authority (DOA) & Signature Matrix', 'items_table', {span: 4, required: true, tableHeaders: ['Full Name, Credentials & Role', 'CV/GCP/License Valid (Y/N)', 'Delegated Task Codes (1–10)', 'Start Date → End Date', 'Handwritten Initials / PI Sign-Off Date']}),
     ]}],
   }),
   makeEtmfTemplate({
@@ -1296,7 +1371,7 @@ const ETMF_TEMPLATES: SeedTemplate[] = [
       f('total_enrolled', 'Total Randomized / Enrolled', 'number', {required: true}),
       f('total_screen_fail', 'Total Screen Failures', 'number', {required: true}),
       f('log_cutoff_date', 'Log Cut-Off Date', 'date', {required: true}),
-      f('roster_entries', 'Subject ID | Consent Date | Eligibility (Enrolled / SF Reason) | Status', 'textarea', {rows: 5, span: 4}),
+      f('roster_entries', 'Subject Identification & Status Master Log', 'items_table', {span: 4, tableHeaders: ['Screening / Subject ID', 'Initials (Site Only)', 'ICF Signed Date', 'Outcome (Enrolled + Rnd # / SF Reason)', 'Current Disposition / Notes']}),
     ]}],
   }),
   makeEtmfTemplate({
@@ -1318,7 +1393,7 @@ const ETMF_TEMPLATES: SeedTemplate[] = [
       f('training_topic', 'Training Topic / Protocol Amendment Version', 'text', {span: 2, required: true}),
       f('trainer_name', 'Trainer / CRA / PI Full Name', 'text', {required: true}),
       f('training_date', 'Training Session Date', 'date', {required: true}),
-      f('attendees_log', 'Attendee Name | Role | Training Method (In-Person/Read-and-Understand) | Completion Date | Signature/Initials', 'textarea', {rows: 5, span: 4, required: true}),
+      f('attendees_log', 'Protocol, Amendment & EDC/eTMF Staff Training Log', 'items_table', {span: 4, required: true, tableHeaders: ['Attendee Name & Role', 'Method (Live / Virtual / Self-Read)', 'Quiz / Competency Score', 'Completion Date (Pre-Duty?)', 'Signature / Initials']}),
     ]}],
   }),
   makeEtmfTemplate({
@@ -1328,7 +1403,7 @@ const ETMF_TEMPLATES: SeedTemplate[] = [
     sections: [{id: 'z06-001', title: 'Site Pharmacy IP Inventory & Dispensing Ledger', columns: 4, fields: [
       f('ip_name_strength', 'Investigational Product Name & Strength', 'text', {span: 2, required: true}),
       f('ip_lot_expiry', 'Batch / Lot No. & Expiry Date', 'text', {span: 2, required: true}),
-      f('ip_ledger', 'Date | Kit ID | Subject ID | Qty Received | Qty Dispensed | Returned | Running Balance | Pharmacist Initials', 'textarea', {rows: 6, span: 4, required: true}),
+      f('ip_ledger', 'Site Pharmacy IP Receipt, Dispensing & Return Ledger', 'items_table', {span: 4, required: true, tableHeaders: ['Date & Transaction Type', 'Kit ID / Batch / Expiry', 'Subject ID & Visit', 'In / Out / Returned Qty', 'Running Balance & Pharmacist Initials']}),
     ]}],
   }),
   makeEtmfTemplate({

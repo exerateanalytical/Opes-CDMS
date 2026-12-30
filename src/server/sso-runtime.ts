@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import {and, eq, gt, isNull} from 'drizzle-orm';
-import {db} from '../db/index.ts';
+import {db, withDbRetry} from '../db/index.ts';
 import {ssoAuthStates, ssoProviders} from '../db/schema.ts';
 import {appendChainedAuditEvent} from './audit-chain.ts';
 import {createMfaChallengeToken, createStaffSessionToken} from './staff-auth.ts';
@@ -36,10 +36,12 @@ export interface SsoPublicProviderItem {
 }
 
 export async function listPublicSsoProviders(): Promise<SsoPublicProviderItem[]> {
-  const rows = await db
-    .select()
-    .from(ssoProviders)
-    .where(eq(ssoProviders.isActive, true));
+  const rows = await withDbRetry(() =>
+    db
+      .select()
+      .from(ssoProviders)
+      .where(eq(ssoProviders.isActive, true)),
+  );
   return rows
     .filter((r) => ['OIDC', 'SAML2'].includes(r.protocol.toUpperCase()))
     .map((r) => ({

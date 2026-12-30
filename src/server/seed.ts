@@ -1,5 +1,5 @@
 import {eq, sql} from 'drizzle-orm';
-import {db} from '../db/index.ts';
+import {db, withDbRetry} from '../db/index.ts';
 import {
   auditEvents,
   departments,
@@ -33,14 +33,16 @@ export async function ensureSeeded(): Promise<void> {
 }
 
 async function runSeed(): Promise<void> {
-  await db
-    .insert(hospitalBranding)
-    .values({
-      slug: 'default',
-      ...DEFAULT_BRANDING,
-      certificateSealConfig: (DEFAULT_BRANDING.certificateSealConfig ?? null) as Record<string, unknown> | null,
-    })
-    .onConflictDoNothing({target: hospitalBranding.slug});
+  await withDbRetry(() =>
+    db
+      .insert(hospitalBranding)
+      .values({
+        slug: 'default',
+        ...DEFAULT_BRANDING,
+        certificateSealConfig: (DEFAULT_BRANDING.certificateSealConfig ?? null) as Record<string, unknown> | null,
+      })
+      .onConflictDoNothing({target: hospitalBranding.slug}),
+  );
 
   await seedDemoStaffAccounts();
 
@@ -68,7 +70,7 @@ async function runSeed(): Promise<void> {
   const migrationRes = await db
     .select({count: sql<number>`count(*)::int`})
     .from(auditEvents)
-    .where(sql`${auditEvents.action} = 'CATALOG_MIGRATION' AND ${auditEvents.templateCode} = 'CATALOG-OPS-V12-RESEARCH-88-FULL-GAP-CLOSED'`);
+    .where(sql`${auditEvents.action} = 'CATALOG_MIGRATION' AND ${auditEvents.templateCode} = 'CATALOG-OPS-V15-RESEARCH-88-POLISHED'`);
   const needsCompletenessUpgrade = (migrationRes[0]?.count ?? 0) === 0;
 
   if (existingCount < SEED_TEMPLATES.length || needsCompletenessUpgrade) {
@@ -108,13 +110,13 @@ async function runSeed(): Promise<void> {
 
     if (needsCompletenessUpgrade) {
       await db.insert(auditEvents).values({
-        templateCode: 'CATALOG-OPS-V12-RESEARCH-88-FULL-GAP-CLOSED',
+        templateCode: 'CATALOG-OPS-V15-RESEARCH-88-POLISHED',
         action: 'CATALOG_MIGRATION',
         actorName: 'System Catalog Sync',
         actorEmail: '',
         details: {
           templatesUpdated: SEED_TEMPLATES.length,
-          version: 'CATALOG-OPS-V12-RESEARCH-88-FULL-GAP-CLOSED',
+          version: 'CATALOG-OPS-V15-RESEARCH-88-POLISHED',
         },
       });
     }

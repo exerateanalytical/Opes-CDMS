@@ -8,26 +8,97 @@ declare global {
 
 const EXPECTED_IDLE_DISCONNECT_CODES = new Set([
   'ECONNRESET',
+  'ECONNREFUSED',
   'EPIPE',
   'ETIMEDOUT',
+  'ENOTFOUND',
+  'EAI_AGAIN',
   '57P01', // admin_shutdown (e.g. Cloud SQL scale-to-zero)
   '57P02', // crash_shutdown
   '57P03', // cannot_connect_now
   '08000', // connection_exception
+  '08001', // sqlclient_unable_to_establish_sqlconnection
   '08003', // connection_does_not_exist
+  '08004', // sqlserver_rejected_establishment_of_sqlconnection
   '08006', // connection_failure
+  '53300', // too_many_connections
 ]);
 
+function unwrapErrorChain(err: unknown): Array<{code?: string; message?: string}> {
+  const chain: Array<{code?: string; message?: string}> = [];
+  let current: unknown = err;
+  for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth += 1) {
+    const rec = current as {code?: unknown; message?: unknown; cause?: unknown};
+    chain.push({
+      code: typeof rec.code === 'string' ? rec.code : undefined,
+      message: typeof rec.message === 'string' ? rec.message : undefined,
+    });
+    current = rec.cause;
+  }
+  return chain;
+}
+
+export function isTransientDbError(err: unknown): boolean {
+  const chain = unwrapErrorChain(err);
+  for (const item of chain) {
+    if (item.code && EXPECTED_IDLE_DISCONNECT_CODES.has(item.code)) return true;
+    const msg = item.message ?? '';
+    if (
+      msg.includes('Connection terminated unexpectedly') ||
+      msg.includes('Connection terminated') ||
+      msg.includes('terminating connection due to administrator command') ||
+      msg.includes('Client has encountered a connection error') ||
+      msg.includes('timeout exceeded when trying to connect') ||
+      msg.includes('the database system is starting up') ||
+      msg.includes('the database system is shutting down') ||
+      msg.includes('sorry, too many clients already') ||
+      msg.includes('ECONNRESET') ||
+      msg.includes('EPIPE') ||
+      msg.includes('ETIMEDOUT')
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function isExpectedIdleDisconnect(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const pgErr = err as {code?: string; message?: string};
-  if (pgErr.code && EXPECTED_IDLE_DISCONNECT_CODES.has(pgErr.code)) return true;
-  const msg = pgErr.message ?? '';
-  return (
-    msg.includes('Connection terminated unexpectedly') ||
-    msg.includes('Connection terminated') ||
-    msg.includes('terminating connection due to administrator command')
-  );
+  return isTransientDbError(err);
+}
+
+export function formatDbError(err: unknown): string {
+  const chain = unwrapErrorChain(err);
+  if (chain.length === 0) return String(err);
+  const root = chain[chain.length - 1];
+  const top = chain[0];
+  const rootMsg = root?.message || '';
+  const codePart = root?.code ? `[${root.code}] ` : '';
+  if (chain.length > 1 && rootMsg && rootMsg !== top?.message) {
+    return `${codePart}${rootMsg} (via ${top?.message || 'query error'})`;
+  }
+  return `${codePart}${top?.message || String(err)}`;
+}
+
+export async function withDbRetry<T>(
+  operation: () => Promise<T>,
+  options: {retries?: number; delayMs?: number} = {},
+): Promise<T> {
+  const maxRetries = options.retries ?? 3;
+  const baseDelayMs = options.delayMs ?? 150;
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      return await operation();
+    } catch (err) {
+      lastError = err;
+      if (attempt >= maxRetries || !isTransientDbError(err)) {
+        throw err;
+      }
+      const waitMs = Math.min(baseDelayMs * 2 ** attempt, 1200);
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+  }
+  throw lastError;
 }
 
 function buildPoolConfig(): PoolConfig {
@@ -52,6 +123,8 @@ function buildPoolConfig(): PoolConfig {
       idleTimeoutMillis,
       allowExitOnIdle: true,
       connectionTimeoutMillis: 15000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
     };
   }
 
@@ -69,6 +142,8 @@ function buildPoolConfig(): PoolConfig {
     idleTimeoutMillis,
     allowExitOnIdle: true,
     connectionTimeoutMillis: 15000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
   };
 }
 

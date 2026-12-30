@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {and, asc, desc, eq, ilike, inArray, or, sql} from 'drizzle-orm';
-import {db, pool} from '../db/index.ts';
+import {db, formatDbError, pool, withDbRetry} from '../db/index.ts';
 import {
   blogPostComments,
   blogPostRatings,
@@ -134,36 +134,50 @@ From Emergency Physicians and Charge Nurses to Finance Officers, Pharmacists, La
 ];
 
 let defaultsEnsured = false;
+let defaultsPromise: Promise<void> | null = null;
 
 export async function ensurePlatformDefaultsSeeded(): Promise<void> {
   if (defaultsEnsured) return;
+  if (!defaultsPromise) {
+    defaultsPromise = runEnsurePlatformDefaultsSeeded().finally(() => {
+      defaultsPromise = null;
+    });
+  }
+  return defaultsPromise;
+}
+
+async function runEnsurePlatformDefaultsSeeded(): Promise<void> {
   try {
     const allDefaultDemoRoles = DEMO_ACCOUNT_SPECS.map((s) => s.role);
-    await db
-      .insert(platformSettings)
-      .values({
-        slug: 'default',
-        billingEnabled: false,
-        freeTierNotice:
-          'OPES CDMS is currently running 100% free for all hospital departments and clinics. Future paid upgrades via PayPal and MTN MoMo are pre-wired and ready whenever enabled by an Administrator.',
-        enabledDemoRoles: allDefaultDemoRoles,
-        deletedDemoEmails: [],
-        paypalMode: process.env['PAYPAL_MODE'] === 'live' ? 'live' : 'sandbox',
-        mtnMomoEnvironment: (process.env['MTN_MOMO_ENV'] || 'sandbox').trim() || 'sandbox',
-        billingPlansJson: DEFAULT_BILLING_PLANS,
-        updatedByEmail: 'system',
-      })
-      .onConflictDoNothing({target: platformSettings.slug});
+    await withDbRetry(() =>
+      db
+        .insert(platformSettings)
+        .values({
+          slug: 'default',
+          billingEnabled: false,
+          freeTierNotice:
+            'OPES CDMS is currently running 100% free for all hospital departments and clinics. Future paid upgrades via PayPal and MTN MoMo are pre-wired and ready whenever enabled by an Administrator.',
+          enabledDemoRoles: allDefaultDemoRoles,
+          deletedDemoEmails: [],
+          paypalMode: process.env['PAYPAL_MODE'] === 'live' ? 'live' : 'sandbox',
+          mtnMomoEnvironment: (process.env['MTN_MOMO_ENV'] || 'sandbox').trim() || 'sandbox',
+          billingPlansJson: DEFAULT_BILLING_PLANS,
+          updatedByEmail: 'system',
+        })
+        .onConflictDoNothing({target: platformSettings.slug}),
+    );
 
     // One-time safe upgrade for existing deployments that only had the original 4 hospital demo roles
-    const [existingSettings] = await db
-      .select({
-        enabledDemoRoles: platformSettings.enabledDemoRoles,
-        deletedDemoEmails: platformSettings.deletedDemoEmails,
-      })
-      .from(platformSettings)
-      .where(eq(platformSettings.slug, 'default'))
-      .limit(1);
+    const [existingSettings] = await withDbRetry(() =>
+      db
+        .select({
+          enabledDemoRoles: platformSettings.enabledDemoRoles,
+          deletedDemoEmails: platformSettings.deletedDemoEmails,
+        })
+        .from(platformSettings)
+        .where(eq(platformSettings.slug, 'default'))
+        .limit(1),
+    );
     if (existingSettings) {
       const currentEnabled = Array.isArray(existingSettings.enabledDemoRoles)
         ? (existingSettings.enabledDemoRoles as string[]).map((r) => String(r).toUpperCase())
@@ -340,7 +354,7 @@ export async function ensurePlatformDefaultsSeeded(): Promise<void> {
 
     defaultsEnsured = true;
   } catch (err) {
-    console.warn('[Platform Defaults Seed] Deferred:', err instanceof Error ? err.message : err);
+    console.warn('[Platform Defaults Seed] Deferred:', formatDbError(err));
   }
 }
 
@@ -348,11 +362,13 @@ export async function ensurePlatformDefaultsSeeded(): Promise<void> {
 
 export async function getPlatformSettings() {
   await ensurePlatformDefaultsSeeded();
-  const [row] = await db
-    .select()
-    .from(platformSettings)
-    .where(eq(platformSettings.slug, 'default'))
-    .limit(1);
+  const [row] = await withDbRetry(() =>
+    db
+      .select()
+      .from(platformSettings)
+      .where(eq(platformSettings.slug, 'default'))
+      .limit(1),
+  );
   if (!row) {
     return {
       slug: 'default',
