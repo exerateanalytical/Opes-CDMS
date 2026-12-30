@@ -3,7 +3,14 @@
   "version": "1.0.0",
   "syncEndpoint": "https://opescdms.com",
   "apiBase": "https://opescdms.com/api/v1",
+  "updatesEnabled": true,
+  "updateManifestUrl": "https://opescdms.com/api/v1/desktop/updates/latest",
+  "updateReleasesUrl": "https://opescdms.com/api/v1/desktop/updates/releases",
+  "catalogUpdateUrl": "https://opescdms.com/api/v1/desktop/updates/catalog",
+  "licenseKeyId": "OPES-LIC-DC2CF611B96E",
   "licenseValidityDays": 365,
   "graceMode": "read-only-export",
-  "offlineDatabaseFile": "opes-cdms-local.db"
+  "offlineDatabaseFile": "opes-cdms-local.db",
+  "bundledTemplateCount": 1446,
+  "bundledDepartmentCount": 31
 }

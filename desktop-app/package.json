@@ -2,6 +2,8 @@
   "name": "opes-cdms-desktop",
   "version": "1.0.0",
   "description": "OPES CDMS installable offline-first desktop application with bundled SQLite database, 1,446+ clinical forms, Ed25519 1-year licensing, and opescdms.com account sync.",
+  "author": "OPES Health Systems <contact@opeshealthsystems.com>",
+  "homepage": "https://opescdms.com",
   "main": "electron/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -33,6 +35,9 @@
     "directories": {
       "output": "release"
     },
+    "asarUnpack": [
+      "**/*.node"
+    ],
     "files": [
       "electron/**/*",
       "renderer/**/*",
@@ -68,11 +73,12 @@
     },
     "mac": {
       "category": "public.app-category.medical",
-      "target": ["dmg"],
+      "target": ["dmg", "zip"],
       "icon": "assets/icon.png"
     },
     "linux": {
       "category": "Office",
+      "maintainer": "OPES Health Systems <contact@opeshealthsystems.com>",
       "target": ["AppImage", "deb"],
       "icon": "assets/icon.png"
     }

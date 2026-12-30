@@ -272,7 +272,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
         {src: 'src/assets/images/opes_cdms_logo_mark.png', dest: 'assets/opes-logo-mark.png'},
         {src: 'src/assets/images/opes_cdms_seal_official.png', dest: 'assets/opes-seal.png'},
         {src: 'public/icon.svg', dest: 'assets/icon.svg'},
-        {src: 'public/favicon.png', dest: 'assets/icon.png'},
+        {src: 'public/pwa-512x512.png', dest: 'assets/icon.png'},
         {src: '.github/workflows/desktop-release.yml', dest: '.github/workflows/desktop-release.yml'},
       ];
       for (const asset of brandCandidates) {

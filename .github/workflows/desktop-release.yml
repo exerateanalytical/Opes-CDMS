@@ -3,19 +3,30 @@ name: Build OPES CDMS Desktop Installers
 on:
   workflow_dispatch:
   push:
-    tags:
-      - 'desktop-v*'
+    branches:
+      - main
+      - master
+    paths:
+      - 'desktop-app/**'
+      - '.github/workflows/desktop-release.yml'
+
+permissions:
+  contents: write
 
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
+            platform: windows
             script: dist:win
           - os: macos-latest
+            platform: macos
             script: dist:mac
           - os: ubuntu-latest
+            platform: linux
             script: dist:linux
     runs-on: ${{ matrix.os }}
     defaults:
@@ -31,24 +42,63 @@ jobs:
         with:
           node-version: 22
 
+      - name: Verify bundled offline assets and forms catalog
+        shell: bash
+        run: |
+          test -f assets/icon.png
+          test -f assets/opes-logo-mark.png
+          test -f keys/license-public-key.pem
+          test -f seed/templates-catalog.json
+
       - name: Install desktop dependencies
         run: npm install
 
       - name: Rebuild better-sqlite3 for Electron
         run: npm run rebuild
 
-      - name: Build installer
+      - name: Build standalone offline installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run ${{ matrix.script }}
 
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: opes-cdms-desktop-${{ matrix.os }}
+          name: opes-cdms-desktop-${{ matrix.platform }}
           path: |
             desktop-app/release/*.exe
             desktop-app/release/*.dmg
+            desktop-app/release/*.zip
             desktop-app/release/*.AppImage
             desktop-app/release/*.deb
             desktop-app/release/*.blockmap
             desktop-app/release/latest*.yml
-          if-no-files-found: warn
+          if-no-files-found: error
+
+  publish-release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all built installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Publish installers to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./desktop-app/package.json').version")
+          TAG="desktop-v${VERSION}"
+          NOTES="Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows .exe, macOS .dmg, Linux .AppImage & .deb) pre-seeded with 1,446+ clinical forms across 31 departments, offline SQLite, LAN peer collaboration, 7-day sync verification, and signed auto-updates. Powered by OPES Health Systems (opeshealthsystems.com)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/* --clobber
+          else
+            gh release create "$TAG" release-artifacts/* \
+              --title "OPES CDMS Desktop v${VERSION}" \
+              --notes "$NOTES"
+          fi
