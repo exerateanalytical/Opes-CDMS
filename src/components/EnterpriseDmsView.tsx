@@ -1977,7 +1977,7 @@ export function EnterpriseDmsView({
             {visibleCaptureItems.length === 0 ? (
               /* Guided Empty State */
               <div className="py-12 px-6 text-center max-w-lg mx-auto space-y-3">
-                <CheckCircle2 className="w-7 h-7 text-teal-clinical mx-auto" />
+                <CheckCircle2 className="w-7 h-7 text-slate-700 mx-auto" />
                 <div className="text-sm font-semibold text-navy">
                   {captureQueueFilter === 'PENDING' && queueItems.length > 0
                     ? 'All scanned documents are indexed'
@@ -3122,7 +3122,7 @@ export function EnterpriseDmsView({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
                 <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-teal-clinical" />
+                  <ShieldCheck className="w-4 h-4 text-slate-700" />
                   Hospital X.509 Root CA
                 </h2>
                 <p className="text-xs text-slate-500">RSA-2048 · SHA-256 Cryptographic PDF Signing</p>
@@ -3260,9 +3260,9 @@ export function EnterpriseDmsView({
               >
                 <div className="flex items-center gap-2 font-bold">
                   {pkiVerifyReport.valid && pkiVerifyReport.trustedByHospitalCa ? (
-                    <CheckCircle2 className="w-4 h-4 text-teal-clinical" />
+                    <CheckCircle2 className="w-4 h-4 text-slate-700" />
                   ) : (
-                    <AlertTriangle className="w-4 h-4 text-red-700" />
+                    <AlertTriangle className="w-4 h-4 text-slate-700" />
                   )}
                   <span
                     className={

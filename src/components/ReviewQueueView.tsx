@@ -946,7 +946,7 @@ export function ReviewQueueView({
                             onClick={() => onRequestVoid(doc)}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
                           >
-                            <AlertTriangle className="w-3 h-3 text-red-700" />
+                            <AlertTriangle className="w-3 h-3 text-slate-700" />
                             Void
                           </button>
                         )}
@@ -1089,7 +1089,7 @@ export function ReviewQueueView({
                       {pkt?.packetId && (
                         <div className="p-3 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-800 space-y-1">
                           <div className="flex items-center gap-1.5 font-semibold text-navy">
-                            <ClipboardPlus className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                            <ClipboardPlus className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                             <span>
                               Requisition Packet {pkt.packetId} ({pkt.itemIndex}/{pkt.itemCount})
                             </span>
@@ -1135,7 +1135,7 @@ export function ReviewQueueView({
                       {att && (
                         <div className="p-3 rounded-md border border-teal-200 bg-teal-50/70 text-xs text-teal-950 space-y-1">
                           <div className="flex items-center gap-1.5 font-semibold">
-                            <ShieldCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                            <ShieldCheck className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                             <span>
                               Attested {att.locked ? 'Co-Signature & Lock' : 'Co-Signature'} (
                               {att.method === 'PIN'

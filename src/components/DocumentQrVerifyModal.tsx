@@ -228,7 +228,7 @@ export function DocumentQrVerifyModal({
         {/* Header Bar */}
         <div className="px-5 py-3.5 border-b border-slate-200 bg-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <QrCode className="w-5 h-5 text-teal-clinical shrink-0" />
+            <QrCode className="w-5 h-5 text-slate-700 shrink-0" />
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-navy truncate">
                 Instant QR Code &amp; Live Authenticity Verification
@@ -272,7 +272,7 @@ export function DocumentQrVerifyModal({
                 >
                   {copiedField === 'code' ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      <Check className="w-3.5 h-3.5 text-slate-700" />
                       <span>Copied</span>
                     </>
                   ) : (
@@ -312,12 +312,12 @@ export function DocumentQrVerifyModal({
               >
                 {copiedField === 'url' ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-700" />
+                    <Check className="w-3.5 h-3.5 text-slate-700" />
                     <span>Verification URL Copied</span>
                   </>
                 ) : (
                   <>
-                    <Link2 className="w-3.5 h-3.5 text-teal-clinical" />
+                    <Link2 className="w-3.5 h-3.5 text-slate-700" />
                     <span>Copy Verification Permalink</span>
                   </>
                 )}
@@ -334,7 +334,7 @@ export function DocumentQrVerifyModal({
             {!isRegistered ? (
               <div className="space-y-4">
                 <div className="border border-amber-200 bg-amber-50/70 rounded-md p-4 flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-slate-900">
                       Preview QR Only — Record Not Saved to Registry Yet
@@ -397,13 +397,13 @@ export function DocumentQrVerifyModal({
                     {verifying ? (
                       <Loader2 className="w-5 h-5 text-navy animate-spin shrink-0 mt-0.5" />
                     ) : isVoided || verifyError ? (
-                      <ShieldAlert className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                      <ShieldAlert className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                     ) : isDirty ? (
-                      <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                      <AlertTriangle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                     ) : verification?.valid && verification?.computedHashMatch ? (
-                      <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                      <ShieldCheck className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                     ) : (
-                      <ShieldAlert className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                      <ShieldAlert className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                     )}
 
                     <div className="min-w-0">

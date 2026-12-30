@@ -55,8 +55,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-md p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-md bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5 text-amber-700" />
+            <div className="w-9 h-9 rounded-md bg-white border border-slate-300 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5 text-slate-800" />
             </div>
             <div className="min-w-0">
               <h1 className="text-base font-bold text-navy">{translateUi('wsx.errTitle', lang)}</h1>

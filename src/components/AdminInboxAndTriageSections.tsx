@@ -496,7 +496,7 @@ export function AdminSuggestionsSection({onNotice}: {onNotice: NoticeFn}) {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="inline-flex items-center gap-1 h-8 px-2.5 rounded border border-slate-200 text-xs font-semibold text-slate-700 tabular-nums">
-                      <ThumbsUp className="w-3.5 h-3.5 text-teal-600" />
+                      <ThumbsUp className="w-3.5 h-3.5 text-slate-700" />
                       {item.upvotes}
                     </span>
                     <button
@@ -1124,7 +1124,7 @@ export function AdminBlogRevisionsModal({
         <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-navy flex items-center gap-2">
-              <History className="w-4 h-4 text-amber-600" />
+              <History className="w-4 h-4 text-slate-700" />
               Revision History
             </h3>
             <p className="text-xs text-slate-500 truncate mt-0.5">{postTitle}</p>

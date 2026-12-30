@@ -166,7 +166,7 @@ function readFileAsBase64Raw(file: File): Promise<string> {
 function HumanReviewBanner({text}: {text?: string}) {
   return (
     <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
-      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-700" />
       <span>
         {text || 'AI Draft — Human clinician, privacy officer, or HIM review is required before taking action.'}
       </span>
@@ -355,7 +355,7 @@ export function AiGovernancePanel({
       <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <Sparkles className="w-4 h-4 text-teal-700" />
+            <Sparkles className="w-4 h-4 text-slate-700" />
             <h2 className="text-sm font-bold text-slate-900">Document-Governance AI Studio</h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
               Human Review Required
@@ -394,7 +394,7 @@ export function AiGovernancePanel({
 
       {status && !status.geminiConfigured && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-slate-700 shrink-0" />
           Server-side AI key is not currently configured in this environment. AI calls will return a clear configuration error until provisioned by your administrator.
         </div>
       )}
@@ -462,7 +462,7 @@ export function AiGovernancePanel({
             <div className="space-y-2">
               <label className="text-[11px] font-semibold text-slate-600 block">Optional PDF Upload</label>
               <label className="inline-flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-xs text-slate-700 cursor-pointer hover:bg-slate-50 w-full">
-                <Upload className="w-3.5 h-3.5 text-teal-700" />
+                <Upload className="w-3.5 h-3.5 text-slate-700" />
                 <span className="truncate">{piiPdfName || 'Attach PDF to detect visual bounding boxes…'}</span>
                 <input
                   type="file"

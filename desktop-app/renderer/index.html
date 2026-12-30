@@ -754,10 +754,10 @@
                 </div>
               </div>
               <div class="toolbar-controls">
-                <button type="button" id="studioPreviewBtn" class="btn-sm">Live Preview</button>
-                <button type="button" id="studioSaveOpenBtn" class="btn-sm btn-sm-primary">Save &amp; Open in Editor</button>
-                <button type="button" id="studioSaveBtn" class="btn-sm btn-sm-teal">Save to Library</button>
-                <button type="button" id="studioDeleteBtn" class="btn-sm btn-sm-danger hidden">Delete Template</button>
+                <button type="button" id="studioPreviewBtn" class="btn-sm" data-i18n="livePreviewBtn">Live Preview</button>
+                <button type="button" id="studioSaveOpenBtn" class="btn-sm btn-sm-primary" data-i18n="studioSaveOpenBtn">Save &amp; Open in Editor</button>
+                <button type="button" id="studioSaveBtn" class="btn-sm btn-sm-teal" data-i18n="studioSaveBtn">Save to Library</button>
+                <button type="button" id="studioDeleteBtn" class="btn-sm btn-sm-danger hidden" data-i18n="studioDeleteBtn">Delete Template</button>
               </div>
             </div>
 
@@ -766,26 +766,26 @@
 
             <div class="surface-box mb-12">
               <div class="flex-between mb-8">
-                <div class="section-heading">Start from a Preset or Clone Any Existing Template</div>
+                <div class="section-heading" data-i18n="studioPresetHeading">Start from a Preset or Clone Any Existing Template</div>
               </div>
               <div class="toolbar-controls mb-12">
-                <button type="button" id="studioPresetA4Btn" class="btn-sm">Blank A4 Form</button>
-                <button type="button" id="studioPreset80Btn" class="btn-sm">80mm Thermal Receipt</button>
-                <button type="button" id="studioPreset58Btn" class="btn-sm">58mm Thermal Receipt</button>
-                <button type="button" id="studioPresetA6Btn" class="btn-sm">A6 Receipt Slip</button>
-                <button type="button" id="studioPresetQuoteBtn" class="btn-sm">Quotation / Estimate</button>
-                <button type="button" id="studioPresetProformaBtn" class="btn-sm">Proforma Invoice</button>
+                <button type="button" id="studioPresetA4Btn" class="btn-sm" data-i18n="studioPresetA4">Blank A4 Form</button>
+                <button type="button" id="studioPreset80Btn" class="btn-sm" data-i18n="studioPreset80">80mm Thermal Receipt</button>
+                <button type="button" id="studioPreset58Btn" class="btn-sm" data-i18n="studioPreset58">58mm Thermal Receipt</button>
+                <button type="button" id="studioPresetA6Btn" class="btn-sm" data-i18n="studioPresetA6">A6 Receipt Slip</button>
+                <button type="button" id="studioPresetQuoteBtn" class="btn-sm" data-i18n="studioPresetQuote">Quotation / Estimate</button>
+                <button type="button" id="studioPresetProformaBtn" class="btn-sm" data-i18n="studioPresetProforma">Proforma Invoice</button>
               </div>
               <div class="studio-clone-row">
                 <input id="studioCloneCodeInput" placeholder="Enter template code to clone or edit (e.g. FIN-RCP-80MM-004 or FIN-QUO-001)" />
-                <button type="button" id="studioLoadCloneBtn" class="btn-sm">Clone Copy</button>
-                <button type="button" id="studioLoadEditBtn" class="btn-sm">Edit Existing</button>
+                <button type="button" id="studioLoadCloneBtn" class="btn-sm" data-i18n="studioCloneCopyBtn">Clone Copy</button>
+                <button type="button" id="studioLoadEditBtn" class="btn-sm" data-i18n="studioEditExistingBtn">Edit Existing</button>
               </div>
               <div id="studioCustomList" class="mt-12"></div>
             </div>
 
             <div class="surface-box mb-12">
-              <div class="section-heading mb-8">Document Properties &amp; Paper Shape</div>
+              <div class="section-heading mb-8" data-i18n="studioPropsHeading">Document Properties &amp; Paper Shape</div>
               <div class="collab-grid">
                 <div>
                   <label for="studioCode">Template Code *</label>
@@ -853,8 +853,8 @@
 
             <div class="surface-box">
               <div class="flex-between mb-12">
-                <div class="section-heading">Sections &amp; Fields Builder</div>
-                <button type="button" id="studioAddSectionBtn" class="btn-sm btn-sm-primary">+ Add Section</button>
+                <div class="section-heading" data-i18n="studioSectionsHeading">Sections &amp; Fields Builder</div>
+                <button type="button" id="studioAddSectionBtn" class="btn-sm btn-sm-primary" data-i18n="studioAddSectionBtn">+ Add Section</button>
               </div>
               <div id="studioSectionsContainer"></div>
             </div>
@@ -892,10 +892,10 @@
             <datalist id="sharedStaffDatalist"></datalist>
 
             <div class="surface-box">
-              <div class="section-heading mb-8">Send Document with Instructions to a Staff Member or Desk</div>
+              <div class="section-heading mb-8" data-i18n="sharedSendHeading">Send Document with Instructions to a Staff Member or Desk</div>
               <div class="collab-grid mb-12">
                 <div>
-                  <label for="sharedTargetDesk">Send To (Department / Desk)</label>
+                  <label for="sharedTargetDesk" data-i18n="sharedDestLabel">Send To (Department / Desk)</label>
                   <select id="sharedTargetDesk">
                     <option value="PRINTING_HOUSE">Printing House (To Print)</option>
                     <option value="DIRECTOR">Hospital / Medical Director</option>
@@ -911,11 +911,11 @@
                   </select>
                 </div>
                 <div>
-                  <label for="sharedToUsername">Specific Recipient (@username, optional)</label>
+                  <label for="sharedToUsername" data-i18n="sharedRecipientLabel">Specific Recipient (@username, optional)</label>
                   <input id="sharedToUsername" list="sharedStaffDatalist" placeholder="e.g. sec.marie or dir.paul" />
                 </div>
                 <div>
-                  <label for="sharedInstructionType">Instruction / Task</label>
+                  <label for="sharedInstructionType" data-i18n="sharedTaskLabel">Instruction / Task</label>
                   <select id="sharedInstructionType">
                     <option value="PRINT_AND_BRING">Print &amp; Bring Physical Copy</option>
                     <option value="FILL_AND_RETURN">Fill Parts &amp; Send Back</option>
@@ -927,7 +927,7 @@
                   </select>
                 </div>
                 <div>
-                  <label for="sharedPriority">Priority</label>
+                  <label for="sharedPriority" data-i18n="sharedPriorityLabel">Priority</label>
                   <select id="sharedPriority">
                     <option value="NORMAL">Normal</option>
                     <option value="URGENT">Urgent</option>
@@ -935,11 +935,11 @@
                   </select>
                 </div>
                 <div>
-                  <label for="sharedCopies">Copies</label>
+                  <label for="sharedCopies" data-i18n="sharedCopiesLabel">Copies</label>
                   <input id="sharedCopies" type="number" min="1" max="500" value="1" />
                 </div>
                 <div>
-                  <label for="sharedPaperSize">Paper Size</label>
+                  <label for="sharedPaperSize" data-i18n="sharedPaperLabel">Paper Size</label>
                   <select id="sharedPaperSize">
                     <option value="A4">A4</option>
                     <option value="A5">A5</option>
@@ -951,7 +951,7 @@
                 </div>
               </div>
               <div class="mb-12">
-                <label for="sharedNote">Detailed Instructions (which parts to fill/sign, where to deliver physical copy)</label>
+                <label for="sharedNote" data-i18n="sharedNoteLabel">Detailed Instructions (which parts to fill/sign, where to deliver physical copy)</label>
                 <input id="sharedNote" placeholder="e.g. Print 3 copies A4, sign page 2, and bring to Director's office" />
               </div>
 
@@ -1035,36 +1035,36 @@
               </p>
               <form id="setupStaffPinForm" class="staff-form-grid">
                 <div>
-                  <label for="setupStaffId">Username / Staff ID</label>
+                  <label for="setupStaffId" data-i18n="staffUsernameLabel">Username / Staff ID</label>
                   <input id="setupStaffId" required placeholder="stat.jean or lab.nadia" />
                 </div>
                 <div>
-                  <label for="setupStaffName">Full Name</label>
+                  <label for="setupStaffName" data-i18n="staffFullNameLabel">Full Name</label>
                   <input id="setupStaffName" required placeholder="Full Name" />
                 </div>
                 <div>
-                  <label for="setupStaffRole">Hospital Role</label>
+                  <label for="setupStaffRole" data-i18n="staffRoleLabel">Hospital Role</label>
                   <select id="setupStaffRole" required></select>
                 </div>
                 <div>
-                  <label for="setupStaffPin">Local PIN (4+)</label>
+                  <label for="setupStaffPin" data-i18n="staffPinMinLabel">Local PIN (4+)</label>
                   <input id="setupStaffPin" type="password" required minlength="4" placeholder="1234" />
                 </div>
-                <button type="submit" class="btn-sm btn-sm-primary">Add / Update Staff</button>
+                <button type="submit" class="btn-sm btn-sm-primary" data-i18n="addUpdateStaffBtn">Add / Update Staff</button>
               </form>
               <div id="setupStaffList" class="mt-12 table-scroll"></div>
               <div class="divider"></div>
-              <div class="section-heading mb-8">Change My Own PIN</div>
+              <div class="section-heading mb-8" data-i18n="changeMyPinHeading">Change My Own PIN</div>
               <form id="changeMyPinForm" class="staff-form-grid">
                 <div>
-                  <label for="myOldPin">Current PIN</label>
+                  <label for="myOldPin" data-i18n="currentPinLabel">Current PIN</label>
                   <input id="myOldPin" type="password" required minlength="4" placeholder="Current PIN" />
                 </div>
                 <div>
-                  <label for="myNewPin">New PIN (4+)</label>
+                  <label for="myNewPin" data-i18n="newPinMinLabel">New PIN (4+)</label>
                   <input id="myNewPin" type="password" required minlength="4" placeholder="New PIN" />
                 </div>
-                <button type="submit" class="btn-sm btn-sm-teal">Update My PIN</button>
+                <button type="submit" class="btn-sm btn-sm-teal" data-i18n="updateMyPinBtn">Update My PIN</button>
               </form>
             </div>
           </div>
@@ -1084,7 +1084,7 @@
               <div class="kv-label">This Workstation LAN Hub &amp; 6-Digit Pairing Code</div>
               <div class="kv-value mono kv-value-lg" id="lanHostInfo">—</div>
               <div class="row-sub mt-6">
-                Enter this address and pairing code on another OPES Desktop computer or scan a document's Mobile QR code on the same hospital Wi-Fi.
+                Enter this address and pairing code on another OPES Desktop computer or scan a document's Mobile QR code on the same hospital Wi-Fi. All paired peer sync traffic is encrypted with AES-256-GCM + HMAC-SHA256.
               </div>
               <label class="check-row mt-12">
                 <input id="lanAutoSyncToggle" type="checkbox" checked />
@@ -1436,7 +1436,7 @@
           </div>
           <button type="button" id="closeSendSharedBtn" class="btn-sm" data-i18n="closeBtn">Close</button>
         </div>
-        <label for="sendSharedDesk">Destination Desk</label>
+        <label for="sendSharedDesk" data-i18n="sharedDestLabel">Destination Desk</label>
         <select id="sendSharedDesk">
           <option value="PRINTING_HOUSE">Printing House (To Print)</option>
           <option value="DIRECTOR">Hospital / Medical Director</option>
@@ -1450,9 +1450,9 @@
           <option value="FINANCE_BILLING">Finance &amp; Billing</option>
           <option value="ALL_DEPARTMENTS">All Hospital Departments</option>
         </select>
-        <label for="sendSharedToUsername">Specific Recipient (@username, optional)</label>
+        <label for="sendSharedToUsername" data-i18n="sharedRecipientLabel">Specific Recipient (@username, optional)</label>
         <input id="sendSharedToUsername" list="sharedStaffDatalist" placeholder="e.g. sec.marie or dir.paul" />
-        <label for="sendSharedInstructionType">Instruction / Action Needed</label>
+        <label for="sendSharedInstructionType" data-i18n="sharedTaskLabel">Instruction / Action Needed</label>
         <select id="sendSharedInstructionType">
           <option value="PRINT_AND_BRING">Print &amp; Bring Physical Copy</option>
           <option value="FILL_AND_RETURN">Fill Parts &amp; Send Back</option>
@@ -1464,7 +1464,7 @@
         </select>
         <div class="grid-header">
           <div>
-            <label for="sendSharedPriority">Priority</label>
+            <label for="sendSharedPriority" data-i18n="sharedPriorityLabel">Priority</label>
             <select id="sendSharedPriority">
               <option value="NORMAL">Normal</option>
               <option value="URGENT">Urgent</option>
@@ -1472,11 +1472,11 @@
             </select>
           </div>
           <div>
-            <label for="sendSharedCopies">Copies</label>
+            <label for="sendSharedCopies" data-i18n="sharedCopiesLabel">Copies</label>
             <input id="sendSharedCopies" type="number" min="1" max="500" value="1" />
           </div>
           <div>
-            <label for="sendSharedPaperSize">Paper Size</label>
+            <label for="sendSharedPaperSize" data-i18n="sharedPaperLabel">Paper Size</label>
             <select id="sendSharedPaperSize">
               <option value="A4">A4</option>
               <option value="A5">A5</option>
@@ -1487,17 +1487,17 @@
             </select>
           </div>
         </div>
-        <label for="sendSharedNote">Detailed Instructions / Delivery Note</label>
+        <label for="sendSharedNote" data-i18n="sharedNoteLabel">Detailed Instructions / Delivery Note</label>
         <input id="sendSharedNote" placeholder="e.g. Print 2 copies and bring to Director's office, or Sign &amp; return" />
         <button type="submit" class="primary mt-8" data-i18n="confirmSendShared">Generate PDF &amp; Send with Instructions</button>
       </form>
     </div>
 
-    <div id="studioPreviewModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="studioPreviewTitle">
-      <div class="modal-box studio-preview-modal-box">
+    <div id="studioPreviewModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="studioPreviewTitle">
+      <div class="modal-card studio-preview-modal-box">
         <div class="flex-between mb-12">
-          <h3 id="studioPreviewTitle">Document Studio Live Preview</h3>
-          <button type="button" id="studioPreviewCloseBtn" class="btn-sm">Close</button>
+          <h3 id="studioPreviewTitle" class="section-heading" data-i18n="studioPreviewModalTitle">Document Studio Live Preview</h3>
+          <button type="button" id="studioPreviewCloseBtn" class="btn-sm" data-i18n="closeBtn">Close</button>
         </div>
         <div class="studio-preview-scroll">
           <div id="studioPreviewSheet" class="a4-sheet"></div>

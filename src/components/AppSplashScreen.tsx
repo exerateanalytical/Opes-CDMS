@@ -93,7 +93,7 @@ export function AppSplashScreen({
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{
-        backgroundImage: 'radial-gradient(circle at 50% 44%, #f8fafc 0%, #ffffff 62%)',
+        backgroundColor: '#ffffff',
       }}
     >
       <div aria-hidden="true" className="h-4" />

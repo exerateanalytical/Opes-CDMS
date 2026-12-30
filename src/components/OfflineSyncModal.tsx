@@ -192,12 +192,12 @@ export function OfflineSyncModal({
               <div className="mt-1 flex items-center gap-1.5 font-bold text-xs">
                 {isOnline ? (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                     <span className="text-emerald-700">{isFr ? 'En ligne' : 'Online'}</span>
                   </>
                 ) : (
                   <>
-                    <WifiOff className="w-3.5 h-3.5 text-amber-600" />
+                    <WifiOff className="w-3.5 h-3.5 text-slate-700" />
                     <span className="text-amber-700">{isFr ? 'Hors ligne' : 'Offline Mode'}</span>
                   </>
                 )}

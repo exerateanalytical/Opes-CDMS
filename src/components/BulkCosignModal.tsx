@@ -359,9 +359,9 @@ export function BulkCosignModal({
                 }`}
               >
                 {receipt.summary.failed === 0 ? (
-                  <CheckCircle2 className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                 ) : (
-                  <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                 )}
                 <div className="text-xs space-y-1 min-w-0">
                   <div className="font-bold">
@@ -527,7 +527,7 @@ export function BulkCosignModal({
                 />
                 <div className="text-xs">
                   <div className="font-semibold text-navy flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-teal-700" />
+                    <Lock className="w-3.5 h-3.5 text-slate-700" />
                     Sign &amp; cryptographically lock pending records (Finalize)
                   </div>
                   <p className="text-slate-500 mt-0.5">

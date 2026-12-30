@@ -11,7 +11,7 @@ export function Card({className = '', children, ...rest}: HTMLAttributes<HTMLDiv
   return (
     <div
       className={[
-        'bg-white border border-slate-200/90 rounded-xl shadow-[inset_0_1px_0_#fff,0_1px_2px_rgba(15,41,66,0.03),0_8px_22px_-14px_rgba(15,41,66,0.08)]',
+        'bg-white border border-slate-200 rounded-xl',
         className,
       ]
         .filter(Boolean)

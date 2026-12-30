@@ -526,7 +526,7 @@ export function FormSuggestionModal({
                   }`}
                 >
                   <div className="flex items-center gap-2 text-sm font-semibold text-navy">
-                    <Wrench className="w-4 h-4 text-teal-clinical" />
+                    <Wrench className="w-4 h-4 text-slate-700" />
                     Improve Existing Form / Add Fields
                   </div>
                   <p className="mt-1 text-xs text-slate-600">
@@ -595,7 +595,7 @@ export function FormSuggestionModal({
                     dupResult.exists ? (
                       <div className="rounded-lg border border-red-200 bg-red-50/90 p-4 space-y-3">
                         <div className="flex items-start gap-2.5">
-                          <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                          <AlertTriangle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                           <div className="min-w-0">
                             <div className="text-sm font-semibold text-red-900">
                               Duplicate Form Blocked — This Form Already Exists
@@ -648,7 +648,7 @@ export function FormSuggestionModal({
                     ) : (
                       <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-2.5">
                         <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />
                           No duplicate found in catalog — eligible as a new form proposal.
                         </div>
                         {dupResult.similarTemplates.length > 0 && (

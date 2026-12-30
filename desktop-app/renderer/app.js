@@ -147,6 +147,38 @@ const I18N = {
     customTemplatesHeading: 'My Custom Studio Templates',
     bundledOverwriteWarning: 'This code matches a bundled master template. Saving will override it (or click Clone Copy to use a new code).',
     newTaskArrivedTitle: 'New Assigned Task',
+    studioSaveOpenBtn: 'Save & Open in Editor',
+    studioSaveBtn: 'Save to Library',
+    studioDeleteBtn: 'Delete Template',
+    studioPresetHeading: 'Start from a Preset or Clone Any Existing Template',
+    studioPresetA4: 'Blank A4 Form',
+    studioPreset80: '80mm Thermal Receipt',
+    studioPreset58: '58mm Thermal Receipt',
+    studioPresetA6: 'A6 Receipt Slip',
+    studioPresetQuote: 'Quotation / Estimate',
+    studioPresetProforma: 'Proforma Invoice',
+    studioCloneCopyBtn: 'Clone Copy',
+    studioEditExistingBtn: 'Edit Existing',
+    studioPropsHeading: 'Document Properties & Paper Shape',
+    studioSectionsHeading: 'Sections & Fields Builder',
+    studioAddSectionBtn: '+ Add Section',
+    studioPreviewModalTitle: 'Document Studio Live Preview',
+    sharedSendHeading: 'Send Document with Instructions to a Staff Member or Desk',
+    sharedDestLabel: 'Send To (Department / Desk)',
+    sharedRecipientLabel: 'Specific Recipient (@username, optional)',
+    sharedTaskLabel: 'Instruction / Task',
+    sharedPriorityLabel: 'Priority',
+    sharedCopiesLabel: 'Copies',
+    sharedPaperLabel: 'Paper Size',
+    sharedNoteLabel: 'Detailed Instructions (parts to fill/sign, delivery location)',
+    staffUsernameLabel: 'Username / Staff ID',
+    staffFullNameLabel: 'Full Name',
+    staffRoleLabel: 'Hospital Role',
+    staffPinMinLabel: 'Local PIN (4+)',
+    addUpdateStaffBtn: 'Add / Update Staff',
+    currentPinLabel: 'Current PIN',
+    newPinMinLabel: 'New PIN (4+)',
+    uploadSignatureBtn: 'Upload Image',
   },
   fr: {
     tagline: 'Système de Gestion des Documents Cliniques',
@@ -279,6 +311,38 @@ const I18N = {
     customTemplatesHeading: 'Mes modèles personnalisés du Studio',
     bundledOverwriteWarning: 'Ce code correspond à un modèle maître intégré. L’enregistrement le remplacera (utilisez Cloner pour un nouveau code).',
     newTaskArrivedTitle: 'Nouvelle tâche assignée',
+    studioSaveOpenBtn: 'Enregistrer & Ouvrir',
+    studioSaveBtn: 'Enregistrer',
+    studioDeleteBtn: 'Supprimer le modèle',
+    studioPresetHeading: 'Partir d’un modèle ou cloner un modèle existant',
+    studioPresetA4: 'Formulaire A4 vierge',
+    studioPreset80: 'Reçu thermique 80mm',
+    studioPreset58: 'Reçu thermique 58mm',
+    studioPresetA6: 'Reçu / Coupon A6',
+    studioPresetQuote: 'Devis / Estimation',
+    studioPresetProforma: 'Facture Proforma',
+    studioCloneCopyBtn: 'Cloner',
+    studioEditExistingBtn: 'Modifier existant',
+    studioPropsHeading: 'Propriétés & Format papier',
+    studioSectionsHeading: 'Sections & Champs du formulaire',
+    studioAddSectionBtn: '+ Ajouter une section',
+    studioPreviewModalTitle: 'Aperçu en direct du Studio',
+    sharedSendHeading: 'Envoyer un document avec instructions à un agent ou service',
+    sharedDestLabel: 'Destinataire (Service / Bureau)',
+    sharedRecipientLabel: 'Destinataire précis (@identifiant, optionnel)',
+    sharedTaskLabel: 'Instruction / Tâche',
+    sharedPriorityLabel: 'Priorité',
+    sharedCopiesLabel: 'Copies',
+    sharedPaperLabel: 'Format papier',
+    sharedNoteLabel: 'Instructions détaillées (sections à remplir/signer, lieu de remise)',
+    staffUsernameLabel: "Nom d'utilisateur / ID",
+    staffFullNameLabel: 'Nom complet',
+    staffRoleLabel: 'Rôle hospitalier',
+    staffPinMinLabel: 'PIN local (4+)',
+    addUpdateStaffBtn: 'Ajouter / Mettre à jour',
+    currentPinLabel: 'PIN actuel',
+    newPinMinLabel: 'Nouveau PIN (4+)',
+    uploadSignatureBtn: 'Importer une image',
   },
 };
 
@@ -311,6 +375,21 @@ const INSTRUCTION_LABELS = {
   PRINT_AND_ARCHIVE: 'Print & Archive',
   FOR_COLLABORATION: 'Collaboration',
 };
+
+const INSTRUCTION_LABELS_FR = {
+  PRINT_AND_BRING: 'Imprimer & apporter la copie',
+  FILL_AND_RETURN: 'Remplir & renvoyer',
+  SIGN_AND_RETURN: 'Signer & renvoyer',
+  REVIEW_AND_RETURN: 'Vérifier & retourner',
+  FOR_PRINTING: 'Pour impression',
+  PRINT_AND_ARCHIVE: 'Imprimer & archiver',
+  FOR_COLLABORATION: 'Collaboration',
+};
+
+function getInstructionLabel(code) {
+  if (currentLang === 'fr' && INSTRUCTION_LABELS_FR[code]) return INSTRUCTION_LABELS_FR[code];
+  return INSTRUCTION_LABELS[code] || PURPOSE_LABELS[code] || String(code || '');
+}
 
 const PAPER_SIZE_CLASS = {
   A4: '',
@@ -1150,10 +1229,22 @@ function renderFieldControl(field, formData) {
       }
       totalsVal.textContent = any ? sum.toLocaleString(undefined, {maximumFractionDigits: 2}) : '0';
       if (any) {
-        const formatted = Number.isInteger(sum) ? String(sum) : sum.toFixed(2);
+        const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
         if (Object.prototype.hasOwnProperty.call(formData, 'subtotal')) {
-          formData.subtotal = formatted;
+          formData.subtotal = fmt(sum);
         }
+        const discountVal = parseNum(formData.discount || formData.discount_amount || 0);
+        const taxVal = parseNum(formData.tax || formData.tax_amount || formData.vat || 0);
+        const grand = Math.max(0, sum - (Number.isFinite(discountVal) ? discountVal : 0) + (Number.isFinite(taxVal) ? taxVal : 0));
+        for (const tKey of ['grand_total', 'total_amount', 'total_paid', 'amount_paid']) {
+          if (Object.prototype.hasOwnProperty.call(formData, tKey)) {
+            formData[tKey] = fmt(grand);
+            const liveInput = document.querySelector(`[data-field-key="${tKey}"]`);
+            if (liveInput && liveInput.tagName === 'INPUT') liveInput.value = fmt(grand);
+          }
+        }
+        const subInput = document.querySelector('[data-field-key="subtotal"]');
+        if (subInput && subInput.tagName === 'INPUT') subInput.value = fmt(sum);
       }
     };
 
@@ -1233,13 +1324,14 @@ function renderFieldControl(field, formData) {
 
     const row = document.createElement('div');
     row.className = 'endpoint-row';
-    const isDataImg = typeof val === 'string' && val.startsWith('data:image/png;base64,');
+    const isSafeSigImg = (v) => typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(v);
+    const isDataImg = isSafeSigImg(val);
     const inp = document.createElement('input');
     inp.type = 'text';
-    inp.placeholder = field.placeholder || 'Type full name & credential to sign, or draw below';
-    inp.value = isDataImg ? '[Drawn Signature Attached]' : val !== undefined && val !== null ? String(val) : '';
+    inp.placeholder = field.placeholder || 'Type full name & credential to sign, or draw / upload below';
+    inp.value = isDataImg ? '[Signature Image Attached]' : val !== undefined && val !== null ? String(val) : '';
     inp.addEventListener('input', () => {
-      if (inp.value !== '[Drawn Signature Attached]') {
+      if (inp.value !== '[Signature Image Attached]') {
         formData[key] = inp.value;
         previewImg.classList.add('hidden');
       }
@@ -1266,9 +1358,48 @@ function renderFieldControl(field, formData) {
     drawToggleBtn.className = 'btn-sm';
     drawToggleBtn.textContent = (I18N[currentLang] && I18N[currentLang].drawSignatureBtn) || 'Draw Signature';
 
+    const uploadInput = document.createElement('input');
+    uploadInput.type = 'file';
+    uploadInput.accept = 'image/png,image/jpeg,image/webp';
+    uploadInput.className = 'hidden';
+    const uploadBtn = document.createElement('button');
+    uploadBtn.type = 'button';
+    uploadBtn.className = 'btn-sm';
+    uploadBtn.textContent = (I18N[currentLang] && I18N[currentLang].uploadSignatureBtn) || 'Upload Image';
+    uploadBtn.addEventListener('click', () => uploadInput.click());
+    uploadInput.addEventListener('change', () => {
+      const file = uploadInput.files && uploadInput.files[0];
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+        showToast('Invalid Image', 'Please choose a PNG, JPEG, or WebP signature image.', 'warn');
+        uploadInput.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('File Too Large', 'Signature image must be 2 MB or smaller.', 'warn');
+        uploadInput.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        if (isSafeSigImg(result)) {
+          formData[key] = result;
+          previewImg.src = result;
+          previewImg.classList.remove('hidden');
+          padWrap.classList.add('hidden');
+          inp.value = '[Signature Image Attached]';
+        }
+      };
+      reader.readAsDataURL(file);
+      uploadInput.value = '';
+    });
+
     row.appendChild(inp);
     row.appendChild(stampBtn);
     row.appendChild(drawToggleBtn);
+    row.appendChild(uploadBtn);
+    row.appendChild(uploadInput);
     outer.appendChild(row);
 
     const previewImg = document.createElement('img');
@@ -1322,7 +1453,7 @@ function renderFieldControl(field, formData) {
       formData[key] = dataUrl;
       previewImg.src = dataUrl;
       previewImg.classList.remove('hidden');
-      inp.value = '[Drawn Signature Attached]';
+      inp.value = '[Signature Image Attached]';
     };
     canvas.addEventListener('pointerdown', startDraw);
     canvas.addEventListener('pointermove', moveDraw);
@@ -1361,10 +1492,27 @@ function renderFieldControl(field, formData) {
 
   const inp = document.createElement('input');
   inp.type = type === 'date' || type === 'time' || type === 'number' ? type : 'text';
+  inp.dataset.fieldKey = key;
   inp.placeholder = field.placeholder || '';
   inp.value = val !== undefined && val !== null ? String(val) : '';
   inp.addEventListener('input', () => {
     formData[key] = inp.value;
+    if (key === 'discount' || key === 'discount_amount' || key === 'tax' || key === 'tax_amount' || key === 'vat') {
+      const sub = parseNum(formData.subtotal || 0);
+      if (Number.isFinite(sub) && sub > 0) {
+        const d = parseNum(formData.discount || formData.discount_amount || 0);
+        const tx = parseNum(formData.tax || formData.tax_amount || formData.vat || 0);
+        const grand = Math.max(0, sub - (Number.isFinite(d) ? d : 0) + (Number.isFinite(tx) ? tx : 0));
+        const gStr = Number.isInteger(grand) ? String(grand) : grand.toFixed(2);
+        for (const tKey of ['grand_total', 'total_amount', 'total_paid', 'amount_paid']) {
+          if (Object.prototype.hasOwnProperty.call(formData, tKey)) {
+            formData[tKey] = gStr;
+            const live = document.querySelector(`[data-field-key="${tKey}"]`);
+            if (live && live.tagName === 'INPUT') live.value = gStr;
+          }
+        }
+      }
+    }
   });
   if (field.unit) {
     const unitRow = document.createElement('div');
@@ -1594,7 +1742,7 @@ async function renderA4Preview() {
         const td = document.createElement('td');
         if (f.type === 'checkbox' || f.type === 'checklist_row') {
           td.textContent = rawVal ? '☑ Yes — ' + (f.description || 'Confirmed') : '☐ No / Not checked';
-        } else if (f.type === 'signature' && typeof rawVal === 'string' && rawVal.startsWith('data:image/png;base64,')) {
+        } else if (f.type === 'signature' && typeof rawVal === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(rawVal)) {
           const sigImg = document.createElement('img');
           sigImg.src = rawVal;
           sigImg.alt = 'Authorized signature';
@@ -2531,7 +2679,7 @@ async function loadSharedFolder() {
     const copies = Number(item.copies || 1);
     const pSize = item.paper_size || 'A4';
     instrTag.textContent =
-      (INSTRUCTION_LABELS[instrCode] || PURPOSE_LABELS[instrCode] || instrCode) +
+      getInstructionLabel(instrCode) +
       (copies > 1 ? ' · ' + copies + ' copies' : '') +
       (pSize ? ' · ' + pSize.replace('_', ' ') : '');
     tagRow.appendChild(instrTag);
@@ -2837,7 +2985,7 @@ async function handleDroppedFile(file) {
         (toUsername ? '@' + toUsername + ' · ' : '') +
         (DESK_LABELS[targetDesk] || targetDesk) +
         ' (' +
-        (INSTRUCTION_LABELS[instructionType] || instructionType) +
+        getInstructionLabel(instructionType) +
         ').',
       'ok',
     );
@@ -3364,7 +3512,7 @@ function wireEventListeners() {
           (toUsername ? '@' + toUsername + ' · ' : '') +
           (DESK_LABELS[res.item.target_desk || res.item.targetDesk] || res.item.target_desk || res.item.targetDesk) +
           ' (' +
-          (INSTRUCTION_LABELS[instructionType] || instructionType) +
+          getInstructionLabel(instructionType) +
           ').',
         'ok',
       );
@@ -3676,7 +3824,7 @@ function wireEventListeners() {
           (toUsername ? '@' + toUsername + ' · ' : '') +
           (DESK_LABELS[targetDesk] || targetDesk) +
           ' (' +
-          (INSTRUCTION_LABELS[instructionType] || instructionType) +
+          getInstructionLabel(instructionType) +
           ').',
         'ok',
       );
@@ -4491,12 +4639,20 @@ function openStudioPreview() {
   sheet.textContent = '';
   const size = $('studioPageSize').value || 'A4';
   const isThermal = size === 'THERMAL_80' || size === 'THERMAL_58';
+  const dept = String($('studioDept').value || 'GEN').toUpperCase();
+  const isBilling = ['FIN', 'INV', 'FAC', 'ADMIN', 'HR'].includes(dept) || /receipt|quote|quotation|proforma|invoice|voucher/i.test($('studioTitle').value || '');
   sheet.className = 'a4-sheet' + (PAPER_SIZE_CLASS[size] ? ' ' + PAPER_SIZE_CLASS[size] : '');
   if (!isThermal && $('studioOrientation').value === 'LANDSCAPE') sheet.classList.add('landscape');
 
   const hospitalName = (bootState && bootState.onboarding && bootState.onboarding.hospitalName) || 'OPES CDMS Clinical Facility';
   const mast = document.createElement('div');
   mast.className = 'a4-masthead';
+  const brand = document.createElement('div');
+  brand.className = 'a4-brand';
+  const logo = document.createElement('img');
+  logo.src = '../assets/opes-seal.png';
+  logo.alt = 'Facility seal';
+  brand.appendChild(logo);
   const bText = document.createElement('div');
   const h = document.createElement('div');
   h.className = 'a4-hospital';
@@ -4506,17 +4662,73 @@ function openStudioPreview() {
   sub.textContent = $('studioBanner').value.trim() || $('studioTitle').value.trim() || 'Document Preview';
   bText.appendChild(h);
   bText.appendChild(sub);
+  brand.appendChild(bText);
+
+  const metaWrap = document.createElement('div');
+  metaWrap.className = 'a4-meta-wrap';
   const meta = document.createElement('div');
   meta.className = 'a4-meta-right mono';
   meta.textContent = ($('studioCode').value.trim() || 'CUSTOM') + ' · ' + size;
-  mast.appendChild(bText);
-  mast.appendChild(meta);
+  const qrBox = document.createElement('div');
+  qrBox.className = 'a4-qr-box mono';
+  qrBox.style.display = 'flex';
+  qrBox.style.alignItems = 'center';
+  qrBox.style.justifyContent = 'center';
+  qrBox.style.fontSize = '9px';
+  qrBox.textContent = 'QR SEAL';
+  metaWrap.appendChild(meta);
+  if (!isThermal) metaWrap.appendChild(qrBox);
+  mast.appendChild(brand);
+  mast.appendChild(metaWrap);
   sheet.appendChild(mast);
 
   const title = document.createElement('div');
   title.className = 'a4-doc-title';
   title.textContent = $('studioTitle').value.trim() || 'Untitled Template';
   sheet.appendChild(title);
+  if ($('studioDesc').value.trim()) {
+    const desc = document.createElement('div');
+    desc.className = 'a4-doc-desc';
+    desc.textContent = $('studioDesc').value.trim();
+    sheet.appendChild(desc);
+  }
+
+  // Faithful header grid (adapts for non-patient/billing docs and thermal rolls)
+  const pGrid = document.createElement('table');
+  pGrid.className = 'a4-patient-grid' + (isThermal ? ' thermal-meta' : '');
+  const labels = isBilling
+    ? ['Client / Recipient', 'Ref / ID', 'Date', 'Order / Ref #']
+    : ['Patient Name', 'MRN', 'Date of Birth', 'Encounter #'];
+  if (isThermal) {
+    for (const lbl of labels) {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.textContent = lbl;
+      const td = document.createElement('td');
+      td.className = 'a4-blank';
+      td.textContent = '—';
+      tr.appendChild(th);
+      tr.appendChild(td);
+      pGrid.appendChild(tr);
+    }
+  } else {
+    const addPair = (l1, l2) => {
+      const tr = document.createElement('tr');
+      for (const lbl of [l1, l2]) {
+        const th = document.createElement('th');
+        th.textContent = lbl;
+        const td = document.createElement('td');
+        td.className = 'a4-blank';
+        td.textContent = '—';
+        tr.appendChild(th);
+        tr.appendChild(td);
+      }
+      pGrid.appendChild(tr);
+    };
+    addPair(labels[0], labels[1]);
+    addPair(labels[2], labels[3]);
+  }
+  sheet.appendChild(pGrid);
 
   for (const sec of studioDraft.sections || []) {
     const secDiv = document.createElement('div');
@@ -4525,26 +4737,72 @@ function openStudioPreview() {
     st.className = 'a4-sec-title';
     st.textContent = sec.title || 'Section';
     secDiv.appendChild(st);
-    const kv = document.createElement('table');
-    kv.className = 'a4-kv-table';
-    for (const f of sec.fields || []) {
-      const tr = document.createElement('tr');
-      const th = document.createElement('th');
-      th.textContent = (f.label || f.key || 'Field') + (f.required ? ' *' : '');
-      const td = document.createElement('td');
-      td.textContent =
-        isTableFieldType(f.type)
-          ? 'Table: ' + (Array.isArray(f.tableHeaders) ? f.tableHeaders.join(' | ') : 'Item | Qty | Total')
-          : f.type === 'signature'
-            ? '[Signature line / drawn pad]'
+
+    const regularFields = (sec.fields || []).filter((f) => !isTableFieldType(f.type));
+    const tableFields = (sec.fields || []).filter((f) => isTableFieldType(f.type));
+
+    if (regularFields.length) {
+      const kv = document.createElement('table');
+      kv.className = 'a4-kv-table';
+      for (const f of regularFields) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = (f.label || f.key || 'Field') + (f.required ? ' *' : '');
+        const td = document.createElement('td');
+        td.className = 'a4-blank';
+        td.textContent =
+          f.type === 'signature'
+            ? '________________________ (Signature / Stamp / Draw)'
             : f.placeholder || '[' + (f.type || 'text') + ']';
-      tr.appendChild(th);
-      tr.appendChild(td);
-      kv.appendChild(tr);
+        tr.appendChild(th);
+        tr.appendChild(td);
+        kv.appendChild(tr);
+      }
+      secDiv.appendChild(kv);
     }
-    secDiv.appendChild(kv);
+
+    for (const tf of tableFields) {
+      const cols = Array.isArray(tf.tableHeaders) && tf.tableHeaders.length
+        ? tf.tableHeaders
+        : ['Item', 'Qty', 'Unit Price', 'Line Total'];
+      const tbl = document.createElement('table');
+      tbl.className = 'a4-kv-table mt-6';
+      const hr = document.createElement('tr');
+      for (const c of cols) {
+        const th = document.createElement('th');
+        th.textContent = c;
+        hr.appendChild(th);
+      }
+      tbl.appendChild(hr);
+      const sampleRow = document.createElement('tr');
+      cols.forEach(() => {
+        const td = document.createElement('td');
+        td.className = 'a4-blank';
+        td.textContent = '—';
+        sampleRow.appendChild(td);
+      });
+      tbl.appendChild(sampleRow);
+      if (cols.some((c) => /total|amount/i.test(String(c)))) {
+        const sumRow = document.createElement('tr');
+        const lblTd = document.createElement('th');
+        lblTd.colSpan = Math.max(1, cols.length - 1);
+        lblTd.textContent = t('subtotalLabel');
+        const valTd = document.createElement('td');
+        valTd.className = 'mono';
+        valTd.textContent = '0.00';
+        sumRow.appendChild(lblTd);
+        sumRow.appendChild(valTd);
+        tbl.appendChild(sumRow);
+      }
+      secDiv.appendChild(tbl);
+    }
     sheet.appendChild(secDiv);
   }
+
+  const trust = document.createElement('div');
+  trust.className = 'a4-trust-bar mono';
+  trust.textContent = 'PREVIEW · Ed25519 Digital Seal & SHA-256 Audit applied on Save';
+  sheet.appendChild(trust);
 
   if ($('studioFooter').value.trim()) {
     const foot = document.createElement('div');

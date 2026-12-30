@@ -156,7 +156,7 @@ export function DoctorScheduleView({onOpenMessaging, onOpenPatientChart, onToast
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-navy flex items-center gap-2">
-            <CalendarDays className="w-5 h-5 text-teal-clinical" />
+            <CalendarDays className="w-5 h-5 text-slate-700" />
             Doctor Schedule &amp; Outpatient Calendar
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -456,7 +456,7 @@ function ScheduleRow({
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1 font-medium text-navy">
-            <Stethoscope className="w-3 h-3 text-teal-clinical" />
+            <Stethoscope className="w-3 h-3 text-slate-700" />
             {entry.providerName || 'Unassigned'}
           </span>
           <span>

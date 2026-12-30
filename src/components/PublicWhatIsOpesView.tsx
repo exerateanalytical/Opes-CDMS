@@ -618,7 +618,7 @@ export function PublicWhatIsOpesView({
             className="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-md border border-slate-200 bg-white text-sm font-semibold text-navy cursor-pointer"
           >
             <span className="inline-flex items-center gap-2">
-              <Menu className="w-4 h-4 text-teal-700" />
+              <Menu className="w-4 h-4 text-slate-700" />
               <span>Page Outline &amp; Quick Navigation</span>
             </span>
             {mobileTocOpen ? <X className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
@@ -784,7 +784,7 @@ export function PublicWhatIsOpesView({
                   onClick={() => onNavigate('/developers')}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-navy hover:border-navy cursor-pointer"
                 >
-                  <Code2 className="w-4 h-4 text-cyan-700" />
+                  <Code2 className="w-4 h-4 text-slate-700" />
                   <span>Explore EMR Forms API</span>
                 </button>
                 <button
@@ -792,7 +792,7 @@ export function PublicWhatIsOpesView({
                   onClick={onOpenVerify}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:border-navy hover:text-navy cursor-pointer"
                 >
-                  <QrCode className="w-4 h-4 text-emerald-600" />
+                  <QrCode className="w-4 h-4 text-slate-700" />
                   <span>Test QR Verification</span>
                 </button>
               </div>
@@ -945,7 +945,7 @@ export function PublicWhatIsOpesView({
                     >
                       <div className="space-y-3">
                         <div className="flex items-center gap-2.5 text-xs text-slate-500">
-                          <Icon className="w-4 h-4 text-teal-700 shrink-0" />
+                          <Icon className="w-4 h-4 text-slate-700 shrink-0" />
                           <span className="font-semibold text-teal-800">{pillar.category}</span>
                         </div>
                         <h3 className="font-display text-lg font-bold text-navy leading-snug">
@@ -958,7 +958,7 @@ export function PublicWhatIsOpesView({
                       <ul className="space-y-1.5 pt-3 border-t border-slate-100 text-xs sm:text-sm text-slate-700">
                         {pillar.highlights.map((hl) => (
                           <li key={hl} className="flex items-start gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
                             <span>{hl}</span>
                           </li>
                         ))}
@@ -987,7 +987,7 @@ export function PublicWhatIsOpesView({
                 {/* What It IS */}
                 <div className="bg-white border border-emerald-200 rounded-md p-6 space-y-4">
                   <div className="flex items-center gap-2 pb-3 border-b border-emerald-100">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-slate-700 shrink-0" />
                     <h3 className="font-display text-lg font-bold text-navy">
                       What OPES CDMS IS
                     </h3>
@@ -1005,7 +1005,7 @@ export function PublicWhatIsOpesView({
                 {/* What It IS NOT */}
                 <div className="bg-white border border-slate-200 rounded-md p-6 space-y-4">
                   <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
-                    <XCircle className="w-5 h-5 text-red-700 shrink-0" />
+                    <XCircle className="w-5 h-5 text-slate-700 shrink-0" />
                     <h3 className="font-display text-lg font-bold text-navy">
                       What OPES CDMS Is NOT
                     </h3>
@@ -1122,7 +1122,7 @@ export function PublicWhatIsOpesView({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy"
                 >
-                  <Stethoscope className="w-3.5 h-3.5 text-teal-700" />
+                  <Stethoscope className="w-3.5 h-3.5 text-slate-700" />
                   <span>Visit Medicuria EMR Demo</span>
                 </a>
               </div>
@@ -1225,7 +1225,7 @@ export function PublicWhatIsOpesView({
                   onClick={() => onNavigate('/developers')}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy cursor-pointer"
                 >
-                  <Code2 className="w-3.5 h-3.5 text-cyan-700" />
+                  <Code2 className="w-3.5 h-3.5 text-slate-700" />
                   <span>View EMR / IHIS API Plans</span>
                 </button>
               </div>
@@ -1271,7 +1271,7 @@ export function PublicWhatIsOpesView({
                   const Icon = card.icon;
                   return (
                     <div key={card.title} className="p-4 rounded-md border border-slate-200 space-y-2">
-                      <Icon className="w-4 h-4 text-teal-700" />
+                      <Icon className="w-4 h-4 text-slate-700" />
                       <div className="font-semibold text-navy">{card.title}</div>
                       <p className="text-xs text-slate-600 leading-relaxed">{card.desc}</p>
                     </div>

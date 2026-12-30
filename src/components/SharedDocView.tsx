@@ -269,7 +269,7 @@ export function SharedDocView({token}: {token: string}) {
     <div className="workspace-glass-shell min-h-screen bg-white">
       <header className="no-print glass-chrome sticky top-0 z-20 border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
-          <ShieldCheck className="w-5 h-5 text-teal-clinical shrink-0" />
+          <ShieldCheck className="w-5 h-5 text-slate-700 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-bold text-navy truncate">
               {isSigned
@@ -318,7 +318,7 @@ export function SharedDocView({token}: {token: string}) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-navy">{step.roleLabel}</span>
                     {step.status === 'APPROVED' ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-teal-clinical" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                     ) : (
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
                     )}
@@ -337,7 +337,7 @@ export function SharedDocView({token}: {token: string}) {
           <section className="rounded-md border border-teal-clinical/40 bg-white p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
-                <FileCheck2 className="w-5 h-5 text-teal-clinical" />
+                <FileCheck2 className="w-5 h-5 text-slate-700" />
                 <div>
                   <h2 className="text-sm font-bold text-navy">{t('wsx.sharedSigVerified')}</h2>
                   <p className="text-xs text-slate-500">

@@ -104,6 +104,9 @@ const PublicResearchSuiteView = lazy(() =>
 const PublicMobileDesignView = lazy(() =>
   import('./components/PublicMobileDesignView.tsx').then((m) => ({default: m.PublicMobileDesignView})),
 );
+const PublicDownloadsView = lazy(() =>
+  import('./components/PublicDownloadsView.tsx').then((m) => ({default: m.PublicDownloadsView})),
+);
 const ResearchSuiteView = lazy(() =>
   import('./components/ResearchSuiteView.tsx').then((m) => ({default: m.ResearchSuiteView})),
 );
@@ -3028,7 +3031,7 @@ export default function App() {
 
   const viewFallback = (
     <div className="flex items-center justify-center py-16 text-xs text-slate-500 gap-2">
-      <Loader2 className="w-4 h-4 text-teal-clinical animate-spin" />
+      <Loader2 className="w-4 h-4 text-slate-700 animate-spin" />
       <span>Loading view…</span>
     </div>
   );
@@ -3416,8 +3419,41 @@ export default function App() {
           isAdmin={String(currentUserProfile?.role || '').trim().toUpperCase() === 'ADMIN'}
           onBack={() => navigatePublic(activeSession ? '/' : '/login')}
           onOpenLogin={activeSession ? undefined : () => navigatePublic('/login')}
-          totalTemplates={catalogSummary.totalTemplates || 1446}
+          totalTemplates={catalogSummary.totalTemplates || 1456}
           totalDepartments={departments.length || 31}
+        />
+      </Suspense>
+    );
+  }
+
+  // Desktop & Mobile App Downloads Page (/downloads)
+  if (
+    publicPath === '/downloads' ||
+    publicPath === '/downloads/' ||
+    publicPath === '/download' ||
+    publicPath === '/download/' ||
+    publicPath === '/apps' ||
+    publicPath === '/apps/' ||
+    publicPath === '/desktop-and-mobile' ||
+    publicPath === '/desktop-and-mobile/'
+  ) {
+    return (
+      <Suspense fallback={viewFallback}>
+        <PublicDownloadsView
+          branding={branding}
+          totalTemplates={catalogSummary.totalTemplates || 1456}
+          totalDepartments={departments.length || 31}
+          onNavigate={navigatePublic}
+          onOpenLogin={() => navigatePublic(activeSession ? '/' : '/login')}
+          onOpenVerify={() => {
+            setPublicVerifyMode(true);
+            navigatePublic('/verify');
+          }}
+          onOpenHospitalBook={() => {
+            setPublicHospitalBookMode(true);
+            navigatePublic('/hospital-book');
+          }}
+          onOpenRoiPortal={() => navigatePublic('/roi-portal')}
         />
       </Suspense>
     );
@@ -3671,10 +3707,10 @@ export default function App() {
     'rcm-billing': {key: 'rcm-billing', id: 'rcm-billing', label: 'Billing & Claims (RCM)', icon: CreditCard, iconColor: 'text-navy', modeHint: 'admin', keywords: 'invoices insurance claims preauth'},
     vendors: {key: 'vendors', id: 'vendors', label: tUi('ws.navVendors'), icon: FileSignature, iconColor: 'text-navy', modeHint: 'admin', keywords: 'suppliers contracts sla renewals'},
     'enterprise-suite': {key: 'enterprise-suite', id: 'enterprise-suite', label: tUi('ws.navEnterpriseSuite'), icon: KeyRound, iconColor: 'text-navy', keywords: 'mfa sso empi workflows portals'},
-    'compliance-hub': {key: 'compliance-hub', id: 'compliance-hub', label: 'Compliance & Portability', icon: ShieldCheck, iconColor: 'text-teal-700', keywords: 'binders jci iso roi redaction referral exchange sla bridge packs'},
-    'ai-studio': {key: 'ai-studio', id: 'ai-studio', label: 'AI Studio', icon: Sparkles, iconColor: 'text-teal-700', keywords: 'ai pii redaction coach plain language referral summary form builder policy qa'},
+    'compliance-hub': {key: 'compliance-hub', id: 'compliance-hub', label: 'Compliance & Portability', icon: ShieldCheck, iconColor: 'text-navy', keywords: 'binders jci iso roi redaction referral exchange sla bridge packs'},
+    'ai-studio': {key: 'ai-studio', id: 'ai-studio', label: 'AI Studio', icon: Sparkles, iconColor: 'text-navy', keywords: 'ai pii redaction coach plain language referral summary form builder policy qa'},
     'admin-panel': {key: 'admin-panel', id: 'admin-panel', label: tUi('ws.navAdminPanel'), icon: ShieldCheck, iconColor: 'text-navy', keywords: 'cpanel users campuses webhooks sms'},
-    'desktop-app': {key: 'desktop-app', id: 'desktop-app', label: 'Desktop App & Licenses', icon: Laptop, iconColor: 'text-teal-700', keywords: 'offline electron sqlite installer license opeslic opescdms sync'},
+    'desktop-app': {key: 'desktop-app', id: 'desktop-app', label: 'Desktop App & Licenses', icon: Laptop, iconColor: 'text-navy', keywords: 'offline electron sqlite installer license opeslic opescdms sync'},
     branding: {key: 'branding', id: 'branding', label: tUi('ws.navBranding'), icon: Building2, iconColor: 'text-navy', keywords: 'logo letterhead seal watermark'},
     api: {key: 'api', id: 'api', label: tUi('ws.navApi'), icon: Code2, iconColor: 'text-navy', keywords: 'openapi webhooks fhir hl7 developers'},
     about: {key: 'about', id: 'about', label: 'About & Contact', icon: Info, iconColor: 'text-navy', keywords: 'about opes health systems jude nshome contact whatsapp email website'},
@@ -4517,7 +4553,7 @@ export default function App() {
                     {downloadingKey === 'bulk-zip' ? (
                       <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />
                     ) : (
-                      <FolderArchive className="w-3.5 h-3.5 text-teal-600" />
+                      <FolderArchive className="w-3.5 h-3.5 text-slate-700" />
                     )}
                     {downloadingKey === 'bulk-zip' && bulkZipProgress
                       ? `Bundling ${bulkZipProgress.current}/${bulkZipProgress.total}…`
@@ -4530,7 +4566,7 @@ export default function App() {
                     onClick={() => setImportModalOpen(true)}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                    <Upload className="w-3.5 h-3.5 text-slate-700" />
                     Import JSON
                   </button>
                   <button
@@ -4732,7 +4768,7 @@ export default function App() {
                               onClick={() => setLifecycleModal({mode: 'void', doc})}
                               className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
                             >
-                              <AlertTriangle className="w-3.5 h-3.5 text-red-700" />
+                              <AlertTriangle className="w-3.5 h-3.5 text-slate-700" />
                               Void
                             </button>
                           )}
@@ -5823,7 +5859,7 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
               <div>
                 <h3 className="text-base font-semibold text-navy">
                   Review Before Finalizing &amp; Locking Record

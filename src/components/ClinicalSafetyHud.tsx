@@ -108,7 +108,7 @@ export function ClinicalSafetyHud({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2 text-xs font-bold text-navy">
-          <Activity className="w-4 h-4 text-blue-600 shrink-0" />
+          <Activity className="w-4 h-4 text-slate-700 shrink-0" />
           <span>Clinical Decision Support (CDS) &amp; Auto-Scoring</span>
           {cds.patientContext.isPediatric && (
             <span className="text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded">
@@ -128,7 +128,7 @@ export function ClinicalSafetyHud({
               onClick={() => setAckPanelOpen((p) => !p)}
               className="h-8 px-2.5 rounded-md border border-red-300 bg-red-50 text-xs font-semibold text-red-900 hover:bg-red-100 inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
+              <ShieldAlert className="w-3.5 h-3.5 text-slate-700" />
               <span>Critical Read-Back ({cds.criticalValues.length})</span>
             </button>
           )}
@@ -138,7 +138,7 @@ export function ClinicalSafetyHud({
               onClick={() => onInsertSummary(analysis.summaryText)}
               className="h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <ClipboardPlus className="w-3.5 h-3.5 text-blue-600" />
+              <ClipboardPlus className="w-3.5 h-3.5 text-slate-700" />
               <span>Insert Clinical Summary</span>
             </button>
           )}
@@ -158,7 +158,7 @@ export function ClinicalSafetyHud({
           </div>
           {cds.criticalValues.map((cv, idx) => (
             <div key={idx} className="flex items-start gap-2 text-xs text-red-900 font-semibold">
-              <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <ShieldAlert className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
               <span>
                 {cv.parameterName}: <span className="font-mono">{cv.observedValue} {cv.unit}</span> — {cv.thresholdRule}
               </span>
@@ -198,13 +198,13 @@ export function ClinicalSafetyHud({
         <div className="rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2.5 space-y-1.5">
           {analysis.allergyConflicts.map((conflict, idx) => (
             <div key={`allergy-${idx}`} className="flex items-start gap-2 text-xs text-red-900 font-semibold">
-              <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <ShieldAlert className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
               <span>{conflict.message}</span>
             </div>
           ))}
           {cds.dosingAlerts.map((alert) => (
             <div key={alert.id} className="flex items-start gap-2 text-xs text-amber-950 font-semibold">
-              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
               <span>
                 {alert.message} <span className="font-normal text-amber-900">{alert.recommendation}</span>
               </span>

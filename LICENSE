@@ -1,0 +1,121 @@
+OPES CDMS — Proprietary Software License & Copyright Notice
+Copyright (c) 2025-2026 OPES Health Systems (https://opeshealthsystems.com)
+All rights reserved.
+
+Official Platform: https://opescdms.com
+Contact & Licensing: contact@opeshealthsystems.com
+Repository: https://github.com/exerateanalytical/Opes-CDMS
+
+---------------------------------------------------------------------------
+1. OWNERSHIP & COPYRIGHT
+---------------------------------------------------------------------------
+OPES CDMS (including the Web/API/PWA platform, the OPES CDMS Desktop
+application, the OPES CDMS Mobile application, clinical form and report
+template schemas, cryptographic sealing workflows, visual assets, official
+seals, branding, and documentation) is created, owned, and maintained by
+OPES Health Systems.
+
+Except as expressly granted in writing by OPES Health Systems or under an
+applicable OPES CDMS license tier listed below, no rights, title, or
+interest in the software or brand assets are transferred to any user or
+third party.
+
+---------------------------------------------------------------------------
+2. PERMITTED EVALUATION & LICENSE TRACKS
+---------------------------------------------------------------------------
+Access to and use of OPES CDMS is governed by the applicable license track
+issued or enabled by OPES Health Systems:
+
+  a) Repository Inspection / Evaluation
+     Authorized viewers may clone, inspect, and evaluate this codebase for
+     internal assessment, security review, or integration planning. You may
+     not redistribute, sublicense, resell, or deploy modified versions as a
+     competing commercial product without prior written authorization from
+     OPES Health Systems.
+
+  b) Hospital & Healthcare Facility Licenses
+     - Community Hospital (Free): Permitted for qualifying hospitals and
+       clinics using core features as provided.
+     - Multi-Campus Clinical Pro: Commercial subscription granting
+       multi-campus tenant isolation, unlimited staff seats, Vault OCR,
+       Template Studio, and Seal Studio rights.
+     - National Health Network: Enterprise/ministry agreement for
+       regional networks, custom MoH/DHIS2 reporting, and dedicated SLA.
+
+  c) Desktop Edition 1-Year Cryptographic License (.opeslic)
+     - Issued and Ed25519-signed by the OPES CDMS License Authority.
+     - Valid for 365 days per certificate (optionally bound to a specific
+       workstation fingerprint) and verifiable offline via the embedded
+       public key.
+     - Upon expiration, new write/licensed features pause until renewal,
+       while existing patient records remain accessible in read-only export
+       mode.
+
+  d) Developer Forms API & EMR/IHIS OEM Licenses
+     - Developer Sandbox (Free): Evaluation and prototyping with OPES
+       attribution (quota-limited).
+     - Clinic EMR Starter: Commercial integration license for single EMR/
+       clinic products (with attribution).
+     - IHIS & Multi-Hospital SaaS: Commercial license permitting white-label
+       embedding under the licensee's brand.
+     - National Health & EMR OEM: Enterprise agreement permitting OEM
+       sub-key provisioning, resale to hospital clients, air-gapped
+       bundles, and BAA/SLA terms.
+
+  e) Clinical Research Suite (EDC + eTMF) Licenses
+     - Academic & NGO Study Starter, Clinical Trial Pro (EDC + eTMF), and
+       Sponsor & CRO Enterprise Suite govern multi-site study capture,
+       DIA eTMF binders, 21 CFR Part 11 / ICH-GCP E6(R3) signatures, and
+       regulatory exports according to agreed study/site limits.
+
+See README.md for detailed scope, permitted use cases, and fee references.
+
+---------------------------------------------------------------------------
+3. RESTRICTIONS
+---------------------------------------------------------------------------
+Without a valid written agreement from OPES Health Systems, you may not:
+  - Remove, obscure, or alter OPES Health Systems copyright notices,
+    trademarks, official seals, or attribution where required.
+  - Forge, circumvent, share, or tamper with Ed25519 .opeslic license
+    certificates, signing keys, or QR authenticity verification seals.
+  - Rebrand, white-label, or sublicense OPES CDMS or its clinical template
+    catalog to third parties (except as expressly authorized under an
+    active Growth White-Label or Enterprise OEM license).
+  - Use the software for unlawful purposes or in violation of applicable
+    healthcare privacy and data protection regulations.
+
+---------------------------------------------------------------------------
+4. THIRD-PARTY OPEN-SOURCE COMPONENTS
+---------------------------------------------------------------------------
+Third-party libraries and frameworks referenced in package.json,
+desktop-app/package.json, and expo-app/package.json (such as React, Vite,
+Express, Electron, Expo, React Native, Drizzle ORM, PDF.js, Tailwind CSS,
+and Lucide icons) remain the property of their respective authors and are
+governed by their own open-source licenses (MIT, Apache-2.0, BSD, ISC, etc.).
+
+---------------------------------------------------------------------------
+5. DISCLAIMER OF WARRANTY & CLINICAL RESPONSIBILITY
+---------------------------------------------------------------------------
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED
+"AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE, AND NONINFRINGEMENT.
+
+IN NO EVENT SHALL OPES HEALTH SYSTEMS BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+OPES CDMS is a clinical documentation, verification, and workflow platform.
+It does not replace professional medical judgment. Licensed healthcare
+professionals and deploying organizations remain solely responsible for
+clinical decisions, data accuracy, backups, and regulatory compliance.
+
+---------------------------------------------------------------------------
+6. LICENSING & LEGAL CONTACT
+---------------------------------------------------------------------------
+For commercial, OEM, white-label, ministry, research, or custom licensing
+inquiries, contact:
+
+  OPES Health Systems
+  Email:   contact@opeshealthsystems.com
+  Website: https://opeshealthsystems.com
+  Portal:  https://opescdms.com

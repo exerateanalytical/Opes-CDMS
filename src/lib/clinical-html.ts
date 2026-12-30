@@ -126,7 +126,7 @@ export async function downloadClinicalHtmlSnapshot(
 ${cssParts.join('\n')}
 ${pageRule}
 html, body { background: #F1F5F9; padding: 24px 16px; margin: 0; font-family: "Public Sans", system-ui, -apple-system, sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-.print-sheet { box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08); margin: 0 auto; box-sizing: border-box; position: relative; background: #FFFFFF; }
+.print-sheet { border: 1px solid #CBD5E1; margin: 0 auto; box-sizing: border-box; position: relative; background: #FFFFFF; }
 @media print {
   html, body { background: #FFFFFF !important; padding: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   .print-sheet { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }

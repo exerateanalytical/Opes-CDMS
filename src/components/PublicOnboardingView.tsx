@@ -212,7 +212,7 @@ export function PublicOnboardingView({
         ) : mode === 'ADMIN_ONLY' ? (
           <div className="bg-white border border-slate-200 rounded-md p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-2 text-base font-bold text-navy">
-              <Lock className="w-5 h-5 text-amber-600 shrink-0" />
+              <Lock className="w-5 h-5 text-slate-700 shrink-0" />
               <span>{t('onb.adminOnlyTitle')}</span>
             </div>
             <p className="text-sm text-slate-600">
@@ -238,7 +238,7 @@ export function PublicOnboardingView({
         ) : submittedRequest ? (
           <div className="bg-white border border-emerald-200 rounded-md p-6 sm:p-8 space-y-5">
             <div className="flex items-center gap-3">
-              <CheckCircle2 className="w-7 h-7 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-7 h-7 text-slate-700 shrink-0" />
               <div>
                 <h2 className="text-xl font-bold text-navy">
                   {submittedRequest.mode === 'INSTANT'
@@ -313,7 +313,7 @@ export function PublicOnboardingView({
 
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-sm font-bold text-navy">
-                <Building2 className="w-4 h-4 text-blue-600" />
+                <Building2 className="w-4 h-4 text-slate-700" />
                 <span>{t('onb.step1')}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -414,7 +414,7 @@ export function PublicOnboardingView({
 
             <div className="border-t border-slate-200 pt-5 space-y-4">
               <div className="flex items-center gap-2 text-sm font-bold text-navy">
-                <UserPlus className="w-4 h-4 text-teal-600" />
+                <UserPlus className="w-4 h-4 text-slate-700" />
                 <span>{t('onb.step3')}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -495,7 +495,7 @@ export function PublicOnboardingView({
 
             <div className="border-t border-slate-200 pt-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-xs text-slate-500">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
                 <span>
                   {mode === 'INSTANT'
                     ? t('onb.instantNote')

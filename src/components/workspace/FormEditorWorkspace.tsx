@@ -551,7 +551,7 @@ export function FormEditorWorkspace({
                     }}
                     className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-teal-200 bg-teal-50 text-xs font-semibold text-teal-800 cursor-pointer"
                   >
-                    <ClipboardCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                    <ClipboardCheck className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                     AI Pre-Sign Coach
                   </button>
                   <button
@@ -563,7 +563,7 @@ export function FormEditorWorkspace({
                     }}
                     className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-teal-200 bg-teal-50 text-xs font-semibold text-teal-800 cursor-pointer"
                   >
-                    <Languages className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                    <Languages className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                     Plain Language
                   </button>
                   {activeDocument && (
@@ -697,7 +697,7 @@ export function FormEditorWorkspace({
                       }}
                       className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-red-200 bg-white text-xs font-semibold text-red-700 cursor-pointer"
                     >
-                      <AlertTriangle className="w-3.5 h-3.5 text-red-700 shrink-0" />
+                      <AlertTriangle className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                       Void Record
                     </button>
                   )}
@@ -792,7 +792,7 @@ export function FormEditorWorkspace({
             (activeDocument
               ? `doc:${activeDocument.uid.toUpperCase()}`
               : `form:${activeTemplate.code.toUpperCase()}`) ? (
-              <Check className="w-3 h-3 text-teal-clinical" />
+              <Check className="w-3 h-3 text-slate-700" />
             ) : (
               <Link2 className="w-3 h-3 text-slate-500" />
             )}
@@ -809,7 +809,7 @@ export function FormEditorWorkspace({
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  collabConnected ? 'bg-emerald-500' : collabReconnecting ? 'bg-amber-500 animate-pulse' : 'bg-slate-400'
+                  collabConnected ? 'bg-navy' : collabReconnecting ? 'bg-slate-600' : 'bg-slate-400'
                 }`}
               />
               <Users className="w-3.5 h-3.5 text-navy" />
@@ -991,7 +991,7 @@ export function FormEditorWorkspace({
                         }}
                         className="w-full px-3 py-1.5 text-left text-xs text-navy hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                       >
-                        <Code2 className="w-3.5 h-3.5 text-teal-clinical shrink-0" />
+                        <Code2 className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                         <span>ICD-10 / LOINC / RxNorm Codes</span>
                       </button>
                       <button
@@ -1025,7 +1025,7 @@ export function FormEditorWorkspace({
                         }}
                         className="w-full px-3 py-1.5 text-left text-xs text-teal-800 hover:bg-teal-50 flex items-center gap-2.5 cursor-pointer"
                       >
-                        <ClipboardCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                        <ClipboardCheck className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                         <span>AI Pre-Sign Quality Coach</span>
                       </button>
                       <button
@@ -1037,7 +1037,7 @@ export function FormEditorWorkspace({
                         }}
                         className="w-full px-3 py-1.5 text-left text-xs text-teal-800 hover:bg-teal-50 flex items-center gap-2.5 cursor-pointer"
                       >
-                        <Languages className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                        <Languages className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                         <span>Plain-Language Explainer</span>
                       </button>
                       {activeDocument && (
@@ -1091,7 +1091,7 @@ export function FormEditorWorkspace({
                       }}
                       className="w-full px-3 py-1.5 text-left text-xs text-navy hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
-                      <QrCode className="w-3.5 h-3.5 text-teal-clinical shrink-0" />
+                      <QrCode className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                       <span className="truncate">
                         {activeDocument?.verificationCode
                           ? `QR & Verify · ${activeDocument.verificationCode}`
@@ -1150,7 +1150,7 @@ export function FormEditorWorkspace({
                         }}
                         className="w-full px-3 py-1.5 text-left text-xs text-red-700 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer"
                       >
-                        <AlertTriangle className="w-3.5 h-3.5 text-red-700 shrink-0" />
+                        <AlertTriangle className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                         <span>Void Clinical Record</span>
                       </button>
                     )}

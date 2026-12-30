@@ -1129,7 +1129,7 @@ export function PublicSite({
               <div ref={heroSearchContainerRef} className="relative mt-3 max-w-xl">
                 <form onSubmit={handleHeroSearchSubmit} className="flex gap-2">
                   <div className="relative flex-1 min-w-0">
-                    <Search className="w-4 h-4 text-blue-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="search"
                       value={heroSearch}
@@ -1402,7 +1402,7 @@ export function PublicSite({
                           {translateDepartmentName(f.departmentName, langPrefs.primaryLang)} · {translateDocType(f.documentType, primaryLang, docTypeLabel(f.documentType))}
                         </span>
                         <span className="inline-flex items-center gap-1 font-mono tabular-nums text-xs text-slate-500 shrink-0">
-                          <Download className="w-3 h-3 text-teal-600" />
+                          <Download className="w-3 h-3 text-slate-700" />
                           {(f.downloadCount ?? 0).toLocaleString()}
                         </span>
                       </p>
@@ -1742,7 +1742,7 @@ export function PublicSite({
 
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1 min-w-0">
-                      <Search className="w-4 h-4 text-blue-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="search"
                         value={dirQuery}
@@ -1954,7 +1954,7 @@ export function PublicSite({
                                   className="inline-flex items-center gap-1 font-mono tabular-nums text-xs text-slate-500"
                                   title={ui('Downloads')}
                                 >
-                                  <Download className="w-3 h-3 text-teal-600" />
+                                  <Download className="w-3 h-3 text-slate-700" />
                                   {(f.downloadCount ?? 0).toLocaleString()}
                                 </span>
                                 <span className="inline-flex items-center gap-1 font-semibold text-navy">
@@ -2067,7 +2067,7 @@ export function PublicSite({
                       onClick={() => setDetailModalMode('blank')}
                       className="px-4 py-2.5 rounded-md border border-navy bg-white text-xs sm:text-sm font-semibold text-navy hover:bg-slate-50 inline-flex items-center gap-2 cursor-pointer"
                     >
-                      <Eye className="w-4 h-4 text-blue-600" />
+                      <Eye className="w-4 h-4 text-slate-700" />
                       {ui('Preview Form')}
                     </button>
                     <button
@@ -2085,9 +2085,9 @@ export function PublicSite({
                       className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-navy hover:bg-slate-50 disabled:opacity-60 inline-flex items-center gap-2 cursor-pointer"
                     >
                       {detailDownloading ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
+                        <Loader2 className="w-4 h-4 animate-spin text-slate-700" />
                       ) : (
-                        <Download className="w-4 h-4 text-teal-600" />
+                        <Download className="w-4 h-4 text-slate-700" />
                       )}
                       {detailDownloading ? ui('Preparing PDF…') : ui('Download PDF')}
                     </button>
@@ -2096,7 +2096,7 @@ export function PublicSite({
                       onClick={onOpenVerify}
                       className="px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-navy hover:bg-slate-50 inline-flex items-center gap-2 cursor-pointer"
                     >
-                      <QrCode className="w-4 h-4 text-emerald-600" />
+                      <QrCode className="w-4 h-4 text-slate-700" />
                       {ui('Verify Copy')}
                     </button>
                   </div>
@@ -2107,7 +2107,7 @@ export function PublicSite({
 
                   {publicAutoSaveStatus === 'saved' && publicAutoSaveTime && detailModalMode !== 'fill' && (
                     <p className="text-xs text-slate-600 flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                       <span>{ui('Auto-saved')} ({publicAutoSaveTime}).</span>
                       <button
                         type="button"
@@ -2127,7 +2127,7 @@ export function PublicSite({
                     <div>
                       <dt className="text-xs text-slate-500">{ui('Downloads')}</dt>
                       <dd className="mt-0.5 font-mono font-semibold tabular-nums text-teal-clinical inline-flex items-center gap-1.5">
-                        <Download className="w-3.5 h-3.5 text-teal-600" />
+                        <Download className="w-3.5 h-3.5 text-slate-700" />
                         {(detail.downloadCount ?? 0).toLocaleString()}
                       </dd>
                     </div>
@@ -2202,7 +2202,7 @@ export function PublicSite({
                             {translateFormTitle(r.title, lang)}
                           </span>
                           <span className="font-mono text-xs text-slate-400 shrink-0 inline-flex items-center gap-1.5">
-                            <Download className="w-3 h-3 text-teal-600" />
+                            <Download className="w-3 h-3 text-slate-700" />
                             <span className="tabular-nums">{(r.downloadCount ?? 0).toLocaleString()}</span>
                           </span>
                         </button>
@@ -2299,7 +2299,7 @@ export function PublicSite({
                         className="h-8 px-2.5 rounded-md border border-teal-600/40 bg-white text-xs font-semibold text-teal-800 hover:bg-teal-50 inline-flex items-center gap-1.5 cursor-pointer"
                         title="Generate instant QR badge & verification link"
                       >
-                        <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+                        <QrCode className="w-3.5 h-3.5 text-slate-700" />
                         <span>{ui('Instant QR')}</span>
                       </button>
                       <button
@@ -2458,7 +2458,7 @@ export function PublicSite({
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-teal-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={deptQuery}
@@ -2511,7 +2511,7 @@ export function PublicSite({
 
             {filteredDepartments.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-md py-12 px-6 text-center space-y-2">
-                <Building2 className="w-8 h-8 text-teal-600 mx-auto" />
+                <Building2 className="w-8 h-8 text-slate-700 mx-auto" />
                 <p className="text-sm font-semibold text-navy">{t('copy.noDeptsMatch', {q: deptQuery})}</p>
               </div>
             ) : (
@@ -2682,7 +2682,7 @@ export function PublicSite({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-white border border-slate-200 rounded-md p-6 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <FileText className="w-6 h-6 text-blue-600" />
+                  <FileText className="w-6 h-6 text-slate-700" />
                   <span className="font-mono text-xs text-slate-500 tabular-nums">01</span>
                 </div>
                 <h3 className="text-base font-bold text-navy">{t('copy.ab1Title')}</h3>
@@ -2693,7 +2693,7 @@ export function PublicSite({
 
               <div className="bg-white border border-slate-200 rounded-md p-6 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Network className="w-6 h-6 text-teal-600" />
+                  <Network className="w-6 h-6 text-slate-700" />
                   <span className="font-mono text-xs text-slate-500 tabular-nums">02</span>
                 </div>
                 <h3 className="text-base font-bold text-navy">OPES Health Network, EMR Forms API &amp; Medicuria Interoperability</h3>
@@ -2712,7 +2712,7 @@ export function PublicSite({
 
               <div className="bg-white border border-slate-200 rounded-md p-6 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <ShieldCheck className="w-6 h-6 text-emerald-600" />
+                  <ShieldCheck className="w-6 h-6 text-slate-700" />
                   <span className="font-mono text-xs text-slate-500 tabular-nums">03</span>
                 </div>
                 <h3 className="text-base font-bold text-navy">{t('copy.ab2Title')}</h3>
@@ -2723,7 +2723,7 @@ export function PublicSite({
 
               <div className="bg-white border border-slate-200 rounded-md p-6 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Globe className="w-6 h-6 text-indigo-600" />
+                  <Globe className="w-6 h-6 text-slate-700" />
                   <span className="font-mono text-xs text-slate-500 tabular-nums">04</span>
                 </div>
                 <h3 className="text-base font-bold text-navy">{t('copy.ab3Title')}</h3>
@@ -2920,7 +2920,7 @@ export function PublicSite({
               >
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
                   <span>WhatsApp</span>
-                  <Phone className="w-4 h-4 text-teal-clinical" />
+                  <Phone className="w-4 h-4 text-slate-700" />
                 </div>
                 <div className="font-mono text-sm font-semibold text-navy group-hover:underline inline-flex items-center gap-1 tabular-nums">
                   <span>+237 670 41 62 38</span>
@@ -3106,7 +3106,7 @@ export function PublicSite({
                       onClick={() => onNavigate('/docs')}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy hover:text-navy whitespace-nowrap cursor-pointer"
                     >
-                      <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                      <BookOpen className="w-3.5 h-3.5 text-slate-700" />
                       Documentation
                     </button>
                   </div>
@@ -3276,14 +3276,14 @@ export function PublicSite({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 shrink-0 text-xs">
               <div className="bg-slate-50 border border-slate-200 rounded-md px-4 py-3 flex items-center gap-3">
-                <Clock className="w-4 h-4 text-teal-clinical shrink-0" />
+                <Clock className="w-4 h-4 text-slate-700 shrink-0" />
                 <div>
                   <div className="font-semibold text-navy">Onboarding &amp; Demos</div>
                   <div className="text-slate-600 tabular-nums">Response within 24 business hours</div>
                 </div>
               </div>
               <div className="bg-slate-50 border border-slate-200 rounded-md px-4 py-3 flex items-center gap-3">
-                <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
                 <div>
                   <div className="font-semibold text-navy">Compliance &amp; Privacy</div>
                   <div className="text-slate-600">Dedicated DPO &amp; Audit Desk</div>
@@ -3372,7 +3372,7 @@ export function PublicSite({
                     className="w-full p-3 rounded-md border border-slate-200 bg-white flex items-center justify-between gap-3 text-start hover:border-navy cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <QrCode className="w-4 h-4 text-teal-600 shrink-0" />
+                      <QrCode className="w-4 h-4 text-slate-700 shrink-0" />
                       <span className="font-semibold text-navy truncate">{t('copy.verifyPrintedDoc')}</span>
                     </span>
                     <ArrowRight className={`w-3.5 h-3.5 text-slate-400 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
@@ -3383,7 +3383,7 @@ export function PublicSite({
                     className="w-full p-3 rounded-md border border-slate-200 bg-white flex items-center justify-between gap-3 text-start hover:border-navy cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <ClipboardCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <ClipboardCheck className="w-4 h-4 text-slate-700 shrink-0" />
                       <span className="font-semibold text-navy truncate">{t('copy.patientRecords')}</span>
                     </span>
                     <ArrowRight className={`w-3.5 h-3.5 text-slate-400 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
@@ -3394,7 +3394,7 @@ export function PublicSite({
                     className="w-full p-3 rounded-md border border-slate-200 bg-white flex items-center justify-between gap-3 text-start hover:border-navy cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                      <MapPin className="w-4 h-4 text-slate-700 shrink-0" />
                       <span className="font-semibold text-navy truncate">Launch a New Hospital Workspace Free</span>
                     </span>
                     <ArrowRight className={`w-3.5 h-3.5 text-slate-400 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
@@ -3430,8 +3430,8 @@ export function PublicSite({
             <div className="lg:col-span-7">
               {contactRef ? (
                 <div className="bg-white border border-slate-200 rounded-md p-7 sm:p-10 space-y-4">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-emerald-50 border border-emerald-200">
-                    <CheckCircle2 className="w-6 h-6 text-emerald-700" />
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-white border border-slate-300">
+                    <CheckCircle2 className="w-6 h-6 text-slate-800" />
                   </div>
                   <h2 className="font-display text-2xl font-bold text-navy">{t('copy.msgReceived')}</h2>
                   <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -3758,7 +3758,7 @@ export function PublicSite({
                 onClick={() => window.print()}
                 className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5 text-teal-600" />
+                <Printer className="w-3.5 h-3.5 text-slate-700" />
                 <span>Print Notice</span>
               </button>
               <button
@@ -3938,7 +3938,7 @@ export function PublicSite({
                 onClick={() => window.print()}
                 className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5 text-teal-600" />
+                <Printer className="w-3.5 h-3.5 text-slate-700" />
                 <span>Print Terms</span>
               </button>
               <button

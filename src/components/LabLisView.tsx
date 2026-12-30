@@ -171,7 +171,7 @@ export function LabLisView({onOpenMessaging, onOpenPatientChart, onToast}: LabLi
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-navy flex items-center gap-2">
-            <FlaskConical className="w-5 h-5 text-teal-clinical" />
+            <FlaskConical className="w-5 h-5 text-slate-700" />
             Lab Analyzer &amp; LIS Workbench
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">

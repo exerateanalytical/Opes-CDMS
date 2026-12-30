@@ -341,7 +341,7 @@ export function LoginScreen({
               </>
             ) : (
               <>
-                <WifiOff className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                <WifiOff className="w-3.5 h-3.5 text-slate-700" aria-hidden="true" />
                 <span>Offline</span>
               </>
             )}
@@ -441,7 +441,7 @@ export function LoginScreen({
 
             {!isOnline && (
               <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-                <WifiOff className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                <WifiOff className="w-4 h-4 shrink-0 mt-0.5 text-slate-700" />
                 <span>
                   Offline mode detected. Local forms remain accessible on OPES Desktop and will sync to opescdms.com once reconnected.
                 </span>
@@ -453,7 +453,7 @@ export function LoginScreen({
                 role="alert"
                 className="flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-slate-700" />
                 <span>{localError || authError}</span>
               </div>
             )}

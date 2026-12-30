@@ -1318,7 +1318,7 @@ export function HospitalBookDesignerView({
         {/* Clean Institutional Header */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-start gap-3">
-            <BookOpen className="w-7 h-7 text-teal-600 shrink-0 mt-0.5" />
+            <BookOpen className="w-7 h-7 text-slate-700 shrink-0 mt-0.5" />
             <div>
               <h2 className="font-display text-xl font-bold tracking-tight text-navy">
                 {t('wsx.bookTitle')}

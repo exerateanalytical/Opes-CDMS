@@ -156,7 +156,7 @@ export function EditorAiAssistModal({
       <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-teal-700" />
+            <Sparkles className="w-4 h-4 text-slate-700" />
             <h2 className="text-sm font-bold text-slate-900">AI Document Assistant</h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
               Human Review Required
@@ -205,7 +205,7 @@ export function EditorAiAssistModal({
 
         <div className="p-4 overflow-y-auto space-y-3 text-xs">
           <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 flex items-start gap-2">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-700" />
             <span>
               Advisory draft only. Uses zero server-side prompt retention and never modifies or signs this document automatically.
             </span>
@@ -301,7 +301,7 @@ export function EditorAiAssistModal({
                     onClick={() => void copyPlainSummary()}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? <Check className="w-3.5 h-3.5 text-slate-700" /> : <Copy className="w-3.5 h-3.5" />}
                     {copied ? 'Copied' : 'Copy Summary'}
                   </button>
                 )}

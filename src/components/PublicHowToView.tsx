@@ -223,7 +223,7 @@ export function PublicHowToView({
                 >
                   {copiedLink ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-3.5 h-3.5 text-slate-700" />
                       Link Copied
                     </>
                   ) : (
@@ -360,7 +360,7 @@ export function PublicHowToView({
                         className="no-print mt-0.5 shrink-0 text-navy hover:text-teal-700 cursor-pointer"
                       >
                         {done ? (
-                          <CheckSquare className="w-5 h-5 text-emerald-700" />
+                          <CheckSquare className="w-5 h-5 text-slate-700" />
                         ) : (
                           <Square className="w-5 h-5 text-slate-400" />
                         )}
@@ -384,7 +384,7 @@ export function PublicHowToView({
                         </p>
                         {step.tip && (
                           <div className="mt-2.5 flex items-start gap-2 rounded-sm border border-teal-100 bg-teal-50/50 px-3.5 py-2.5 text-xs sm:text-sm text-teal-950">
-                            <Lightbulb className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                            <Lightbulb className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
                             <span>
                               <strong className="font-semibold">Clinical Tip:</strong> {step.tip}
                             </span>
@@ -413,7 +413,7 @@ export function PublicHowToView({
                   onClick={() => onNavigate(activeGuide.relatedDocsPath)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                  <BookOpen className="w-3.5 h-3.5 text-slate-700" />
                   {activeGuide.relatedDocsLabel}
                 </button>
                 {activeGuide.relatedDirectoryQuery && (
@@ -424,7 +424,7 @@ export function PublicHowToView({
                     }
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
                   >
-                    <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                    <FileText className="w-3.5 h-3.5 text-slate-700" />
                     Browse Matching Forms
                   </button>
                 )}
@@ -433,7 +433,7 @@ export function PublicHowToView({
                   onClick={() => onNavigate('/faq')}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
                 >
-                  <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
+                  <HelpCircle className="w-3.5 h-3.5 text-slate-700" />
                   48 FAQs
                 </button>
               </div>
@@ -508,7 +508,7 @@ export function PublicHowToView({
                     onClick={() => onNavigate('/docs')}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
                   >
-                    <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                    <BookOpen className="w-3.5 h-3.5 text-slate-700" />
                     Technical Docs (12)
                   </button>
                   <button
@@ -516,7 +516,7 @@ export function PublicHowToView({
                     onClick={() => onNavigate('/faq')}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
                   >
-                    <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
+                    <HelpCircle className="w-3.5 h-3.5 text-slate-700" />
                     48 FAQs
                   </button>
                 </div>

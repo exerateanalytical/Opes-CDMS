@@ -854,7 +854,7 @@ export function PublicDocsView({
                 onClick={() => onNavigate('/developers')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-cyan-300 bg-cyan-50/60 text-xs font-semibold text-navy hover:border-navy whitespace-nowrap cursor-pointer"
               >
-                <Code2 className="w-3.5 h-3.5 text-cyan-700" />
+                <Code2 className="w-3.5 h-3.5 text-slate-700" />
                 EMR Forms API
               </button>
               <button
@@ -862,7 +862,7 @@ export function PublicDocsView({
                 onClick={() => onNavigate('/how-to')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
               >
-                <Compass className="w-3.5 h-3.5 text-teal-700" />
+                <Compass className="w-3.5 h-3.5 text-slate-700" />
                 How-To Guides (16)
               </button>
               <button
@@ -870,7 +870,7 @@ export function PublicDocsView({
                 onClick={() => onNavigate('/faq')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
               >
-                <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
+                <HelpCircle className="w-3.5 h-3.5 text-slate-700" />
                 56 FAQs
               </button>
               <button
@@ -886,7 +886,7 @@ export function PublicDocsView({
                 onClick={() => onNavigate('/blog')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:border-navy whitespace-nowrap cursor-pointer"
               >
-                <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                <BookOpen className="w-3.5 h-3.5 text-slate-700" />
                 100+ Articles
               </button>
             </div>
@@ -1092,7 +1092,7 @@ export function PublicDocsView({
                         >
                           {copiedCodeKey === sec.id ? (
                             <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-slate-700" />
                               Copied
                             </>
                           ) : (

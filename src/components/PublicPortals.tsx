@@ -115,7 +115,7 @@ export function PublicSignEnvelopeView({token}: {token: string}) {
     <div dir={dir} className="public-glass-shell min-h-screen bg-canvas flex items-center justify-center p-4">
       <div className="w-full max-w-xl bg-white border border-slate-200 rounded-md p-6 space-y-5">
         <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
-          <FileSignature className="w-7 h-7 text-indigo-600 shrink-0" />
+          <FileSignature className="w-7 h-7 text-slate-700 shrink-0" />
           <div>
             <h1 className="text-base font-bold text-navy">{t('sig.envTitle')}</h1>
             <p className="text-xs text-slate-500">{t('sig.envSub')}</p>
@@ -131,7 +131,7 @@ export function PublicSignEnvelopeView({token}: {token: string}) {
           <div className="rounded-md bg-red-50 border border-red-200 p-4 text-xs text-red-700">{error}</div>
         ) : done ? (
           <div className="py-8 text-center space-y-2">
-            <CheckCircle2 className="w-10 h-10 text-teal-clinical mx-auto" />
+            <CheckCircle2 className="w-10 h-10 text-slate-700 mx-auto" />
             <h2 className="text-base font-bold text-navy">{t('sig.envDone')}</h2>
             <p className="text-xs text-slate-600">
               {t('sig.envDoneBody', {
@@ -357,7 +357,7 @@ export function PublicRoiPortalView({
       {mode === 'SUBMIT' ? (
         submittedCode ? (
           <div className="py-6 text-center space-y-2">
-            <CheckCircle2 className="w-10 h-10 text-teal-clinical mx-auto" />
+            <CheckCircle2 className="w-10 h-10 text-slate-700 mx-auto" />
             <h2 className="text-base font-bold text-navy">{t('roi.submitted')}</h2>
             <p className="text-xs text-slate-600">{t('roi.saveCode')}</p>
             <div dir="ltr" className="font-mono text-lg font-bold text-navy bg-slate-50 border border-slate-200 rounded-md py-2">

@@ -295,7 +295,7 @@ export function EmbedFormHostView({sessionToken}: EmbedFormHostViewProps) {
       {submittedResult && (
         <div className="no-print max-w-[920px] mx-auto mb-3 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 text-xs text-emerald-950">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
             <div>
               <div className="font-semibold">
                 Structured Record Captured · <span className="font-mono">{submittedResult.documentUid}</span>
@@ -332,7 +332,7 @@ export function EmbedFormHostView({sessionToken}: EmbedFormHostViewProps) {
 
       {!hidePoweredBy && (
         <div className="no-print max-w-[920px] mx-auto mt-3 flex items-center justify-end gap-1.5 text-xs text-slate-500">
-          <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
+          <ShieldCheck className="w-3.5 h-3.5 text-slate-700" />
           <span>Clinical Form Engine powered by OPES CDMS API</span>
         </div>
       )}

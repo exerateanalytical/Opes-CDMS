@@ -223,7 +223,7 @@ export function PilotSetupWizardView({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-navy flex items-center gap-2">
-            <Rocket className="w-5 h-5 text-teal-clinical" />
+            <Rocket className="w-5 h-5 text-slate-700" />
             Hospital Pilot Setup Wizard
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -364,7 +364,7 @@ export function PilotSetupWizardView({
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               {brandSaved ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />
               ) : (
                 <Circle className="w-4 h-4 text-slate-300 shrink-0" />
               )}
@@ -400,7 +400,7 @@ export function PilotSetupWizardView({
         <form onSubmit={(e) => void handleSetPin(e)} className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
           <div className="flex items-center gap-2">
             {pinDone ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />
             ) : (
               <Circle className="w-4 h-4 text-slate-300 shrink-0" />
             )}
@@ -469,7 +469,7 @@ export function PilotSetupWizardView({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               {(stats?.labOrdersCount ?? 0) > 0 && (stats?.appointmentsCount ?? 0) > 0 ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />
               ) : (
                 <Circle className="w-4 h-4 text-slate-300 shrink-0" />
               )}
@@ -524,7 +524,7 @@ function LinkCheckCard({
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           {done ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />
           ) : (
             <Circle className="w-4 h-4 text-slate-300 shrink-0" />
           )}

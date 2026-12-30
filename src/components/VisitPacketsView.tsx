@@ -630,7 +630,7 @@ export function VisitPacketsView({
                   }}
                   className="w-4 h-4 accent-teal-clinical"
                 />
-                <ShieldCheck className="w-3.5 h-3.5 text-teal-clinical" />
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-700" />
                 <span>Sign as External Referral &amp; Counter-Referral Packet</span>
               </label>
             </div>

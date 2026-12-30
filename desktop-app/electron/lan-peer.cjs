@@ -59,6 +59,40 @@ function safeEqualText(a, b) {
   return crypto.timingSafeEqual(ba, bb);
 }
 
+function deriveLanKey(secret) {
+  return crypto.createHash('sha256').update(`opes-cdms-lan-v1:${String(secret || '')}`).digest();
+}
+
+function encryptLanPayload(secret, obj) {
+  const key = deriveLanKey(secret);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const pt = Buffer.from(JSON.stringify(obj), 'utf8');
+  const ct = Buffer.concat([cipher.update(pt), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return {
+    v: 1,
+    alg: 'aes-256-gcm',
+    iv: iv.toString('base64'),
+    tag: tag.toString('base64'),
+    ct: ct.toString('base64'),
+  };
+}
+
+function decryptLanPayload(secret, envelope) {
+  if (!envelope || envelope.alg !== 'aes-256-gcm' || !envelope.iv || !envelope.tag || typeof envelope.ct !== 'string') {
+    throw new Error('Invalid encrypted LAN payload envelope.');
+  }
+  const key = deriveLanKey(secret);
+  const iv = Buffer.from(envelope.iv, 'base64');
+  const tag = Buffer.from(envelope.tag, 'base64');
+  const ct = Buffer.from(envelope.ct, 'base64');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(tag);
+  const pt = Buffer.concat([decipher.update(ct), decipher.final()]);
+  return JSON.parse(pt.toString('utf8'));
+}
+
 function isPrivateLanAddress(host) {
   let h = String(host || '').trim().toLowerCase();
   if (!h) return false;
@@ -720,8 +754,34 @@ class LanPeerService {
         return;
       }
 
+      const lanSecret = this.getClusterSecret();
+      const wantsEncResp = String(req.headers['x-opes-lan-accept-enc'] || '').toLowerCase() === 'aes-256-gcm';
+      const sendAuthJson = (status, obj) => {
+        if (wantsEncResp && lanSecret) {
+          const envelope = encryptLanPayload(lanSecret, obj);
+          const payload = JSON.stringify(envelope);
+          res.writeHead(status, {
+            'Content-Type': 'application/json',
+            'X-Content-Type-Options': 'nosniff',
+            'X-OPES-LAN-Enc': 'aes-256-gcm',
+          });
+          res.end(payload);
+          return;
+        }
+        this.sendJson(res, status, obj);
+      };
+
+      const parseAuthBody = () => {
+        if (!rawBody) return {};
+        const parsed = JSON.parse(rawBody);
+        if (String(req.headers['x-opes-lan-enc'] || '').toLowerCase() === 'aes-256-gcm') {
+          return decryptLanPayload(lanSecret, parsed);
+        }
+        return parsed;
+      };
+
       if (req.method === 'POST' && urlPath === '/lan/sync/push') {
-        const body = JSON.parse(rawBody || '{}');
+        const body = parseAuthBody();
         const docs = Array.isArray(body.documents) ? body.documents.slice(0, 50) : [];
         const result = this.localDb.applyRemotePeerDocuments(docs);
         this.localDb.appendAudit('LAN_PEER_SYNC_RECEIVED', 'lan-peer', {
@@ -729,7 +789,7 @@ class LanPeerService {
           accepted: result.accepted.length,
           conflicts: result.conflicts.length,
         });
-        this.sendJson(res, 200, result);
+        sendAuthJson(200, result);
         return;
       }
 
@@ -737,7 +797,7 @@ class LanPeerService {
         const q = new URL(req.url || '/', 'http://127.0.0.1');
         const since = q.searchParams.get('since') || '';
         const docs = this.localDb.listDocumentsUpdatedSince(since, 100);
-        this.sendJson(res, 200, {
+        sendAuthJson(200, {
           serverTime: new Date().toISOString(),
           nodeId: this.nodeId,
           documents: docs,
@@ -758,13 +818,13 @@ class LanPeerService {
             }
           }
         }
-        this.sendJson(res, 200, {hashes});
+        sendAuthJson(200, {hashes});
         return;
       }
 
       // Shared Folder LAN Push (inter-department file transfer over local Wi-Fi)
       if (req.method === 'POST' && urlPath === '/lan/shared/push') {
-        const body = JSON.parse(rawBody || '{}');
+        const body = parseAuthBody();
         const items = Array.isArray(body.items) ? body.items.slice(0, 25) : [];
         let accepted = 0;
         for (const it of items) {
@@ -813,7 +873,7 @@ class LanPeerService {
           }
           accepted++;
         }
-        this.sendJson(res, 200, {accepted});
+        sendAuthJson(200, {accepted});
         return;
       }
 
@@ -863,7 +923,7 @@ class LanPeerService {
             fileBase64,
           };
         });
-        this.sendJson(res, 200, {items});
+        sendAuthJson(200, {items});
         return;
       }
 
@@ -871,17 +931,17 @@ class LanPeerService {
       if (req.method === 'GET' && urlPath === '/lan/templates/custom') {
         const templates =
           typeof this.localDb.listCustomTemplates === 'function' ? this.localDb.listCustomTemplates() : [];
-        this.sendJson(res, 200, {templates});
+        sendAuthJson(200, {templates});
         return;
       }
       if (req.method === 'POST' && urlPath === '/lan/templates/custom') {
-        const body = JSON.parse(rawBody || '{}');
+        const body = parseAuthBody();
         const list = Array.isArray(body.templates) ? body.templates.slice(0, 50) : [];
         const resMerge =
           typeof this.localDb.mergeRemoteCustomTemplates === 'function'
             ? this.localDb.mergeRemoteCustomTemplates(list)
             : {accepted: 0};
-        this.sendJson(res, 200, resMerge);
+        sendAuthJson(200, resMerge);
         return;
       }
 
@@ -891,19 +951,19 @@ class LanPeerService {
           typeof this.localDb.listCombinedStaffDirectory === 'function'
             ? this.localDb.listCombinedStaffDirectory()
             : [];
-        this.sendJson(res, 200, {
+        sendAuthJson(200, {
           staff: list.map((s) => ({username: s.username, full_name: s.full_name, role: s.role})),
         });
         return;
       }
       if (req.method === 'POST' && urlPath === '/lan/staff-directory') {
-        const body = JSON.parse(rawBody || '{}');
+        const body = parseAuthBody();
         const list = Array.isArray(body.staff) ? body.staff.slice(0, 200) : [];
         const resDir =
           typeof this.localDb.mergeRemoteStaffDirectory === 'function'
             ? this.localDb.mergeRemoteStaffDirectory(list)
             : {added: 0};
-        this.sendJson(res, 200, resDir);
+        sendAuthJson(200, resDir);
         return;
       }
 
@@ -948,21 +1008,26 @@ class LanPeerService {
     }
 
     const signedFetch = async (method, urlPath, bodyObj) => {
-      const rawBody = bodyObj ? JSON.stringify(bodyObj) : '';
+      const rawBody = bodyObj ? JSON.stringify(encryptLanPayload(activeSecret, bodyObj)) : '';
       const ts = String(Date.now());
       const nonce = crypto.randomBytes(12).toString('hex');
       const sig = hmacSign(activeSecret, `${ts}.${nonce}.${method}.${urlPath}.${rawBody}`);
+      const headers = {
+        'Content-Type': 'application/json',
+        'X-OPES-LAN-TS': ts,
+        'X-OPES-LAN-NONCE': nonce,
+        'X-OPES-LAN-SIG': sig,
+        'X-OPES-LAN-Accept-Enc': 'aes-256-gcm',
+      };
+      if (method === 'POST') headers['X-OPES-LAN-Enc'] = 'aes-256-gcm';
       const res = await fetch(`${base}${urlPath}`, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-OPES-LAN-TS': ts,
-          'X-OPES-LAN-NONCE': nonce,
-          'X-OPES-LAN-SIG': sig,
-        },
+        headers,
         body: method === 'POST' ? rawBody : undefined,
       });
-      const data = await res.json().catch(() => ({}));
+      const rawResp = await res.json().catch(() => ({}));
+      const respEnc = String(res.headers.get('x-opes-lan-enc') || '').toLowerCase() === 'aes-256-gcm';
+      const data = respEnc ? decryptLanPayload(activeSecret, rawResp) : rawResp;
       if (!res.ok) throw new Error(data.error || `LAN peer HTTP ${res.status}`);
       return data;
     };
@@ -1150,9 +1215,18 @@ class LanPeerService {
       lastAutoSyncAt: this.lastAutoSyncAt,
       peers: Array.from(this.peers.values()),
       activeMobileHandoffs: this.mobileSessions.size,
+      encryption: 'AES-256-GCM + HMAC-SHA256',
       lastError: this.lastError,
     };
   }
 }
 
-module.exports = {LanPeerService, DISCOVERY_PORT, SYNC_PORT, resolveConfinedPath, renderMobileHandoffPage};
+module.exports = {
+  LanPeerService,
+  DISCOVERY_PORT,
+  SYNC_PORT,
+  resolveConfinedPath,
+  renderMobileHandoffPage,
+  encryptLanPayload,
+  decryptLanPayload,
+};

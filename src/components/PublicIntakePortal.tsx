@@ -184,7 +184,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
           <OpesBrandLockup markSize={26} />
         </button>
         <label className="inline-flex items-center gap-1.5 text-xs text-slate-700">
-          <Globe className="w-4 h-4 text-blue-600 shrink-0" />
+          <Globe className="w-4 h-4 text-slate-700 shrink-0" />
           <select
             aria-label="Choose language"
             value={lang}
@@ -208,7 +208,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
         ) : receipt ? (
           <div className="bg-white border border-emerald-200 rounded-md p-6 sm:p-8 text-center space-y-4">
             <div className="flex justify-center">
-              <CheckCircle2 className="w-12 h-12 text-emerald-600" />
+              <CheckCircle2 className="w-12 h-12 text-slate-700" />
             </div>
             <h1 className="font-display text-2xl font-bold text-navy">
               {t('Pre-Check-In Submitted')}
@@ -226,7 +226,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
         ) : !data ? (
           <div className="bg-white border border-red-200 rounded-md p-6 space-y-2 text-sm text-red-800">
             <div className="flex items-center gap-2 font-semibold">
-              <AlertCircle className="w-5 h-5 text-red-600" />
+              <AlertCircle className="w-5 h-5 text-slate-700" />
               <span>Intake Link Unavailable</span>
             </div>
             <p className="text-xs text-slate-600">{error || 'Ask reception for an active waiting-room QR code.'}</p>
@@ -247,7 +247,7 @@ export function PublicIntakePortal({token, onBackHome}: PublicIntakePortalProps)
 
             {error && (
               <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                <AlertCircle className="w-4 h-4 shrink-0 text-slate-700" />
                 <span>{error}</span>
               </div>
             )}

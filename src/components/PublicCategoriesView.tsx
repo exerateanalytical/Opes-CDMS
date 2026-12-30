@@ -232,7 +232,7 @@ export function PublicCategoriesView({
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-teal-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={query}

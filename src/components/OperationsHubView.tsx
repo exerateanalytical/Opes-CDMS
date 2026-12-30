@@ -255,7 +255,7 @@ export function OperationsHubView({
       <div className="rounded-md border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
           <div className="flex items-center gap-1.5 font-bold text-navy">
-            <ShieldCheck className="w-4 h-4 text-teal-clinical" />
+            <ShieldCheck className="w-4 h-4 text-slate-700" />
             Procurement &amp; Access Policy
           </div>
           <span className="text-slate-600">
@@ -337,7 +337,7 @@ export function OperationsHubView({
             <div className="p-6 text-center text-xs text-slate-500">Loading approval routing…</div>
           ) : !summary || summary.pendingApprovals.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500 space-y-1">
-              <CheckCircle2 className="w-5 h-5 text-teal-clinical mx-auto" />
+              <CheckCircle2 className="w-5 h-5 text-slate-700 mx-auto" />
               <div>No pending Manager / Finance / CEO approvals.</div>
               <div className="text-xs text-slate-400">Open any saved form and click Start Approval Chain inside the Collaboration Drawer.</div>
             </div>
@@ -369,7 +369,7 @@ export function OperationsHubView({
         <section className="min-w-0 rounded-md border border-slate-200 bg-white overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
             <h2 className="text-xs font-bold text-navy flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-amber-700" />
+              <AlertTriangle className="w-4 h-4 text-slate-700" />
               Contract Renewal Watchlist
             </h2>
             <button

@@ -228,7 +228,7 @@ export function RcmBillingView({onToast}: RcmBillingViewProps) {
       {/* Quick Issue Invoice Card */}
       <form onSubmit={(e) => void handleCreateInvoice(e)} className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
         <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-navy">
-          <Receipt className="w-4 h-4 text-teal-600" />
+          <Receipt className="w-4 h-4 text-slate-700" />
           <span>Issue Encounter Invoice</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">

@@ -726,7 +726,7 @@ export function CollabDrawer({
         <div className="flex items-center gap-1.5 min-w-0">
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
-              collabConnected ? 'bg-emerald-500' : collabReconnecting ? 'bg-amber-500 animate-pulse' : 'bg-slate-300'
+              collabConnected ? 'bg-navy' : collabReconnecting ? 'bg-slate-600' : 'bg-slate-300'
             }`}
           />
           <span className="font-semibold text-slate-700 truncate">
@@ -947,7 +947,7 @@ export function CollabDrawer({
                   {WORKFLOW_STAGE_LABELS[workflowStage] ?? workflowStage}
                 </div>
               </div>
-              {workflowStage === 'EXECUTED' && <Lock className="w-4 h-4 text-teal-clinical" />}
+              {workflowStage === 'EXECUTED' && <Lock className="w-4 h-4 text-slate-700" />}
             </div>
 
             {typeof approvalMeta.ceoThresholdAmount === 'number' && (
@@ -1006,9 +1006,9 @@ export function CollabDrawer({
                           {step.stepOrder}. {step.roleLabel}
                         </span>
                         {step.status === 'APPROVED' ? (
-                          <CheckCircle2 className="w-4 h-4 text-teal-clinical" />
+                          <CheckCircle2 className="w-4 h-4 text-slate-700" />
                         ) : step.status === 'REJECTED' ? (
-                          <XCircle className="w-4 h-4 text-red-700" />
+                          <XCircle className="w-4 h-4 text-slate-700" />
                         ) : (
                           <Clock className="w-4 h-4 text-slate-400" />
                         )}
@@ -1508,7 +1508,7 @@ export function CollabDrawer({
                         }
                         className="w-full inline-flex items-center justify-center gap-1 rounded-md border border-slate-300 bg-slate-50 py-1 text-[11px] font-semibold text-navy hover:bg-slate-100 cursor-pointer"
                       >
-                        {copiedMsgId === 'latest' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                        {copiedMsgId === 'latest' ? <Check className="w-3 h-3 text-slate-700" /> : <Copy className="w-3 h-3" />}
                         {copiedMsgId === 'latest' ? 'Copied message template' : 'Copy Email / WhatsApp Message'}
                       </button>
                     )}

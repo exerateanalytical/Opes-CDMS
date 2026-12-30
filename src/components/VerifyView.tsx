@@ -337,7 +337,7 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
             className="flex flex-col sm:flex-row gap-2.5 bg-white border border-slate-200 rounded-md p-3"
           >
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-blue-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 dir="ltr"
@@ -392,7 +392,7 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
                 onClick={() => qrImageInputRef.current?.click()}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
               >
-                <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+                <QrCode className="w-3.5 h-3.5 text-slate-700" />
                 Upload QR Image
               </button>
               <button
@@ -439,7 +439,7 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
 
           {error && (
             <div className="mt-5 border border-red-200 bg-white rounded-md p-4 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
               <div>
                 <h2 className="text-sm font-semibold text-red-900">{t('ver.failed')}</h2>
                 <p className="text-xs sm:text-sm text-red-700 mt-0.5">{error}</p>
@@ -456,9 +456,9 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {result.valid && result.status !== 'VOID' ? (
-                    <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-6 h-6 text-slate-700 shrink-0" />
                   ) : (
-                    <AlertCircle className="w-6 h-6 text-red-600 shrink-0" />
+                    <AlertCircle className="w-6 h-6 text-slate-700 shrink-0" />
                   )}
                   <div className="min-w-0">
                     <h2 className={`text-sm font-bold ${result.status === 'VOID' ? 'text-red-900' : 'text-navy'}`}>
@@ -491,7 +491,7 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
                     }}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                   >
-                    {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Link2 className="w-3.5 h-3.5 text-teal-clinical" />}
+                    {copiedLink ? <Check className="w-3.5 h-3.5 text-slate-700" /> : <Link2 className="w-3.5 h-3.5 text-slate-700" />}
                     {copiedLink ? 'Link Copied' : 'Copy Verify Link'}
                   </button>
                   <button
@@ -609,9 +609,9 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
                 }`}
               >
                 {codResult.valid ? (
-                  <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
+                  <ShieldCheck className="w-6 h-6 text-slate-700 shrink-0" />
                 ) : (
-                  <ShieldAlert className="w-6 h-6 text-red-600 shrink-0" />
+                  <ShieldAlert className="w-6 h-6 text-slate-700 shrink-0" />
                 )}
                 <div>
                   <h2 className="text-sm font-bold text-navy">
@@ -706,7 +706,7 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
                 e.target.value = '';
               }}
             />
-            <FileKey2 className="w-8 h-8 text-indigo-600 mx-auto" />
+            <FileKey2 className="w-8 h-8 text-slate-700 mx-auto" />
             <div>
               <h2 className="text-sm font-bold text-navy">
                 {t('ver.pkiHeading')}
@@ -733,7 +733,7 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
 
           {pkiError && (
             <div className="border border-red-200 bg-white rounded-md p-4 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
               <div>
                 <h3 className="text-sm font-semibold text-red-900">{t('ver.pkiErrTitle')}</h3>
                 <p className="text-xs text-red-700 mt-0.5">{pkiError}</p>
@@ -749,9 +749,9 @@ export function VerifyView({initialCode = '', autoStartScanner = 0}: VerifyViewP
                 }`}
               >
                 {pkiResult.valid ? (
-                  <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                  <ShieldCheck className="w-6 h-6 text-slate-700 shrink-0 mt-0.5" />
                 ) : (
-                  <ShieldAlert className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
+                  <ShieldAlert className="w-6 h-6 text-slate-700 shrink-0 mt-0.5" />
                 )}
                 <div>
                   <h2 className={`text-sm font-bold ${pkiResult.valid ? 'text-navy' : 'text-red-900'}`}>

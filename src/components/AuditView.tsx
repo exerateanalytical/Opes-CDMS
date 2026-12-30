@@ -224,9 +224,9 @@ export function AuditView({embedded = false}: {embedded?: boolean} = {}) {
         >
           <div className="flex items-start gap-2">
             {chainReport.valid ? (
-              <CheckCircle2 className="w-4 h-4 text-teal-clinical mt-0.5 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-slate-700 mt-0.5 shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-red-700 mt-0.5 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-slate-700 mt-0.5 shrink-0" />
             )}
             <div>
               <div className="font-bold">

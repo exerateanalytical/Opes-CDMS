@@ -1360,7 +1360,7 @@ export function DmsVaultView({
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-md overflow-hidden min-w-0">
               {vaultFiles.length === 0 ? (
                 <div className="py-12 px-6 text-center space-y-3">
-                  <Archive className="w-8 h-8 text-blue-600 mx-auto" />
+                  <Archive className="w-8 h-8 text-slate-700 mx-auto" />
                   <div className="space-y-1 max-w-md mx-auto">
                     <h3 className="text-sm font-bold text-navy">
                       {vaultQuery || vaultCatFilter !== 'ALL'
@@ -1493,7 +1493,7 @@ export function DmsVaultView({
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-4 min-w-0">
               {!selectedVaultFile ? (
                 <div className="py-12 px-4 text-center space-y-3">
-                  <FileSearch className="w-8 h-8 text-indigo-600 mx-auto" />
+                  <FileSearch className="w-8 h-8 text-slate-700 mx-auto" />
                   <div className="space-y-1">
                     <h3 className="text-sm font-bold text-navy">{t('wsx.vaultInspect')}</h3>
                     <p className="text-xs text-slate-500 max-w-xs mx-auto">
@@ -2226,7 +2226,7 @@ export function DmsVaultView({
             <div className="bg-amber-50 border border-amber-300 rounded-md p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4 text-amber-800" />
+                  <ShieldAlert className="w-4 h-4 text-slate-700" />
                   Place Legal / Litigation Hold on {holdTarget.uid} ({holdTarget.title})
                 </div>
                 <button
@@ -2813,7 +2813,7 @@ export function DmsVaultView({
                   checked={uploadRunOcr}
                   onChange={(e) => setUploadRunOcr(e.target.checked)}
                 />
-                <ScanText className="w-3.5 h-3.5 text-teal-clinical" />
+                <ScanText className="w-3.5 h-3.5 text-slate-700" />
                 <span>Run Gemini Multimodal OCR &amp; Auto-Index on Upload</span>
               </label>
             </div>

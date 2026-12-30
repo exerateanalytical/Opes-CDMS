@@ -284,7 +284,7 @@ export function PharmacyView({onOpenMessaging, onOpenPatientChart, onToast}: Pha
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-navy flex items-center gap-2">
-            <Pill className="w-5 h-5 text-teal-clinical" />
+            <Pill className="w-5 h-5 text-slate-700" />
             Pharmacy &amp; Dispensing
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -627,9 +627,9 @@ export function PharmacyView({onOpenMessaging, onOpenPatientChart, onToast}: Pha
                         }`}
                       >
                         {isHighAlert ? (
-                          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
+                          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-slate-700" />
                         ) : (
-                          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-slate-700" />
                         )}
                         <span>
                           <strong>{isHighAlert ? 'HIGH ALLERGY ALERT:' : 'CAUTION:'}</strong> {alert.reason}

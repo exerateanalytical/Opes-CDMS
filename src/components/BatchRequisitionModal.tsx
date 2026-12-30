@@ -370,7 +370,7 @@ export function BatchRequisitionModal({
           <>
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
               <div className="p-3.5 rounded-md border border-teal-200 bg-teal-50 text-teal-950 flex items-start gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                 <div className="text-xs space-y-1 min-w-0">
                   <div className="font-bold">
                     Packet {receipt.packetId} created with {receipt.createdCount} linked requisition
@@ -695,7 +695,7 @@ export function BatchRequisitionModal({
 
                 {/* Quick Bundles */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                   {QUICK_BUNDLES.map((bundle) => {
                     const validCount = bundle.codes.filter((c) => availableCodeSet.has(c)).length;
                     if (validCount === 0) return null;

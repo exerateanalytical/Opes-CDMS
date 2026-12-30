@@ -178,7 +178,7 @@ export function CsvImportModal({mode, onClose, onImported}: CsvImportModalProps)
 
           {error && (
             <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">
-              <AlertCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}

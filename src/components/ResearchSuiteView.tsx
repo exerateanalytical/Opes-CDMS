@@ -968,7 +968,7 @@ export function ResearchSuiteView({
                 onClick={() => void handleDownloadExport('SDTM_CSV')}
                 className="h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-teal-700" />
+                <Download className="w-3.5 h-3.5 text-slate-700" />
                 <span>SDTM CSV</span>
               </button>
               <button
@@ -976,7 +976,7 @@ export function ResearchSuiteView({
                 onClick={() => void handleDownloadExport('ODM_XML')}
                 className="h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-indigo-700" />
+                <Download className="w-3.5 h-3.5 text-slate-700" />
                 <span>CDISC ODM XML</span>
               </button>
             </div>
@@ -2043,7 +2043,7 @@ export function ResearchSuiteView({
                     onClick={() => selectedStudyId && void loadGapScan(selectedStudyId)}
                     className="h-9 px-3.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-slate-700" />
                     <span>{scanningGaps ? 'Scanning…' : 'Re-Run Full Scan'}</span>
                   </button>
                   <button
@@ -2472,7 +2472,7 @@ export function ResearchSuiteView({
                         onClick={() => onOpenTemplateCode(tpl.code)}
                         className="h-8 px-3 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <FlaskConical className="w-3.5 h-3.5 text-teal-700" />
+                        <FlaskConical className="w-3.5 h-3.5 text-slate-700" />
                         <span>Open &amp; Fill Governed Form</span>
                       </button>
                     )}

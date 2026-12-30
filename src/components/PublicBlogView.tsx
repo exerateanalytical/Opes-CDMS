@@ -785,7 +785,7 @@ export function PublicBlogView({
                 onClick={() => onNavigate('/docs')}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-navy cursor-pointer"
               >
-                <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                <BookOpen className="w-3.5 h-3.5 text-slate-700" />
                 Open Technical Docs
               </button>
             </div>
@@ -833,8 +833,8 @@ export function PublicBlogView({
                       {(activePost.ratingCount ?? 0) > 0 && (
                         <>
                           <span>·</span>
-                          <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
-                            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                          <span className="inline-flex items-center gap-1 text-slate-700 font-semibold">
+                            <Star className="w-3.5 h-3.5 text-slate-700" />
                             {(activePost.ratingAvg ?? 0).toFixed(1)} ({activePost.ratingCount})
                           </span>
                         </>
@@ -872,7 +872,7 @@ export function PublicBlogView({
                           onClick={() => void handleCopyLink()}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                         >
-                          {copiedLink ? <Check className="w-3.5 h-3.5 text-teal-700" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedLink ? <Check className="w-3.5 h-3.5 text-slate-900" /> : <Copy className="w-3.5 h-3.5" />}
                           {copiedLink ? 'Link Copied' : 'Copy Link'}
                         </button>
                         <a
@@ -934,7 +934,7 @@ export function PublicBlogView({
                   {activePost.relatedFormCodes && activePost.relatedFormCodes.length > 0 && (
                     <section className="no-print mt-8 p-5 rounded-md border border-slate-200 bg-slate-50/70 space-y-3">
                       <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                        <FileText className="w-4 h-4 text-teal-700" />
+                        <FileText className="w-4 h-4 text-slate-700" />
                         Related OPES CDMS Master Clinical Templates
                       </div>
                       <p className="text-xs sm:text-sm text-slate-600">
@@ -949,7 +949,7 @@ export function PublicBlogView({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white font-mono text-xs font-semibold text-navy hover:border-navy cursor-pointer"
                           >
                             {code}
-                            <ArrowRight className="w-3 h-3 text-teal-700" />
+                            <ArrowRight className="w-3 h-3 text-slate-700" />
                           </button>
                         ))}
                       </div>
@@ -991,8 +991,8 @@ export function PublicBlogView({
                               <Star
                                 className={`w-6 h-6 transition-colors ${
                                   active
-                                    ? 'fill-amber-400 text-amber-500'
-                                    : 'text-slate-300 hover:text-amber-400'
+                                    ? 'text-navy'
+                                    : 'text-slate-300 hover:text-slate-600'
                                 }`}
                               />
                             </button>
@@ -1115,7 +1115,7 @@ export function PublicBlogView({
                                   <span className="font-bold text-slate-900">{c.authorName}</span>
                                   {c.isVerifiedStaff && (
                                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800">
-                                      <BadgeCheck className="w-3.5 h-3.5 text-teal-700" />
+                                      <BadgeCheck className="w-3.5 h-3.5 text-slate-700" />
                                       Verified Clinician
                                     </span>
                                   )}
@@ -1199,7 +1199,7 @@ export function PublicBlogView({
                   {/* Embedded Article QR Code Card */}
                   <div className="rounded-md border border-slate-200 bg-white p-4 space-y-3">
                     <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider font-semibold text-navy">
-                      <QrCode className="w-4 h-4 text-teal-700" />
+                      <QrCode className="w-4 h-4 text-slate-700" />
                       Verified Article QR Code
                     </div>
                     <div className="flex items-center gap-3.5">
@@ -1241,7 +1241,7 @@ export function PublicBlogView({
                   <div className="rounded-md border border-slate-200 bg-white p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold text-navy">
-                        <History className="w-4 h-4 text-teal-700" />
+                        <History className="w-4 h-4 text-slate-700" />
                         Version &amp; Edit History
                       </div>
                       <span className="font-mono text-xs font-bold text-navy tabular-nums">
@@ -1474,7 +1474,7 @@ export function PublicBlogView({
                       onClick={() => onNavigate('/what-is-opes-cdms')}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
                     >
-                      <Info className="w-3.5 h-3.5 text-sky-700" />
+                      <Info className="w-3.5 h-3.5 text-slate-700" />
                       What Is OPES CDMS?
                     </button>
                     <button
@@ -1482,7 +1482,7 @@ export function PublicBlogView({
                       onClick={() => onNavigate('/directory')}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap cursor-pointer"
                     >
-                      <ShieldCheck className="w-3.5 h-3.5 text-teal-300" />
+                      <ShieldCheck className="w-3.5 h-3.5 text-slate-700" />
                       Browse Clinical Forms
                     </button>
                   </div>

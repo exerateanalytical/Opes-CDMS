@@ -276,7 +276,7 @@ export function PublicPricingView({
         {!billingEnabled && (
           <div className="bg-white border border-emerald-200 rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 text-sm text-emerald-900">
-              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <ShieldCheck className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
               <div>
                 <div className="font-semibold">{t('price.freeBannerTitle')}</div>
                 <div className="text-xs text-slate-600 mt-0.5">
@@ -399,7 +399,7 @@ export function PublicPricingView({
                     <ul className="space-y-2 pt-2 border-t border-slate-100">
                       {plan.features.map((feat) => (
                         <li key={feat} className="flex items-start gap-2 text-xs text-slate-700">
-                          <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <Check className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
                           <span>{feat}</span>
                         </li>
                       ))}
@@ -536,7 +536,7 @@ export function PublicPricingView({
                     <ul className="space-y-1.5 pt-2 border-t border-slate-100">
                       {plan.highlights.slice(0, 4).map((feat: string) => (
                         <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-700">
-                          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <Check className="w-3.5 h-3.5 text-slate-700 shrink-0 mt-0.5" />
                           <span>{feat}</span>
                         </li>
                       ))}
@@ -641,7 +641,7 @@ export function PublicPricingView({
                     <ul className="space-y-1.5 pt-2 border-t border-slate-100">
                       {plan.highlights.map((item) => (
                         <li key={item} className="flex items-start gap-2 text-xs text-slate-700">
-                          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <Check className="w-3.5 h-3.5 text-slate-700 shrink-0 mt-0.5" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -685,7 +685,7 @@ export function PublicPricingView({
               onClick={() => onNavigate('/developers')}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Code2 className="w-3.5 h-3.5 text-cyan-700" />
+              <Code2 className="w-3.5 h-3.5 text-slate-700" />
               <span>Compare EMR Forms API Plans</span>
             </button>
           </div>

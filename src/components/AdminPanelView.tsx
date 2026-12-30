@@ -1276,9 +1276,9 @@ export function AdminPanelView({
           >
             <div className="flex items-center gap-2 min-w-0">
               {notice.tone === 'ok' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />
               ) : (
-                <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+                <ShieldAlert className="w-4 h-4 text-slate-700 shrink-0" />
               )}
               <span className="break-words">{notice.text}</span>
             </div>
@@ -1321,7 +1321,7 @@ export function AdminPanelView({
             {overviewError && !overview && (
               <div className="rounded-md border border-red-200 bg-red-50 px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-red-900">
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+                  <ShieldAlert className="w-4 h-4 text-slate-700 shrink-0" />
                   <span>{overviewError}</span>
                 </div>
                 <button
@@ -1530,7 +1530,7 @@ export function AdminPanelView({
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <section className="bg-white border border-slate-200 rounded-md p-5 space-y-3">
                     <div className="flex items-center gap-2">
-                      <Activity className="w-4 h-4 text-emerald-600" />
+                      <Activity className="w-4 h-4 text-slate-700" />
                       <h3 className="text-sm font-bold text-navy">Production Readiness (/readyz)</h3>
                     </div>
                     <dl className="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-x-4 gap-y-1.5 sm:gap-y-2.5 text-xs">
@@ -1555,7 +1555,7 @@ export function AdminPanelView({
 
                   <section className="bg-white border border-slate-200 rounded-md p-5 space-y-3">
                     <div className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-blue-600" />
+                      <Mail className="w-4 h-4 text-slate-700" />
                       <h3 className="text-sm font-bold text-navy">Test SMTP Email Delivery</h3>
                     </div>
                     <p className="text-xs text-slate-600">

@@ -368,7 +368,7 @@ export function AdminOverviewCharts({refreshSignal = 0, onNavigate}: AdminOvervi
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900">
           <span className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-slate-700 shrink-0" />
             {error}
           </span>
           <button

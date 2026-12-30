@@ -516,7 +516,7 @@ export function DashboardView({
               onClick={onOpenOcrScanner}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <ScanText className="w-3.5 h-3.5 text-teal-clinical" />
+              <ScanText className="w-3.5 h-3.5 text-slate-700" />
               <span>Scan Results → Ward</span>
             </button>
           )}
@@ -562,7 +562,7 @@ export function DashboardView({
           onClick={() => (onOpenQueue ? onOpenQueue() : onOpenRecords('IN_REVIEW'))}
           className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
         >
-          <CheckCircle2 className="w-5 h-5 text-teal-clinical shrink-0 mt-0.5" />
+          <CheckCircle2 className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-xs sm:text-sm font-semibold text-navy truncate">{t('ws.navQueue')}</span>
@@ -595,7 +595,7 @@ export function DashboardView({
               onClick={onOpenPharmacy}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
             >
-              <Pill className="w-3.5 h-3.5 text-teal-clinical" />
+              <Pill className="w-3.5 h-3.5 text-slate-700" />
               Pharmacy &amp; Dispensing
             </button>
           )}
@@ -605,7 +605,7 @@ export function DashboardView({
               onClick={onOpenLabLis}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
             >
-              <FlaskConical className="w-3.5 h-3.5 text-teal-clinical" />
+              <FlaskConical className="w-3.5 h-3.5 text-slate-700" />
               Lab &amp; LIS
             </button>
           )}
@@ -615,7 +615,7 @@ export function DashboardView({
               onClick={onOpenSchedule}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
             >
-              <CalendarDays className="w-3.5 h-3.5 text-teal-clinical" />
+              <CalendarDays className="w-3.5 h-3.5 text-slate-700" />
               Doctor Schedule
             </button>
           )}
@@ -625,7 +625,7 @@ export function DashboardView({
               onClick={onOpenMessaging}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
             >
-              <MessageSquare className="w-3.5 h-3.5 text-teal-clinical" />
+              <MessageSquare className="w-3.5 h-3.5 text-slate-700" />
               SMS &amp; WhatsApp
             </button>
           )}
@@ -1389,7 +1389,7 @@ export function DashboardView({
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       {isClear ? (
-                        <CheckCircle2 className="w-4 h-4 text-teal-clinical mt-0.5 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-slate-700 mt-0.5 shrink-0" />
                       ) : (
                         <span className="font-mono text-xs font-semibold text-navy mt-0.5 w-5 shrink-0 tabular-nums">
                           {item.step}.

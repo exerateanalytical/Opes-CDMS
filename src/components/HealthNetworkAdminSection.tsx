@@ -197,7 +197,7 @@ export function HealthNetworkAdminSection() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-navy flex items-center gap-2">
-            <Link2 className="w-5 h-5 text-teal-clinical" />
+            <Link2 className="w-5 h-5 text-slate-700" />
             <span>{t('hn.title')}</span>
           </h3>
           <p className="text-[14px] text-slate-600 mt-0.5">{t('hn.subtitle')}</p>
@@ -329,7 +329,7 @@ export function HealthNetworkAdminSection() {
           onClick={() => void handleTest()}
           className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md border border-slate-300 bg-white text-[14px] font-semibold text-navy hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
         >
-          {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-teal-clinical" />}
+          {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-slate-700" />}
           {t('hn.testBtn')}
         </button>
         <button

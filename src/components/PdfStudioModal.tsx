@@ -1301,7 +1301,7 @@ export function PdfStudioModal({
                 {/* X.509 PKI Digital Signature */}
                 <div className="border border-slate-200 rounded-md p-4 space-y-3 bg-white">
                   <div className="flex items-center gap-2">
-                    <FileKey2 className="w-4 h-4 text-emerald-700" />
+                    <FileKey2 className="w-4 h-4 text-slate-700" />
                     <h4 className="text-xs font-semibold text-slate-900">
                       X.509 PKI Digital Signature
                     </h4>

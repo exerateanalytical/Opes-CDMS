@@ -128,7 +128,7 @@ export function HospitalSealStudio({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-navy flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
             Pre-Designed Official Hospital Seal Studio (10 Editable Seals)
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -228,7 +228,7 @@ export function HospitalSealStudio({
                   onClick={() => void handleApply(true)}
                   className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-navy hover:bg-slate-50 disabled:opacity-45 whitespace-nowrap cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3 text-teal-700" />
+                  <Sparkles className="w-3 h-3 text-slate-700" />
                   Seal + Watermark
                 </button>
               )}

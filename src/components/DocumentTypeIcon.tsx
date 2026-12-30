@@ -29,20 +29,6 @@ const DOCUMENT_TYPE_ICON_MAP: Record<DocumentTypeCode, ComponentType<{className?
   CHART: LineChart,
 };
 
-const DOCUMENT_TYPE_COLOR_MAP: Record<DocumentTypeCode, string> = {
-  NOTE: 'text-teal-600',
-  FORM: 'text-blue-600',
-  CONSENT: 'text-indigo-600',
-  REPORT: 'text-sky-600',
-  ORDER: 'text-amber-600',
-  CHECKLIST: 'text-emerald-600',
-  ASSESSMENT: 'text-rose-600',
-  CERTIFICATE: 'text-violet-600',
-  PRESCRIPTION: 'text-cyan-600',
-  DISCHARGE: 'text-orange-600',
-  CHART: 'text-teal-700',
-};
-
 export function getDocumentTypeIcon(type?: string | null): ComponentType<{className?: string}> {
   if (type && type in DOCUMENT_TYPE_ICON_MAP) {
     return DOCUMENT_TYPE_ICON_MAP[type as DocumentTypeCode];
@@ -50,11 +36,8 @@ export function getDocumentTypeIcon(type?: string | null): ComponentType<{classN
   return FileText;
 }
 
-export function getDocumentTypeIconColor(type?: string | null): string {
-  if (type && type in DOCUMENT_TYPE_COLOR_MAP) {
-    return DOCUMENT_TYPE_COLOR_MAP[type as DocumentTypeCode];
-  }
-  return 'text-blue-600';
+export function getDocumentTypeIconColor(_type?: string | null): string {
+  return 'text-slate-700';
 }
 
 interface DocumentTypeIconProps {
@@ -72,7 +55,7 @@ export function DocumentTypeIcon({
 }
 
 export function AllTypesIcon({
-  className = 'w-3.5 h-3.5 text-indigo-600 shrink-0',
+  className = 'w-3.5 h-3.5 text-slate-700 shrink-0',
 }: {
   className?: string;
 }) {

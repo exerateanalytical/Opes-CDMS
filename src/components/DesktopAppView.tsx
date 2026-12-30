@@ -524,9 +524,9 @@ export function DesktopAppView({
             }`}
           >
             {downloadError ? (
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-slate-700" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-slate-700" />
             )}
             <span>{downloadError || downloadNote}</span>
           </div>
@@ -562,7 +562,7 @@ export function DesktopAppView({
             <section className="grid grid-cols-1 md:grid-cols-3 gap-8 border-b border-slate-200 pb-9">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 text-navy font-semibold text-sm">
-                  <Database className="w-4 h-4 text-teal-clinical" />
+                  <Database className="w-4 h-4 text-slate-700" />
                   <span>Bundled offline SQLite</span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -574,7 +574,7 @@ export function DesktopAppView({
               </div>
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 text-navy font-semibold text-sm">
-                  <Wifi className="w-4 h-4 text-teal-clinical" />
+                  <Wifi className="w-4 h-4 text-slate-700" />
                   <span>Same-network LAN collab</span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -585,7 +585,7 @@ export function DesktopAppView({
               </div>
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 text-navy font-semibold text-sm">
-                  <Globe className="w-4 h-4 text-teal-clinical" />
+                  <Globe className="w-4 h-4 text-slate-700" />
                   <span>7-day verify &amp; sync</span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -637,7 +637,7 @@ export function DesktopAppView({
                 onClick={() => void handleCopyDownloadLink()}
                 className="h-9 px-3.5 rounded-md border border-slate-300 bg-white text-navy text-xs font-semibold inline-flex items-center gap-1.5 hover:border-navy shrink-0 cursor-pointer"
               >
-                {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-slate-700" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedLink ? 'Copied link' : 'Copy link'}</span>
               </button>
             </section>
@@ -893,7 +893,7 @@ export function DesktopAppView({
             <section className="grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-slate-200 pb-8">
               <div className="space-y-2.5">
                 <div className="inline-flex items-center gap-2 text-navy font-semibold text-sm">
-                  <Laptop className="w-4 h-4 text-teal-clinical" />
+                  <Laptop className="w-4 h-4 text-slate-700" />
                   <span>Desktop ↔ Desktop (Zero Internet)</span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -906,7 +906,7 @@ export function DesktopAppView({
               </div>
               <div className="space-y-2.5">
                 <div className="inline-flex items-center gap-2 text-navy font-semibold text-sm">
-                  <Smartphone className="w-4 h-4 text-teal-clinical" />
+                  <Smartphone className="w-4 h-4 text-slate-700" />
                   <span>Mobile App ↔ Desktop (Hospital Wi-Fi)</span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -1103,7 +1103,7 @@ export function DesktopAppView({
             {/* Verify Certificate */}
             <section className="space-y-4 border-b border-slate-200 pb-9">
               <h2 className="font-display text-lg font-bold text-navy inline-flex items-center gap-2">
-                <FileKey2 className="w-4 h-4 text-teal-clinical" />
+                <FileKey2 className="w-4 h-4 text-slate-700" />
                 <span>Verify a desktop license certificate</span>
               </h2>
               <form onSubmit={(e) => void handleVerify(e)} className="space-y-3">
@@ -1141,7 +1141,7 @@ export function DesktopAppView({
             <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-2.5">
                 <div className="inline-flex items-center gap-2 text-navy font-semibold text-sm">
-                  <ShieldCheck className="w-4 h-4 text-teal-clinical" />
+                  <ShieldCheck className="w-4 h-4 text-slate-700" />
                   <span>About &amp; Contact</span>
                 </div>
                 <p className="text-sm text-slate-600 leading-relaxed">
@@ -1152,21 +1152,21 @@ export function DesktopAppView({
               </div>
               <div className="space-y-2 text-xs sm:text-sm text-slate-700">
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-teal-clinical shrink-0" />
+                  <Mail className="w-4 h-4 text-slate-700 shrink-0" />
                   <a href={`mailto:${OPES_CONTACT.email}`} className="font-mono text-navy hover:underline">
                     {OPES_CONTACT.email}
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-teal-clinical shrink-0" />
+                  <Phone className="w-4 h-4 text-slate-700 shrink-0" />
                   <span className="font-mono tabular-nums">{OPES_CONTACT.phone}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-teal-clinical shrink-0" />
+                  <MapPin className="w-4 h-4 text-slate-700 shrink-0" />
                   <span>{OPES_CONTACT.address}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-teal-clinical shrink-0" />
+                  <Globe className="w-4 h-4 text-slate-700 shrink-0" />
                   <span className="font-mono text-slate-600">
                     {OPES_CONTACT.website} · {OPES_CONTACT.syncPortal}
                   </span>

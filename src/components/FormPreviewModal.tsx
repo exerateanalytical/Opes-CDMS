@@ -554,9 +554,9 @@ export function FormPreviewModal({
               title="Download genuine multi-sheet Microsoft Excel (.xlsx) workbook"
             >
               {downloading === 'xlsx' ? (
-                <Loader2 className="w-3.5 h-3.5 text-emerald-800 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 text-slate-700 animate-spin" />
               ) : (
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-800" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-slate-700" />
               )}
               Excel (.xlsx)
             </button>
@@ -601,7 +601,7 @@ export function FormPreviewModal({
         {mode === 'fill' && !hasRegisterTable && patients.length > 0 && (
           <div className="no-print px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold text-navy">
-              <UserCheck className="w-3.5 h-3.5 text-teal-clinical" />
+              <UserCheck className="w-3.5 h-3.5 text-slate-700" />
               Auto-Fill Patient:
             </span>
             <select

@@ -101,7 +101,7 @@ export function PublicRoiDeliveryView({token}: {token: string}) {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center"><Lock className="w-5 h-5" /></div>
+            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center"><Lock className="w-5 h-5" /></div>
             <div>
               <h1 className="text-base font-semibold text-slate-900">Protected ROI Release</h1>
               <p className="text-xs text-slate-500">Enter the passcode sent by Health Information Management.</p>
@@ -121,7 +121,7 @@ export function PublicRoiDeliveryView({token}: {token: string}) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
-          <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto" />
+          <AlertTriangle className="w-8 h-8 text-slate-700 mx-auto" />
           <h1 className="text-base font-semibold text-slate-900">Release Unavailable</h1>
           <p className="text-sm text-slate-600">{error}</p>
         </div>
@@ -154,7 +154,7 @@ export function PublicRoiDeliveryView({token}: {token: string}) {
               {bundle.documents.map((d) => (
                 <div key={d.id} className="py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <FileText className="w-4 h-4 text-teal-700 shrink-0" />
+                    <FileText className="w-4 h-4 text-slate-700 shrink-0" />
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 truncate">{d.title}</div>
                       <div className="text-[11px] font-mono text-slate-500">{d.uid} · {d.contentHash.slice(0, 16)}…</div>

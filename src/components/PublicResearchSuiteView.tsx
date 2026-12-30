@@ -107,7 +107,7 @@ export function PublicResearchSuiteView({
             className="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-md border border-slate-200 bg-white text-sm font-semibold text-navy cursor-pointer"
           >
             <span className="inline-flex items-center gap-2">
-              <Menu className="w-4 h-4 text-teal-700" />
+              <Menu className="w-4 h-4 text-slate-700" />
               <span>Research Suite Outline</span>
             </span>
             {mobileTocOpen ? <X className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
@@ -224,7 +224,7 @@ export function PublicResearchSuiteView({
                   onClick={() => onNavigate('/directory')}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-navy hover:border-navy cursor-pointer"
                 >
-                  <FileText className="w-4 h-4 text-teal-700" />
+                  <FileText className="w-4 h-4 text-slate-700" />
                   <span>Browse All 88 EDC &amp; eTMF Forms</span>
                 </button>
               </div>
@@ -325,7 +325,7 @@ export function PublicResearchSuiteView({
                   const Icon = c.icon;
                   return (
                     <div key={c.title} className="border border-slate-200 rounded-md p-4 space-y-2">
-                      <Icon className="w-4 h-4 text-teal-700" />
+                      <Icon className="w-4 h-4 text-slate-700" />
                       <div className="font-bold text-navy">{c.title}</div>
                       <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
                     </div>
@@ -433,7 +433,7 @@ export function PublicResearchSuiteView({
                       <ul className="space-y-2">
                         {plan.highlights.map((h) => (
                           <li key={h} className="flex items-start gap-2 text-xs text-slate-700">
-                            <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                            <Check className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
                             <span>{h}</span>
                           </li>
                         ))}

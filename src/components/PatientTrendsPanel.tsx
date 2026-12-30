@@ -168,7 +168,7 @@ export function PatientTrendsPanel({mrn}: PatientTrendsPanelProps) {
         <div className={`rounded-md border p-3 ${news2Theme.border}`}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              {news2.riskBand === 'HIGH' && <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />}
+              {news2.riskBand === 'HIGH' && <AlertTriangle className="w-4 h-4 text-slate-700 shrink-0" />}
               <span className={`font-mono font-bold text-xs ${news2Theme.scoreText}`}>
                 NEWS2 SCORE: {news2.score} · {news2Theme.label}
               </span>

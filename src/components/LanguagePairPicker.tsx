@@ -25,7 +25,7 @@ export function LanguagePairPicker({
   const isEnFr = primaryLang === 'en' && secondaryLang === 'fr';
   return (
     <div className={`flex flex-wrap items-center gap-1.5 ${compact ? 'text-xs' : 'text-xs'}`}>
-      <Globe className="w-3.5 h-3.5 text-teal-600 shrink-0" aria-hidden="true" />
+      <Globe className="w-3.5 h-3.5 text-slate-700 shrink-0" aria-hidden="true" />
       <select
         value={primaryLang}
         aria-label={translateUi('lang.primaryFormLang', primaryLang)}

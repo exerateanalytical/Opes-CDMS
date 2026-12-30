@@ -1441,7 +1441,7 @@ export function ClinicalOcrScanModal({
                   {/* DUPLICATE SCAN WARNING BANNER */}
                   {duplicateMatch && (
                     <div className="rounded-xl p-3.5 border-2 border-amber-500 bg-amber-50 text-amber-950 flex items-start gap-2.5">
-                      <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                      <AlertTriangle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                       <div className="text-xs space-y-0.5">
                         <div className="font-bold">Possible Duplicate Scan Detected</div>
                         <p>

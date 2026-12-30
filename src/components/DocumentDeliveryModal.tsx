@@ -105,7 +105,7 @@ export function DocumentDeliveryModal({
             onClick={() => void copyVerifyLink()}
             className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer shrink-0"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-slate-700" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? t('deliv.copied') : t('deliv.copyQrLink')}</span>
           </button>
         </div>

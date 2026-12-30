@@ -11,7 +11,12 @@ const os = require('node:os');
 const path = require('node:path');
 const {LocalOpesDatabase, HOSPITAL_ROLES} = require('../electron/db.cjs');
 const {WorkstationTrustAuthority, generateQrDataUrl} = require('../electron/doc-security.cjs');
-const {LanPeerService, renderMobileHandoffPage} = require('../electron/lan-peer.cjs');
+const {
+  LanPeerService,
+  renderMobileHandoffPage,
+  encryptLanPayload,
+  decryptLanPayload,
+} = require('../electron/lan-peer.cjs');
 const {DesktopUpdateService, compareSemver} = require('../electron/updater.cjs');
 const {buildXlsxBuffer} = require('../electron/xlsx-export.cjs');
 
@@ -545,6 +550,24 @@ async function run() {
     assert.equal(lan.getStatus().autoSyncEnabled, false);
     lan.setAutoSync(true);
     assert.equal(lan.getStatus().autoSyncEnabled, true);
+    assert.equal(lan.getStatus().encryption, 'AES-256-GCM + HMAC-SHA256');
+
+    // Verify AES-256-GCM LAN payload encryption round-trip & tamper rejection
+    const encSample = encryptLanPayload('cluster-key-verify-123', {patient: 'Alice', note: 'Private'});
+    assert.equal(encSample.alg, 'aes-256-gcm');
+    const decSample = decryptLanPayload('cluster-key-verify-123', encSample);
+    assert.deepEqual(decSample, {patient: 'Alice', note: 'Private'});
+    assert.throws(() => decryptLanPayload('wrong-key', encSample), 'Wrong cluster key must fail AES-GCM decrypt');
+    assert.throws(
+      () => decryptLanPayload('cluster-key-verify-123', {...encSample, ct: Buffer.from('forged').toString('base64')}),
+      'Tampered LAN ciphertext must fail AES-GCM authentication tag',
+    );
+
+    // Verify zero radial-gradient / toast glow regressions
+    const splashRaw = fs.readFileSync(path.join(ROOT, 'electron/splash.html'), 'utf8');
+    assert.ok(!/radial-gradient/i.test(splashRaw), 'splash.html must not use radial-gradient glow');
+    const cssRaw = fs.readFileSync(path.join(ROOT, 'renderer/styles.css'), 'utf8');
+    assert.ok(!/box-shadow:\s*0\s+8px\s+24px/i.test(cssRaw), 'styles.css must not have glowing toast box-shadow');
 
     // Offline SHA-256 backup export, tamper detection, and restore
     const backup = db.exportOfflineBackup();

@@ -207,7 +207,7 @@ export function IntakeQueueView({
 
       {notice && (
         <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
@@ -223,7 +223,7 @@ export function IntakeQueueView({
         className="bg-white border border-slate-200 rounded-md p-5 space-y-3"
       >
         <div className="flex items-center gap-2">
-          <QrCode className="w-4 h-4 text-blue-600" />
+          <QrCode className="w-4 h-4 text-slate-700" />
           <h2 className="text-sm font-bold text-navy">{t('wsx.intakeCreateQr')}</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

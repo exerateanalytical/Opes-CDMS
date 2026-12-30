@@ -845,7 +845,7 @@ export function AdminCpanelDeepSection({onNotice}: AdminCpanelDeepSectionProps) 
           <div className="rounded-md border border-slate-200 bg-white p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-navy flex items-center gap-2">
-                <ServerCrash className="w-4 h-4 text-red-600" />
+                <ServerCrash className="w-4 h-4 text-slate-700" />
                 Server Error Log Viewer
               </h3>
               <div className="flex flex-wrap items-center gap-2">

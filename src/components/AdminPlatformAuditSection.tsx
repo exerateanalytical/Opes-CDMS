@@ -193,7 +193,7 @@ export function AdminPlatformAuditSection({onToast}: AdminPlatformAuditSectionPr
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-teal-700 shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-slate-700 shrink-0" />
               <h2 className="font-display text-xl font-bold text-slate-900 tracking-tight">
                 Live Platform Audit &amp; Integrity Console
               </h2>

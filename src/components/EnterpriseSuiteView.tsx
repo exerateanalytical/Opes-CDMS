@@ -348,7 +348,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
           <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-teal-clinical shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
                 TOTP Multi-Factor Auth (RFC 6238)
               </h2>
               <span className={`text-xs font-bold ${mfaStatus?.enabled ? 'text-teal-clinical' : 'text-slate-500'}`}>
@@ -426,7 +426,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
           {/* Break-the-Glass Emergency Access */}
           <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
             <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
-              <ShieldAlert className="w-4 h-4 text-amber-700" />
+              <ShieldAlert className="w-4 h-4 text-slate-700" />
               Break-the-Glass Emergency Access
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -547,7 +547,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
             <div className="lg:col-span-2 bg-white border border-slate-200 rounded-md p-4 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-navy flex items-center gap-1.5">
-                  <Lock className="w-4 h-4 text-teal-clinical shrink-0" />
+                  <Lock className="w-4 h-4 text-slate-700 shrink-0" />
                   Tenant PHI Envelope Encryption (AES-256-GCM KMS) &amp; PostgreSQL RLS
                 </h2>
                 <button
@@ -1260,7 +1260,7 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 <div key={t.id} className="border border-slate-200 rounded-md p-3 bg-slate-50 space-y-1 min-w-0">
                   <div className="flex justify-between gap-2 font-bold text-navy">
                     <span className="truncate">{t.name}</span>
-                    {t.isPrimary && <CheckCircle2 className="w-4 h-4 text-teal-clinical shrink-0" />}
+                    {t.isPrimary && <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />}
                   </div>
                   <div className="font-mono text-xs text-slate-500 break-all">Slug: {t.slug} · KMS: {t.kmsKeyFingerprint}</div>
                   <div className="text-xs text-slate-500">Profile: {t.complianceProfile}</div>

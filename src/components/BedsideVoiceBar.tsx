@@ -171,7 +171,7 @@ export function BedsideVoiceBar({
               : 'border-slate-300 bg-white text-navy hover:bg-slate-50'
           }`}
         >
-          {listening ? <MicOff className="w-3.5 h-3.5 text-red-600 shrink-0" /> : <Mic className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+          {listening ? <MicOff className="w-3.5 h-3.5 text-slate-700 shrink-0" /> : <Mic className="w-3.5 h-3.5 text-slate-700 shrink-0" />}
           <span>{listening ? t('voice.stopDictation') : t('voice.startDictation', {lang: primaryLang.toUpperCase()})}</span>
         </button>
       </div>

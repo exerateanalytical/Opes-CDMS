@@ -228,7 +228,7 @@ export function PatientPortalView({onOpenVerifyCode}: PatientPortalViewProps) {
         <div className="max-w-md mx-auto bg-white border border-slate-200 rounded-md p-6 space-y-5">
           {error && (
             <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+              <AlertCircle className="w-4 h-4 shrink-0 text-slate-700 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
@@ -342,7 +342,7 @@ export function PatientPortalView({onOpenVerifyCode}: PatientPortalViewProps) {
           <section className="bg-white border border-slate-200 rounded-md overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <div className="inline-flex items-center gap-2 text-sm font-bold text-navy">
-                <FileText className="w-4 h-4 text-blue-600" />
+                <FileText className="w-4 h-4 text-slate-700" />
                 <span>Verified Visits, Labs &amp; Certificates</span>
               </div>
             </div>
@@ -369,7 +369,7 @@ export function PatientPortalView({onOpenVerifyCode}: PatientPortalViewProps) {
                           onClick={() => onOpenVerifyCode(doc.verificationCode)}
                           className="h-8 px-2.5 rounded-md border border-slate-300 text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <QrCode className="w-3.5 h-3.5 text-teal-600" />
+                          <QrCode className="w-3.5 h-3.5 text-slate-700" />
                           <span>Verify Seal</span>
                         </button>
                       )}
@@ -392,7 +392,7 @@ export function PatientPortalView({onOpenVerifyCode}: PatientPortalViewProps) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <section className="bg-white border border-slate-200 rounded-md overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-200 inline-flex items-center gap-2 text-sm font-bold text-navy w-full">
-                <ImageIcon className="w-4 h-4 text-indigo-600" />
+                <ImageIcon className="w-4 h-4 text-slate-700" />
                 <span>Radiology &amp; Imaging Studies</span>
               </div>
               {dashboard.imagingStudies.length === 0 ? (
@@ -426,7 +426,7 @@ export function PatientPortalView({onOpenVerifyCode}: PatientPortalViewProps) {
 
             <section className="bg-white border border-slate-200 rounded-md overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-200 inline-flex items-center gap-2 text-sm font-bold text-navy w-full">
-                <Receipt className="w-4 h-4 text-emerald-600" />
+                <Receipt className="w-4 h-4 text-slate-700" />
                 <span>Statements &amp; Insurance Coverage</span>
               </div>
               {dashboard.invoices.length === 0 ? (

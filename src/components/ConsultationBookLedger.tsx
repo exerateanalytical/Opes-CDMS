@@ -712,7 +712,7 @@ export function ConsultationBookLedger({
         {!readOnly && (
           <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-navy whitespace-nowrap">
-              <UserCheck className="w-3.5 h-3.5 text-teal-clinical" />
+              <UserCheck className="w-3.5 h-3.5 text-slate-700" />
               Auto-Fill Patient:
             </span>
             <select

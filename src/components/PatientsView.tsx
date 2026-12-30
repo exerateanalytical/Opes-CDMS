@@ -431,7 +431,7 @@ export function PatientsView({
             onClick={() => setImportModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Upload className="w-3.5 h-3.5 text-indigo-600" />
+            <Upload className="w-3.5 h-3.5 text-slate-700" />
             {isFr ? 'Importer CSV' : 'Import CSV'}
           </button>
           <button
@@ -1336,7 +1336,7 @@ export function PatientsView({
                       onClick={() => setThermalLabelOpen(true)}
                       className="inline-flex items-center gap-1.5 rounded-md border border-teal-600/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50 cursor-pointer"
                     >
-                      <QrCode className="w-3.5 h-3.5 text-teal-clinical" />
+                      <QrCode className="w-3.5 h-3.5 text-slate-700" />
                       Zebra ZPL Labels
                     </button>
                   </div>
@@ -1416,7 +1416,7 @@ export function PatientsView({
                       }}
                       className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer"
                     >
-                      <Building2 className="w-3.5 h-3.5 text-teal-clinical" />
+                      <Building2 className="w-3.5 h-3.5 text-slate-700" />
                       Inpatient Care Hub
                     </button>
                   )}

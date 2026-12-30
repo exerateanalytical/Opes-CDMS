@@ -458,7 +458,7 @@ export function PublicColorCodingView({
                 Search Color Rules
               </div>
               <div className="relative">
-                <Search className="w-4 h-4 text-teal-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   value={search}
@@ -586,7 +586,7 @@ export function PublicColorCodingView({
               onClick={() => window.print()}
               className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-teal-600" />
+              <Printer className="w-3.5 h-3.5 text-slate-700" />
               <span>Print Wall Poster</span>
             </button>
             <button
@@ -747,7 +747,7 @@ export function PublicColorCodingView({
           </div>
 
           <div className="relative w-full lg:w-72">
-            <Search className="w-4 h-4 text-teal-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
@@ -1619,7 +1619,7 @@ export function PublicLabRangesView({
                 Search Analytes
               </div>
               <div className="relative">
-                <Search className="w-4 h-4 text-cyan-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   value={search}
@@ -1769,7 +1769,7 @@ export function PublicLabRangesView({
               onClick={() => window.print()}
               className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-teal-600" />
+              <Printer className="w-3.5 h-3.5 text-slate-700" />
               <span>Print Lab Chart</span>
             </button>
             <button
@@ -1777,7 +1777,7 @@ export function PublicLabRangesView({
               onClick={() => onNavigate('/color-coding')}
               className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Palette className="w-3.5 h-3.5 text-red-600" />
+              <Palette className="w-3.5 h-3.5 text-slate-700" />
               <span>Color Coding Guide</span>
             </button>
             <button
@@ -1907,7 +1907,7 @@ export function PublicLabRangesView({
           </div>
 
           <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-cyan-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-700 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
@@ -2016,7 +2016,7 @@ export function PublicLabRangesView({
 
         {/* Laboratory Director Validation Disclaimer */}
         <div className="bg-amber-50/70 border border-amber-200 rounded-md p-5 flex items-start gap-3 text-xs sm:text-sm text-amber-950">
-          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+          <AlertTriangle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="font-bold">Hospital Laboratory Method Validation Notice</div>
             <p className="leading-relaxed text-amber-900">

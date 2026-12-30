@@ -773,7 +773,7 @@ export function CdmsCommandView({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <form onSubmit={handleCreateRedaction} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 h-fit">
               <div className="flex items-center gap-2">
-                <FileSearch className="w-4 h-4 text-teal-700" />
+                <FileSearch className="w-4 h-4 text-slate-700" />
                 <h2 className="text-sm font-semibold text-slate-900">Permanent PDF Redaction Studio</h2>
               </div>
               <input required placeholder="Document title" value={redactForm.title} onChange={(e) => setRedactForm({...redactForm, title: e.target.value})} className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300" />
@@ -1087,7 +1087,7 @@ export function CdmsCommandView({
               {rules.map((r) => (
                 <div key={r.id} className="p-3 flex justify-between text-xs">
                   <span><strong>{r.name}</strong> ({r.departmentCode} · {r.documentType} · {r.slaHours}h)</span>
-                  <button onClick={async () => { await authFetch(`/api/v1/leadership/routing-rules/${r.id}`, {method: 'DELETE'}); void loadTab('routing'); }}><Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-rose-600" /></button>
+                  <button onClick={async () => { await authFetch(`/api/v1/leadership/routing-rules/${r.id}`, {method: 'DELETE'}); void loadTab('routing'); }}><Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-slate-700" /></button>
                 </div>
               ))}
             </div>
@@ -1096,7 +1096,7 @@ export function CdmsCommandView({
               const res = await authFetch('/api/v1/leadership/delegations', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(delForm)});
               if (res.ok) { notify('Delegation saved.'); void loadTab('routing'); }
             }} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
-              <div className="font-semibold text-slate-800 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-teal-700" /> Shift-Handover Delegation ({delegations.filter((d) => d.isActive).length})</div>
+              <div className="font-semibold text-slate-800 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-slate-700" /> Shift-Handover Delegation ({delegations.filter((d) => d.isActive).length})</div>
               <div className="grid grid-cols-2 gap-2">
                 <input required type="email" placeholder="Covering clinician email" value={delForm.delegateEmail} onChange={(e) => setDelForm({...delForm, delegateEmail: e.target.value})} className="px-2 py-1.5 rounded border border-slate-300" />
                 <button type="submit" className="rounded bg-teal-700 text-white font-medium">Add Cover</button>
@@ -1127,7 +1127,7 @@ export function CdmsCommandView({
                 const d = await res.json().catch(() => ({}));
                 if (res.ok) { setRevealedToken(d.plainTextTokenOnce); void loadTab('bridge'); }
               }} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
-                <div className="flex items-center gap-2 font-semibold text-sm text-slate-900"><KeyRound className="w-4 h-4 text-teal-700" /> Bridge Token & Callback</div>
+                <div className="flex items-center gap-2 font-semibold text-sm text-slate-900"><KeyRound className="w-4 h-4 text-slate-700" /> Bridge Token & Callback</div>
                 <input required placeholder="Agent label" value={bridgeTokenForm.label} onChange={(e) => setBridgeTokenForm({...bridgeTokenForm, label: e.target.value})} className="w-full px-3 py-1.5 text-xs rounded border border-slate-300" />
                 <input placeholder="Source EMR" value={bridgeTokenForm.sourceEmrName} onChange={(e) => setBridgeTokenForm({...bridgeTokenForm, sourceEmrName: e.target.value})} className="w-full px-3 py-1.5 text-xs rounded border border-slate-300" />
                 <input placeholder="Signed callback URL (optional)" value={bridgeTokenForm.callbackUrl} onChange={(e) => setBridgeTokenForm({...bridgeTokenForm, callbackUrl: e.target.value})} className="w-full px-3 py-1.5 text-xs rounded border border-slate-300" />
@@ -1138,7 +1138,7 @@ export function CdmsCommandView({
               </form>
 
               <form onSubmit={handleBridgeUpload} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
-                <div className="flex items-center gap-2 font-semibold text-sm text-slate-900"><Upload className="w-4 h-4 text-teal-700" /> Direct PDF Drop (TSA Sealed)</div>
+                <div className="flex items-center gap-2 font-semibold text-sm text-slate-900"><Upload className="w-4 h-4 text-slate-700" /> Direct PDF Drop (TSA Sealed)</div>
                 <input required placeholder="Document title" value={uploadTitle} onChange={(e) => setUploadTitle(e.target.value)} className="w-full px-3 py-1.5 text-xs rounded border border-slate-300" />
                 <input placeholder="MRN" value={uploadMrn} onChange={(e) => setUploadMrn(e.target.value)} className="w-full px-3 py-1.5 text-xs rounded border border-slate-300" />
                 <input type="file" accept="application/pdf,image/png,image/jpeg" onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)} className="text-[11px] w-full" />

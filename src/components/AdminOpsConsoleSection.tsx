@@ -496,7 +496,7 @@ export function AdminOpsConsoleSection({
       {/* ── 1. Multi-Campus Isolation & Public Onboarding Controls ─────────── */}
       <section className="bg-white border border-slate-200 rounded-md p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
+          <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
           <h3 className="text-base font-bold text-navy">{t('adm.govTitle')}</h3>
         </div>
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
@@ -567,7 +567,7 @@ export function AdminOpsConsoleSection({
       <section className="bg-white border border-slate-200 rounded-md p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <HardDrive className="w-4 h-4 text-indigo-600 shrink-0" />
+            <HardDrive className="w-4 h-4 text-slate-700 shrink-0" />
             <div>
               <h3 className="text-base font-bold text-navy">{t('adm.backupTitle')}</h3>
               <p className="text-xs text-slate-500">
@@ -582,7 +582,7 @@ export function AdminOpsConsoleSection({
               onClick={() => void handleDownloadBackup('json')}
               className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-semibold text-navy hover:border-navy disabled:opacity-50 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-indigo-600" />
+              <Download className="w-3.5 h-3.5 text-slate-700" />
               {backupBusy === 'json' ? t('price.processing') : t('adm.dlJson')}
             </button>
             <button
@@ -595,7 +595,7 @@ export function AdminOpsConsoleSection({
               {backupBusy === 'sql' ? t('price.processing') : t('adm.dlSql')}
             </button>
             <label className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-semibold text-navy hover:border-navy cursor-pointer">
-              <Upload className="w-3.5 h-3.5 text-emerald-700" />
+              <Upload className="w-3.5 h-3.5 text-slate-700" />
               Restore JSON
               <input
                 type="file"
@@ -610,7 +610,7 @@ export function AdminOpsConsoleSection({
               onClick={() => void handleSendHealthAlert()}
               className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:border-navy disabled:opacity-50 cursor-pointer"
             >
-              <Mail className="w-3.5 h-3.5 text-teal-600" />
+              <Mail className="w-3.5 h-3.5 text-slate-700" />
               {alertBusy ? t('deliv.sending') : t('adm.sendTestAlert')}
             </button>
           </div>
@@ -673,7 +673,7 @@ export function AdminOpsConsoleSection({
       <section className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <Building2 className="w-4 h-4 text-slate-700 shrink-0" />
             <div>
               <h3 className="text-base font-bold text-navy">
                 {t('adm.onbTitle', {count: requests.length})}
@@ -691,7 +691,7 @@ export function AdminOpsConsoleSection({
           <div className="mx-5 mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-4 flex items-start justify-between gap-3 text-xs text-emerald-950">
             <div className="space-y-1">
               <div className="font-bold flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <CheckCircle2 className="w-4 h-4 text-slate-700" />
                 Workspace Provisioned for {approvedCreds.hospitalName}
               </div>
               <div>
@@ -802,7 +802,7 @@ export function AdminOpsConsoleSection({
       <section className="bg-white border border-slate-200 rounded-md p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Palette className="w-4 h-4 text-violet-600 shrink-0" />
+            <Palette className="w-4 h-4 text-slate-700 shrink-0" />
             <div>
               <h3 className="text-base font-bold text-navy">
                 {t('adm.deptBrandTitle')}
@@ -818,7 +818,7 @@ export function AdminOpsConsoleSection({
             onClick={() => void handleRunSlaReminders()}
             className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md border border-slate-300 bg-white text-sm font-semibold text-navy hover:border-navy disabled:opacity-50 cursor-pointer"
           >
-            <Bell className="w-3.5 h-3.5 text-amber-600" />
+            <Bell className="w-3.5 h-3.5 text-slate-700" />
             {slaBusy ? t('price.processing') : t('adm.runSla')}
           </button>
         </div>

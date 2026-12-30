@@ -287,7 +287,7 @@ export function AboutView({
                   >
                     {isCopied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-teal-clinical" />
+                        <Check className="w-3.5 h-3.5 text-slate-700" />
                         <span>Copied</span>
                       </>
                     ) : (

@@ -591,7 +591,7 @@ export function DeveloperPortalView({
                   }
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:border-navy cursor-pointer"
                 >
-                  {copiedId === previewSubTab ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedId === previewSubTab ? <Check className="w-3.5 h-3.5 text-slate-700" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedId === previewSubTab ? 'Copied' : 'Copy'}</span>
                 </button>
               )}
@@ -635,7 +635,7 @@ export function DeveloperPortalView({
                     onClick={() => void handleCopy('standalone-html', standaloneHtml)}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-slate-300 text-xs font-semibold text-slate-700 hover:border-navy cursor-pointer"
                   >
-                    {copiedId === 'standalone-html' ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === 'standalone-html' ? <Check className="w-3.5 h-3.5 text-slate-700" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>Copy Full HTML5</span>
                   </button>
                 </div>
@@ -671,7 +671,7 @@ export function DeveloperPortalView({
                         onClick={() => void handleCopy(block.id, block.code)}
                         className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:text-navy cursor-pointer"
                       >
-                        {copiedId === block.id ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
+                        {copiedId === block.id ? <Check className="w-3 h-3 text-slate-700" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedId === block.id ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
@@ -1098,7 +1098,7 @@ export function DeveloperPortalView({
                     <ul className="pt-3 border-t border-slate-200 space-y-1.5 text-xs text-slate-600">
                       {plan.highlights.map((h) => (
                         <li key={h} className="flex items-start gap-1.5">
-                          <Check className="w-3.5 h-3.5 text-teal-700 shrink-0 mt-0.5" />
+                          <Check className="w-3.5 h-3.5 text-slate-700 shrink-0 mt-0.5" />
                           <span>{h}</span>
                         </li>
                       ))}

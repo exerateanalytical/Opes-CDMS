@@ -416,7 +416,7 @@ export function BrandingView({branding, onSave, canEdit = true, embedded = false
                       onClick={() => update('certificateLogoDataUrl', '')}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-45 cursor-pointer whitespace-nowrap"
                     >
-                      <Trash2 className="w-3.5 h-3.5 text-red-700" />
+                      <Trash2 className="w-3.5 h-3.5 text-slate-700" />
                       Use Letterhead Logo
                     </button>
                   )}
@@ -467,7 +467,7 @@ export function BrandingView({branding, onSave, canEdit = true, embedded = false
                       onClick={() => update('watermarkDataUrl', '')}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-45 cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5 text-red-700" />
+                      <Trash2 className="w-3.5 h-3.5 text-slate-700" />
                       Use Logo Instead
                     </button>
                   )}
@@ -1311,7 +1311,7 @@ export function BrandingView({branding, onSave, canEdit = true, embedded = false
               Hospital Official Seal Studio
             </div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-navy mt-0.5 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-teal-700" />
+              <Sparkles className="w-4 h-4 text-slate-700" />
               Pre-Designed Official Hospital Seals (10 Customizable Emblems)
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-3xl">
