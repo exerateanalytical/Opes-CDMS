@@ -16,8 +16,10 @@ const path = require('node:path');
 
 function resolvePublicKeyPath(appRoot) {
   const candidates = [
-    path.join(process.resourcesPath || '', 'keys', 'license-public-key.pem'),
-    path.join(appRoot, 'keys', 'license-public-key.pem'),
+    process.resourcesPath ? path.join(process.resourcesPath, 'keys', 'license-public-key.pem') : '',
+    appRoot ? path.join(appRoot, 'keys', 'license-public-key.pem') : '',
+    path.join(__dirname, '..', 'keys', 'license-public-key.pem'),
+    process.execPath ? path.join(path.dirname(process.execPath), 'resources', 'keys', 'license-public-key.pem') : '',
   ];
   return candidates.find((p) => p && fs.existsSync(p)) || null;
 }

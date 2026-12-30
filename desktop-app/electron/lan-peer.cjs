@@ -356,10 +356,14 @@ class LanPeerService {
     if (!isPrivateLanAddress(address)) {
       throw new Error('Peer address must be on the local private network (RFC-1918 or .local).');
     }
-    const base = `http://${address}:${Number(syncPort) || SYNC_PORT}`;
-    let activeSecret = clusterKey || this.getClusterSecret();
+    const cleanPort = Number(syncPort) || SYNC_PORT;
+    const base = `http://${address}:${cleanPort}`;
+    const peerCacheId = `${address}:${cleanPort}`;
+    const trustedPeers = typeof this.localDb.getTrustedPeerKeys === 'function' ? this.localDb.getTrustedPeerKeys() : {};
+    let activeSecret = clusterKey || trustedPeers[peerCacheId] || '';
 
-    if (!activeSecret && pairingCode) {
+    // Always pair when an explicit 6-digit pairing code is supplied
+    if (pairingCode && String(pairingCode).trim()) {
       const pairRes = await fetch(`${base}/lan/pair`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -372,6 +376,11 @@ class LanPeerService {
       const pairData = await pairRes.json().catch(() => ({}));
       if (!pairRes.ok) throw new Error(pairData.error || 'LAN pairing failed.');
       activeSecret = pairData.clusterKey;
+      if (activeSecret && typeof this.localDb.setTrustedPeerKey === 'function') {
+        this.localDb.setTrustedPeerKey(peerCacheId, activeSecret);
+      }
+    } else if (!activeSecret) {
+      activeSecret = this.getClusterSecret();
     }
 
     if (!activeSecret) {

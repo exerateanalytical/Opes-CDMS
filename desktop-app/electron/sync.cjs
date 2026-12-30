@@ -1,9 +1,9 @@
 /**
  * HTTPS delta sync client for OPES CDMS Desktop.
- * Synchronizes local offline SQLite records with https://opescdms.com
- * (or any custom self-hosted endpoint configured in config.json).
+ * Synchronizes local offline SQLite records bidirectionally with https://opescdms.com
+ * (or any custom HTTPS endpoint configured by the hospital).
  */
-async function performAccountSync({syncEndpoint, bearerToken, localDb}) {
+async function performAccountSync({syncEndpoint, bearerToken, localDb, deviceId}) {
   const baseUrl = String(syncEndpoint || 'https://opescdms.com').replace(/\/+$/, '');
   if (!/^https:\/\//i.test(baseUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(baseUrl)) {
     throw new Error('Sync endpoint must use HTTPS (or localhost for local development).');
@@ -25,7 +25,7 @@ async function performAccountSync({syncEndpoint, bearerToken, localDb}) {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        deviceId: 'opes-desktop-v1',
+        deviceId: deviceId || 'opes-desktop-v1',
         documents: pending,
       }),
     });
@@ -39,7 +39,7 @@ async function performAccountSync({syncEndpoint, bearerToken, localDb}) {
     }
   }
 
-  // 2. Pull remote updates since last sync cursor
+  // 2. Pull remote updates since last sync cursor and persist into local SQLite
   const lastSyncAt = localDb.getMeta('last_sync_at') || '';
   const pullUrl = lastSyncAt
     ? `${baseUrl}/api/v1/desktop/sync/pull?since=${encodeURIComponent(lastSyncAt)}`
@@ -50,23 +50,30 @@ async function performAccountSync({syncEndpoint, bearerToken, localDb}) {
     throw new Error(errBody.error || `Sync pull failed (HTTP ${pullRes.status}).`);
   }
   const pullData = await pullRes.json();
+
+  let pulledApplied = {accepted: [], conflicts: []};
+  if (Array.isArray(pullData.documents) && pullData.documents.length > 0) {
+    pulledApplied = localDb.applyRemotePeerDocuments(pullData.documents, 'SYNCED');
+  }
+
   if (pullData.serverTime) {
     localDb.setMeta('last_sync_at', pullData.serverTime);
   }
   localDb.appendAudit('ACCOUNT_SYNC_COMPLETED', 'desktop-user', {
     endpoint: baseUrl,
     pushed: (pushResult.accepted || []).length,
-    conflicts: (pushResult.conflicts || []).length,
-    pulledDocs: (pullData.documents || []).length,
+    pushConflicts: (pushResult.conflicts || []).length,
+    pulledDocs: pulledApplied.accepted.length,
+    pullConflicts: pulledApplied.conflicts.length,
   });
 
   return {
     syncEndpoint: baseUrl,
     serverTime: pullData.serverTime || new Date().toISOString(),
     pushedCount: (pushResult.accepted || []).length,
-    conflictCount: (pushResult.conflicts || []).length,
-    conflicts: pushResult.conflicts || [],
-    pulledDocumentCount: (pullData.documents || []).length,
+    conflictCount: (pushResult.conflicts || []).length + pulledApplied.conflicts.length,
+    conflicts: [...(pushResult.conflicts || []), ...pulledApplied.conflicts],
+    pulledDocumentCount: pulledApplied.accepted.length,
     pulledTemplateCount: (pullData.templates || []).length,
   };
 }

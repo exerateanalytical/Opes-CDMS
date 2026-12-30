@@ -124,14 +124,18 @@ const DESKTOP_BUNDLE_FILES = [
   'Install-OPES-CDMS-Mac.command',
   'install-opes-cdms-linux.sh',
   'electron/main.cjs',
-  'electron/preload.cjs',
+  'electron/preload.js',
   'electron/db.cjs',
   'electron/license.cjs',
   'electron/sync.cjs',
   'electron/lan-peer.cjs',
   'electron/updater.cjs',
   'electron/splash.html',
+  'scripts/verify-desktop.cjs',
   'renderer/index.html',
+  'renderer/styles.css',
+  'renderer/app.js',
+  'assets/icon.ico',
 ] as const;
 
 export function createDesktopRouter(withSeed: express.RequestHandler) {

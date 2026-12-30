@@ -42,24 +42,55 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify bundled offline assets and forms catalog
+      - name: Verify bundled offline assets, icons, and 1,446-form catalog
         shell: bash
         run: |
+          test -f assets/icon.ico
           test -f assets/icon.png
           test -f assets/opes-logo-mark.png
           test -f keys/license-public-key.pem
           test -f seed/templates-catalog.json
+          node --check electron/main.cjs
+          node --check electron/preload.js
+          node --check electron/db.cjs
+          node --check electron/license.cjs
+          node --check electron/sync.cjs
+          node --check electron/lan-peer.cjs
+          node --check electron/updater.cjs
+          node --check renderer/app.js
 
       - name: Install desktop dependencies
         run: npm install
 
+      - name: Verify local database seeding, IPC channels, and renderer DOM
+        run: npm run verify
+
       - name: Rebuild better-sqlite3 for Electron
         run: npm run rebuild
 
-      - name: Build standalone offline installer
+      - name: Build standalone offline installer (signed when certificate secrets are set)
+        shell: bash
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run ${{ matrix.script }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$WIN_CSC_LINK" ] && [ -z "$CSC_LINK" ]; then
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          npm run ${{ matrix.script }}
+
+      - name: Verify built Windows executables
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          ls -lh release/
+          for f in release/*.exe; do
+            test -s "$f"
+            head -c 2 "$f" | grep -q "MZ"
+            echo "Verified Windows PE executable: $f"
+          done
 
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
@@ -77,6 +108,7 @@ jobs:
 
   publish-release:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -88,13 +120,26 @@ jobs:
           path: release-artifacts
           merge-multiple: true
 
+      - name: Verify at least one installer artifact was built
+        run: |
+          ls -lh release-artifacts/
+          test "$(find release-artifacts -maxdepth 1 -type f | wc -l)" -gt 0
+
+      - name: Generate SHA-256 checksums for all installers
+        run: |
+          cd release-artifacts
+          sha256sum *.exe *.dmg *.zip *.AppImage *.deb 2>/dev/null > SHA256SUMS.txt || sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
       - name: Publish installers to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./desktop-app/package.json').version")
           TAG="desktop-v${VERSION}"
-          NOTES="Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows .exe, macOS .dmg, Linux .AppImage & .deb) pre-seeded with 1,446+ clinical forms across 31 departments, offline SQLite, LAN peer collaboration, 7-day sync verification, and signed auto-updates. Powered by OPES Health Systems (opeshealthsystems.com)."
+          NOTES="Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows Setup .exe + Portable .exe, macOS .dmg, Linux .AppImage & .deb) with SHA256SUMS.txt verification. Pre-seeded with 1,446+ clinical forms across 31 departments, offline SQLite, Saint Padre Pio Hospital login & dashboard quick view, interactive form editor & PDF export, offline Staff PIN, LAN peer collaboration, SHA-256 audit & backup, 7-day sync verification, and signed auto-updates. Powered by OPES Health Systems (opeshealthsystems.com).
+
+Windows SmartScreen note: Until an Authenticode code-signing certificate (WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD) is configured in repository secrets, Windows may show 'Windows protected your PC' on first launch — click 'More info' then 'Run anyway', or verify the file against SHA256SUMS.txt."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-artifacts/* --clobber
           else

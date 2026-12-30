@@ -2,387 +2,275 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';"
+    />
     <title>OPES CDMS Desktop</title>
-    <style>
-      :root {
-        --navy-deep: #0b2239;
-        --navy: #0f2942;
-        --navy-hover: #173a5c;
-        --teal: #0f6b66;
-        --teal-soft: #3ba89c;
-        --canvas: #ffffff;
-        --surface: #f8fafc;
-        --border: #e2e8f0;
-        --text: #0f172a;
-        --muted: #64748b;
-      }
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Public Sans", Roboto, sans-serif;
-        color: var(--text);
-        background: var(--canvas);
-        height: 100vh;
-        overflow: hidden;
-        -webkit-font-smoothing: antialiased;
-      }
-      .hidden { display: none !important; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-      .num { font-variant-numeric: tabular-nums; }
-
-      /* Split onboarding & login layout */
-      .split { display: grid; grid-template-columns: 44% 56%; height: 100vh; }
-      .brand-pane {
-        background: var(--navy-deep);
-        color: #ffffff;
-        padding: 40px 44px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
-      .brand-row { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 17px; letter-spacing: 0.02em; }
-      .brand-row img { width: 32px; height: 32px; object-fit: contain; }
-      .brand-sub { font-size: 11px; color: #94a3b8; font-weight: 500; margin-top: 2px; letter-spacing: 0; }
-      .hero h1 { font-size: 29px; line-height: 1.18; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.015em; }
-      .hero p { font-size: 14px; color: #cbd5e1; line-height: 1.6; max-width: 390px; }
-      .metrics {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
-        border-top: 1px solid rgba(255,255,255,0.14);
-        padding-top: 20px;
-        margin-top: 26px;
-      }
-      .metrics .k { font-size: 11px; color: #94a3b8; }
-      .metrics .v { font-size: 20px; font-weight: 700; margin-top: 4px; color: #ffffff; font-variant-numeric: tabular-nums; }
-      .pane-foot {
-        font-size: 11.5px;
-        color: #94a3b8;
-        border-top: 1px solid rgba(255,255,255,0.12);
-        padding-top: 14px;
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-      }
-      .pane-foot strong { color: #e2e8f0; font-weight: 600; }
-
-      .form-pane { padding: 36px 52px; display: flex; flex-direction: column; justify-content: center; overflow: auto; }
-      .form-card { max-width: 440px; width: 100%; margin: 0 auto; }
-      .form-card h2 { font-size: 25px; color: var(--navy); font-weight: 700; letter-spacing: -0.015em; margin-bottom: 6px; }
-      .form-card .sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; line-height: 1.5; }
-      label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
-      input, textarea {
-        width: 100%;
-        height: 40px;
-        padding: 0 12px;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        font-size: 13.5px;
-        color: var(--text);
-        background: var(--canvas);
-        margin-bottom: 12px;
-        font-family: inherit;
-      }
-      input:focus, textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 2px rgba(15,41,66,0.12); }
-      .check-row { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; color: #334155; margin: 4px 0 14px; line-height: 1.45; }
-      .check-row input { width: 16px; height: 16px; margin: 1px 0 0; flex-shrink: 0; }
-      button { font-family: inherit; }
-      button.primary {
-        width: 100%;
-        height: 42px;
-        border: 0;
-        border-radius: 6px;
-        background: var(--navy);
-        color: #ffffff;
-        font-weight: 600;
-        font-size: 13.5px;
-        cursor: pointer;
-        transition: background 150ms ease;
-      }
-      button.primary:hover { background: var(--navy-hover); }
-      button.secondary {
-        width: 100%;
-        height: 39px;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        color: var(--navy);
-        font-weight: 600;
-        font-size: 13px;
-        cursor: pointer;
-        margin-top: 8px;
-      }
-      button.secondary:hover { border-color: var(--navy); }
-      .alert {
-        padding: 10px 12px;
-        border-radius: 6px;
-        font-size: 12.5px;
-        margin-bottom: 14px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        color: #334155;
-        line-height: 1.45;
-      }
-      .alert.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-      .alert.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
-      .form-foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
-
-      /* Main desktop workstation shell */
-      .workspace { display: grid; grid-template-columns: 248px 1fr; height: 100vh; }
-      .sidebar {
-        background: var(--navy-deep);
-        color: #ffffff;
-        padding: 20px 16px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        border-right: 1px solid rgba(255,255,255,0.08);
-        overflow: auto;
-      }
-      .nav-section { display: flex; flex-direction: column; gap: 3px; margin-top: 18px; }
-      .nav-label { font-size: 11px; color: #64748b; font-weight: 600; padding: 6px 10px 4px; }
-      .nav-btn {
-        height: 36px;
-        text-align: left;
-        padding: 0 11px;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: #cbd5e1;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: background 140ms ease, color 140ms ease;
-      }
-      .nav-btn:hover { background: rgba(255,255,255,0.07); color: #ffffff; }
-      .nav-btn.active { background: rgba(255,255,255,0.13); color: #ffffff; font-weight: 600; }
-      .side-status {
-        border-top: 1px solid rgba(255,255,255,0.12);
-        padding-top: 14px;
-        margin-top: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        font-size: 11.5px;
-        color: #cbd5e1;
-        line-height: 1.4;
-      }
-      .side-status strong { color: #ffffff; display: block; margin-bottom: 2px; font-weight: 600; }
-      .side-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-      .btn-side {
-        height: 34px;
-        border-radius: 6px;
-        border: 1px solid rgba(255,255,255,0.2);
-        background: rgba(255,255,255,0.06);
-        color: #ffffff;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .btn-side:hover { background: rgba(255,255,255,0.14); }
-      .btn-side-primary { background: var(--teal); border-color: var(--teal); }
-      .btn-side-primary:hover { background: #0b524e; }
-      .side-credit { margin-top: 14px; font-size: 10.5px; color: #94a3b8; }
-
-      .main-col { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-      .main-scroll { flex: 1; padding: 24px 32px; overflow: auto; }
-      .topbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 1px solid var(--border);
-        padding-bottom: 16px;
-        margin-bottom: 18px;
-        gap: 16px;
-      }
-      .topbar h2 { font-size: 21px; color: var(--navy); font-weight: 700; letter-spacing: -0.01em; }
-      .topbar .sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
-      .btn-sm {
-        height: 34px;
-        padding: 0 13px;
-        border-radius: 6px;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        color: var(--navy);
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        white-space: nowrap;
-      }
-      .btn-sm:hover { border-color: var(--navy); }
-      .btn-sm-primary { background: var(--navy); color: #ffffff; border-color: var(--navy); }
-      .btn-sm-primary:hover { background: var(--navy-hover); }
-
-      .row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 12px 0;
-        border-bottom: 1px solid #f1f5f9;
-        gap: 14px;
-      }
-      .row-title { font-size: 13.5px; font-weight: 600; color: var(--navy); }
-      .row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-      .surface-box {
-        padding: 18px 20px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        background: var(--surface);
-        margin-bottom: 16px;
-      }
-      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-      .kv-label { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
-      .kv-value { font-size: 14px; color: var(--navy); font-weight: 600; }
-      .status-strip {
-        height: 30px;
-        padding: 0 20px;
-        border-top: 1px solid var(--border);
-        background: var(--surface);
-        font-size: 11px;
-        color: var(--muted);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-    </style>
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <!-- 1. First-Run Offline Onboarding Wizard -->
-    <section id="onboardingView" class="split hidden">
-      <aside class="brand-pane">
-        <div>
-          <div class="brand-row">
-            <img src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
+    <!-- 1. Industry-Standard Clinical Login Gate (Saint Padre Pio Hospital Palette + Animating Forms) -->
+    <section id="loginGateView" class="login-gate" aria-label="Sign in">
+      <div class="login-stage">
+        <div class="login-topbar">
+          <span class="mono" id="gateDbStatus">Local SQLite: Ready · 1,446 Forms</span>
+          <span class="mono" id="gateClock">--:--</span>
+        </div>
+
+        <div class="login-brand-block">
+          <div class="login-brand-head">
+            <img class="login-crest" src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
             <div>
-              <div>OPES CDMS</div>
-              <div class="brand-sub">Desktop Edition</div>
+              <h1 class="login-wordmark">OPES CDMS</h1>
+              <p class="login-tagline" data-i18n="tagline">Clinical Document Management System</p>
+            </div>
+          </div>
+
+          <!-- Animating Clinical Forms Showcase (GPU compositor transform/opacity only) -->
+          <div class="forms-stage" aria-hidden="true">
+            <div class="forms-cascade">
+              <div class="mini-form mf-1">
+                <div class="mf-head">
+                  <span>Admission Record</span>
+                  <span class="mf-check">✓</span>
+                </div>
+                <div class="mf-code mono">ADM-001 · A4</div>
+                <div class="mf-lines">
+                  <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
+                  <div class="mf-row"><span class="mf-l w-70"></span><span class="mf-l w-25"></span></div>
+                  <div class="mf-box"></div>
+                  <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
+                </div>
+              </div>
+
+              <div class="mini-form mf-2">
+                <div class="mf-head">
+                  <span>Triage Assessment</span>
+                  <span class="mf-check">✓</span>
+                </div>
+                <div class="mf-code mono">EMR-012 · A4</div>
+                <div class="mf-lines">
+                  <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
+                  <div class="mf-grid"><span></span><span></span><span></span></div>
+                  <div class="mf-box"></div>
+                  <div class="mf-row"><span class="mf-l w-70"></span></div>
+                </div>
+              </div>
+
+              <div class="mini-form mf-3">
+                <div class="mf-head">
+                  <span>Lab Requisition</span>
+                  <span class="mf-check">✓</span>
+                </div>
+                <div class="mf-code mono">LAB-004 · A4</div>
+                <div class="mf-lines">
+                  <div class="mf-row"><span class="mf-l w-70"></span><span class="mf-l w-25"></span></div>
+                  <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
+                  <div class="mf-grid"><span></span><span></span><span></span></div>
+                  <div class="mf-box"></div>
+                </div>
+              </div>
+
+              <div class="mini-form mf-4">
+                <div class="mf-head">
+                  <span>Operative Note</span>
+                  <span class="mf-check">✓</span>
+                </div>
+                <div class="mf-code mono">SUR-018 · A4</div>
+                <div class="mf-lines">
+                  <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
+                  <div class="mf-box"></div>
+                  <div class="mf-row"><span class="mf-l w-70"></span></div>
+                  <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
+                </div>
+              </div>
+
+              <div class="mini-form mf-5">
+                <div class="mf-head">
+                  <span>Discharge Summary</span>
+                  <span class="mf-check">✓</span>
+                </div>
+                <div class="mf-code mono">DIS-009 · A4</div>
+                <div class="mf-lines">
+                  <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
+                  <div class="mf-box"></div>
+                  <div class="mf-grid"><span></span><span></span><span></span></div>
+                  <div class="mf-row"><span class="mf-l w-55"></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="forms-track">
+              <div class="forms-track-bar"></div>
+            </div>
+            <div class="forms-stage-meta mono" id="gateCatalogMeta">
+              1,446 Clinical Forms · 31 Departments · Offline SQLite · LAN Ready
             </div>
           </div>
         </div>
-        <div class="hero">
-          <h1>Set up your offline workstation in two minutes.</h1>
-          <p>Access all 1,446+ clinical forms immediately with local SQLite storage. Sync and verify your hospital account at opescdms.com within 7 days to back up records safely.</p>
-          <div class="metrics">
-            <div><div class="k">Offline grace</div><div class="v">7 days</div></div>
-            <div><div class="k">LAN sync</div><div class="v">47821</div></div>
-            <div><div class="k">License</div><div class="v">1 year</div></div>
-          </div>
-        </div>
-        <div class="pane-foot">
-          <span>Powered by <strong>OPES Health Systems</strong></span>
-          <span class="mono">opeshealthsystems.com</span>
-        </div>
-      </aside>
-      <main class="form-pane">
-        <form id="onboardingForm" class="form-card">
-          <h2>Hospital Offline Setup</h2>
-          <p class="sub">Enter your facility details to activate local storage, same-network collaboration, and future sync to opescdms.com.</p>
-          <label for="obHospital">Hospital or clinic name</label>
-          <input id="obHospital" required placeholder="St. Jude General Hospital" />
-          <label for="obCampus">Ward or campus (optional)</label>
-          <input id="obCampus" placeholder="Main Campus · Outpatient" />
-          <label for="obAdminName">Administrator name</label>
-          <input id="obAdminName" required placeholder="Dr. Samuel Mensah" />
-          <label for="obAdminEmail">Administrator email (verified on opescdms.com)</label>
-          <input id="obAdminEmail" type="email" required placeholder="admin@hospital.org" />
-          <label class="check-row">
-            <input id="obLan" type="checkbox" checked />
-            <span>Enable local Wi-Fi/LAN discovery so other OPES Desktop computers and the mobile app can collaborate offline</span>
-          </label>
-          <div class="alert">
-            Connect and verify your account at <strong>opescdms.com</strong> within <strong>7 days</strong> to keep data backed up online. Existing records always stay readable and exportable.
-          </div>
-          <button type="submit" class="primary">Finish setup and launch</button>
-          <div class="form-foot">
-            <span>Powered by OPES Health Systems</span>
-            <span class="mono">contact@opeshealthsystems.com</span>
-          </div>
-        </form>
-      </main>
-    </section>
 
-    <!-- 2. Split-Screen Login -->
-    <section id="loginView" class="split hidden">
-      <aside class="brand-pane">
-        <div class="brand-row">
-          <img src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
-          <div>
-            <div>OPES CDMS</div>
-            <div class="brand-sub">Desktop Edition</div>
-          </div>
-        </div>
-        <div class="hero">
-          <h1>Clinical documentation, ready online and off the grid.</h1>
-          <p>Work locally with SQLite storage, collaborate with nearby hospital computers and phones on the same Wi-Fi, and sync safely to opescdms.com.</p>
-          <div class="metrics">
-            <div><div class="k">Clinical forms</div><div class="v" id="statTemplates">—</div></div>
-            <div><div class="k">Departments</div><div class="v" id="statDepts">—</div></div>
-            <div><div class="k">Verify window</div><div class="v" id="statGrace">—</div></div>
-          </div>
-        </div>
-        <div class="pane-foot">
+        <div class="login-stage-foot">
           <span>Powered by <strong>OPES Health Systems</strong></span>
-          <span class="mono" id="syncHost">https://opescdms.com</span>
+          <span class="mono">opeshealthsystems.com · +237 670 41 62 38</span>
         </div>
-      </aside>
-      <main class="form-pane">
-        <div class="form-card">
-          <h2>Sign in to Desktop</h2>
-          <p class="sub">Sign in with your opescdms.com account to verify &amp; sync, or continue in the local offline workspace.</p>
-          <div id="loginNotice" class="alert hidden"></div>
-          <form id="onlineLoginForm">
-            <label for="ident">Username, Staff ID, or email</label>
-            <input id="ident" placeholder="dr.mensah or STF-104" autocomplete="username" />
-            <label for="pwd">Password</label>
-            <input id="pwd" type="password" placeholder="Enter your password" autocomplete="current-password" />
-            <button type="submit" class="primary">Sign in &amp; connect opescdms.com</button>
+      </div>
+
+      <aside class="login-panel">
+        <div class="login-panel-inner">
+          <img class="login-panel-crest" src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
+          <h2 id="gateHeading" data-i18n="signIn">Sign in</h2>
+          <p class="login-panel-sub" id="gateSubtitle" data-i18n="signInSub">
+            Sign in with your local Staff ID &amp; PIN offline, or connect your opescdms.com account.
+          </p>
+
+          <div class="gate-mode-switch" role="tablist" aria-label="Sign in mode">
+            <button type="button" id="gateModePinBtn" class="gate-mode-btn active" role="tab" data-i18n="offlinePin">
+              Offline PIN
+            </button>
+            <button type="button" id="gateModeOnlineBtn" class="gate-mode-btn" role="tab" data-i18n="onlineAccount">
+              Online Account
+            </button>
+          </div>
+
+          <div id="gateNotice" class="gate-notice hidden" role="status"></div>
+
+          <!-- Offline PIN Sign-In Form -->
+          <form id="gatePinForm" class="gate-form">
+            <label for="gateStaffId" data-i18n="staffIdLabel">Staff ID or Email</label>
+            <input id="gateStaffId" placeholder="dr.mensah or STF-104" autocomplete="username" />
+            <label for="gatePinInput" data-i18n="pinLabel">Local Staff PIN</label>
+            <input id="gatePinInput" type="password" inputmode="numeric" placeholder="Enter your PIN" autocomplete="current-password" />
+            <button type="button" id="gateTogglePinBtn" class="gate-inline-link" data-i18n="showInput">
+              Show what I typed
+            </button>
+            <button type="submit" class="gate-primary-btn" data-i18n="signIn">Sign in</button>
+            <button type="button" id="gateShowCreatePinBtn" class="gate-inline-link mt-6" data-i18n="createPinPrompt">
+              First time on this workstation? Create a local Staff PIN
+            </button>
           </form>
-          <button type="button" id="continueOfflineBtn" class="secondary">Open Offline Workspace</button>
-          <button type="button" id="importLicBtn" class="secondary">Import 1-Year License (.opeslic)</button>
-          <div class="form-foot">
-            <span id="licShort">License ready</span>
-            <span>opeshealthsystems.com</span>
-          </div>
-        </div>
-      </main>
-    </section>
 
-    <!-- 3. Main Desktop Workstation Shell -->
-    <section id="workspaceView" class="workspace hidden">
-      <aside class="sidebar">
-        <div>
-          <div class="brand-row">
-            <img src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
-            <div>
-              <div>OPES CDMS</div>
-              <div class="brand-sub" id="sideHospitalName">Desktop Edition</div>
+          <!-- Create Local Staff PIN Form (100% Offline) -->
+          <form id="gateCreatePinForm" class="gate-form hidden">
+            <label for="newStaffId">Staff ID or Email</label>
+            <input id="newStaffId" required placeholder="dr.mensah" />
+            <label for="newStaffName">Full Name</label>
+            <input id="newStaffName" required placeholder="Dr. Samuel Mensah" />
+            <label for="newStaffRole">Clinical Role</label>
+            <input id="newStaffRole" value="Clinician" placeholder="Physician / Nurse / Records" />
+            <label for="newStaffPin">Create PIN (4+ digits or characters)</label>
+            <input id="newStaffPin" type="password" required minlength="4" placeholder="Create local PIN" />
+            <button type="submit" class="gate-primary-btn">Save PIN &amp; Sign In</button>
+            <button type="button" id="gateBackToPinBtn" class="gate-inline-link mt-6">
+              Back to PIN sign-in
+            </button>
+          </form>
+
+          <!-- Online opescdms.com Sign-In Form -->
+          <form id="gateOnlineForm" class="gate-form hidden">
+            <label for="gateOnlineIdent">Username, Staff ID, or Email</label>
+            <input id="gateOnlineIdent" placeholder="dr.mensah@hospital.org" autocomplete="username" />
+            <label for="gateOnlinePwd">Password</label>
+            <input id="gateOnlinePwd" type="password" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="submit" class="gate-primary-btn">Sign in to opescdms.com</button>
+          </form>
+
+          <form id="gateMfaForm" class="gate-form hidden">
+            <label for="gateMfaCode">Authenticator 6-Digit MFA Code</label>
+            <input id="gateMfaCode" inputmode="numeric" maxlength="8" placeholder="000000" />
+            <button type="submit" class="gate-primary-btn">Verify MFA &amp; Sign In</button>
+          </form>
+
+          <button type="button" id="gateOpenOfflineBtn" class="gate-secondary-btn" data-i18n="openOfflineWorkspace">
+            Open Offline Workspace
+          </button>
+
+          <div class="gate-meta-links">
+            <button type="button" id="gateImportLicBtn" class="gate-inline-link" data-i18n="importLicense">
+              Import 1-Year License (.opeslic)
+            </button>
+            <div class="gate-lang-row" role="group" aria-label="Language">
+              <button type="button" id="gateLangEnBtn" class="gate-lang-btn active">English</button>
+              <span class="gate-lang-sep">|</span>
+              <button type="button" id="gateLangFrBtn" class="gate-lang-btn">Français</button>
             </div>
           </div>
 
-          <div class="nav-section">
-            <div class="nav-label">Workspace</div>
-            <button type="button" class="nav-btn active" id="tabFormsBtn">Form Library</button>
-            <button type="button" class="nav-btn" id="tabDraftsBtn">Offline Drafts</button>
-            <div class="nav-label">Connectivity</div>
-            <button type="button" class="nav-btn" id="tabLanBtn">Local Network (LAN)</button>
-            <button type="button" class="nav-btn" id="tabSyncBtn">Sync &amp; License</button>
-            <div class="nav-label">Information</div>
-            <button type="button" class="nav-btn" id="tabAboutBtn">About &amp; Contact</button>
+          <p class="gate-security-note" data-i18n="authorisedOnly">
+            Authorised clinical staff only. Every access is recorded in the local SHA-256 audit chain.
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 2. Main Desktop Workstation Shell -->
+    <section id="workspaceView" class="workspace hidden">
+      <aside class="sidebar" aria-label="Primary Navigation">
+        <div class="sidebar-top">
+          <div class="brand-row">
+            <img src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
+            <div class="brand-text">
+              <div class="brand-title">OPES CDMS</div>
+              <div class="brand-sub" id="sideHospitalName">Offline Workstation</div>
+            </div>
           </div>
+
+          <nav class="nav-section">
+            <div class="nav-label" data-i18n="navWorkspace">Clinical Workspace</div>
+            <button type="button" class="nav-btn active" id="tabDashboardBtn">
+              <span data-i18n="dashboard">Dashboard</span>
+            </button>
+            <button type="button" class="nav-btn" id="tabFormsBtn">
+              <span data-i18n="formLibrary">Form Library</span>
+              <span class="nav-count mono" id="badgeFormsCount">—</span>
+            </button>
+            <button type="button" class="nav-btn" id="tabDraftsBtn">
+              <span data-i18n="savedDocuments">Saved Documents</span>
+              <span class="nav-count mono" id="badgeDraftsCount">0</span>
+            </button>
+
+            <div class="nav-label" data-i18n="navHospital">Hospital &amp; Network</div>
+            <button type="button" class="nav-btn" id="tabSetupBtn">
+              <span data-i18n="hospitalSetup">Hospital Setup</span>
+            </button>
+            <button type="button" class="nav-btn" id="tabLanBtn">
+              <span data-i18n="localNetwork">Local Network (LAN)</span>
+            </button>
+            <button type="button" class="nav-btn" id="tabSyncBtn">
+              <span data-i18n="syncLicense">Sync &amp; License</span>
+            </button>
+            <button type="button" class="nav-btn" id="tabAuditBtn">
+              <span data-i18n="auditBackup">Audit &amp; Backup</span>
+            </button>
+
+            <div class="nav-label" data-i18n="navInfo">Information</div>
+            <button type="button" class="nav-btn" id="tabAboutBtn">
+              <span data-i18n="aboutContact">About &amp; Contact</span>
+            </button>
+          </nav>
         </div>
 
         <div class="side-status">
-          <div>
-            <strong>7-Day Verification</strong>
-            <span id="wsGrace">—</span>
-          </div>
-          <div>
-            <strong>Local Database</strong>
-            <span id="wsDbInfo">—</span>
+          <div class="side-status-card">
+            <div class="side-stat-block">
+              <strong data-i18n="activeSession">Workstation &amp; DB</strong>
+              <span id="wsDbInfo">Loading local catalog…</span>
+            </div>
+            <div class="side-stat-block">
+              <strong data-i18n="sevenDayCheckin">7-Day Check-In</strong>
+              <span id="wsGrace">Checking status…</span>
+            </div>
           </div>
           <div class="side-actions">
-            <button type="button" id="syncBtn" class="btn-side btn-side-primary">Sync &amp; verify online</button>
-            <button type="button" id="backLoginBtn" class="btn-side">Lock / Sign out</button>
+            <button type="button" id="syncBtn" class="btn-side btn-side-primary" data-i18n="syncOnline">
+              Sync &amp; Verify Online
+            </button>
+            <button type="button" id="lockWorkstationBtn" class="btn-side" data-i18n="lockWorkstation">
+              Lock / Switch Staff
+            </button>
+          </div>
+          <div class="side-lang-row">
+            <button type="button" id="sideLangEnBtn" class="side-lang-btn active">EN</button>
+            <button type="button" id="sideLangFrBtn" class="side-lang-btn">FR</button>
           </div>
           <div class="side-credit">Powered by OPES Health Systems</div>
         </div>
@@ -390,97 +278,481 @@
 
       <div class="main-col">
         <main class="main-scroll">
-          <div id="syncBanner" class="alert hidden"></div>
+          <div id="syncBanner" class="alert hidden" role="status"></div>
 
-          <!-- Form Library -->
-          <div id="panelForms">
+          <!-- Panel 0: Industry-Standard Clinical Dashboard Quick View -->
+          <div id="panelDashboard">
             <div class="topbar">
               <div>
-                <h2>Offline Clinical Form Library</h2>
-                <div class="sub">Bundled SQLite catalog · Works with zero internet</div>
+                <h2 data-i18n="clinicalDashboard">Clinical Dashboard</h2>
+                <div class="sub" id="dashSubtitle">
+                  Quick view of bundled clinical forms, offline records, departments, and local LAN readiness
+                </div>
               </div>
-              <input id="searchInput" placeholder="Search forms by name, code, or dept…" style="width:280px;margin:0" />
+              <div class="toolbar-controls">
+                <input
+                  id="dashSearchInput"
+                  class="search-box"
+                  type="search"
+                  placeholder="Search 1,446 clinical forms…"
+                />
+                <button type="button" id="dashNewDocBtn" class="btn-sm btn-sm-primary" data-i18n="newDocument">
+                  + New Clinical Document
+                </button>
+              </div>
             </div>
-            <div id="templateList"></div>
+
+            <!-- 4-Column Single-Elevation KPI Strip -->
+            <div class="kpi-strip">
+              <div class="kpi-cell">
+                <div class="kpi-val mono" id="dashKpiForms">—</div>
+                <div class="kpi-label" id="dashKpiFormsSub">Bundled Forms · 31 Depts</div>
+              </div>
+              <div class="kpi-cell">
+                <div class="kpi-val mono" id="dashKpiDocs">0</div>
+                <div class="kpi-label" id="dashKpiDocsSub">Saved Offline · SQLite WAL</div>
+              </div>
+              <div class="kpi-cell">
+                <div class="kpi-val mono" id="dashKpiPending">0</div>
+                <div class="kpi-label" data-i18n="pendingSyncSub">Pending Sync · LAN &amp; Cloud</div>
+              </div>
+              <div class="kpi-cell">
+                <div class="kpi-val mono" id="dashKpiGrace">7d</div>
+                <div class="kpi-label" id="dashKpiGraceSub">7-Day Verification Window</div>
+              </div>
+            </div>
+
+            <!-- Two-Column Operational Workspace -->
+            <div class="dash-grid">
+              <div class="dash-left">
+                <div class="surface-box">
+                  <div class="flex-between mb-12">
+                    <div>
+                      <div class="section-heading" data-i18n="quickLaunchTitle">Quick-Launch Clinical Forms</div>
+                      <div class="row-sub" data-i18n="quickLaunchSub">
+                        Most-used hospital forms ready to preview or fill offline immediately
+                      </div>
+                    </div>
+                    <button type="button" id="dashViewAllFormsBtn" class="btn-sm" data-i18n="viewAllForms">
+                      View All Forms
+                    </button>
+                  </div>
+                  <div id="dashQuickFormsGrid" class="quick-forms-grid"></div>
+                </div>
+
+                <div class="surface-box">
+                  <div class="flex-between mb-12">
+                    <div>
+                      <div class="section-heading" data-i18n="recentOfflineDocs">Recent Offline Documents</div>
+                      <div class="row-sub">Stored in local workstation database</div>
+                    </div>
+                    <button type="button" id="dashViewAllDraftsBtn" class="btn-sm">View All Saved</button>
+                  </div>
+                  <div id="dashRecentDocsWrap"></div>
+                </div>
+              </div>
+
+              <div class="dash-right">
+                <div class="surface-box">
+                  <div class="section-heading mb-8" data-i18n="deptDirectory">Departments Directory</div>
+                  <div class="row-sub mb-12">Click any department to open its clinical forms</div>
+                  <div id="dashDeptList" class="dept-dir-list"></div>
+                </div>
+
+                <div class="surface-box">
+                  <div class="section-heading mb-8" data-i18n="lanReadiness">Offline LAN Hub &amp; Readiness</div>
+                  <div class="kv-label">Workstation Address &amp; Pairing Code</div>
+                  <div class="kv-value mono mt-6" id="dashLanSummary">—</div>
+                  <div class="row-sub mt-6" id="dashActorSummary">Offline Workstation Ready</div>
+                  <div class="toolbar-controls mt-12">
+                    <button type="button" id="dashOpenLanBtn" class="btn-sm">Open LAN Hub</button>
+                    <button type="button" id="dashOpenAuditBtn" class="btn-sm">Audit &amp; Backup</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- Saved Local Drafts -->
+          <!-- Panel 1: Form Library (1,446 Bundled Clinical Documents with Pagination) -->
+          <div id="panelForms" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2 data-i18n="offlineFormLibrary">Offline Clinical Form Library</h2>
+                <div class="sub" id="formsSubtitle">
+                  Loading bundled clinical forms from local database…
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <select id="deptFilter" class="dept-select" aria-label="Filter by department">
+                  <option value="">All departments</option>
+                </select>
+                <input
+                  id="searchInput"
+                  class="search-box"
+                  type="search"
+                  placeholder="Search forms by name, code, or specialty…"
+                />
+                <button type="button" id="reseedBtn" class="btn-sm hidden">
+                  Restore Bundled Forms
+                </button>
+              </div>
+            </div>
+
+            <div class="summary-strip">
+              <div class="summary-cell">
+                <span class="summary-k">Bundled Forms</span>
+                <span class="summary-v mono" id="statTemplates">—</span>
+              </div>
+              <div class="summary-cell">
+                <span class="summary-k">Departments</span>
+                <span class="summary-v mono" id="statDepts">—</span>
+              </div>
+              <div class="summary-cell">
+                <span class="summary-k">Saved Locally</span>
+                <span class="summary-v mono" id="statDocs">0</span>
+              </div>
+              <div class="summary-cell">
+                <span class="summary-k">Database Engine</span>
+                <span class="summary-v" id="statEngine">SQLite</span>
+              </div>
+            </div>
+
+            <div id="templateList" class="doc-list"></div>
+
+            <div id="formsPaginationBar" class="pagination-bar hidden">
+              <span class="row-sub mono" id="formsPaginationText">Showing 0 of 0</span>
+              <button type="button" id="loadMoreFormsBtn" class="btn-sm btn-sm-primary">
+                Load More Forms
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel 2: Clinical Document Preview & Editor Workspace -->
+          <div id="panelEditor" class="hidden">
+            <div class="topbar no-print">
+              <div class="editor-title-block">
+                <h2 id="editorTitle">Clinical Document</h2>
+                <div class="sub mono" id="editorSub">—</div>
+              </div>
+              <div class="toolbar-controls">
+                <button type="button" id="editorBackBtn" class="btn-sm">Back to Library</button>
+                <div class="mode-switch" role="tablist" aria-label="Document view mode">
+                  <button type="button" id="modeEditBtn" class="mode-btn active" role="tab">
+                    Edit Form
+                  </button>
+                  <button type="button" id="modePreviewBtn" class="mode-btn" role="tab">
+                    Preview A4
+                  </button>
+                </div>
+                <button type="button" id="editorSaveBtn" class="btn-sm btn-sm-teal">
+                  Save Offline
+                </button>
+                <button type="button" id="editorPrintBtn" class="btn-sm">Print A4</button>
+                <button type="button" id="editorPdfBtn" class="btn-sm">Export PDF</button>
+                <button type="button" id="editorJsonBtn" class="btn-sm">Export JSON</button>
+              </div>
+            </div>
+
+            <div id="editorEditPane" class="no-print">
+              <div class="editor-header-box">
+                <div class="editor-section-title">Patient &amp; Document Header</div>
+                <div class="grid-header">
+                  <div>
+                    <label for="edPatientName">Patient Full Name</label>
+                    <input id="edPatientName" placeholder="Surname, Given Name" />
+                  </div>
+                  <div>
+                    <label for="edPatientMrn">Medical Record No. (MRN)</label>
+                    <input id="edPatientMrn" placeholder="MRN-000000" />
+                  </div>
+                  <div>
+                    <label for="edPatientDob">Date of Birth</label>
+                    <input id="edPatientDob" type="date" />
+                  </div>
+                  <div>
+                    <label for="edEncounter">Encounter / Visit No.</label>
+                    <input id="edEncounter" placeholder="ENC-2026-001" />
+                  </div>
+                  <div>
+                    <label for="edStatus">Document Status</label>
+                    <select id="edStatus">
+                      <option value="DRAFT">Draft</option>
+                      <option value="IN_REVIEW">In Review</option>
+                      <option value="FINALIZED">Finalized</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div id="editorFieldsRoot"></div>
+
+              <div class="editor-footer-bar">
+                <span class="row-sub" id="editorSaveHint">
+                  Changes are saved directly to your local offline database.
+                </span>
+                <div class="toolbar-controls">
+                  <button type="button" id="editorPreviewBottomBtn" class="btn-sm">
+                    Preview A4 Document
+                  </button>
+                  <button type="button" id="editorSaveBottomBtn" class="btn-sm btn-sm-teal">
+                    Save Offline
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="editorPreviewPane" class="preview-stage hidden">
+              <article id="a4PreviewSheet" class="a4-sheet"></article>
+            </div>
+          </div>
+
+          <!-- Panel 3: Saved Local Documents -->
           <div id="panelDrafts" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Saved Offline Drafts</h2>
-                <div class="sub">Stored safely in local SQLite and queued for LAN &amp; opescdms.com sync</div>
+                <h2 data-i18n="savedOfflineDocs">Saved Offline Documents</h2>
+                <div class="sub">
+                  Persisted in your local workstation database · Preview, edit, print, export, or sync
+                </div>
               </div>
-              <button type="button" id="refreshDraftsBtn" class="btn-sm">Refresh list</button>
+              <div class="toolbar-controls">
+                <button type="button" id="draftsNewBtn" class="btn-sm btn-sm-primary">
+                  Browse Form Library
+                </button>
+                <button type="button" id="refreshDraftsBtn" class="btn-sm">Refresh List</button>
+              </div>
             </div>
-            <div id="draftList"></div>
+            <div id="draftList" class="doc-list"></div>
           </div>
 
-          <!-- Local Network (LAN) Collaboration -->
+          <!-- Panel 4: Hospital Setup, Local Staff PINs & Online Account -->
+          <div id="panelSetup" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2>Hospital Setup, Offline Staff PINs &amp; Online Account</h2>
+                <div class="sub">
+                  Configure facility headers, local offline PIN accounts, and sync connection to
+                  <span class="mono" id="setupSyncHost">https://opescdms.com</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <form id="onboardingForm" class="surface-box">
+                <div class="section-heading">Facility &amp; Workstation Profile</div>
+                <p class="row-sub mb-12">
+                  Used on A4 clinical document headers and offline LAN discovery. Works completely offline.
+                </p>
+                <label for="obHospital">Hospital or Clinic Name</label>
+                <input id="obHospital" required placeholder="Saint Padre Pio Hospital" />
+                <label for="obCampus">Ward or Campus (optional)</label>
+                <input id="obCampus" placeholder="Akwa Nord · Main Campus" />
+                <label for="obAdminName">Administrator Name</label>
+                <input id="obAdminName" required placeholder="Dr. Samuel Mensah" />
+                <label for="obAdminEmail">Administrator Email</label>
+                <input id="obAdminEmail" type="email" required placeholder="admin@hospital.org" />
+                <label class="check-row">
+                  <input id="obLan" type="checkbox" checked />
+                  <span>
+                    Enable local Wi-Fi / LAN discovery so other OPES Desktop computers and the mobile
+                    app can collaborate offline
+                  </span>
+                </label>
+                <button type="submit" class="primary">Save Facility Profile</button>
+              </form>
+
+              <div class="surface-box">
+                <div class="section-heading">Connect Online Account (opescdms.com)</div>
+                <p class="row-sub mb-12">
+                  Optional while offline. Sign in within 7 days to verify your account and back up saved
+                  clinical documents online.
+                </p>
+                <div id="loginNotice" class="alert hidden"></div>
+                <div id="signedInBox" class="alert ok hidden"></div>
+
+                <form id="onlineLoginForm">
+                  <label for="ident">Username, Staff ID, or Email</label>
+                  <input id="ident" placeholder="dr.mensah or STF-104" autocomplete="username" />
+                  <label for="pwd">Password</label>
+                  <input
+                    id="pwd"
+                    type="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                  />
+                  <button type="submit" class="primary">Sign In to opescdms.com</button>
+                </form>
+
+                <form id="mfaForm" class="hidden mt-12">
+                  <label for="mfaCode">Authenticator 6-Digit MFA Code</label>
+                  <input id="mfaCode" inputmode="numeric" maxlength="8" placeholder="000000" />
+                  <button type="submit" class="primary">Verify MFA &amp; Sign In</button>
+                </form>
+
+                <div class="mt-12">
+                  <button type="button" id="signOutBtn" class="secondary hidden">
+                    Sign Out Online Session
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="surface-box">
+              <div class="section-heading mb-8">Offline Staff PIN Accounts (scrypt-protected locally)</div>
+              <p class="row-sub mb-12">
+                Add local clinicians who can unlock this workstation offline with their Staff ID and PIN.
+              </p>
+              <form id="setupStaffPinForm" class="inline-form-row">
+                <div>
+                  <label for="setupStaffId">Staff ID / Email</label>
+                  <input id="setupStaffId" required placeholder="dr.nkeng" />
+                </div>
+                <div>
+                  <label for="setupStaffName">Full Name</label>
+                  <input id="setupStaffName" required placeholder="Dr. Nkeng" />
+                </div>
+                <div>
+                  <label for="setupStaffPin">Local PIN (4+)</label>
+                  <input id="setupStaffPin" type="password" required minlength="4" placeholder="1234" />
+                </div>
+                <button type="submit" class="btn-sm btn-sm-primary">Add / Update PIN</button>
+              </form>
+              <div id="setupStaffList" class="mt-12"></div>
+            </div>
+          </div>
+
+          <!-- Panel 5: Local Network (LAN) Collaboration -->
           <div id="panelLan" class="hidden">
             <div class="topbar">
               <div>
                 <h2>Local Network Collaboration</h2>
-                <div class="sub">Auto-detects OPES Desktop computers &amp; pairs with the mobile app on the same hospital Wi-Fi</div>
+                <div class="sub">
+                  Auto-detects OPES Desktop workstations &amp; pairs with the mobile app on the same
+                  hospital Wi-Fi
+                </div>
               </div>
-              <button type="button" id="refreshPeersBtn" class="btn-sm">Scan network</button>
+              <button type="button" id="refreshPeersBtn" class="btn-sm">Scan Network</button>
             </div>
             <div class="surface-box">
-              <div class="kv-label">This workstation LAN hub &amp; 6-digit pairing code</div>
-              <div class="kv-value mono" id="lanHostInfo" style="font-size:17px;margin-top:4px">—</div>
-              <div class="row-sub" style="margin-top:6px">Enter this address and pairing code inside another OPES Desktop workstation or the OPES Mobile app to collaborate offline. Only paired devices can exchange records.</div>
+              <div class="kv-label">This Workstation LAN Hub &amp; 6-Digit Pairing Code</div>
+              <div class="kv-value mono kv-value-lg" id="lanHostInfo">—</div>
+              <div class="row-sub mt-6">
+                Enter this address and pairing code inside another OPES Desktop computer or the OPES
+                Mobile app to exchange offline clinical documents over local Wi-Fi.
+              </div>
             </div>
-            <div class="kv-label" style="margin-bottom:8px">Detected workstations on this network</div>
-            <div id="peerList"></div>
+            <div class="surface-box">
+              <div class="kv-label mb-8">Manual Pair &amp; Sync by IP Address (Hospital VLANs)</div>
+              <form id="manualLanForm" class="inline-form-row">
+                <div>
+                  <label for="lanManualIp">Peer IP Address (Private LAN)</label>
+                  <input id="lanManualIp" required placeholder="192.168.1.42" />
+                </div>
+                <div>
+                  <label for="lanManualPort">Port</label>
+                  <input id="lanManualPort" value="47821" />
+                </div>
+                <div>
+                  <label for="lanManualCode">6-Digit Pairing Code</label>
+                  <input id="lanManualCode" required maxlength="12" placeholder="482910" />
+                </div>
+                <button type="submit" class="btn-sm btn-sm-primary">Pair &amp; Sync</button>
+              </form>
+            </div>
+            <div class="kv-label mb-8">Detected Workstations on This Network</div>
+            <div id="peerList" class="doc-list"></div>
           </div>
 
-          <!-- Sync & 1-Year License -->
+          <!-- Panel 6: Online Sync, Updates & 1-Year License -->
           <div id="panelSync" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Online Sync &amp; 1-Year License</h2>
-                <div class="sub">Synchronizes with <span class="mono">https://opescdms.com</span> · Verified offline using Ed25519</div>
+                <h2>Online Sync, Updates &amp; 1-Year License</h2>
+                <div class="sub">
+                  Synchronizes with <span class="mono" id="syncSubtitleUrl">https://opescdms.com</span> ·
+                  Offline Ed25519 verification
+                </div>
               </div>
-              <button type="button" id="wsImportLicBtn" class="btn-sm btn-sm-primary">Import .opeslic</button>
+              <button type="button" id="wsImportLicBtn" class="btn-sm btn-sm-primary">
+                Import .opeslic License
+              </button>
             </div>
             <div class="grid-2">
               <div class="surface-box">
                 <div class="kv-label">1-Year License Status</div>
                 <div class="kv-value" id="syncLicTitle">—</div>
-                <div class="row-sub" id="syncLicDesc" style="margin-top:6px">—</div>
+                <div class="row-sub mt-6" id="syncLicDesc">—</div>
               </div>
               <div class="surface-box">
                 <div class="kv-label">7-Day Account Verification</div>
                 <div class="kv-value" id="syncGraceTitle">—</div>
-                <div class="row-sub" id="syncGraceDesc" style="margin-top:6px">—</div>
+                <div class="row-sub mt-6" id="syncGraceDesc">—</div>
               </div>
             </div>
             <div class="surface-box">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
+              <div class="flex-between">
                 <div>
-                  <div class="kv-label">Software &amp; Form Catalog Updates</div>
-                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.0.0</div>
-                  <div class="row-sub" id="updDesc" style="margin-top:4px">Signed with Ed25519 · Catalog deltas verified with SHA-256</div>
+                  <div class="kv-label">Software &amp; Clinical Form Catalog Updates</div>
+                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.0.3</div>
+                  <div class="row-sub mt-6" id="updDesc">
+                    Signed with Ed25519 · Catalog deltas verified with SHA-256
+                  </div>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
-                  <button type="button" id="checkUpdatesBtn" class="btn-sm">Check for updates</button>
-                  <button type="button" id="updateCatalogBtn" class="btn-sm">Update form catalog</button>
-                  <button type="button" id="installUpdateBtn" class="btn-sm btn-sm-primary hidden">Download &amp; install</button>
+                <div class="toolbar-controls">
+                  <button type="button" id="checkUpdatesBtn" class="btn-sm">Check for Updates</button>
+                  <button type="button" id="updateCatalogBtn" class="btn-sm">Update Form Catalog</button>
+                  <button type="button" id="installUpdateBtn" class="btn-sm btn-sm-primary hidden">
+                    Download &amp; Install
+                  </button>
                 </div>
               </div>
-              <label class="check-row" style="margin:12px 0 0">
+              <label class="check-row mt-12">
                 <input id="autoUpdateToggle" type="checkbox" checked />
                 <span>Automatically check for signed updates when online</span>
               </label>
-              <div id="updFeedback" class="row-sub" style="margin-top:8px"></div>
+              <div id="updFeedback" class="row-sub mt-8"></div>
             </div>
             <div class="surface-box">
-              <div class="kv-label">Workstation Identity</div>
-              <div class="row-sub mono" id="syncDeviceInfo" style="margin-top:4px">—</div>
+              <div class="kv-label">Sync Server Endpoint (HTTPS Required)</div>
+              <form id="endpointForm" class="endpoint-row">
+                <input id="syncEndpointInput" placeholder="https://opescdms.com" />
+                <button type="submit" class="btn-sm">Save Server</button>
+              </form>
+              <div class="row-sub mt-6" id="syncDeviceInfo">—</div>
             </div>
           </div>
 
-          <!-- About & Contact (OPES Health Systems) -->
+          <!-- Panel 7: Offline Audit Trail & Local Backup / Restore -->
+          <div id="panelAudit" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2>Tamper-Evident Audit Chain &amp; Offline Backup</h2>
+                <div class="sub">
+                  Verify SHA-256 hash-chained local events and export or restore checksummed offline backups
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <button type="button" id="refreshAuditBtn" class="btn-sm">Verify Chain</button>
+                <button type="button" id="exportBackupBtn" class="btn-sm btn-sm-teal">
+                  Export Offline Backup (.json)
+                </button>
+                <button type="button" id="importBackupBtn" class="btn-sm btn-sm-primary">
+                  Restore Backup (.json)
+                </button>
+              </div>
+            </div>
+
+            <div id="auditVerifyBanner" class="alert ok">
+              Checking local SHA-256 audit chain integrity…
+            </div>
+
+            <div class="surface-box">
+              <div class="section-heading mb-8">Recent Local Workstation Audit Events</div>
+              <div id="auditTableWrap"></div>
+            </div>
+          </div>
+
+          <!-- Panel 8: About & Contact (OPES Health Systems) -->
           <div id="panelAbout" class="hidden">
             <div class="topbar">
               <div>
@@ -489,30 +761,49 @@
               </div>
             </div>
             <div class="surface-box">
-              <div class="brand-row" style="color:#0f2942;margin-bottom:10px">
+              <div class="brand-row brand-row-dark">
                 <img src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
                 <div>
-                  <div>OPES CDMS Desktop</div>
-                  <div class="brand-sub" style="color:#64748b">Version 1.0.0 · Powered by OPES Health Systems</div>
+                  <div class="brand-title-dark">OPES CDMS Desktop</div>
+                  <div class="brand-sub brand-sub-muted" id="aboutVersionLine">
+                    Version 1.0.3 · Powered by OPES Health Systems
+                  </div>
                 </div>
               </div>
-              <p style="font-size:13px;color:#334155;line-height:1.6;max-width:660px">
-                Clinical Document Management System built for continuous hospital care. Includes all 1,446+ structured clinical forms offline, local encrypted-ready SQLite storage, tamper-evident audit chaining, same-network Desktop &amp; Mobile collaboration, and secure synchronization with your online account at opescdms.com.
+              <p class="about-copy">
+                Clinical Document Management System built for continuous hospital care. Includes all
+                1,446+ structured clinical forms offline in a local database, A4 clinical document
+                preview, interactive editing, offline saving, local Staff PIN protection, tamper-evident
+                SHA-256 audit chaining, offline USB backup/restore, PDF &amp; JSON export, same-network
+                Desktop &amp; Mobile collaboration, signed updates, and secure synchronization with
+                your online account at opescdms.com.
               </p>
             </div>
             <div class="grid-2">
               <div class="surface-box">
                 <div class="kv-label">Support &amp; Partnerships</div>
-                <div class="kv-value" style="margin-bottom:10px">OPES Health Systems</div>
-                <div class="row-sub" style="margin-bottom:6px">Email: <span class="mono" style="color:#0f2942">contact@opeshealthsystems.com</span></div>
-                <div class="row-sub" style="margin-bottom:6px">Phone / WhatsApp: <span class="mono" style="color:#0f2942">+237 670 41 62 38</span></div>
-                <div class="row-sub">Location: <span style="color:#0f2942">Bonamousadi, Douala, Cameroon</span></div>
+                <div class="kv-value mb-8">OPES Health Systems</div>
+                <div class="row-sub mt-6">
+                  Email: <span class="mono text-navy">contact@opeshealthsystems.com</span>
+                </div>
+                <div class="row-sub mt-6">
+                  Phone / WhatsApp: <span class="mono text-navy">+237 670 41 62 38</span>
+                </div>
+                <div class="row-sub mt-6">
+                  Location: <span class="text-navy">Bonamousadi, Douala, Cameroon</span>
+                </div>
               </div>
               <div class="surface-box">
-                <div class="kv-label">Official Websites</div>
-                <div class="row-sub" style="margin-top:6px;margin-bottom:6px">Organization: <span class="mono" style="color:#0f2942">https://opeshealthsystems.com</span></div>
-                <div class="row-sub" style="margin-bottom:6px">Online Sync Portal: <span class="mono" style="color:#0f2942">https://opescdms.com</span></div>
-                <div class="row-sub">License Safety: <span style="color:#0f2942">Read-only export stays unlocked after expiry</span></div>
+                <div class="kv-label">Official Websites &amp; Data Safety</div>
+                <div class="row-sub mt-6">
+                  Organization: <span class="mono text-navy">https://opeshealthsystems.com</span>
+                </div>
+                <div class="row-sub mt-6">
+                  Online Sync Portal: <span class="mono text-navy">https://opescdms.com</span>
+                </div>
+                <div class="row-sub mt-6">
+                  License Safety: <span class="text-navy">Read-only export stays unlocked after expiry</span>
+                </div>
               </div>
             </div>
           </div>
@@ -520,343 +811,11 @@
 
         <footer class="status-strip">
           <span>Powered by OPES Health Systems · contact@opeshealthsystems.com</span>
-          <span class="mono" id="footerSyncState">opescdms.com · Local SQLite Ready</span>
+          <span class="mono" id="footerSyncState">Offline Ready · Local Database</span>
         </footer>
       </div>
     </section>
 
-    <script>
-      let bootState = null;
-      const $ = (id) => document.getElementById(id);
-
-      function showNotice(el, msg, tone) {
-        el.textContent = msg;
-        el.className = tone === 'warn' ? 'alert warn' : tone === 'ok' ? 'alert ok' : 'alert';
-        el.classList.remove('hidden');
-      }
-
-      const PANELS = ['forms', 'drafts', 'lan', 'sync', 'about'];
-      function switchPanel(name) {
-        for (const p of PANELS) {
-          const panel = $('panel' + p.charAt(0).toUpperCase() + p.slice(1));
-          const btn = $('tab' + p.charAt(0).toUpperCase() + p.slice(1) + 'Btn');
-          if (panel) panel.classList.toggle('hidden', p !== name);
-          if (btn) btn.classList.toggle('active', p === name);
-        }
-        if (name === 'drafts') loadDrafts();
-        if (name === 'lan') refreshPeers();
-      }
-
-      function renderStatus(state) {
-        bootState = state;
-        $('statTemplates').textContent = state.stats.templates.toLocaleString();
-        $('statDepts').textContent = String(state.stats.departments);
-        $('statGrace').textContent = state.syncGrace.accountVerified ? 'Verified' : state.syncGrace.daysRemaining + 'd left';
-        $('syncHost').textContent = state.config.syncEndpoint;
-        $('licShort').textContent = state.license.status.replace(/_/g, ' ');
-        $('sideHospitalName').textContent = (state.onboarding && state.onboarding.hospitalName) || 'Desktop Edition';
-        $('wsGrace').textContent = state.syncGrace.message;
-        $('wsDbInfo').textContent = state.stats.templates + ' forms · ' + state.stats.pendingSync + ' pending sync';
-        $('syncLicTitle').textContent = state.license.status.replace(/_/g, ' ');
-        $('syncLicDesc').textContent = state.license.message;
-        $('syncGraceTitle').textContent = state.syncGrace.accountVerified
-          ? 'Verified Account'
-          : state.syncGrace.daysRemaining + ' day(s) remaining';
-        $('syncGraceDesc').textContent = state.syncGrace.message;
-        $('syncDeviceInfo').textContent = 'Device ID: ' + state.deviceFingerprint + ' · Database: ' + state.stats.dbPath;
-        $('lanHostInfo').textContent = state.lan.localIp + ':' + state.lan.syncPort + '  ·  Pairing Code: ' + (state.lan.pairingCode || '—');
-        $('footerSyncState').textContent = state.config.syncEndpoint + ' · ' + state.stats.documents + ' local draft(s)';
-        if (state.updates) {
-          renderUpdateState(state.updates);
-        }
-        if (state.syncGrace.readOnlyEnforced) {
-          showNotice($('syncBanner'), state.syncGrace.message, 'warn');
-        }
-      }
-
-      function renderUpdateState(upd) {
-        if (!upd) return;
-        $('updTitle').textContent = 'OPES CDMS Desktop v' + upd.currentVersion;
-        const checkedLabel = upd.lastCheckedAt
-          ? 'Last checked ' + new Date(upd.lastCheckedAt).toLocaleString()
-          : 'Not checked yet';
-        const nativeMsg = upd.native && upd.native.message ? ' · ' + upd.native.message : '';
-        $('updDesc').textContent = checkedLabel + ' · Signed with Ed25519' + nativeMsg;
-        $('autoUpdateToggle').checked = upd.autoCheckEnabled !== false;
-        const installBtn = $('installUpdateBtn');
-        if (upd.native && (upd.native.state === 'available' || upd.native.state === 'downloaded')) {
-          installBtn.classList.remove('hidden');
-          installBtn.textContent = upd.native.downloaded ? 'Restart to install' : 'Download & install';
-        } else {
-          installBtn.classList.add('hidden');
-        }
-      }
-
-      async function loadTemplates(query) {
-        const rows = await window.opesDesktop.searchTemplates({query: query || '', limit: 80});
-        const list = $('templateList');
-        list.textContent = '';
-        if (!rows.length) {
-          const empty = document.createElement('div');
-          empty.className = 'row-sub';
-          empty.style.padding = '24px 0';
-          empty.textContent = 'No matching clinical forms found in local SQLite.';
-          list.appendChild(empty);
-          return;
-        }
-        for (const t of rows) {
-          const row = document.createElement('div');
-          row.className = 'row';
-          const left = document.createElement('div');
-          const title = document.createElement('div');
-          title.className = 'row-title';
-          title.textContent = t.title;
-          const sub = document.createElement('div');
-          sub.className = 'row-sub';
-          sub.textContent = t.code + ' · ' + t.department_code + ' · ' + t.document_type + ' · v' + t.current_version;
-          left.appendChild(title);
-          left.appendChild(sub);
-
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn-sm';
-          btn.textContent = 'Create Draft';
-          btn.addEventListener('click', async () => {
-            try {
-              const saved = await window.opesDesktop.saveLocalDocument({
-                templateCode: t.code,
-                title: t.title,
-                departmentCode: t.department_code,
-                status: 'DRAFT',
-                formData: {},
-              });
-              const refreshed = await window.opesDesktop.getBootstrap();
-              renderStatus(refreshed);
-              showNotice($('syncBanner'), 'Saved offline draft ' + saved.uid + ' — ready for LAN & opescdms.com sync.', 'ok');
-            } catch (err) {
-              showNotice($('syncBanner'), err.message || 'Unable to save draft.', 'warn');
-            }
-          });
-          row.appendChild(left);
-          row.appendChild(btn);
-          list.appendChild(row);
-        }
-      }
-
-      async function loadDrafts() {
-        const docs = await window.opesDesktop.listLocalDocuments();
-        const list = $('draftList');
-        list.textContent = '';
-        if (!docs.length) {
-          const empty = document.createElement('div');
-          empty.className = 'row-sub';
-          empty.style.padding = '24px 0';
-          empty.textContent = 'No offline drafts yet. Create one from the Form Library tab.';
-          list.appendChild(empty);
-          return;
-        }
-        for (const d of docs) {
-          const row = document.createElement('div');
-          row.className = 'row';
-          const left = document.createElement('div');
-          const title = document.createElement('div');
-          title.className = 'row-title';
-          title.textContent = d.title;
-          const sub = document.createElement('div');
-          sub.className = 'row-sub';
-          sub.textContent = d.uid + ' · ' + d.template_code + ' · ' + d.status + ' · ' + d.sync_state;
-          left.appendChild(title);
-          left.appendChild(sub);
-          row.appendChild(left);
-          list.appendChild(row);
-        }
-      }
-
-      async function refreshPeers() {
-        const lan = await window.opesDesktop.getLanStatus();
-        $('lanHostInfo').textContent = lan.localIp + ':' + lan.syncPort + '  ·  Pairing Code: ' + (lan.pairingCode || '—');
-        const list = $('peerList');
-        list.textContent = '';
-        if (!lan.peers || !lan.peers.length) {
-          const empty = document.createElement('div');
-          empty.className = 'row-sub';
-          empty.style.padding = '12px 0';
-          empty.textContent = 'Listening on UDP port ' + lan.discoveryPort + ' — no other OPES computers detected on this network yet.';
-          list.appendChild(empty);
-          return;
-        }
-        for (const peer of lan.peers) {
-          const row = document.createElement('div');
-          row.className = 'row';
-          const left = document.createElement('div');
-          const title = document.createElement('div');
-          title.className = 'row-title';
-          title.textContent = peer.deviceName + ' · ' + peer.hospitalName;
-          const sub = document.createElement('div');
-          sub.className = 'row-sub';
-          sub.textContent = peer.address + ':' + peer.syncPort + (peer.sameHospitalHint ? ' · Same hospital' : ' · Pairing required');
-          left.appendChild(title);
-          left.appendChild(sub);
-
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn-sm';
-          btn.textContent = 'Sync Offline';
-          btn.addEventListener('click', async () => {
-            try {
-              const out = await window.opesDesktop.syncWithLanPeer({
-                address: peer.address,
-                syncPort: peer.syncPort,
-              });
-              showNotice($('syncBanner'), 'Synced over LAN with ' + out.peer + ' — pushed ' + out.pushed + ', pulled ' + out.pulled + '.', 'ok');
-            } catch (err) {
-              showNotice($('syncBanner'), err.message || 'LAN sync failed.', 'warn');
-            }
-          });
-          row.appendChild(left);
-          row.appendChild(btn);
-          list.appendChild(row);
-        }
-      }
-
-      async function boot() {
-        const state = await window.opesDesktop.getBootstrap();
-        renderStatus(state);
-        if (!state.onboarding || !state.onboarding.completed) {
-          $('onboardingView').classList.remove('hidden');
-        } else {
-          $('loginView').classList.remove('hidden');
-        }
-      }
-
-      $('onboardingForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        await window.opesDesktop.completeOnboarding({
-          hospitalName: $('obHospital').value,
-          campusName: $('obCampus').value,
-          adminName: $('obAdminName').value,
-          adminEmail: $('obAdminEmail').value,
-          lanEnabled: $('obLan').checked,
-        });
-        const refreshed = await window.opesDesktop.getBootstrap();
-        renderStatus(refreshed);
-        $('onboardingView').classList.add('hidden');
-        $('loginView').classList.remove('hidden');
-      });
-
-      $('continueOfflineBtn').addEventListener('click', async () => {
-        $('loginView').classList.add('hidden');
-        $('workspaceView').classList.remove('hidden');
-        await loadTemplates('');
-      });
-
-      $('backLoginBtn').addEventListener('click', () => {
-        $('workspaceView').classList.add('hidden');
-        $('loginView').classList.remove('hidden');
-      });
-
-      $('tabFormsBtn').addEventListener('click', () => switchPanel('forms'));
-      $('tabDraftsBtn').addEventListener('click', () => switchPanel('drafts'));
-      $('tabLanBtn').addEventListener('click', () => switchPanel('lan'));
-      $('tabSyncBtn').addEventListener('click', () => switchPanel('sync'));
-      $('tabAboutBtn').addEventListener('click', () => switchPanel('about'));
-      $('refreshDraftsBtn').addEventListener('click', loadDrafts);
-      $('refreshPeersBtn').addEventListener('click', refreshPeers);
-
-      $('onlineLoginForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        try {
-          await window.opesDesktop.signInOnline({
-            identifier: $('ident').value,
-            password: $('pwd').value,
-          });
-          $('loginView').classList.add('hidden');
-          $('workspaceView').classList.remove('hidden');
-          await loadTemplates('');
-          showNotice($('syncBanner'), 'Signed in to ' + bootState.config.syncEndpoint + '. Click "Sync & verify online" to back up records.', 'ok');
-        } catch (err) {
-          showNotice($('loginNotice'), err.message || 'Unable to sign in online. You can continue offline.', 'warn');
-        }
-      });
-
-      async function handleImportLic() {
-        const res = await window.opesDesktop.importLicenseFile();
-        if (res.canceled) return;
-        const refreshed = await window.opesDesktop.getBootstrap();
-        renderStatus(refreshed);
-        showNotice($('loginNotice'), res.verdict.message, res.verdict.valid ? 'ok' : 'warn');
-        showNotice($('syncBanner'), res.verdict.message, res.verdict.valid ? 'ok' : 'warn');
-      }
-      $('importLicBtn').addEventListener('click', handleImportLic);
-      $('wsImportLicBtn').addEventListener('click', handleImportLic);
-
-      $('syncBtn').addEventListener('click', async () => {
-        try {
-          const out = await window.opesDesktop.syncNow({});
-          const refreshed = await window.opesDesktop.getBootstrap();
-          renderStatus(refreshed);
-          showNotice($('syncBanner'), 'Verified & synced with ' + out.syncEndpoint + ' — pushed ' + out.pushedCount + ', pulled ' + out.pulledDocumentCount + '.', 'ok');
-        } catch (err) {
-          showNotice($('syncBanner'), err.message || 'Sync failed.', 'warn');
-        }
-      });
-
-      $('checkUpdatesBtn').addEventListener('click', async () => {
-        $('updFeedback').textContent = 'Checking opescdms.com for signed updates…';
-        try {
-          const res = await window.opesDesktop.checkForUpdates({});
-          if (res.state) renderUpdateState(res.state);
-          if (res.updateAvailable) {
-            $('updFeedback').textContent = 'Update v' + res.latestVersion + ' available (Ed25519 verified).';
-            showNotice($('syncBanner'), 'Update v' + res.latestVersion + ' is available. Open Sync & License to install.', 'ok');
-          } else if (res.catalogUpdateRecommended) {
-            $('updFeedback').textContent = 'App is up to date (v' + res.currentVersion + '). Newer forms are available (' + res.serverTemplateCount + ' vs ' + res.localTemplateCount + ' local).';
-          } else {
-            $('updFeedback').textContent = 'Up to date (v' + res.currentVersion + ') · Ed25519 signature verified.';
-          }
-        } catch (err) {
-          $('updFeedback').textContent = err.message || 'Unable to reach update server right now.';
-        }
-      });
-
-      $('updateCatalogBtn').addEventListener('click', async () => {
-        $('updFeedback').textContent = 'Downloading & verifying form catalog update…';
-        try {
-          const res = await window.opesDesktop.applyCatalogUpdate({});
-          if (res.state) renderUpdateState(res.state);
-          const refreshed = await window.opesDesktop.getBootstrap();
-          renderStatus(refreshed);
-          $('updFeedback').textContent = 'SHA-256 verified · updated ' + res.templatesUpdated + ' template(s) across ' + res.departmentsUpdated + ' department(s).';
-          showNotice($('syncBanner'), 'Clinical form catalog updated (' + res.templatesUpdated + ' templates verified).', 'ok');
-        } catch (err) {
-          $('updFeedback').textContent = err.message || 'Catalog update failed.';
-        }
-      });
-
-      $('installUpdateBtn').addEventListener('click', async () => {
-        try {
-          await window.opesDesktop.installUpdate();
-        } catch (err) {
-          $('updFeedback').textContent = err.message || 'Unable to install update automatically.';
-        }
-      });
-
-      $('autoUpdateToggle').addEventListener('change', async (e) => {
-        const next = await window.opesDesktop.setAutoUpdate(e.target.checked);
-        renderUpdateState(next);
-      });
-
-      if (window.opesDesktop.onUpdateStatus) {
-        window.opesDesktop.onUpdateStatus((state) => renderUpdateState(state));
-      }
-
-      let timer;
-      $('searchInput').addEventListener('input', (e) => {
-        clearTimeout(timer);
-        timer = setTimeout(() => loadTemplates(e.target.value), 150);
-      });
-
-      boot();
-    </script>
+    <script src="./app.js"></script>
   </body>
 </html>
