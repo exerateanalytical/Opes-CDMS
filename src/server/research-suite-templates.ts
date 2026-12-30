@@ -1268,8 +1268,9 @@ const ETMF_TEMPLATES: SeedTemplate[] = [
       f('irb_name', 'Ethics Committee / IRB Name', 'text', {span: 2, required: true}),
       f('irb_approval_no', 'Ethical Clearance Number', 'text', {required: true}),
       f('irb_approval_date', 'Approval Date', 'date', {required: true}),
-      f('irb_expiry_date', 'Continuing Review / Ethics Expiry Date', 'date', {required: true}),
-      f('approved_docs', 'Exact Document Versions Approved (Protocol, ICF, Recruitment Ads, Questionnaires)', 'textarea', {rows: 3, span: 3, required: true}),
+      f('irb_expiry_date', 'Continuing Review / Ethics Expiry Date', 'date', {span: 2, required: true}),
+      f('irb_review_type', 'Review Pathway', 'select', {options: ['Full Board Review', 'Expedited Review', 'Continuing Renewal', 'Amendment Approval'], span: 2, required: true}),
+      f('approved_docs', 'Exact Document Versions Approved (Protocol, ICF, Recruitment Ads, Questionnaires)', 'textarea', {rows: 3, span: 4, required: true}),
     ]}],
   }),
   makeEtmfTemplate({
@@ -1544,7 +1545,7 @@ const ETMF_TEMPLATES: SeedTemplate[] = [
     sections: [{id: 'z02-006', title: 'Protocol Amendment Tracking Ledger', columns: 4, fields: [
       f('amendment_id', 'Amendment Version / Number', 'text', {required: true}),
       f('amendment_type', 'Regulatory Classification', 'select', {options: ['Substantial — Requires Prior IRB & Regulatory Approval', 'Non-Substantial — Administrative Notification', 'Urgent Safety Measure — Immediate Implementation'], span: 2, required: true}),
-      f('effective_date', 'Effective Implementation Date', 'date', {required: true}),
+      f('amendment_effective_date', 'Amendment Implementation Date', 'date', {required: true}),
       f('changes_matrix', 'Section-by-Section Summary of Changes, Rationale & Re-Consent Trigger Assessment', 'textarea', {rows: 4, span: 4, required: true}),
     ]}],
   }),

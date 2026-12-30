@@ -77,8 +77,8 @@ function walkSrc(dir: string): string[] {
 }
 
 describe('Full-Platform Audit Regression Suite', () => {
-  it('validates all 1,456 templates, 31 departments, signatures, and 57,673+ form fields with zero schema anomalies', () => {
-    expect(SEED_TEMPLATES.length).toBeGreaterThanOrEqual(1456);
+  it('validates all 1,560 templates, 31 departments, signatures, and 66,000+ form fields with zero schema anomalies', () => {
+    expect(SEED_TEMPLATES.length).toBeGreaterThanOrEqual(1560);
     expect(RESEARCH_SUITE_TEMPLATES.length).toBeGreaterThanOrEqual(88);
 
     const seenCodes = new Set<string>();

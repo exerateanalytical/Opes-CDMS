@@ -73,7 +73,7 @@ const DESKTOP_FEATURES: FeatureItem[] = [
     summary:
       'Runs completely offline on hospital workstations with a local SQLite database (plus automatic local JSON fallback if native bindings are unavailable), pre-seeded with the full master catalog.',
     bullets: [
-      '1,456+ structured clinical, operational, billing, and research templates across 31 departments',
+      '1,560+ structured clinical, operational, billing, and research templates across 31 departments',
       'Instant keyword search, department filtering, document type filtering, and pagination',
       'Full bilingual English / French interface (146 verified EN/FR UI keys) with live switching',
       'Drafts, finalized records, templates, and audit logs stay readable and exportable even offline',
@@ -310,7 +310,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     bestFor: 'Desktop for archives; Mobile for rounds',
   },
   {
-    capability: '1,456+ clinical & operational forms',
+    capability: '1,560+ clinical & operational forms',
     desktop: 'All bundled locally (zero internet)',
     mobile: 'Cached on-device + live sync',
     bestFor: 'Both',
@@ -414,7 +414,7 @@ interface PublicDownloadsViewProps {
 
 export function PublicDownloadsView({
   branding,
-  totalTemplates = 1456,
+  totalTemplates = 1560,
   totalDepartments = 31,
   onNavigate,
   onOpenLogin,

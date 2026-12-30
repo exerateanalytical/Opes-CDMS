@@ -1,4 +1,5 @@
 import type {TemplateSchema, TemplateSection} from '../shared/types.ts';
+import {STANDARD_HOSPITAL_WARDS} from '../shared/ocr-ward-types.ts';
 import type {SeedDepartment, SeedTemplate} from './catalog-data.ts';
 
 export const SEED_DEPARTMENTS_DATA: SeedDepartment[] = [
@@ -770,7 +771,7 @@ export const CATALOG_PART_1: SeedTemplate[] = [
             {key: 'admit_date', label: 'Admission Date', type: 'date', required: true},
             {key: 'discharge_date', label: 'Discharge Date', type: 'date', required: true},
             {key: 'discharge_condition', label: 'Condition at Discharge', type: 'select', options: ['Improved', 'Stable', 'Unchanged', 'Transferred', 'Comfort Care']},
-            {key: 'discharge_dest', label: 'Discharge Destination', type: 'select', options: ['Home (Self-Care)', 'Home with Health Services', 'Rehab / SNF', 'Other Acute Hospital', 'Hospice']},
+            {key: 'discharge_dest', label: 'Discharge Destination', type: 'select', options: ['Home (Self-Care)', 'Home with Health Services', 'Rehab / SNF', 'Another Acute Hospital', 'Hospice']},
             {key: 'principal_dx', label: 'Principal Discharge Diagnosis (ICD-10)', type: 'text', span: 4, required: true},
             {key: 'secondary_dx', label: 'Secondary Diagnoses & Comorbidities', type: 'textarea', rows: 2, span: 4},
             {key: 'procedures', label: 'Significant Procedures & Dates', type: 'textarea', rows: 2, span: 4},
@@ -985,9 +986,12 @@ export const CATALOG_PART_1: SeedTemplate[] = [
         PATIENT_BANNER_FULL,
         {
           id: 'sbar-flags',
-          title: 'Shift Safety Snapshot',
+          title: 'Ward Selection, Shift & Safety Snapshot',
           columns: 4,
           fields: [
+            {key: 'handover_ward', label: 'Hospital Ward / Clinical Unit', type: 'select', options: [...STANDARD_HOSPITAL_WARDS], span: 2, required: true},
+            {key: 'handover_shift', label: 'Duty Shift', type: 'select', options: ['Day Shift (07:00–15:00)', 'Evening Shift (15:00–23:00)', 'Night Shift (23:00–07:00)', '12-Hour Day (07:00–19:00)', '12-Hour Night (19:00–07:00)'], required: true},
+            {key: 'handover_acuity', label: 'Patient Acuity Level', type: 'select', options: ['Stable', 'Watch / Step-Down', 'Unstable', 'Critical — Escalate'], required: true},
             {key: 'handover_date', label: 'Date / Time', type: 'text', required: true},
             {key: 'code_status', label: 'Code Status', type: 'select', options: ['Full Code', 'DNR', 'DNR / DNI', 'Comfort Measures']},
             {key: 'isolation', label: 'Isolation', type: 'select', options: ['Standard', 'Contact', 'Droplet', 'Airborne']},
@@ -996,7 +1000,7 @@ export const CATALOG_PART_1: SeedTemplate[] = [
         },
         {
           id: 'sbar-body',
-          title: 'Structured SBAR Communication',
+          title: 'Structured SBAR Communication & Pending Shift Tasks',
           columns: 2,
           fields: [
             {key: 'sbar_s', label: 'S — Situation (Admitting diagnosis, chief concern, current acuity)', type: 'textarea', rows: 2, span: 2, required: true},
@@ -1004,6 +1008,9 @@ export const CATALOG_PART_1: SeedTemplate[] = [
             {key: 'vitals', label: 'Latest Vital Signs', type: 'vitals_grid', span: 2},
             {key: 'sbar_a', label: 'A — Assessment (Vitals trend, IV lines/patency, drains, skin, pain, I/O)', type: 'textarea', rows: 3, span: 2},
             {key: 'sbar_r', label: 'R — Recommendation (Pending labs/imaging, meds due, escalations, discharge tasks)', type: 'textarea', rows: 3, span: 2},
+            {key: 'pending_tasks_table', label: 'Pending Shift Tasks, Medications Due & Open Orders', type: 'items_table', span: 2, tableHeaders: ['Task / Med / Order', 'Priority (STAT/High/Routine)', 'Due Time', 'Assigned Owner', 'Status / Initials']},
+            {key: 'outgoing_rn_name', label: 'Outgoing Nurse Printed Name & License', type: 'text', required: true},
+            {key: 'incoming_rn_name', label: 'Incoming Nurse Printed Name & License', type: 'text', required: true},
             {key: 'outgoing_rn', label: 'Outgoing Nurse Signature', type: 'signature', required: true},
             {key: 'incoming_rn', label: 'Incoming Nurse Signature', type: 'signature', required: true},
           ],

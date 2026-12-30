@@ -3419,7 +3419,7 @@ export default function App() {
           isAdmin={String(currentUserProfile?.role || '').trim().toUpperCase() === 'ADMIN'}
           onBack={() => navigatePublic(activeSession ? '/' : '/login')}
           onOpenLogin={activeSession ? undefined : () => navigatePublic('/login')}
-          totalTemplates={catalogSummary.totalTemplates || 1456}
+          totalTemplates={catalogSummary.totalTemplates || 1560}
           totalDepartments={departments.length || 31}
         />
       </Suspense>
@@ -3441,7 +3441,7 @@ export default function App() {
       <Suspense fallback={viewFallback}>
         <PublicDownloadsView
           branding={branding}
-          totalTemplates={catalogSummary.totalTemplates || 1456}
+          totalTemplates={catalogSummary.totalTemplates || 1560}
           totalDepartments={departments.length || 31}
           onNavigate={navigatePublic}
           onOpenLogin={() => navigatePublic(activeSession ? '/' : '/login')}

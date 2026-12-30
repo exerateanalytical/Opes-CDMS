@@ -19,10 +19,11 @@ function opsHeader(refHint: string, docLabel: string) {
 }
 
 function approvalChainSection(includeThird: boolean = true) {
+  const cols = includeThird ? (3 as const) : (2 as const);
   return {
     id: 'ops-approvals',
     title: 'Multi-Step Authorization & Execution Sign-Off',
-    columns: 3 as const,
+    columns: cols,
     fields: [
       {key: 'mgr_name', label: '1. Department Manager Name', type: 'text' as const, required: true},
       {key: 'fin_name', label: '2. Finance / Procurement Officer', type: 'text' as const, required: true},
@@ -30,7 +31,7 @@ function approvalChainSection(includeThird: boolean = true) {
       {key: 'mgr_sig', label: 'Department Manager Signature', type: 'signature' as const},
       {key: 'fin_sig', label: 'Finance / Procurement Signature', type: 'signature' as const},
       ...(includeThird ? [{key: 'ceo_sig', label: 'Executive / CEO Signature', type: 'signature' as const}] : []),
-      {key: 'approval_notes', label: 'Approval Conditions / Budget Verification Notes', type: 'textarea' as const, rows: 2, span: 3 as const},
+      {key: 'approval_notes', label: 'Approval Conditions / Budget Verification Notes', type: 'textarea' as const, rows: 2, span: cols},
     ],
   };
 }

@@ -2,7 +2,7 @@
  * Local SQLite database bootstrap for OPES CDMS Desktop (v1.0.5).
  *
  * - Primary engine: `better-sqlite3` (WAL mode) at `<userData>/opes-cdms-local.db`.
- * - Pre-seeds all 31 departments and 1,456+ clinical form templates from
+ * - Pre-seeds all 31 departments and 1,560+ clinical form templates from
  *   `seed/templates-catalog.json` so the app works 100% offline.
  * - Includes offline Staff PIN authentication (scrypt + timing-safe compare),
  *   paginated form search, dashboard summaries, SHA-256 tamper-evident audit

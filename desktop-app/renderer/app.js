@@ -2225,7 +2225,7 @@ async function loadTemplates(query, deptCode, append, docType) {
     p.textContent =
       query || deptCode || typeVal
         ? 'Try clearing your search or selecting "All departments" and "All types".'
-        : 'Click "Restore Bundled Forms" above to reload all 1,456 bundled forms.';
+        : 'Click "Restore Bundled Forms" above to reload all 1,560 bundled forms.';
     empty.appendChild(strong);
     empty.appendChild(p);
     list.appendChild(empty);

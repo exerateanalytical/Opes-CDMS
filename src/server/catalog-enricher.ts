@@ -16,6 +16,17 @@ function existingKeys(sections: TemplateSection[]): Set<string> {
   return keys;
 }
 
+function existingLabels(sections: TemplateSection[]): Set<string> {
+  const labels = new Set<string>();
+  for (const s of sections) {
+    for (const f of s.fields) {
+      const nl = String(f.label || '').trim().toLowerCase();
+      if (nl) labels.add(nl);
+    }
+  }
+  return labels;
+}
+
 function appendMissingFields(
   section: TemplateSection,
   candidates: TemplateField[],
@@ -42,18 +53,52 @@ function buildTypeMandatorySections(
 ): TemplateSection[] {
   const extra: TemplateSection[] = [];
 
+  const labels = existingLabels(sections);
+  const countFields = (secs: TemplateSection[]) => secs.reduce((a, s) => a + s.fields.length, 0);
+
   const filterNew = (fields: TemplateField[]): TemplateField[] =>
     fields.filter((f) => {
       if (keys.has(f.key)) return false;
+      const nl = String(f.label || '').trim().toLowerCase();
+      if (nl && labels.has(nl)) return false;
       keys.add(f.key);
+      if (nl) labels.add(nl);
       return true;
     });
 
+  const balanceRowSpans = (fields: TemplateField[], cols = 4): TemplateField[] => {
+    const out: TemplateField[] = fields.map((x) => ({...x}));
+    let i = 0;
+    while (i < out.length) {
+      let rowStart = i;
+      let sum = 0;
+      while (i < out.length) {
+        const sp = Math.min(cols, out[i].span || 1);
+        if (sum + sp > cols) break;
+        sum += sp;
+        i++;
+        if (sum === cols) break;
+      }
+      if (sum > 0 && sum < cols && i > rowStart) {
+        const lastIdx = i - 1;
+        const lastSpan = Math.min(cols, out[lastIdx].span || 1);
+        out[lastIdx] = {
+          ...out[lastIdx],
+          span: Math.min(cols, lastSpan + (cols - sum)) as 1 | 2 | 3 | 4,
+        };
+      }
+    }
+    return out;
+  };
+
   if (docType === 'NOTE') {
+    const hasCodeStatus = labels.has('code status verified');
     const fields = filterNew([
       {key: 'note_history_source', label: 'History Source & Reliability', type: 'text', placeholder: 'Patient, family, EHR, EMS'},
-      {key: 'note_chief_complaint', label: 'Chief Complaint / Interval Focus', type: 'text', span: 2},
-      {key: 'note_code_status', label: 'Code Status Verified', type: 'select', options: ['Full Code', 'DNR', 'DNR / DNI', 'Comfort Measures Only', 'Pending Review']},
+      {key: 'note_chief_complaint', label: 'Chief Complaint / Interval Focus', type: 'text', span: hasCodeStatus ? 3 : 2},
+      ...(hasCodeStatus
+        ? []
+        : [{key: 'note_code_status', label: 'Code Status Verified', type: 'select' as const, options: ['Full Code', 'DNR', 'DNR / DNI', 'Comfort Measures Only', 'Pending Review']}]),
       {key: 'note_pmh_meds', label: 'Active Problem List, PMH/PSH & Key Active Medications', type: 'textarea', rows: 2, span: 4},
       {key: 'note_ros', label: 'Pertinent Review of Systems (Constitutional, CV, Resp, GI, GU, Neuro)', type: 'textarea', rows: 2, span: 4},
       {key: 'note_differential', label: 'Differential Diagnosis & Escalation Criteria', type: 'textarea', rows: 2, span: 4},
@@ -71,11 +116,12 @@ function buildTypeMandatorySections(
       });
     }
   } else if (docType === 'CONSENT') {
+    const hasConsentTime = keys.has('consent_time');
     const fields = filterNew([
       {key: 'consent_date', label: 'Date of Consent Discussion', type: 'date', required: true},
       {key: 'consent_time', label: 'Time of Consent', type: 'time', required: true},
       {key: 'consent_capacity', label: 'Patient Decision-Making Capacity', type: 'select', options: ['Intact Capacity', 'Legally Authorized Rep Signing', 'Parent / Legal Guardian', 'Emergency Implied'], required: true},
-      {key: 'consent_guardian_name', label: 'Guardian / Proxy Name & Relationship (if applicable)', type: 'text'},
+      {key: 'consent_guardian_name', label: 'Guardian / Proxy Name & Relationship (if applicable)', type: 'text', ...(hasConsentTime ? {span: 2} : {})},
       {key: 'consent_interpreter_lang', label: 'Interpreter Language & Agency / ID', type: 'text', span: 2},
       {key: 'consent_id_method', label: 'Identity Verification Method', type: 'select', options: ['Wristband + Verbal', 'Photo ID / Passport', 'Family Verification'], span: 2},
       {key: 'consent_blood_opt', label: 'Consent to medically necessary blood products / transfusion if indicated', type: 'checkbox', span: 2},
@@ -213,7 +259,9 @@ function buildTypeMandatorySections(
       {key: 'dis_pcp_contact', label: 'Primary Care Provider / Clinic Phone', type: 'text', span: 2},
       {key: 'dis_code_status', label: 'Code Status at Discharge', type: 'select', options: ['Full Code', 'DNR', 'DNR / DNI', 'Comfort Measures']},
       {key: 'dis_mobility', label: 'Mobility / Assistive Devices / Oxygen', type: 'text'},
-      {key: 'dis_secondary_dx', label: 'Secondary Diagnoses & Comorbidities', type: 'textarea', rows: 2, span: 4},
+      ...(labels.has('secondary diagnoses & comorbidities')
+        ? []
+        : [{key: 'dis_secondary_dx', label: 'Secondary Diagnoses & Comorbidities', type: 'textarea' as const, rows: 2, span: 4 as const}]),
       {key: 'dis_pending_results', label: 'Pending Lab / Imaging / Culture / Pathology Results', type: 'textarea', rows: 2, span: 4},
       {key: 'dis_followup_appts', label: 'Follow-Up Appointments (Specialty, Provider, Date, Phone)', type: 'textarea', rows: 2, span: 4},
       {key: 'dis_vitals', label: 'Discharge Vital Signs', type: 'vitals_grid', span: 4},
@@ -293,6 +341,12 @@ function buildTypeMandatorySections(
     }
   }
 
+  for (const sec of extra) {
+    if ((sec.columns || 4) === 4) {
+      sec.fields = balanceRowSpans(sec.fields, 4);
+    }
+  }
+  void countFields;
   return extra;
 }
 
@@ -546,18 +600,32 @@ function buildSpecialtySection(
   if (!spec) return null;
   if (hasSectionIdOrTitle(sections, `spec-${deptCode.toLowerCase()}`, spec.title)) return null;
 
-  const filtered = spec.fields.filter((f) => {
-    if (keys.has(f.key)) return false;
-    keys.add(f.key);
-    return true;
+  const labels = existingLabels(sections);
+  const filtered = spec.fields
+    .filter((f) => {
+      if (keys.has(f.key)) return false;
+      const nl = String(f.label || '').trim().toLowerCase();
+      if (nl && labels.has(nl)) return false;
+      keys.add(f.key);
+      if (nl) labels.add(nl);
+      return true;
+    });
+  const filteredKeys = new Set(filtered.map((f) => f.key));
+  const balanced: TemplateField[] = filtered.map((f): TemplateField => {
+    if (f.key === 'sp_surg_npo' && !filteredKeys.has('sp_surg_asa')) return {...f, span: 2};
+    if (f.key === 'sp_ob_rh_gbs' && !filteredKeys.has('sp_ob_gp')) return {...f, span: 2};
+    if (f.key === 'sp_icu_abg' && !filteredKeys.has('sp_icu_vent_settings')) return {...f, span: 4};
+    if (f.key === 'sp_icu_proph' && !filteredKeys.has('sp_icu_day') && !filteredKeys.has('sp_icu_vent_day')) return {...f, span: 4};
+    if (f.key === 'sp_ortho_device' && (!filteredKeys.has('sp_ortho_wb') || !filteredKeys.has('sp_ortho_side'))) return {...f, span: 3};
+    return f;
   });
-  if (filtered.length === 0) return null;
+  if (balanced.length === 0) return null;
 
   return {
     id: `spec-${deptCode.toLowerCase()}`,
     title: spec.title,
     columns: 4,
-    fields: filtered,
+    fields: balanced,
   };
 }
 
@@ -567,25 +635,27 @@ export function enrichTemplateSchema(tpl: SeedTemplate): TemplateSchema {
     fields: [...s.fields],
   }));
   const keys = existingKeys(sections);
+  const labels = existingLabels(sections);
 
   // Guarantee complete patient banner fields if patient-ident exists
-  const banner = sections.find((s) => s.id === 'patient-ident');
+  const banner = sections.find((s) => s.id === 'patient-ident' || s.id === 'patient-header');
   if (banner) {
+    const bannerCandidates: TemplateField[] = [
+      {key: 'patient_name', label: 'Patient Full Legal Name', type: 'text', required: true, span: 2},
+      {key: 'patient_mrn', label: 'Medical Record Number (MRN)', type: 'text', required: true},
+      {key: 'patient_dob', label: 'Date of Birth', type: 'date', required: true},
+      {key: 'allergies', label: 'Known Allergies & Reaction', type: 'text', span: 2},
+    ];
     appendMissingFields(
       banner,
-      [
-        {key: 'patient_name', label: 'Patient Full Legal Name', type: 'text', required: true, span: 2},
-        {key: 'patient_mrn', label: 'Medical Record Number (MRN)', type: 'text', required: true},
-        {key: 'patient_dob', label: 'Date of Birth', type: 'date', required: true},
-        {key: 'allergies', label: 'Known Allergies & Reaction', type: 'text', span: 2},
-      ],
+      bannerCandidates.filter((f) => !labels.has(f.label.toLowerCase())),
       keys,
     );
   }
 
   // Only inject specialty section if not already well-covered by a rich handcrafted template
   const currentNonBannerCount = sections
-    .filter((s) => s.id !== 'patient-ident')
+    .filter((s) => s.id !== 'patient-ident' && s.id !== 'patient-header')
     .reduce((acc, s) => acc + s.fields.length, 0);
 
   const additions: TemplateSection[] = [];
@@ -601,14 +671,117 @@ export function enrichTemplateSchema(tpl: SeedTemplate): TemplateSchema {
     tpl.documentType,
     tpl.requiresCosign,
     keys,
-    sections,
+    [...sections, ...additions],
   );
   additions.push(...typeSections);
+
+  const totalAfter = [...sections, ...additions].reduce((a, s) => a + s.fields.length, 0);
+  if (totalAfter < 32 && !hasSectionIdOrTitle([...sections, ...additions], 'clinical-continuity-audit', 'Continuity, Escalation')) {
+    const addLabelSafe = (fields: TemplateField[]): TemplateField[] =>
+      fields.filter((f) => {
+        if (keys.has(f.key)) return false;
+        const nl = f.label.trim().toLowerCase();
+        if (labels.has(nl)) return false;
+        keys.add(f.key);
+        labels.add(nl);
+        return true;
+      });
+    const contFields = addLabelSafe([
+      {key: 'cont_unit_loc', label: 'Primary Unit / Ward / Suite Verification', type: 'text', span: 2, required: true},
+      {key: 'cont_acuity_tier', label: 'Acuity / Priority Stratification', type: 'select', options: ['Routine / Standard', 'Elevated Watch', 'High Priority / Urgent', 'Critical Escalation'], span: 2, required: true},
+      {key: 'cont_escalated_to', label: 'Escalation Physician / Supervisor Notified', type: 'text', span: 2},
+      {key: 'cont_escalated_time', label: 'Notification Date & Time', type: 'text', span: 2},
+      {key: 'cont_handoff_notes', label: 'Continuity of Care, Exception Handling & Audit Remarks', type: 'textarea', rows: 2, span: 4},
+      {key: 'cont_ipc_verified', label: 'Infection prevention, equipment readiness & two-identifier safety checks verified', type: 'checkbox', span: 2},
+      {key: 'cont_audit_complete', label: 'All mandatory clinical fields, timestamps & signatures reviewed prior to lock', type: 'checkbox', span: 2},
+    ]);
+    if (contFields.length >= 2 && contFields.length % 2 === 0) {
+      additions.push({
+        id: 'clinical-continuity-audit',
+        title: 'Continuity, Escalation & Quality Completeness Verification',
+        columns: 4,
+        fields: contFields,
+      });
+    }
+  }
 
   return {
     ...tpl.schemaJson,
     sections: [...sections, ...additions],
   };
+}
+
+function enrichOpsGovernanceTemplate(tpl: SeedTemplate): TemplateSchema {
+  const sections: TemplateSection[] = tpl.schemaJson.sections.map((s) => ({
+    ...s,
+    fields: [...s.fields],
+  }));
+  const keys = existingKeys(sections);
+  const labels = existingLabels(sections);
+  const additions: TemplateSection[] = [];
+
+  const filterOps = (fields: TemplateField[]): TemplateField[] =>
+    fields.filter((f) => {
+      if (keys.has(f.key)) return false;
+      const nl = f.label.trim().toLowerCase();
+      if (labels.has(nl)) return false;
+      keys.add(f.key);
+      labels.add(nl);
+      return true;
+    });
+
+  const currentCount = sections.reduce((acc, s) => acc + s.fields.length, 0);
+  if (currentCount < 32 && !hasSectionIdOrTitle(sections, 'ops-governance-audit', 'Operational Governance')) {
+    const opsFields = filterOps([
+      {key: 'ops_cost_center', label: 'Cost Center / Operational Unit Code', type: 'text', span: 2},
+      {key: 'ops_fiscal_quarter', label: 'Fiscal Year / Audit Period', type: 'text', span: 2, placeholder: 'FY 2026'},
+      {key: 'ops_regulatory_std', label: 'Applicable Standard (JCI / ISO / OSHA / Statutory)', type: 'text', span: 2},
+      {key: 'ops_risk_rating', label: 'Operational Risk Classification', type: 'select', options: ['Low / Routine', 'Moderate — Scheduled Review', 'High — Immediate Mitigation', 'Critical Safety Hold'], span: 2},
+      {key: 'ops_capa_owner', label: 'CAPA / Follow-Up Accountable Owner', type: 'text', span: 2},
+      {key: 'ops_capa_due', label: 'Target Resolution / Archive Date', type: 'date', span: 2},
+      {key: 'ops_retention_years', label: 'Mandatory Archive Retention Period', type: 'select', options: ['5 Years (Standard Operational)', '10 Years (Finance / Procurement)', '15 Years (Clinical Equipment / Cold Chain)', '30 Years (Statutory / Personnel)'], span: 2},
+      {key: 'ops_audit_ref', label: 'Supporting Batch / Approval Ticket Reference', type: 'text', span: 2},
+      {key: 'ops_audit_notes', label: 'Supporting Evidence, Exception Log & Verification Remarks', type: 'textarea', rows: 2, span: 4},
+      {key: 'ops_chk_docs', label: 'All required invoices, packing slips, calibration certificates & receipts attached', type: 'checklist_row', span: 4},
+      {key: 'ops_chk_segregation', label: 'Segregation of duties verified (initiator is independent from final authorizer)', type: 'checklist_row', span: 4},
+      {key: 'ops_chk_budget', label: 'Budget line / inventory par tolerance / regulatory threshold confirmed within limit', type: 'checklist_row', span: 4},
+      {key: 'ops_chk_escalation', label: 'Variances, defects or overdue CAPA items escalated to supervising director', type: 'checklist_row', span: 4},
+      {key: 'ops_policy_chk', label: 'Verified compliance with hospital SOP, segregation of duties & retention schedule', type: 'checkbox', span: 2},
+      {key: 'ops_archive_chk', label: 'Electronic DMS archival & backup audit trail reference confirmed', type: 'checkbox', span: 2},
+    ]);
+    if (opsFields.length > 0) {
+      additions.push({
+        id: 'ops-governance-audit',
+        title: 'Operational Governance, Risk Rating & Compliance Verification',
+        columns: 4,
+        fields: opsFields,
+      });
+    }
+  }
+
+  if (tpl.requiresCosign && !hasSectionIdOrTitle(sections, 'mandatory-cosign', 'Co-Signature')) {
+    const cosignFields = filterOps([
+      {key: 'cosign_attending_name', label: 'Supervisory Reviewer Printed Name & Role', type: 'text', span: 2, required: true},
+      {key: 'cosign_date', label: 'Supervisor Review Date', type: 'date', span: 2, required: true},
+      {key: 'cosign_attending_sig', label: 'Supervisory Co-Signature', type: 'signature', span: 4, required: true},
+      {key: 'cosign_attestation', label: 'Supervisor audited supporting evidence, tolerances, and approves this operational record.', type: 'checkbox', span: 4},
+    ]);
+    if (cosignFields.length > 0) {
+      additions.push({
+        id: 'mandatory-cosign',
+        title: 'Supervisory Audit & Co-Signature Verification',
+        columns: 4,
+        fields: cosignFields,
+      });
+    }
+  }
+
+  return additions.length > 0
+    ? {
+        ...tpl.schemaJson,
+        sections: [...sections, ...additions],
+      }
+    : tpl.schemaJson;
 }
 
 export function enrichAllTemplates(templates: SeedTemplate[]): SeedTemplate[] {
@@ -622,6 +795,46 @@ export function enrichAllTemplates(templates: SeedTemplate[]): SeedTemplate[] {
     ) {
       return tpl;
     }
+    return {
+      ...tpl,
+      schemaJson: enrichTemplateSchema(tpl),
+    };
+  });
+}
+
+const SKIP_UNIVERSAL_ENRICH_CODES = new Set([
+  'NURS-REG-HOSP-01',
+  'NOTES-REG-CONS-01',
+  'IM-CHART-MASTER-01',
+]);
+
+export function enrichAllCatalogTemplates(templates: SeedTemplate[]): SeedTemplate[] {
+  return templates.map((tpl) => {
+    if (
+      SKIP_UNIVERSAL_ENRICH_CODES.has(tpl.code) ||
+      tpl.code.startsWith('EDC-') ||
+      tpl.code.startsWith('ETMF-') ||
+      tpl.pageSize === 'THERMAL_80' ||
+      tpl.pageSize === 'THERMAL_58' ||
+      tpl.pageSize === 'A6' ||
+      tpl.pageSize === 'A5'
+    ) {
+      return tpl;
+    }
+
+    if (
+      tpl.departmentCode === 'HR' ||
+      tpl.departmentCode === 'INV' ||
+      tpl.departmentCode === 'FIN' ||
+      tpl.departmentCode === 'FAC' ||
+      tpl.departmentCode === 'IT'
+    ) {
+      return {
+        ...tpl,
+        schemaJson: enrichOpsGovernanceTemplate(tpl),
+      };
+    }
+
     return {
       ...tpl,
       schemaJson: enrichTemplateSchema(tpl),

@@ -3,7 +3,7 @@ import {ADMIN_DEPARTMENTS, generateAdminCatalog} from './catalog-admin.ts';
 import {RICH_OPS_TEMPLATES} from './catalog-ops-rich.ts';
 import {OFFICIAL_REGISTER_TEMPLATES} from './catalog-registers.ts';
 import {AUDIT_MISSING_FORMS} from './catalog-missing-forms.ts';
-import {enrichAllTemplates} from './catalog-enricher.ts';
+import {enrichAllCatalogTemplates} from './catalog-enricher.ts';
 import {EXTENDED_DEPARTMENTS, generateExtendedCatalog} from './catalog-factory.ts';
 import {CATALOG_PART_1} from './catalog-part-1.ts';
 import {CATALOG_PART_2} from './catalog-part-2.ts';
@@ -11,6 +11,9 @@ import {FACILITY_PACK_TEMPLATES} from './facility-pack-templates.ts';
 import {BILLING_PACK_TEMPLATES} from './billing-pack-templates.ts';
 import {INFECTIOUS_PACK_TEMPLATES} from './infectious-pack-templates.ts';
 import {RESEARCH_DEPARTMENTS, RESEARCH_SUITE_TEMPLATES} from './research-suite-templates.ts';
+import {WARD_AND_MASTER_TEMPLATES, applyWardShiftUpgrades} from './ward-master-templates.ts';
+import {HOSPITAL_GAPS_PACK_TEMPLATES} from './hospital-gaps-pack.ts';
+import {HOSPITAL_SPECIALTIES_COMPLETE_PACK} from './hospital-specialties-complete-pack.ts';
 
 export interface SeedDepartment {
   code: string;
@@ -45,11 +48,14 @@ const existingCodes = new Set([
   ...BILLING_PACK_TEMPLATES.map((t) => t.code),
   ...INFECTIOUS_PACK_TEMPLATES.map((t) => t.code),
   ...RESEARCH_SUITE_TEMPLATES.map((t) => t.code),
+  ...WARD_AND_MASTER_TEMPLATES.map((t) => t.code),
+  ...HOSPITAL_GAPS_PACK_TEMPLATES.map((t) => t.code),
+  ...HOSPITAL_SPECIALTIES_COMPLETE_PACK.map((t) => t.code),
 ]);
-const clinicalTemplates = enrichAllTemplates([
+const clinicalTemplates: SeedTemplate[] = [
   ...baseTemplates,
   ...generateExtendedCatalog(existingCodes),
-]);
+];
 const adminTemplates = generateAdminCatalog(existingCodes);
 
 export const SEED_DEPARTMENTS: SeedDepartment[] = [
@@ -82,13 +88,19 @@ function patchAuditMissingFields(templates: SeedTemplate[]): SeedTemplate[] {
           required: true,
           span: 2,
         });
+        addFieldToSection('consultation_book_cover', {
+          key: 'closing_date',
+          label: 'Register Closing / Period End Date',
+          type: 'date',
+          span: 2,
+        });
         break;
       case 'PEDS-IMM-002':
         addFieldToSection('imm-guardian', {
           key: 'valid_until',
           label: 'Valid Until / Next Booster Due Date',
           type: 'date',
-          span: 2,
+          span: 3,
         });
         break;
       case 'ADMIN-DNR-002':
@@ -154,15 +166,22 @@ function patchAuditMissingFields(templates: SeedTemplate[]): SeedTemplate[] {
   });
 }
 
-export const SEED_TEMPLATES: SeedTemplate[] = patchAuditMissingFields([
-  ...OFFICIAL_REGISTER_TEMPLATES,
-  ...RICH_OPS_TEMPLATES,
-  ...AUDIT_MISSING_FORMS,
-  ...FACILITY_PACK_TEMPLATES,
-  ...BILLING_PACK_TEMPLATES,
-  ...INFECTIOUS_PACK_TEMPLATES,
-  ...RESEARCH_SUITE_TEMPLATES,
-  ...clinicalTemplates,
-  ...adminTemplates,
-]);
+export const SEED_TEMPLATES: SeedTemplate[] = applyWardShiftUpgrades(
+  patchAuditMissingFields(
+    enrichAllCatalogTemplates([
+      ...OFFICIAL_REGISTER_TEMPLATES,
+      ...RICH_OPS_TEMPLATES,
+      ...AUDIT_MISSING_FORMS,
+      ...FACILITY_PACK_TEMPLATES,
+      ...BILLING_PACK_TEMPLATES,
+      ...INFECTIOUS_PACK_TEMPLATES,
+      ...RESEARCH_SUITE_TEMPLATES,
+      ...WARD_AND_MASTER_TEMPLATES,
+      ...HOSPITAL_GAPS_PACK_TEMPLATES,
+      ...HOSPITAL_SPECIALTIES_COMPLETE_PACK,
+      ...clinicalTemplates,
+      ...adminTemplates,
+    ]),
+  ),
+);
 

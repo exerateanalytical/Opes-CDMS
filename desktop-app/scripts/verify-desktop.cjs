@@ -127,7 +127,7 @@ async function run() {
     const trust = new WorkstationTrustAuthority(tmpDir, null);
     const stats = db.getStats();
     assert.ok(stats.departments >= 31, `Expected >= 31 departments, got ${stats.departments}`);
-    assert.ok(stats.templates >= 1456, `Expected >= 1456 templates (incl. billing/receipt/proforma pack), got ${stats.templates}`);
+    assert.ok(stats.templates >= 1560, `Expected >= 1560 templates (incl. billing/receipt/specialties packs), got ${stats.templates}`);
     for (const billingCode of [
       'FIN-RCP-A4-001',
       'FIN-RCP-A5-002',

@@ -1915,6 +1915,17 @@ export async function generateClinicalPdfBlob(
     }
     if (currentRow.length > 0) rows.push(currentRow);
 
+    // Fill any partial row (e.g. A5 2-col wraps) cleanly to full contentW so no blank edge gap appears
+    for (const row of rows) {
+      const rowSpanSum = row.reduce((acc, c) => acc + c.span, 0);
+      if (row.length > 0 && rowSpanSum < effectiveCols) {
+        const extraCols = effectiveCols - rowSpanSum;
+        const lastCell = row[row.length - 1];
+        lastCell.span += extraCols;
+        lastCell.width += extraCols * (colW + fieldGapX);
+      }
+    }
+
     // Ensure section header stays attached to first row
     const firstRowH =
       rows.length > 0 ? Math.max(...rows[0].map((c) => measureFieldHeight(c.field, c.width))) : 10;

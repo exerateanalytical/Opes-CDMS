@@ -503,7 +503,7 @@ export const CATALOG_PART_2: SeedTemplate[] = [
           columns: 4,
           fields: [
             {key: 'mother_name_mrn', label: 'Mother Full Name & MRN', type: 'text', span: 2, required: true},
-            {key: 'birth_date', label: 'Date of Birth', type: 'date', required: true},
+            {key: 'birth_date', label: 'Delivery / Birth Date', type: 'date', required: true},
             {key: 'birth_time', label: 'Time of Birth', type: 'time', required: true},
             {key: 'gestational_age', label: 'Gestational Age (wks+days)', type: 'text', required: true},
             {key: 'delivery_mode', label: 'Mode of Delivery', type: 'select', options: ['Spontaneous Vaginal', 'Assisted Vaginal', 'Primary Cesarean', 'Repeat Cesarean']},
@@ -982,6 +982,7 @@ export const CATALOG_PART_2: SeedTemplate[] = [
             {key: 'location', label: 'Exact Unit / Room / Area', type: 'text', span: 2, required: true},
             {key: 'category', label: 'Event Category', type: 'select', options: ['Medication Error', 'Patient Fall', 'Device / Equipment', 'Surgical / Procedure', 'Lab / Specimen Error', 'Pressure Injury', 'Near Miss', 'Security / Privacy', 'Other'], span: 2, required: true},
             {key: 'severity', label: 'NCC MERP Harm Severity', type: 'select', options: ['Near Miss (Did Not Reach)', 'Reached · No Harm', 'Monitoring Required', 'Temporary Mild Harm', 'Serious / Prolonged Harm', 'Sentinel Event'], span: 2, required: true},
+            {key: 'category_other_specify', label: 'Other Event Category (Specify)', type: 'text', span: 4, placeholder: 'Required when Event Category = Other'},
             {key: 'md_notified', label: 'Physician Notified (Name / Time)', type: 'text', span: 2},
             {key: 'family_notified', label: 'Patient / Family Disclosed (Name / Time)', type: 'text', span: 2},
           ],
