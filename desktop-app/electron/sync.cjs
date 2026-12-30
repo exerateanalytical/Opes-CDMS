@@ -56,6 +56,23 @@ async function performAccountSync({syncEndpoint, bearerToken, localDb, deviceId}
     pulledApplied = localDb.applyRemotePeerDocuments(pullData.documents, 'SYNCED');
   }
 
+  let appliedTemplateCount = 0;
+  if (Array.isArray(pullData.templates) && pullData.templates.length > 0) {
+    const fullTemplates = pullData.templates.filter(
+      (t) => t && t.code && t.schemaJson && typeof t.schemaJson === 'object',
+    );
+    if (fullTemplates.length > 0 && typeof localDb.upsertCatalogDelta === 'function') {
+      const deltaRes = localDb.upsertCatalogDelta([], fullTemplates);
+      appliedTemplateCount = deltaRes.templates || fullTemplates.length;
+    } else {
+      appliedTemplateCount = pullData.templates.length;
+    }
+  }
+
+  const sharedPulledCount = Array.isArray(pullData.documents)
+    ? pullData.documents.filter((d) => d && d.isSharedWithMe).length
+    : 0;
+
   if (pullData.serverTime) {
     localDb.setMeta('last_sync_at', pullData.serverTime);
   }
@@ -64,6 +81,8 @@ async function performAccountSync({syncEndpoint, bearerToken, localDb, deviceId}
     pushed: (pushResult.accepted || []).length,
     pushConflicts: (pushResult.conflicts || []).length,
     pulledDocs: pulledApplied.accepted.length,
+    sharedPulled: sharedPulledCount,
+    pulledTemplates: appliedTemplateCount,
     pullConflicts: pulledApplied.conflicts.length,
   });
 
@@ -74,7 +93,8 @@ async function performAccountSync({syncEndpoint, bearerToken, localDb, deviceId}
     conflictCount: (pushResult.conflicts || []).length + pulledApplied.conflicts.length,
     conflicts: [...(pushResult.conflicts || []), ...pulledApplied.conflicts],
     pulledDocumentCount: pulledApplied.accepted.length,
-    pulledTemplateCount: (pullData.templates || []).length,
+    sharedPulledCount,
+    pulledTemplateCount: appliedTemplateCount,
   };
 }
 

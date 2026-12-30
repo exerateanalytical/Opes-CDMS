@@ -12,12 +12,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import JSZip from 'jszip';
-import {and, desc, eq, gt} from 'drizzle-orm';
+import {and, desc, eq, gt, inArray, or} from 'drizzle-orm';
 import {z} from 'zod';
 import {db} from '../../db/index.ts';
-import {departments, documentInstances, documentTemplates} from '../../db/schema.ts';
+import {departments, documentAcls, documentInstances, documentTemplates} from '../../db/schema.ts';
 import {requireAuth, type AuthRequest} from '../../middleware/auth.ts';
 import {appendChainedAuditEvent} from '../audit-chain.ts';
+import {checkResourceAclAccess} from '../enterprise-dms-repository.ts';
+import {upsertUser} from '../repository.ts';
 import {getCurrentTenantId} from '../tenant-context.ts';
 import {
   DEFAULT_DESKTOP_SYNC_ENDPOINT,
@@ -594,8 +596,15 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
     }
 
     const actor = actorFromReq(req);
+    const viewer = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
     const tenantId = getCurrentTenantId();
-    const accepted: Array<{uid: string; versionNumber: number; action: 'CREATED' | 'UPDATED'}> = [];
+    const accepted: Array<{
+      uid: string;
+      versionNumber: number;
+      action: 'CREATED' | 'UPDATED';
+      verificationCode?: string;
+      contentHash?: string;
+    }> = [];
     const conflicts: Array<{uid: string; reason: string; serverVersionNumber: number; serverUpdatedAt: string}> = [];
 
     for (const docItem of parsed.data.documents) {
@@ -639,6 +648,36 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
             });
             continue;
           }
+          const isOwner =
+            existing.authorEmail &&
+            viewer.email &&
+            existing.authorEmail.trim().toLowerCase() === viewer.email.trim().toLowerCase();
+          if (!isOwner) {
+            const acl = await checkResourceAclAccess({
+              resourceType: 'DOCUMENT',
+              resourceId: existing.id,
+              viewer,
+              requiredPermission: 'EDIT',
+            });
+            if (!acl.allowed) {
+              conflicts.push({
+                uid: docItem.uid,
+                reason: 'You do not have edit permission for this shared web document.',
+                serverVersionNumber: existing.versionNumber,
+                serverUpdatedAt: existing.updatedAt.toISOString(),
+              });
+              continue;
+            }
+          }
+          if (existing.status === 'FINALIZED' || Boolean(existing.lockedAt)) {
+            conflicts.push({
+              uid: docItem.uid,
+              reason: 'Document is finalized/locked on opescdms.com and cannot be overwritten.',
+              serverVersionNumber: existing.versionNumber,
+              serverUpdatedAt: existing.updatedAt.toISOString(),
+            });
+            continue;
+          }
           if (
             typeof docItem.baseVersionNumber === 'number' &&
             existing.versionNumber > docItem.baseVersionNumber
@@ -664,7 +703,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
               patientMrn: docItem.patientMrn || existing.patientMrn,
               patientDob: docItem.patientDob || existing.patientDob,
               encounterNumber: docItem.encounterNumber || existing.encounterNumber,
-              status: existing.status === 'FINALIZED' ? 'FINALIZED' : docItem.status,
+              status: docItem.status,
               formData: docItem.formData,
               contentHash,
               versionNumber: nextVersion,
@@ -672,7 +711,13 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
             })
             .where(eq(documentInstances.id, existing.id));
 
-          accepted.push({uid: docItem.uid, versionNumber: nextVersion, action: 'UPDATED'});
+          accepted.push({
+            uid: docItem.uid,
+            versionNumber: nextVersion,
+            action: 'UPDATED',
+            verificationCode: existing.verificationCode || undefined,
+            contentHash,
+          });
         } else {
           const verificationCode = `OPES-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
           const contentHash = crypto
@@ -703,7 +748,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
             tenantId,
           });
 
-          accepted.push({uid: docItem.uid, versionNumber: 1, action: 'CREATED'});
+          accepted.push({uid: docItem.uid, versionNumber: 1, action: 'CREATED', verificationCode, contentHash});
         }
       } catch {
         conflicts.push({
@@ -736,7 +781,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
     });
   });
 
-  // Authenticated delta sync PULL (opescdms.com -> Desktop)
+  // Authenticated delta sync PULL (opescdms.com -> Desktop), including forms explicitly shared on Web
   router.get('/api/v1/desktop/sync/pull', requireAuth, desktopSyncLimiter, withSeed, async (req: AuthRequest, res) => {
     const sinceRaw = String(req.query['since'] || '').trim();
     const parsedSince = sinceRaw ? new Date(sinceRaw) : null;
@@ -744,6 +789,48 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
     const tenantId = getCurrentTenantId();
 
     try {
+      const viewer = await upsertUser(req.user!.uid, req.user!.email ?? '', req.user!.name ?? undefined);
+      const emailLower = viewer.email.trim().toLowerCase();
+      const roleUpper = viewer.role.trim().toUpperCase();
+
+      const aclRows = await db
+        .select()
+        .from(documentAcls)
+        .where(
+          and(
+            eq(documentAcls.resourceType, 'DOCUMENT'),
+            or(
+              and(eq(documentAcls.granteeType, 'USER_EMAIL'), eq(documentAcls.granteeValue, emailLower)),
+              and(eq(documentAcls.granteeType, 'ROLE'), eq(documentAcls.granteeValue, roleUpper)),
+            ),
+          ),
+        )
+        .orderBy(desc(documentAcls.createdAt))
+        .limit(200);
+
+      const now = Date.now();
+      const grantByDocId = new Map<
+        number,
+        {permission: string; grantedByName: string; reason: string; expiresAt: string | null}
+      >();
+      const deniedIds = new Set<number>();
+      for (const r of aclRows) {
+        if (r.expiresAt && r.expiresAt.getTime() <= now) continue;
+        if (r.permission === 'DENY') {
+          deniedIds.add(r.resourceId);
+          continue;
+        }
+        if (!grantByDocId.has(r.resourceId)) {
+          grantByDocId.set(r.resourceId, {
+            permission: r.permission,
+            grantedByName: r.grantedByName,
+            reason: r.reason,
+            expiresAt: r.expiresAt ? r.expiresAt.toISOString() : null,
+          });
+        }
+      }
+      const sharedDocIds = Array.from(grantByDocId.keys()).filter((id) => !deniedIds.has(id));
+
       const docCondition =
         tenantId !== null
           ? validSince
@@ -757,24 +844,41 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
         ? and(eq(documentTemplates.status, 'ACTIVE'), gt(documentTemplates.updatedAt, validSince))
         : eq(documentTemplates.status, 'ACTIVE');
 
-      const [updatedDocuments, updatedTemplates] = await Promise.all([
+      const docSelect = {
+        id: documentInstances.id,
+        uid: documentInstances.uid,
+        templateCode: documentInstances.templateCode,
+        title: documentInstances.title,
+        departmentCode: documentInstances.departmentCode,
+        patientName: documentInstances.patientName,
+        patientMrn: documentInstances.patientMrn,
+        patientDob: documentInstances.patientDob,
+        encounterNumber: documentInstances.encounterNumber,
+        status: documentInstances.status,
+        versionNumber: documentInstances.versionNumber,
+        formData: documentInstances.formData,
+        authorName: documentInstances.authorName,
+        authorEmail: documentInstances.authorEmail,
+        verificationCode: documentInstances.verificationCode,
+        contentHash: documentInstances.contentHash,
+        updatedAt: documentInstances.updatedAt,
+      };
+
+      const [tenantDocs, sharedDocs, updatedTemplates] = await Promise.all([
         db
-          .select({
-            uid: documentInstances.uid,
-            templateCode: documentInstances.templateCode,
-            title: documentInstances.title,
-            departmentCode: documentInstances.departmentCode,
-            patientName: documentInstances.patientName,
-            patientMrn: documentInstances.patientMrn,
-            status: documentInstances.status,
-            versionNumber: documentInstances.versionNumber,
-            formData: documentInstances.formData,
-            updatedAt: documentInstances.updatedAt,
-          })
+          .select(docSelect)
           .from(documentInstances)
           .where(docCondition)
           .orderBy(desc(documentInstances.updatedAt))
           .limit(100),
+        sharedDocIds.length > 0
+          ? db
+              .select(docSelect)
+              .from(documentInstances)
+              .where(inArray(documentInstances.id, sharedDocIds))
+              .orderBy(desc(documentInstances.updatedAt))
+              .limit(100)
+          : Promise.resolve([]),
         db
           .select({
             code: documentTemplates.code,
@@ -783,8 +887,13 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
             documentType: documentTemplates.documentType,
             category: documentTemplates.category,
             currentVersion: documentTemplates.currentVersion,
+            status: documentTemplates.status,
             description: documentTemplates.description,
             pageSize: documentTemplates.pageSize,
+            orientation: documentTemplates.orientation,
+            retentionYears: documentTemplates.retentionYears,
+            requiresCosign: documentTemplates.requiresCosign,
+            schemaJson: documentTemplates.schemaJson,
             updatedAt: documentTemplates.updatedAt,
           })
           .from(documentTemplates)
@@ -793,11 +902,49 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
           .limit(validSince ? 200 : 100),
       ]);
 
+      const mergedMap = new Map<number, (typeof tenantDocs)[number]>();
+      for (const d of tenantDocs) {
+        if (!deniedIds.has(d.id)) mergedMap.set(d.id, d);
+      }
+      for (const d of sharedDocs) {
+        mergedMap.set(d.id, d);
+      }
+
+      const enrichedDocs = Array.from(mergedMap.values())
+        .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+        .map((d) => {
+          const grant = grantByDocId.get(d.id);
+          return {
+            uid: d.uid,
+            templateCode: d.templateCode,
+            title: d.title,
+            departmentCode: d.departmentCode,
+            patientName: d.patientName,
+            patientMrn: d.patientMrn,
+            patientDob: d.patientDob,
+            encounterNumber: d.encounterNumber,
+            status: d.status,
+            versionNumber: d.versionNumber,
+            formData: d.formData,
+            authorName: d.authorName,
+            authorEmail: d.authorEmail,
+            verificationCode: d.verificationCode,
+            contentHash: d.contentHash,
+            isSharedWithMe: Boolean(grant),
+            sharedByName: grant ? grant.grantedByName : '',
+            sharedPermission: grant ? grant.permission : '',
+            sharedReason: grant ? grant.reason : '',
+            sharedExpiresAt: grant ? grant.expiresAt : null,
+            updatedAt: d.updatedAt,
+          };
+        });
+
       res.json({
         serverTime: new Date().toISOString(),
         syncEndpoint: DEFAULT_DESKTOP_SYNC_ENDPOINT,
         since: validSince ? validSince.toISOString() : null,
-        documents: updatedDocuments,
+        documents: enrichedDocs,
+        sharedDocumentCount: enrichedDocs.filter((d) => d.isSharedWithMe).length,
         templates: updatedTemplates,
       });
     } catch {

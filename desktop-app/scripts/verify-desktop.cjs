@@ -271,6 +271,66 @@ async function run() {
     const delShared = db.deleteSharedFolderItem('SHF-VERIFY-01', 'hr.paul');
     assert.equal(delShared.deleted, true);
 
+    // Conflict-safe LAN Shared Folder merge (never downgrade PRINTED back to OPEN or lose comments)
+    db.mergeRemoteSharedFolderItem({
+      id: 'SHF-MERGE-01',
+      filename: 'Ward-Schedule.pdf',
+      targetDesk: 'SECRETARY',
+      purpose: 'FOR_REVIEW',
+      status: 'OPEN',
+      comments: [{actor: 'hr.paul', role: 'HR_OFFICER', text: 'Initial upload', at: '2026-12-01T08:00:00Z'}],
+    });
+    db.updateSharedFolderStatus('SHF-MERGE-01', 'PRINTED', 'sec.marie');
+    db.mergeRemoteSharedFolderItem({
+      id: 'SHF-MERGE-01',
+      filename: 'Ward-Schedule.pdf',
+      targetDesk: 'SECRETARY',
+      purpose: 'FOR_REVIEW',
+      status: 'OPEN',
+      comments: [
+        {actor: 'hr.paul', role: 'HR_OFFICER', text: 'Initial upload', at: '2026-12-01T08:00:00Z'},
+        {actor: 'dir.paul', role: 'DIRECTOR', text: 'Approved for posting', at: '2026-12-01T09:00:00Z'},
+      ],
+    });
+    const mergedShared = db.getSharedFolderItem('SHF-MERGE-01');
+    assert.equal(mergedShared.status, 'PRINTED', 'LAN merge must not downgrade PRINTED back to OPEN');
+    assert.equal(mergedShared.comments.length, 2, 'LAN merge must preserve and deduplicate comments');
+    assert.equal(mergedShared.stored_name, '', 'LAN merge must never accept untrusted storedName without verified file bytes');
+    db.deleteSharedFolderItem('SHF-MERGE-01', 'hr.paul');
+
+    // Web-shared forms synced to Desktop: metadata preserved, verification code lookup works, VIEW-only excluded from push
+    db.applyRemotePeerDocuments(
+      [
+        {
+          uid: 'DOC-WEB-SHARED-VIEW',
+          templateCode: sampleTpl.code,
+          title: 'Web Shared Read-Only Form',
+          departmentCode: sampleTpl.department_code,
+          patientName: 'Shared Patient',
+          patientMrn: 'MRN-SH-1',
+          status: 'IN_REVIEW',
+          versionNumber: 2,
+          verificationCode: 'OPES-ABCD1234',
+          isSharedWithMe: true,
+          sharedByName: 'Dr. Alice',
+          sharedPermission: 'VIEW',
+          formData: {note: 'Shared from web'},
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+      'SYNCED',
+    );
+    const sharedByCode = db.getLocalDocumentByVerificationCode('opes-abcd1234');
+    assert.ok(sharedByCode && sharedByCode.uid === 'DOC-WEB-SHARED-VIEW', 'Web verificationCode lookup must work case-insensitively');
+    assert.equal(Number(sharedByCode.is_shared), 1);
+    assert.equal(sharedByCode.shared_permission, 'VIEW');
+    assert.equal(sharedByCode.shared_by_name, 'Dr. Alice');
+    assert.ok(
+      !db.getPendingSyncDocuments().some((d) => d.uid === 'DOC-WEB-SHARED-VIEW'),
+      'VIEW-only shared web document must not be queued for sync push',
+    );
+    db.deleteLocalDocument('DOC-WEB-SHARED-VIEW');
+
     // Same-Network Mobile QR Handoff Token, Hydrated Multi-Field HTML & LAN Auto-Sync
     const lan = new LanPeerService({
       localDb: db,

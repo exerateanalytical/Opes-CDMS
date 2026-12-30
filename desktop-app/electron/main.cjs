@@ -186,9 +186,10 @@ function buildAppMenu() {
               title: 'About OPES CDMS Desktop',
               message: `OPES CDMS Desktop v${runtimeConfig.version || '1.0.5'}`,
               detail:
-                'Powered by OPES Health Systems\n' +
+                'Powered by Opes Health Systems\n' +
+                'Lead Developer: Jude Nshome\n' +
                 `Workstation Trust Key: ${trustAuthority ? trustAuthority.keyId : 'Ed25519'}\n` +
-                'Website: https://opeshealthsystems.com\n' +
+                'Website: https://www.opeshealthsystems.com\n' +
                 'Sync Portal: https://opescdms.com\n' +
                 'Email: contact@opeshealthsystems.com\n' +
                 'Phone / WhatsApp: +237 670 41 62 38\n' +
@@ -235,7 +236,7 @@ function createMainWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       webSecurity: true,
       devTools: !app.isPackaged,
     },
@@ -488,6 +489,12 @@ function registerIpc() {
     if (grace.readOnlyEnforced) {
       throw new Error('7-day offline verification reached. Sync to opescdms.com to resume editing (read-only export remains unlocked).');
     }
+    if (doc && doc.uid) {
+      const existing = localDb.getLocalDocument(doc.uid);
+      if (existing && Number(existing.is_shared) === 1 && existing.shared_permission === 'VIEW') {
+        throw new Error('This document was shared from the web with VIEW-only access and cannot be modified.');
+      }
+    }
     return saveAndSignDocument(doc || {});
   });
 
@@ -523,16 +530,24 @@ function registerIpc() {
     let shaPrefix = '';
     try {
       const parsed = new URL(text);
-      uid = parsed.searchParams.get('uid') || parsed.searchParams.get('code') || text;
+      uid =
+        parsed.searchParams.get('uid') ||
+        parsed.searchParams.get('verify') ||
+        parsed.searchParams.get('code') ||
+        text;
       shaPrefix = parsed.searchParams.get('sha') || '';
     } catch {
-      // Treat as raw UID
+      // Treat as raw UID or web verification code
     }
-    const doc = localDb.getLocalDocument(uid);
+    const doc =
+      localDb.getLocalDocument(uid) ||
+      (typeof localDb.getLocalDocumentByVerificationCode === 'function'
+        ? localDb.getLocalDocumentByVerificationCode(uid)
+        : null);
     if (!doc) {
       return {
         valid: false,
-        reason: `No local document with UID "${uid}" found on this workstation. Import its signed .json file or sync over LAN/online first.`,
+        reason: `No local document with UID or verification code "${uid}" found on this workstation. Import its signed .json file or sync over LAN/online first.`,
       };
     }
     const verdict = trustAuthority.verifyDocument(doc, doc.doc_signature_b64, doc.doc_sha256);
@@ -573,6 +588,9 @@ function registerIpc() {
   ipcMain.handle('opes:create-mobile-handoff', async (_evt, payload = {}) => {
     if (!lanPeer.running) lanPeer.start();
     const doc = payload.uid ? localDb.getLocalDocument(payload.uid) : null;
+    if (doc && Number(doc.is_shared) === 1 && doc.shared_permission === 'VIEW') {
+      throw new Error('VIEW-only shared web documents cannot be edited via mobile QR handoff.');
+    }
     const tplCode = payload.templateCode || (doc && doc.template_code) || '';
     const tpl = tplCode ? localDb.getTemplate(tplCode) : null;
     const sections =
@@ -691,6 +709,10 @@ function registerIpc() {
     const item = localDb.getSharedFolderItem(id);
     if (!item || !item.stored_name) throw new Error('Shared file not found.');
     const {resolved} = resolveConfinedPath(sharedFolderDir, item.stored_name);
+    const ext = path.extname(resolved).toLowerCase();
+    if (ext && !ALLOWED_SHARED_EXTS.has(ext)) {
+      throw new Error('This file type cannot be opened directly from the Shared Folder.');
+    }
     if (!fs.existsSync(resolved)) throw new Error('File is not stored locally yet.');
     const errMsg = await shell.openPath(resolved);
     if (errMsg) throw new Error(errMsg);
@@ -723,6 +745,10 @@ function registerIpc() {
     const item = localDb.getSharedFolderItem(id);
     if (!item || !item.stored_name) throw new Error('Shared file not found.');
     const {resolved} = resolveConfinedPath(sharedFolderDir, item.stored_name);
+    const ext = path.extname(resolved).toLowerCase();
+    if (ext && !ALLOWED_SHARED_EXTS.has(ext)) {
+      throw new Error('Unsupported shared file extension.');
+    }
     if (!fs.existsSync(resolved)) throw new Error('File not found on disk.');
     const out = await dialog.showSaveDialog(mainWindow, {
       title: 'Save Copy from Shared Folder',
@@ -1066,6 +1092,21 @@ if (gotSingleLock) {
     try {
       session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => {
         callback(false);
+      });
+      session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+        const isLocal = String(details.url || '').startsWith('file://');
+        if (!isLocal) {
+          callback({responseHeaders: details.responseHeaders});
+          return;
+        }
+        callback({
+          responseHeaders: {
+            ...details.responseHeaders,
+            'Content-Security-Policy': [
+              "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';",
+            ],
+          },
+        });
       });
 
       loadConfig();

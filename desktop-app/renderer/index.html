@@ -521,6 +521,7 @@
             </div>
 
             <div id="editorGovernanceMeta" class="row-sub mono mb-8 no-print"></div>
+            <div id="editorSharedBanner" class="alert info hidden no-print" role="status"></div>
             <div id="editorDraftRecoveryBar" class="alert warn hidden no-print" role="status">
               <div class="flex-between">
                 <span id="editorDraftRecoveryText">An unsaved local offline draft was recovered for this form.</span>
@@ -598,6 +599,21 @@
                 <button type="button" id="draftsNewBtn" class="btn-sm btn-sm-primary">Browse Form Library</button>
                 <button type="button" id="refreshDraftsBtn" class="btn-sm">Refresh List</button>
               </div>
+            </div>
+            <div id="draftsFilterBar" class="drafts-filter-bar">
+              <div class="toolbar-controls" role="tablist" aria-label="Filter documents">
+                <button type="button" id="draftFilterAllBtn" class="btn-sm btn-sm-primary" data-draft-filter="ALL" data-i18n="draftFilterAll">All</button>
+                <button type="button" id="draftFilterLocalBtn" class="btn-sm" data-draft-filter="LOCAL" data-i18n="draftFilterLocal">My Local Docs</button>
+                <button type="button" id="draftFilterSharedBtn" class="btn-sm" data-draft-filter="SHARED" data-i18n="draftFilterShared">Shared from Web</button>
+                <button type="button" id="draftFilterPendingBtn" class="btn-sm" data-draft-filter="PENDING" data-i18n="draftFilterPending">Pending Sync</button>
+              </div>
+              <input
+                type="search"
+                id="draftsSearchInput"
+                class="drafts-search-input"
+                placeholder="Search title, patient, MRN, or UID…"
+                aria-label="Search saved documents"
+              />
             </div>
             <div id="draftList" class="doc-list"></div>
           </div>

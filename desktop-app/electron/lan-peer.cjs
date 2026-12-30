@@ -673,6 +673,12 @@ class LanPeerService {
 
       const rawBody = req.method === 'POST' ? await this.readBody(req) : '';
 
+      // Enforce private hospital LAN access on pairing, document sync, and shared folder routes
+      if (!isPrivateLanAddress(remoteIp)) {
+        this.sendJson(res, 403, {error: 'Same-network private LAN access required.'});
+        return;
+      }
+
       // 3. Pairing handshake
       if (req.method === 'POST' && urlPath === '/lan/pair') {
         const failRec = this.pairFailures.get(remoteIp);
@@ -743,26 +749,26 @@ class LanPeerService {
         let accepted = 0;
         for (const it of items) {
           if (!it || !it.id || !it.filename) continue;
-          let storedName = '';
+          let verifiedStoredName = '';
           if (it.fileBase64 && this.sharedFolderDir) {
             const buf = Buffer.from(String(it.fileBase64), 'base64');
             if (buf.length <= MAX_SHARED_SYNC_BYTES) {
               const actualSha = crypto.createHash('sha256').update(buf).digest('hex');
-              if (!it.sha256 || actualSha === it.sha256) {
+              if (it.sha256 && actualSha === it.sha256) {
                 fs.mkdirSync(this.sharedFolderDir, {recursive: true});
                 const target = resolveConfinedPath(this.sharedFolderDir, `${it.id}-${it.filename}`);
                 fs.writeFileSync(target.resolved, buf);
-                storedName = target.safeName;
+                verifiedStoredName = target.safeName;
               }
             }
           }
-          this.localDb.addSharedFolderItem({
+          const payload = {
             id: it.id,
             filename: it.filename,
-            storedName: storedName || it.storedName || '',
+            verifiedStoredName,
             mimeType: it.mimeType,
             sizeBytes: it.sizeBytes,
-            sha256: it.sha256,
+            sha256: verifiedStoredName ? it.sha256 : '',
             fromActor: it.fromActor,
             fromRole: it.fromRole,
             targetDesk: it.targetDesk,
@@ -772,7 +778,12 @@ class LanPeerService {
             linkedDocUid: it.linkedDocUid,
             comments: it.comments,
             createdAt: it.createdAt,
-          });
+          };
+          if (typeof this.localDb.mergeRemoteSharedFolderItem === 'function') {
+            this.localDb.mergeRemoteSharedFolderItem(payload);
+          } else {
+            this.localDb.addSharedFolderItem({...payload, storedName: verifiedStoredName});
+          }
           accepted++;
         }
         this.sendJson(res, 200, {accepted});
@@ -927,20 +938,28 @@ class LanPeerService {
       }
       const pullShared = await signedFetch('GET', '/lan/shared/pull', null);
       for (const it of pullShared.items || []) {
-        let storedName = '';
+        let verifiedStoredName = '';
         if (it.fileBase64 && this.sharedFolderDir) {
           const buf = Buffer.from(String(it.fileBase64), 'base64');
           if (buf.length <= MAX_SHARED_SYNC_BYTES) {
             const actualSha = crypto.createHash('sha256').update(buf).digest('hex');
-            if (!it.sha256 || actualSha === it.sha256) {
+            if (it.sha256 && actualSha === it.sha256) {
               fs.mkdirSync(this.sharedFolderDir, {recursive: true});
               const target = resolveConfinedPath(this.sharedFolderDir, `${it.id}-${it.filename}`);
               fs.writeFileSync(target.resolved, buf);
-              storedName = target.safeName;
+              verifiedStoredName = target.safeName;
             }
           }
         }
-        this.localDb.addSharedFolderItem({...it, storedName});
+        if (typeof this.localDb.mergeRemoteSharedFolderItem === 'function') {
+          this.localDb.mergeRemoteSharedFolderItem({
+            ...it,
+            verifiedStoredName,
+            sha256: verifiedStoredName ? it.sha256 : '',
+          });
+        } else {
+          this.localDb.addSharedFolderItem({...it, storedName: verifiedStoredName});
+        }
         sharedPulled += 1;
       }
     } catch {

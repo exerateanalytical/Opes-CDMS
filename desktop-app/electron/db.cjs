@@ -497,6 +497,10 @@ class JsonFallbackStore {
       doc_signature_b64: doc.docSignatureB64 || (existing ? existing.doc_signature_b64 : '') || '',
       signer_key_id: doc.signerKeyId || (existing ? existing.signer_key_id : '') || '',
       signed_at: doc.signedAt || (existing ? existing.signed_at : '') || '',
+      is_shared: existing ? Number(existing.is_shared || 0) : Number(doc.isShared ? 1 : 0),
+      shared_by_name: existing ? existing.shared_by_name || '' : String(doc.sharedByName || ''),
+      shared_permission: existing ? existing.shared_permission || '' : String(doc.sharedPermission || ''),
+      verification_code: doc.verificationCode || (existing ? existing.verification_code || '' : ''),
       created_at: existing ? existing.created_at : now,
       updated_at: now,
     };
@@ -547,6 +551,45 @@ class JsonFallbackStore {
     });
     this.persist();
     return {...record, comments: JSON.parse(record.comments_json)};
+  }
+
+  mergeRemoteSharedFolderItem(item) {
+    if (!item || !item.id || !item.filename) return null;
+    const existing = (this.state.sharedFolder || {})[String(item.id)];
+    const STATUS_RANK = {OPEN: 1, IN_REVIEW: 2, APPROVED: 3, PRINTED: 4, ARCHIVED: 5};
+    const now = new Date().toISOString();
+    if (!existing) {
+      return this.addSharedFolderItem({
+        ...item,
+        storedName: item.verifiedStoredName || '',
+      });
+    }
+    const existingComments = JSON.parse(existing.comments_json || '[]');
+    const incomingComments = Array.isArray(item.comments) ? item.comments : [];
+    const seen = new Set(existingComments.map((c) => `${c.at}|${c.actor}|${c.text}`));
+    const mergedComments = [...existingComments];
+    for (const c of incomingComments) {
+      const k = `${c.at}|${c.actor}|${c.text}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        mergedComments.push(c);
+      }
+    }
+    mergedComments.sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+    const exRank = STATUS_RANK[existing.status] || 0;
+    const inRank = STATUS_RANK[item.status] || 0;
+    const mergedStatus = inRank > exRank ? item.status : existing.status;
+    existing.status = mergedStatus;
+    existing.comments_json = JSON.stringify(mergedComments);
+    if (item.verifiedStoredName) {
+      existing.stored_name = String(item.verifiedStoredName);
+      if (item.sha256) existing.sha256 = String(item.sha256);
+      if (item.sizeBytes) existing.size_bytes = Number(item.sizeBytes);
+    }
+    if (!existing.note && item.note) existing.note = String(item.note).slice(0, 600);
+    existing.updated_at = now;
+    this.persist();
+    return {...existing, comments: mergedComments};
   }
 
   listSharedFolderItems(targetDesk = '', status = '') {
@@ -625,9 +668,19 @@ class JsonFallbackStore {
     return {...row, formData: JSON.parse(row.form_data_json || '{}')};
   }
 
+  getLocalDocumentByVerificationCode(code) {
+    const target = String(code || '').trim().toUpperCase();
+    if (!target) return null;
+    const row = Object.values(this.state.localDocuments).find(
+      (r) => String(r.verification_code || '').trim().toUpperCase() === target,
+    );
+    if (!row) return null;
+    return {...row, formData: JSON.parse(row.form_data_json || '{}')};
+  }
+
   getPendingSyncDocuments() {
     return Object.values(this.state.localDocuments)
-      .filter((r) => r.sync_state === 'PENDING')
+      .filter((r) => r.sync_state === 'PENDING' && !(Number(r.is_shared) === 1 && r.shared_permission === 'VIEW'))
       .sort((a, b) => String(a.updated_at).localeCompare(String(b.updated_at)))
       .slice(0, 50)
       .map((row) => ({
@@ -652,6 +705,7 @@ class JsonFallbackStore {
       if (row) {
         row.sync_state = 'SYNCED';
         row.server_version_number = item.versionNumber;
+        if (item.verificationCode) row.verification_code = String(item.verificationCode);
         row.updated_at = now;
       }
     }
@@ -758,7 +812,15 @@ class JsonFallbackStore {
         version_number: ver,
         server_version_number: cleanSyncState === 'SYNCED' ? ver : (existing ? existing.server_version_number : 0),
         sync_state: cleanSyncState,
-        created_by_email: existing ? existing.created_by_email : sourceAuthor,
+        created_by_email: d.authorEmail || (existing ? existing.created_by_email : sourceAuthor),
+        is_shared: d.isSharedWithMe ? 1 : (existing ? Number(existing.is_shared || 0) : 0),
+        shared_by_name: d.isSharedWithMe
+          ? String(d.sharedByName || '')
+          : (existing ? existing.shared_by_name || '' : ''),
+        shared_permission: d.isSharedWithMe
+          ? String(d.sharedPermission || 'VIEW')
+          : (existing ? existing.shared_permission || '' : ''),
+        verification_code: String(d.verificationCode || (existing ? existing.verification_code || '' : '')),
         created_at: existing ? existing.created_at : now,
         updated_at: now,
       };
@@ -915,6 +977,10 @@ class LocalOpesDatabase {
         doc_signature_b64 TEXT NOT NULL DEFAULT '',
         signer_key_id TEXT NOT NULL DEFAULT '',
         signed_at TEXT NOT NULL DEFAULT '',
+        is_shared INTEGER NOT NULL DEFAULT 0,
+        shared_by_name TEXT NOT NULL DEFAULT '',
+        shared_permission TEXT NOT NULL DEFAULT '',
+        verification_code TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -981,6 +1047,10 @@ class LocalOpesDatabase {
     safeAlter("ALTER TABLE local_documents ADD COLUMN doc_signature_b64 TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_documents ADD COLUMN signer_key_id TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_documents ADD COLUMN signed_at TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE local_documents ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 0");
+    safeAlter("ALTER TABLE local_documents ADD COLUMN shared_by_name TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE local_documents ADD COLUMN shared_permission TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE local_documents ADD COLUMN verification_code TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_staff ADD COLUMN username TEXT NOT NULL DEFAULT ''");
   }
 
@@ -1331,6 +1401,7 @@ class LocalOpesDatabase {
     const sig = doc.docSignatureB64 || (existing ? existing.doc_signature_b64 : '') || '';
     const keyId = doc.signerKeyId || (existing ? existing.signer_key_id : '') || '';
     const signedAt = doc.signedAt || (existing ? existing.signed_at : '') || '';
+    const verificationCode = doc.verificationCode || (existing ? existing.verification_code || '' : '');
 
     this.db
       .prepare(
@@ -1339,8 +1410,8 @@ class LocalOpesDatabase {
           patient_dob, encounter_number, status, form_data_json, version_number,
           server_version_number, sync_state, created_by_email,
           doc_sha256, doc_signature_b64, signer_key_id, signed_at,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?, ?)
+          verification_code, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(uid) DO UPDATE SET
           patient_name = excluded.patient_name,
           patient_mrn = excluded.patient_mrn,
@@ -1354,6 +1425,7 @@ class LocalOpesDatabase {
           doc_signature_b64 = excluded.doc_signature_b64,
           signer_key_id = excluded.signer_key_id,
           signed_at = excluded.signed_at,
+          verification_code = CASE WHEN excluded.verification_code != '' THEN excluded.verification_code ELSE local_documents.verification_code END,
           updated_at = excluded.updated_at`,
       )
       .run(
@@ -1374,6 +1446,7 @@ class LocalOpesDatabase {
         sig,
         keyId,
         signedAt,
+        verificationCode,
         existing ? existing.created_at : now,
         now,
       );
@@ -1436,6 +1509,47 @@ class LocalOpesDatabase {
       purpose: String(item.purpose || 'FOR_PRINTING'),
     });
     return this.getSharedFolderItem(id);
+  }
+
+  mergeRemoteSharedFolderItem(item) {
+    if (this.fallback) return this.fallback.mergeRemoteSharedFolderItem(item);
+    if (!item || !item.id || !item.filename) return null;
+    const existing = this.getSharedFolderItem(item.id);
+    if (!existing) {
+      return this.addSharedFolderItem({
+        ...item,
+        storedName: item.verifiedStoredName || '',
+      });
+    }
+    const STATUS_RANK = {OPEN: 1, IN_REVIEW: 2, APPROVED: 3, PRINTED: 4, ARCHIVED: 5};
+    const existingComments = Array.isArray(existing.comments) ? existing.comments : [];
+    const incomingComments = Array.isArray(item.comments) ? item.comments : [];
+    const seen = new Set(existingComments.map((c) => `${c.at}|${c.actor}|${c.text}`));
+    const mergedComments = [...existingComments];
+    for (const c of incomingComments) {
+      const k = `${c.at}|${c.actor}|${c.text}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        mergedComments.push(c);
+      }
+    }
+    mergedComments.sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+    const exRank = STATUS_RANK[existing.status] || 0;
+    const inRank = STATUS_RANK[item.status] || 0;
+    const mergedStatus = inRank > exRank ? item.status : existing.status;
+    const storedName = item.verifiedStoredName ? String(item.verifiedStoredName) : existing.stored_name;
+    const sha256 = item.verifiedStoredName && item.sha256 ? String(item.sha256) : existing.sha256;
+    const sizeBytes = item.verifiedStoredName && item.sizeBytes ? Number(item.sizeBytes) : existing.size_bytes;
+    const note = existing.note || String(item.note || '').slice(0, 600);
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `UPDATE shared_folder_items
+         SET status = ?, comments_json = ?, stored_name = ?, sha256 = ?, size_bytes = ?, note = ?, updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(mergedStatus, JSON.stringify(mergedComments), storedName, sha256, sizeBytes, note, now, existing.id);
+    return this.getSharedFolderItem(existing.id);
   }
 
   listSharedFolderItems(targetDesk = '', status = '') {
@@ -1522,10 +1636,23 @@ class LocalOpesDatabase {
     };
   }
 
+  getLocalDocumentByVerificationCode(code) {
+    if (this.fallback) return this.fallback.getLocalDocumentByVerificationCode(code);
+    const target = String(code || '').trim().toUpperCase();
+    if (!target) return null;
+    const row = this.db
+      .prepare('SELECT * FROM local_documents WHERE UPPER(verification_code) = ? LIMIT 1')
+      .get(target);
+    if (!row) return null;
+    return {...row, formData: JSON.parse(row.form_data_json || '{}')};
+  }
+
   getPendingSyncDocuments() {
     if (this.fallback) return this.fallback.getPendingSyncDocuments();
     return this.db
-      .prepare("SELECT * FROM local_documents WHERE sync_state = 'PENDING' ORDER BY updated_at ASC LIMIT 50")
+      .prepare(
+        "SELECT * FROM local_documents WHERE sync_state = 'PENDING' AND NOT (is_shared = 1 AND shared_permission = 'VIEW') ORDER BY updated_at ASC LIMIT 50",
+      )
       .all()
       .map((row) => ({
         uid: row.uid,
@@ -1545,12 +1672,13 @@ class LocalOpesDatabase {
   markDocumentsSynced(acceptedList) {
     if (this.fallback) return this.fallback.markDocumentsSynced(acceptedList);
     const stmt = this.db.prepare(
-      "UPDATE local_documents SET sync_state = 'SYNCED', server_version_number = ?, updated_at = ? WHERE uid = ?",
+      "UPDATE local_documents SET sync_state = 'SYNCED', server_version_number = ?, verification_code = CASE WHEN ? != '' THEN ? ELSE verification_code END, updated_at = ? WHERE uid = ?",
     );
     const now = new Date().toISOString();
     const tx = this.db.transaction(() => {
       for (const item of acceptedList) {
-        stmt.run(item.versionNumber, now, item.uid);
+        const vCode = item.verificationCode ? String(item.verificationCode) : '';
+        stmt.run(item.versionNumber, vCode, vCode, now, item.uid);
       }
     });
     tx();
@@ -1790,17 +1918,27 @@ class LocalOpesDatabase {
             `INSERT INTO local_documents (
               uid, template_code, title, department_code, patient_name, patient_mrn,
               patient_dob, encounter_number, status, form_data_json, version_number,
-              server_version_number, sync_state, created_by_email, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              server_version_number, sync_state, created_by_email,
+              is_shared, shared_by_name, shared_permission, verification_code,
+              created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uid) DO UPDATE SET
               title = excluded.title,
+              department_code = excluded.department_code,
               patient_name = excluded.patient_name,
               patient_mrn = excluded.patient_mrn,
+              patient_dob = excluded.patient_dob,
+              encounter_number = excluded.encounter_number,
               status = excluded.status,
               form_data_json = excluded.form_data_json,
               version_number = excluded.version_number,
               server_version_number = CASE WHEN excluded.sync_state = 'SYNCED' THEN excluded.server_version_number ELSE local_documents.server_version_number END,
               sync_state = excluded.sync_state,
+              created_by_email = CASE WHEN excluded.created_by_email != '' THEN excluded.created_by_email ELSE local_documents.created_by_email END,
+              is_shared = excluded.is_shared,
+              shared_by_name = excluded.shared_by_name,
+              shared_permission = excluded.shared_permission,
+              verification_code = CASE WHEN excluded.verification_code != '' THEN excluded.verification_code ELSE local_documents.verification_code END,
               updated_at = excluded.updated_at`,
           )
           .run(
@@ -1817,7 +1955,11 @@ class LocalOpesDatabase {
             ver,
             cleanSyncState === 'SYNCED' ? ver : 0,
             cleanSyncState,
-            sourceAuthor,
+            String(d.authorEmail || sourceAuthor),
+            d.isSharedWithMe ? 1 : (existing ? Number(existing.is_shared || 0) : 0),
+            d.isSharedWithMe ? String(d.sharedByName || '') : (existing ? existing.shared_by_name || '' : ''),
+            d.isSharedWithMe ? String(d.sharedPermission || 'VIEW') : (existing ? existing.shared_permission || '' : ''),
+            String(d.verificationCode || (existing ? existing.verification_code || '' : '')),
             now,
             now,
           );

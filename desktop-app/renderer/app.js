@@ -7,6 +7,7 @@ let pendingDeleteSharedId = null;
 let currentLang = 'en';
 let catalogOffset = 0;
 let catalogTotal = 0;
+let activeDraftFilter = 'ALL';
 const CATALOG_PAGE_SIZE = 80;
 
 const $ = (id) => document.getElementById(id);
@@ -122,6 +123,10 @@ const I18N = {
     aboutWebsiteLabel: 'Website',
     aboutWhatsAppLabel: 'WhatsApp Direct Line',
     aboutCopyBtn: 'Copy',
+    draftFilterAll: 'All',
+    draftFilterLocal: 'My Local Docs',
+    draftFilterShared: 'Shared from Web',
+    draftFilterPending: 'Pending Sync',
   },
   fr: {
     tagline: 'Système de Gestion des Documents Cliniques',
@@ -233,6 +238,10 @@ const I18N = {
     aboutWebsiteLabel: 'Site web',
     aboutWhatsAppLabel: 'Ligne directe WhatsApp',
     aboutCopyBtn: 'Copier',
+    draftFilterAll: 'Tous',
+    draftFilterLocal: 'Mes documents',
+    draftFilterShared: 'Partagés du Web',
+    draftFilterPending: 'En attente de synchro',
   },
 };
 
@@ -1393,11 +1402,15 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
       return;
     }
     const formData = existingDoc && existingDoc.formData ? JSON.parse(JSON.stringify(existingDoc.formData)) : {};
+    const isReadOnlyShared = Boolean(
+      existingDoc && Number(existingDoc.is_shared) === 1 && existingDoc.shared_permission === 'VIEW',
+    );
     activeEditor = {
       uid: existingDoc ? existingDoc.uid : null,
       template: tpl,
       formData,
-      mode: initialMode === 'preview' ? 'preview' : 'edit',
+      mode: initialMode === 'preview' ? 'preview' : isReadOnlyShared ? 'preview' : 'edit',
+      isReadOnlyShared,
       qrDataUrl: '',
       docMeta: existingDoc
         ? {
@@ -1410,6 +1423,20 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
     };
 
     hideNotice($('editorAiBanner'));
+    const sharedBanner = $('editorSharedBanner');
+    if (existingDoc && Number(existingDoc.is_shared) === 1) {
+      const perm = existingDoc.shared_permission || 'VIEW';
+      const byWho = existingDoc.shared_by_name ? ' by ' + existingDoc.shared_by_name : '';
+      sharedBanner.textContent = isReadOnlyShared
+        ? 'Shared from Web' + byWho + ' · VIEW-only access. You can preview, verify, print, or export this record, but editing is locked.'
+        : 'Shared from Web' + byWho + ' · ' + perm + ' access. Edits saved here will sync back when you click Sync & Verify Online.';
+      sharedBanner.classList.remove('hidden');
+    } else {
+      sharedBanner.classList.add('hidden');
+      sharedBanner.textContent = '';
+    }
+    $('editorSaveBtn').disabled = isReadOnlyShared;
+    $('editorMobileQrBtn').disabled = isReadOnlyShared;
     $('editorTitle').textContent = tpl.title;
     $('editorSub').textContent =
       tpl.code +
@@ -1518,6 +1545,10 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
 
 async function saveActiveDocument() {
   if (!activeEditor) return null;
+  if (activeEditor.isReadOnlyShared) {
+    showNotice($('syncBanner'), 'This web-shared document is VIEW-only and cannot be modified.', 'warn');
+    return null;
+  }
   try {
     const saved = await window.opesDesktop.saveLocalDocument({
       uid: activeEditor.uid || undefined,
@@ -1753,7 +1784,50 @@ async function loadTemplates(query, deptCode, append, docType) {
 }
 
 async function loadDrafts() {
-  const docs = await window.opesDesktop.listLocalDocuments();
+  const allDocs = await window.opesDesktop.listLocalDocuments();
+  const query = ($('draftsSearchInput') ? $('draftsSearchInput').value : '').trim().toLowerCase();
+  const sharedCount = allDocs.filter((d) => Number(d.is_shared) === 1).length;
+  const pendingCount = allDocs.filter(
+    (d) => d.sync_state === 'PENDING' && !(Number(d.is_shared) === 1 && d.shared_permission === 'VIEW'),
+  ).length;
+  const localCount = allDocs.filter((d) => Number(d.is_shared) !== 1).length;
+
+  const baseAll = (I18N[currentLang] && I18N[currentLang].draftFilterAll) || 'All';
+  const baseLocal = (I18N[currentLang] && I18N[currentLang].draftFilterLocal) || 'My Local Docs';
+  const baseShared = (I18N[currentLang] && I18N[currentLang].draftFilterShared) || 'Shared from Web';
+  const basePending = (I18N[currentLang] && I18N[currentLang].draftFilterPending) || 'Pending Sync';
+  $('draftFilterAllBtn').textContent = baseAll + ' (' + allDocs.length + ')';
+  $('draftFilterLocalBtn').textContent = baseLocal + ' (' + localCount + ')';
+  $('draftFilterSharedBtn').textContent = baseShared + ' (' + sharedCount + ')';
+  $('draftFilterPendingBtn').textContent = basePending + ' (' + pendingCount + ')';
+
+  const docs = allDocs.filter((d) => {
+    if (activeDraftFilter === 'LOCAL' && Number(d.is_shared) === 1) return false;
+    if (activeDraftFilter === 'SHARED' && Number(d.is_shared) !== 1) return false;
+    if (
+      activeDraftFilter === 'PENDING' &&
+      !(d.sync_state === 'PENDING' && !(Number(d.is_shared) === 1 && d.shared_permission === 'VIEW'))
+    ) {
+      return false;
+    }
+    if (query) {
+      const hay = [
+        d.title,
+        d.patient_name,
+        d.patient_mrn,
+        d.uid,
+        d.template_code,
+        d.shared_by_name,
+        d.verification_code,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
   const list = $('draftList');
   list.textContent = '';
 
@@ -1761,10 +1835,17 @@ async function loadDrafts() {
     const empty = document.createElement('div');
     empty.className = 'empty-box';
     const strong = document.createElement('strong');
-    strong.textContent = 'No saved offline documents yet';
+    strong.textContent =
+      activeDraftFilter === 'SHARED'
+        ? 'No web-shared documents synced yet'
+        : query
+          ? 'No saved documents match your search'
+          : 'No saved offline documents yet';
     const p = document.createElement('span');
     p.textContent =
-      'Open any form from the Dashboard or Form Library, fill in clinical details, and click "Save & Sign".';
+      activeDraftFilter === 'SHARED'
+        ? 'When someone shares a form with you or your role on opescdms.com, click "Sync & Verify Online" to bring it onto this workstation.'
+        : 'Open any form from the Dashboard or Form Library, fill in clinical details, and click "Save & Sign".';
     empty.appendChild(strong);
     empty.appendChild(p);
     list.appendChild(empty);
@@ -1772,6 +1853,8 @@ async function loadDrafts() {
   }
 
   for (const d of docs) {
+    const isShared = Number(d.is_shared) === 1;
+    const isReadOnlyShared = isShared && d.shared_permission === 'VIEW';
     const row = document.createElement('div');
     row.className = 'row';
 
@@ -1780,6 +1863,12 @@ async function loadDrafts() {
     const title = document.createElement('div');
     title.className = 'row-title';
     title.textContent = d.title + (d.patient_name ? ' — ' + d.patient_name : '');
+    if (isShared) {
+      const tag = document.createElement('span');
+      tag.className = isReadOnlyShared ? 'shared-web-tag readonly' : 'shared-web-tag';
+      tag.textContent = 'Shared from Web · ' + (d.shared_permission || 'VIEW');
+      title.appendChild(tag);
+    }
     const sub = document.createElement('div');
     sub.className = 'row-sub';
     const updatedLabel = d.updated_at ? new Date(d.updated_at).toLocaleString() : '';
@@ -1787,7 +1876,9 @@ async function loadDrafts() {
       d.uid +
       ' · ' +
       d.template_code +
+      (d.verification_code ? ' · ' + d.verification_code : '') +
       (d.patient_mrn ? ' · MRN ' + d.patient_mrn : '') +
+      (isShared && d.shared_by_name ? ' · Shared by ' + d.shared_by_name : '') +
       ' · ' +
       d.status +
       ' · v' +
@@ -1804,8 +1895,8 @@ async function loadDrafts() {
 
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
-    prevBtn.className = 'btn-sm';
-    prevBtn.textContent = 'Preview';
+    prevBtn.className = isReadOnlyShared ? 'btn-sm btn-sm-primary' : 'btn-sm';
+    prevBtn.textContent = isReadOnlyShared ? 'Open Read-Only' : 'Preview';
     prevBtn.addEventListener('click', async () => {
       const fullDoc = await window.opesDesktop.getLocalDocument(d.uid);
       if (fullDoc) await openFormEditor(fullDoc.template_code, fullDoc, 'preview');
@@ -1815,6 +1906,9 @@ async function loadDrafts() {
     editBtn.type = 'button';
     editBtn.className = 'btn-sm btn-sm-primary';
     editBtn.textContent = 'Edit';
+    if (isReadOnlyShared) {
+      editBtn.classList.add('hidden');
+    }
     editBtn.addEventListener('click', async () => {
       const fullDoc = await window.opesDesktop.getLocalDocument(d.uid);
       if (fullDoc) await openFormEditor(fullDoc.template_code, fullDoc, 'edit');
@@ -2640,6 +2734,22 @@ function wireEventListeners() {
   // Drafts, Reports, Shared Folder & Peers
   $('draftsNewBtn').addEventListener('click', () => switchPanel('forms'));
   $('refreshDraftsBtn').addEventListener('click', () => loadDrafts());
+  const draftFilterBtns = [
+    ['draftFilterAllBtn', 'ALL'],
+    ['draftFilterLocalBtn', 'LOCAL'],
+    ['draftFilterSharedBtn', 'SHARED'],
+    ['draftFilterPendingBtn', 'PENDING'],
+  ];
+  for (const [btnId, filterKey] of draftFilterBtns) {
+    $(btnId).addEventListener('click', () => {
+      activeDraftFilter = filterKey;
+      for (const [id, key] of draftFilterBtns) {
+        $(id).classList.toggle('btn-sm-primary', key === filterKey);
+      }
+      loadDrafts();
+    });
+  }
+  $('draftsSearchInput').addEventListener('input', () => loadDrafts());
   $('refreshReportsBtn').addEventListener('click', () => loadReports());
   $('printReportsBtn').addEventListener('click', () => window.opesDesktop.printView({landscape: false}));
   $('refreshPeersBtn').addEventListener('click', () => refreshPeers());
@@ -3215,6 +3325,9 @@ function wireEventListeners() {
       const out = await window.opesDesktop.syncNow({});
       const refreshed = await window.opesDesktop.getBootstrap();
       renderStatus(refreshed);
+      const sharedSuffix = out.sharedPulledCount ? ' (' + out.sharedPulledCount + ' shared from web)' : '';
+      const tplSuffix = out.pulledTemplateCount ? ', ' + out.pulledTemplateCount + ' form(s) updated' : '';
+      const conflictSuffix = out.conflictCount ? ' · ' + out.conflictCount + ' conflict(s) flagged' : '';
       showNotice(
         $('syncBanner'),
         'Verified & synced with ' +
@@ -3223,8 +3336,11 @@ function wireEventListeners() {
           out.pushedCount +
           ', pulled ' +
           out.pulledDocumentCount +
+          sharedSuffix +
+          tplSuffix +
+          conflictSuffix +
           '.',
-        'ok',
+        out.conflictCount ? 'warn' : 'ok',
       );
     } catch (err) {
       const msg = err && err.message ? err.message : 'Sync failed.';
