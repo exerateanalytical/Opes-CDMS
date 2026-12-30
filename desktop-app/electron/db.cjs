@@ -1,8 +1,8 @@
 /**
- * Local SQLite database bootstrap for OPES CDMS Desktop (v1.0.3).
+ * Local SQLite database bootstrap for OPES CDMS Desktop (v1.0.5).
  *
  * - Primary engine: `better-sqlite3` (WAL mode) at `<userData>/opes-cdms-local.db`.
- * - Pre-seeds all 31 departments and 1,446+ clinical form templates from
+ * - Pre-seeds all 31 departments and 1,456+ clinical form templates from
  *   `seed/templates-catalog.json` so the app works 100% offline.
  * - Includes offline Staff PIN authentication (scrypt + timing-safe compare),
  *   paginated form search, dashboard summaries, SHA-256 tamper-evident audit
@@ -174,6 +174,7 @@ class JsonFallbackStore {
     this.dbPath = path.join(userDataDir, 'opes-cdms-local.json');
     this.appRoot = appRoot;
     this.storageEngine = 'Local File Database (Fallback)';
+    this.bundledCodes = new Set();
     this.state = {
       meta: {},
       departments: [],
@@ -221,6 +222,7 @@ class JsonFallbackStore {
     if (!loaded) {
       return {seeded: false, templates: existingCount, departments: this.state.departments.length};
     }
+    this.bundledCodes = new Set((loaded.payload.templates || []).map((t) => String(t.code || '').toUpperCase()));
     if (!force && existingCount >= 100 && this.state.departments.length > 0) {
       // Safely merge any newly bundled templates (e.g. billing/receipt packs) without overwriting user edits
       const nowMerge = new Date().toISOString();
@@ -240,6 +242,7 @@ class JsonFallbackStore {
             description: t.description || '',
             retention_years: t.retentionYears || 7,
             requires_cosign: t.requiresCosign ? 1 : 0,
+            is_custom: 0,
             schema_json: JSON.stringify(t.schemaJson || {}),
             updated_at: nowMerge,
           };
@@ -277,6 +280,7 @@ class JsonFallbackStore {
         description: t.description || '',
         retention_years: t.retentionYears || 7,
         requires_cosign: t.requiresCosign ? 1 : 0,
+        is_custom: 0,
         schema_json: JSON.stringify(t.schemaJson || {}),
         updated_at: now,
       };
@@ -434,6 +438,17 @@ class JsonFallbackStore {
     return {...row, schemaJson: JSON.parse(row.schema_json || '{}')};
   }
 
+  isBundledTemplate(code) {
+    return this.bundledCodes.has(String(code || '').trim().toUpperCase());
+  }
+
+  listCustomTemplates() {
+    return Object.values(this.state.templates)
+      .filter((t) => Number(t.is_custom) === 1 || !this.bundledCodes.has(String(t.code || '').toUpperCase()))
+      .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
+      .map((t) => ({...t, schemaJson: JSON.parse(t.schema_json || '{}')}));
+  }
+
   upsertLocalTemplate(tpl, actor = 'offline@local') {
     const cleanCode = String(tpl.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
     if (!cleanCode || cleanCode.length < 3) throw new Error('Template code must be at least 3 characters (letters, numbers, hyphen).');
@@ -453,8 +468,9 @@ class JsonFallbackStore {
       description: String(tpl.description || '').trim(),
       retention_years: Math.max(1, Math.min(100, Number(tpl.retentionYears) || 7)),
       requires_cosign: tpl.requiresCosign ? 1 : 0,
+      is_custom: 1,
       schema_json: JSON.stringify(tpl.schemaJson || {sections: []}),
-      updated_at: now,
+      updated_at: tpl.updatedAt || now,
     };
     this.state.templates[cleanCode] = record;
     this.appendAudit('TEMPLATE_SAVED_STUDIO', String(actor || 'offline@local'), {
@@ -468,11 +484,48 @@ class JsonFallbackStore {
 
   deleteLocalTemplate(code, actor = 'offline@local') {
     const key = String(code || '').trim().toUpperCase();
-    if (!this.state.templates[key]) return {deleted: false};
+    const existing = this.state.templates[key];
+    if (!existing) return {deleted: false};
+    if (this.bundledCodes.has(key) && Number(existing.is_custom) !== 1) {
+      throw new Error('Bundled master templates cannot be deleted. Clone it to create a custom template instead.');
+    }
     delete this.state.templates[key];
     this.appendAudit('TEMPLATE_DELETED_STUDIO', String(actor || 'offline@local'), {code: key});
     this.persist();
     return {deleted: true};
+  }
+
+  mergeRemoteCustomTemplates(templates) {
+    let accepted = 0;
+    for (const t of templates || []) {
+      if (!t || !t.code || !t.title) continue;
+      const key = String(t.code).trim().toUpperCase();
+      if (this.bundledCodes.has(key) && Number(t.is_custom) !== 1) continue;
+      const existing = this.state.templates[key];
+      const inTs = Date.parse(t.updated_at || t.updatedAt || '');
+      const exTs = existing ? Date.parse(existing.updated_at || '') : 0;
+      if (existing && Number.isFinite(exTs) && Number.isFinite(inTs) && exTs >= inTs) continue;
+      this.state.templates[key] = {
+        code: key,
+        title: String(t.title),
+        department_code: String(t.department_code || t.departmentCode || 'FIN').toUpperCase(),
+        document_type: String(t.document_type || t.documentType || 'FORM').toUpperCase(),
+        category: String(t.category || 'Custom Studio'),
+        current_version: String(t.current_version || t.currentVersion || '1.0'),
+        status: String(t.status || 'ACTIVE').toUpperCase(),
+        page_size: String(t.page_size || t.pageSize || 'A4'),
+        orientation: String(t.orientation || 'PORTRAIT').toUpperCase() === 'LANDSCAPE' ? 'LANDSCAPE' : 'PORTRAIT',
+        description: String(t.description || ''),
+        retention_years: Math.max(1, Math.min(100, Number(t.retention_years || t.retentionYears) || 7)),
+        requires_cosign: t.requires_cosign || t.requiresCosign ? 1 : 0,
+        is_custom: 1,
+        schema_json: typeof t.schema_json === 'string' ? t.schema_json : JSON.stringify(t.schemaJson || {sections: []}),
+        updated_at: t.updated_at || t.updatedAt || new Date().toISOString(),
+      };
+      accepted++;
+    }
+    if (accepted > 0) this.persist();
+    return {accepted};
   }
 
   listLocalStaff() {
@@ -487,9 +540,9 @@ class JsonFallbackStore {
   }
 
   upsertLocalStaff({staffId, username, fullName, role, pin}) {
-    const id = String(staffId || username || '').trim().toLowerCase();
+    const id = String(staffId || username || '').trim().toLowerCase().replace(/^@+/, '');
     if (!id || id.length < 2) throw new Error('Username, Staff ID, or email must be at least 2 characters.');
-    const cleanUser = String(username || id).trim().toLowerCase();
+    const cleanUser = String(username || id).trim().toLowerCase().replace(/^@+/, '');
     const cleanPin = String(pin || '').trim();
     if (cleanPin.length < 4) throw new Error('Local PIN must be at least 4 characters.');
     const now = new Date().toISOString();
@@ -516,6 +569,54 @@ class JsonFallbackStore {
       fullName: this.state.localStaff[id].full_name,
       role: this.state.localStaff[id].role,
     };
+  }
+
+  resetLocalStaffPin(staffId, newPin, actor = 'admin@local') {
+    const id = String(staffId || '').trim().toLowerCase().replace(/^@+/, '');
+    const rec =
+      this.state.localStaff[id] ||
+      Object.values(this.state.localStaff).find((s) => String(s.username || '').toLowerCase() === id);
+    if (!rec) throw new Error('Staff account not found.');
+    const cleanPin = String(newPin || '').trim();
+    if (cleanPin.length < 4) throw new Error('New PIN must be at least 4 characters.');
+    const {salt, hash} = hashPinSecret(cleanPin);
+    rec.pin_hash = hash;
+    rec.pin_salt = salt;
+    if (this._pinFailures) this._pinFailures.delete(rec.staff_id);
+    this.appendAudit('LOCAL_STAFF_PIN_RESET', String(actor || 'admin@local'), {target: rec.staff_id});
+    this.persist();
+    return {staffId: rec.staff_id, username: rec.username || rec.staff_id, updated: true};
+  }
+
+  changeOwnStaffPin(staffId, oldPin, newPin) {
+    const id = String(staffId || '').trim().toLowerCase().replace(/^@+/, '');
+    const rec =
+      this.state.localStaff[id] ||
+      Object.values(this.state.localStaff).find((s) => String(s.username || '').toLowerCase() === id);
+    if (!rec) throw new Error('Staff account not found.');
+    if (!verifyPinSecret(oldPin, rec.pin_salt, rec.pin_hash)) {
+      throw new Error('Current PIN is incorrect.');
+    }
+    const cleanPin = String(newPin || '').trim();
+    if (cleanPin.length < 4) throw new Error('New PIN must be at least 4 characters.');
+    const {salt, hash} = hashPinSecret(cleanPin);
+    rec.pin_hash = hash;
+    rec.pin_salt = salt;
+    this.appendAudit('LOCAL_STAFF_PIN_CHANGED', rec.staff_id, {});
+    this.persist();
+    return {staffId: rec.staff_id, updated: true};
+  }
+
+  deleteLocalStaff(staffId, actor = 'admin@local') {
+    const id = String(staffId || '').trim().toLowerCase().replace(/^@+/, '');
+    const rec =
+      this.state.localStaff[id] ||
+      Object.values(this.state.localStaff).find((s) => String(s.username || '').toLowerCase() === id);
+    if (!rec) return {deleted: false};
+    delete this.state.localStaff[rec.staff_id];
+    this.appendAudit('LOCAL_STAFF_DELETED', String(actor || 'admin@local'), {target: rec.staff_id});
+    this.persist();
+    return {deleted: true, staffId: rec.staff_id};
   }
 
   verifyLocalStaffPin({staffId, pin}) {
@@ -1015,6 +1116,7 @@ class LocalOpesDatabase {
     this.userDataDir = userDataDir;
     this.appRoot = appRoot;
     this.fallback = null;
+    this.bundledCodes = new Set();
 
     if (BetterSqlite3) {
       try {
@@ -1081,6 +1183,7 @@ class LocalOpesDatabase {
         description TEXT NOT NULL DEFAULT '',
         retention_years INTEGER NOT NULL DEFAULT 7,
         requires_cosign INTEGER NOT NULL DEFAULT 0,
+        is_custom INTEGER NOT NULL DEFAULT 0,
         schema_json TEXT NOT NULL DEFAULT '{}',
         updated_at TEXT NOT NULL DEFAULT ''
       );
@@ -1171,7 +1274,7 @@ class LocalOpesDatabase {
       );
     `);
 
-    // Safe forward migrations for existing v1.0.1-v1.0.3 SQLite installs
+    // Safe forward migrations for existing v1.0.1-v1.0.4 SQLite installs
     const safeAlter = (sqlStmt) => {
       try {
         this.db.exec(sqlStmt);
@@ -1179,6 +1282,7 @@ class LocalOpesDatabase {
         // Column already exists
       }
     };
+    safeAlter("ALTER TABLE templates ADD COLUMN is_custom INTEGER NOT NULL DEFAULT 0");
     safeAlter("ALTER TABLE local_documents ADD COLUMN doc_sha256 TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_documents ADD COLUMN doc_signature_b64 TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_documents ADD COLUMN signer_key_id TEXT NOT NULL DEFAULT ''");
@@ -1206,6 +1310,7 @@ class LocalOpesDatabase {
     if (!loaded) {
       return {seeded: false, templates: countRow ? countRow.cnt : 0, departments: deptRow ? deptRow.cnt : 0};
     }
+    this.bundledCodes = new Set((loaded.payload.templates || []).map((t) => String(t.code || '').toUpperCase()));
 
     if (!force && countRow && countRow.cnt >= 100 && deptRow && deptRow.cnt > 0) {
       const insertMissing = this.db.prepare(`
@@ -1507,6 +1612,61 @@ class LocalOpesDatabase {
     return {...row, schemaJson: JSON.parse(row.schema_json || '{}')};
   }
 
+  isBundledTemplate(code) {
+    if (this.fallback) return this.fallback.isBundledTemplate(code);
+    return this.bundledCodes.has(String(code || '').trim().toUpperCase());
+  }
+
+  listCustomTemplates() {
+    if (this.fallback) return this.fallback.listCustomTemplates();
+    return this.db
+      .prepare('SELECT * FROM templates WHERE is_custom = 1 ORDER BY updated_at DESC LIMIT 200')
+      .all()
+      .map((row) => ({...row, schemaJson: JSON.parse(row.schema_json || '{}')}));
+  }
+
+  mergeRemoteCustomTemplates(templates) {
+    if (this.fallback) return this.fallback.mergeRemoteCustomTemplates(templates);
+    let accepted = 0;
+    const stmt = this.db.prepare(`
+      INSERT OR REPLACE INTO templates (
+        code, title, department_code, document_type, category, current_version,
+        status, page_size, orientation, description, retention_years, requires_cosign,
+        is_custom, schema_json, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+    `);
+    const tx = this.db.transaction(() => {
+      for (const t of templates || []) {
+        if (!t || !t.code || !t.title) continue;
+        const key = String(t.code).trim().toUpperCase();
+        if (this.bundledCodes.has(key) && Number(t.is_custom) !== 1) continue;
+        const existing = this.db.prepare('SELECT updated_at FROM templates WHERE code = ?').get(key);
+        const inTs = Date.parse(t.updated_at || t.updatedAt || '');
+        const exTs = existing ? Date.parse(existing.updated_at || '') : 0;
+        if (existing && Number.isFinite(exTs) && Number.isFinite(inTs) && exTs >= inTs) continue;
+        stmt.run(
+          key,
+          String(t.title),
+          String(t.department_code || t.departmentCode || 'FIN').toUpperCase(),
+          String(t.document_type || t.documentType || 'FORM').toUpperCase(),
+          String(t.category || 'Custom Studio'),
+          String(t.current_version || t.currentVersion || '1.0'),
+          String(t.status || 'ACTIVE').toUpperCase(),
+          String(t.page_size || t.pageSize || 'A4'),
+          String(t.orientation || 'PORTRAIT').toUpperCase() === 'LANDSCAPE' ? 'LANDSCAPE' : 'PORTRAIT',
+          String(t.description || ''),
+          Math.max(1, Math.min(100, Number(t.retention_years || t.retentionYears) || 7)),
+          t.requires_cosign || t.requiresCosign ? 1 : 0,
+          typeof t.schema_json === 'string' ? t.schema_json : JSON.stringify(t.schemaJson || {sections: []}),
+          t.updated_at || t.updatedAt || new Date().toISOString(),
+        );
+        accepted++;
+      }
+    });
+    tx();
+    return {accepted};
+  }
+
   upsertLocalTemplate(tpl, actor = 'offline@local') {
     if (this.fallback) return this.fallback.upsertLocalTemplate(tpl, actor);
     const cleanCode = String(tpl.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
@@ -1522,8 +1682,8 @@ class LocalOpesDatabase {
         INSERT OR REPLACE INTO templates (
           code, title, department_code, document_type, category, current_version,
           status, page_size, orientation, description, retention_years, requires_cosign,
-          schema_json, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          is_custom, schema_json, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
       `)
       .run(
         cleanCode,
@@ -1552,6 +1712,11 @@ class LocalOpesDatabase {
   deleteLocalTemplate(code, actor = 'offline@local') {
     if (this.fallback) return this.fallback.deleteLocalTemplate(code, actor);
     const key = String(code || '').trim().toUpperCase();
+    const row = this.db.prepare('SELECT is_custom FROM templates WHERE code = ?').get(key);
+    if (!row) return {deleted: false};
+    if (this.bundledCodes.has(key) && Number(row.is_custom) !== 1) {
+      throw new Error('Bundled master templates cannot be deleted. Clone it to create a custom template instead.');
+    }
     const info = this.db.prepare('DELETE FROM templates WHERE code = ?').run(key);
     if (info.changes > 0) {
       this.appendAudit('TEMPLATE_DELETED_STUDIO', String(actor || 'offline@local'), {code: key});
@@ -1567,11 +1732,54 @@ class LocalOpesDatabase {
       .all();
   }
 
+  listRemoteStaffDirectory() {
+    try {
+      const raw = this.getMeta('lan_staff_directory');
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  mergeRemoteStaffDirectory(list) {
+    const map = new Map();
+    for (const s of this.listRemoteStaffDirectory()) {
+      if (s && s.username) map.set(String(s.username).toLowerCase(), s);
+    }
+    let added = 0;
+    for (const s of list || []) {
+      const u = String((s && (s.username || s.staff_id)) || '').trim().toLowerCase().replace(/^@+/, '');
+      if (!u) continue;
+      if (!map.has(u)) added++;
+      map.set(u, {
+        username: u,
+        full_name: String(s.full_name || s.fullName || u).slice(0, 100),
+        role: String(s.role || 'STAFF').slice(0, 40),
+        remote: true,
+      });
+    }
+    this.setMeta('lan_staff_directory', JSON.stringify(Array.from(map.values()).slice(0, 200)));
+    return {added, total: map.size};
+  }
+
+  listCombinedStaffDirectory() {
+    const local = this.listLocalStaff().map((s) => ({
+      username: s.username || s.staff_id,
+      full_name: s.full_name,
+      role: s.role,
+      remote: false,
+    }));
+    const seen = new Set(local.map((s) => String(s.username).toLowerCase()));
+    const remote = this.listRemoteStaffDirectory().filter((s) => !seen.has(String(s.username).toLowerCase()));
+    return [...local, ...remote];
+  }
+
   upsertLocalStaff({staffId, username, fullName, role, pin}) {
     if (this.fallback) return this.fallback.upsertLocalStaff({staffId, username, fullName, role, pin});
-    const id = String(staffId || username || '').trim().toLowerCase();
+    const id = String(staffId || username || '').trim().toLowerCase().replace(/^@+/, '');
     if (!id || id.length < 2) throw new Error('Username, Staff ID, or email must be at least 2 characters.');
-    const cleanUser = String(username || id).trim().toLowerCase();
+    const cleanUser = String(username || id).trim().toLowerCase().replace(/^@+/, '');
     const cleanPin = String(pin || '').trim();
     if (cleanPin.length < 4) throw new Error('Local PIN must be at least 4 characters.');
     const now = new Date().toISOString();
@@ -1592,6 +1800,52 @@ class LocalOpesDatabase {
       .run(id, cleanUser, cleanName, cleanRole, hash, salt, now);
     this.appendAudit('LOCAL_STAFF_PIN_SET', id, {fullName: cleanName, role: cleanRole});
     return {staffId: id, username: cleanUser, fullName: cleanName, role: cleanRole};
+  }
+
+  resetLocalStaffPin(staffId, newPin, actor = 'admin@local') {
+    if (this.fallback) return this.fallback.resetLocalStaffPin(staffId, newPin, actor);
+    const id = String(staffId || '').trim().toLowerCase().replace(/^@+/, '');
+    const row = this.db
+      .prepare('SELECT staff_id, username FROM local_staff WHERE staff_id = ? OR LOWER(username) = ? LIMIT 1')
+      .get(id, id);
+    if (!row) throw new Error('Staff account not found.');
+    const cleanPin = String(newPin || '').trim();
+    if (cleanPin.length < 4) throw new Error('New PIN must be at least 4 characters.');
+    const {salt, hash} = hashPinSecret(cleanPin);
+    this.db.prepare('UPDATE local_staff SET pin_hash = ?, pin_salt = ? WHERE staff_id = ?').run(hash, salt, row.staff_id);
+    if (this._pinFailures) this._pinFailures.delete(row.staff_id);
+    this.appendAudit('LOCAL_STAFF_PIN_RESET', String(actor || 'admin@local'), {target: row.staff_id});
+    return {staffId: row.staff_id, username: row.username || row.staff_id, updated: true};
+  }
+
+  changeOwnStaffPin(staffId, oldPin, newPin) {
+    if (this.fallback) return this.fallback.changeOwnStaffPin(staffId, oldPin, newPin);
+    const id = String(staffId || '').trim().toLowerCase().replace(/^@+/, '');
+    const row = this.db
+      .prepare('SELECT * FROM local_staff WHERE staff_id = ? OR LOWER(username) = ? LIMIT 1')
+      .get(id, id);
+    if (!row) throw new Error('Staff account not found.');
+    if (!verifyPinSecret(oldPin, row.pin_salt, row.pin_hash)) {
+      throw new Error('Current PIN is incorrect.');
+    }
+    const cleanPin = String(newPin || '').trim();
+    if (cleanPin.length < 4) throw new Error('New PIN must be at least 4 characters.');
+    const {salt, hash} = hashPinSecret(cleanPin);
+    this.db.prepare('UPDATE local_staff SET pin_hash = ?, pin_salt = ? WHERE staff_id = ?').run(hash, salt, row.staff_id);
+    this.appendAudit('LOCAL_STAFF_PIN_CHANGED', row.staff_id, {});
+    return {staffId: row.staff_id, updated: true};
+  }
+
+  deleteLocalStaff(staffId, actor = 'admin@local') {
+    if (this.fallback) return this.fallback.deleteLocalStaff(staffId, actor);
+    const id = String(staffId || '').trim().toLowerCase().replace(/^@+/, '');
+    const row = this.db
+      .prepare('SELECT staff_id FROM local_staff WHERE staff_id = ? OR LOWER(username) = ? LIMIT 1')
+      .get(id, id);
+    if (!row) return {deleted: false};
+    this.db.prepare('DELETE FROM local_staff WHERE staff_id = ?').run(row.staff_id);
+    this.appendAudit('LOCAL_STAFF_DELETED', String(actor || 'admin@local'), {target: row.staff_id});
+    return {deleted: true, staffId: row.staff_id};
   }
 
   verifyLocalStaffPin({staffId, pin}) {

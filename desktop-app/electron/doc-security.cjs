@@ -1,6 +1,6 @@
 /**
  * Pure-JS Offline QR Code Generator + Cryptographic Document Trust Engine
- * for OPES CDMS Desktop (v1.0.4).
+ * for OPES CDMS Desktop (v1.0.5).
  *
  * - Uses `qrcode` package when installed in Electron builds, with a built-in
  *   zero-dependency QR SVG encoder fallback so offline previews, A4 printouts,

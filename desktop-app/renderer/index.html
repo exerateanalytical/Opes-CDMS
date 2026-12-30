@@ -14,7 +14,7 @@
     <section id="loginGateView" class="login-gate" aria-label="Sign in">
       <div class="login-stage">
         <div class="login-topbar">
-          <span class="mono" id="gateDbStatus">Local SQLite: Ready · 1,446 Forms</span>
+          <span class="mono" id="gateDbStatus">Local SQLite: Ready · 1,456 Forms</span>
           <span class="mono" id="gateClock">--:--</span>
         </div>
 
@@ -82,7 +82,7 @@
             </div>
             <div class="forms-track"><div class="forms-track-bar"></div></div>
             <div class="forms-stage-meta mono" id="gateCatalogMeta">
-              1,446 Clinical Forms · 31 Departments · Ed25519 Signed · LAN &amp; QR Ready
+              1,456 Clinical Forms · 31 Departments · Ed25519 Signed · LAN &amp; QR Ready
             </div>
           </div>
         </div>
@@ -352,7 +352,7 @@
                   id="dashSearchInput"
                   class="search-box"
                   type="search"
-                  placeholder="Search 1,446 clinical forms…"
+                  placeholder="Search 1,456 clinical forms…"
                 />
                 <button type="button" id="dashSharedBtn" class="btn-sm" data-i18n="dropSharedFile">
                   Drop to Shared Folder
@@ -441,7 +441,7 @@
             </div>
           </div>
 
-          <!-- Panel 1: Form Library (1,446 Bundled Clinical Documents + Type & Dept Filters) -->
+          <!-- Panel 1: Form Library (1,456 Bundled Clinical Documents + Type & Dept Filters) -->
           <div id="panelForms" class="hidden">
             <div class="topbar">
               <div>
@@ -754,6 +754,7 @@
                 </div>
               </div>
               <div class="toolbar-controls">
+                <button type="button" id="studioPreviewBtn" class="btn-sm">Live Preview</button>
                 <button type="button" id="studioSaveOpenBtn" class="btn-sm btn-sm-primary">Save &amp; Open in Editor</button>
                 <button type="button" id="studioSaveBtn" class="btn-sm btn-sm-teal">Save to Library</button>
                 <button type="button" id="studioDeleteBtn" class="btn-sm btn-sm-danger hidden">Delete Template</button>
@@ -761,6 +762,7 @@
             </div>
 
             <div id="studioNotice" class="alert hidden mb-12" role="status"></div>
+            <div id="studioOverwriteWarn" class="alert warn hidden mb-12" role="alert"></div>
 
             <div class="surface-box mb-12">
               <div class="flex-between mb-8">
@@ -779,6 +781,7 @@
                 <button type="button" id="studioLoadCloneBtn" class="btn-sm">Clone Copy</button>
                 <button type="button" id="studioLoadEditBtn" class="btn-sm">Edit Existing</button>
               </div>
+              <div id="studioCustomList" class="mt-12"></div>
             </div>
 
             <div class="surface-box mb-12">
@@ -1050,6 +1053,19 @@
                 <button type="submit" class="btn-sm btn-sm-primary">Add / Update Staff</button>
               </form>
               <div id="setupStaffList" class="mt-12 table-scroll"></div>
+              <div class="divider"></div>
+              <div class="section-heading mb-8">Change My Own PIN</div>
+              <form id="changeMyPinForm" class="staff-form-grid">
+                <div>
+                  <label for="myOldPin">Current PIN</label>
+                  <input id="myOldPin" type="password" required minlength="4" placeholder="Current PIN" />
+                </div>
+                <div>
+                  <label for="myNewPin">New PIN (4+)</label>
+                  <input id="myNewPin" type="password" required minlength="4" placeholder="New PIN" />
+                </div>
+                <button type="submit" class="btn-sm btn-sm-teal">Update My PIN</button>
+              </form>
             </div>
           </div>
 
@@ -1235,14 +1251,14 @@
                 </div>
                 <p class="about-copy">
                   Built by <strong>Opes Health Systems</strong> for continuous, dependable hospital care. Includes all
-                  1,446+ structured clinical forms and reports across 31 departments offline in SQLite, 18 hospital
+                  1,456+ structured clinical forms and reports across 31 departments offline in SQLite, 18 hospital
                   staff roles, Ed25519 cryptographic document signing with A4 QR verification stamps, same-network
                   Desktop-to-Mobile QR handoff, inter-department Shared Folder for Printing House &amp; review,
                   automatic signed updates, and tamper-evident SHA-256 audit chaining.
                 </p>
                 <div class="about-metrics">
                   <div class="about-metric-cell">
-                    <strong>1,446+</strong>
+                    <strong>1,456+</strong>
                     <span data-i18n="aboutMetricForms">Offline Forms</span>
                   </div>
                   <div class="about-metric-cell">
@@ -1476,6 +1492,20 @@
         <button type="submit" class="primary mt-8" data-i18n="confirmSendShared">Generate PDF &amp; Send with Instructions</button>
       </form>
     </div>
+
+    <div id="studioPreviewModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="studioPreviewTitle">
+      <div class="modal-box studio-preview-modal-box">
+        <div class="flex-between mb-12">
+          <h3 id="studioPreviewTitle">Document Studio Live Preview</h3>
+          <button type="button" id="studioPreviewCloseBtn" class="btn-sm">Close</button>
+        </div>
+        <div class="studio-preview-scroll">
+          <div id="studioPreviewSheet" class="a4-sheet"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="opesToastContainer" class="opes-toast-container" aria-live="polite"></div>
 
     <script src="./app.js"></script>
   </body>

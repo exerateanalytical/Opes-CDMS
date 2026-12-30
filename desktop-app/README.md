@@ -1,8 +1,8 @@
-# OPES CDMS Desktop v1.0.0
+# OPES CDMS Desktop v1.0.5
 
 **Powered by OPES Health Systems** · [opeshealthsystems.com](https://opeshealthsystems.com) · Sync portal: [opescdms.com](https://opescdms.com)
 
-This package contains the full offline-first **OPES CDMS Desktop** application pre-seeded with **1,446+ clinical form templates** across **31 departments**, local **SQLite** database, **7-day verification & sync**, **same-network LAN collaboration** (Desktop ↔ Desktop and Mobile ↔ Desktop), **Ed25519 1-year licensing**, and **signed auto-updates**.
+This package contains the full offline-first **OPES CDMS Desktop** application pre-seeded with **1,456+ clinical form templates** across **31 departments**, local **SQLite** database, **7-day verification & sync**, **same-network LAN collaboration** (Desktop ↔ Desktop and Mobile ↔ Desktop), **Ed25519 1-year licensing**, and **signed auto-updates**.
 
 ## Quick Start (Double-Click Setup)
 

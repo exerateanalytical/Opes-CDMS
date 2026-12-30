@@ -1,6 +1,6 @@
 /**
  * Offline LAN Peer Discovery, Shared Folder Sync & Mobile QR Handoff Server
- * for OPES CDMS Desktop (v1.0.4).
+ * for OPES CDMS Desktop (v1.0.5).
  *
  * 1. Discovery: UDP broadcast beacon on port 41234 (metadata ONLY — never PHI).
  * 2. Authentication: HMAC-SHA256 signature (`X-OPES-LAN-Sig`), timestamp, and nonce
@@ -379,7 +379,10 @@ class LanPeerService {
         try {
           const out = await this.syncWithPeer({address: peer.address, syncPort: peer.syncPort});
           this.lastAutoSyncAt = new Date().toISOString();
-          if (this.onAutoSynced && (out.pulled > 0 || out.sharedPulled > 0)) {
+          if (
+            this.onAutoSynced &&
+            (out.pulled > 0 || out.sharedPulled > 0 || out.customTemplatesPulled > 0 || (out.newSharedItems && out.newSharedItems.length > 0))
+          ) {
             this.onAutoSynced(out);
           }
         } catch {
@@ -742,6 +745,23 @@ class LanPeerService {
         return;
       }
 
+      // Shared Folder SHA-256 manifest (lets peers skip re-uploading binaries already stored locally)
+      if (req.method === 'GET' && urlPath === '/lan/shared/manifest') {
+        const hashes = [];
+        for (const row of this.localDb.listSharedFolderItems()) {
+          if (row.sha256 && row.stored_name && this.sharedFolderDir) {
+            try {
+              const {resolved} = resolveConfinedPath(this.sharedFolderDir, row.stored_name);
+              if (fs.existsSync(resolved)) hashes.push(row.sha256);
+            } catch {
+              // Ignore missing or invalid local file
+            }
+          }
+        }
+        this.sendJson(res, 200, {hashes});
+        return;
+      }
+
       // Shared Folder LAN Push (inter-department file transfer over local Wi-Fi)
       if (req.method === 'POST' && urlPath === '/lan/shared/push') {
         const body = JSON.parse(rawBody || '{}');
@@ -798,9 +818,13 @@ class LanPeerService {
       }
 
       if (req.method === 'GET' && urlPath === '/lan/shared/pull') {
+        const q = new URL(req.url || '/', 'http://127.0.0.1');
+        const skipRaw = q.searchParams.get('skipSha') || '';
+        const skipShas = new Set(skipRaw.split(',').map((s) => s.trim()).filter(Boolean));
         const items = this.localDb.listSharedFolderItems().slice(0, 20).map((row) => {
           let fileBase64 = '';
-          if (row.stored_name && this.sharedFolderDir) {
+          const alreadyHave = Boolean(row.sha256 && skipShas.has(row.sha256));
+          if (!alreadyHave && row.stored_name && this.sharedFolderDir) {
             try {
               const {resolved} = resolveConfinedPath(this.sharedFolderDir, row.stored_name);
               if (fs.existsSync(resolved)) {
@@ -840,6 +864,46 @@ class LanPeerService {
           };
         });
         this.sendJson(res, 200, {items});
+        return;
+      }
+
+      // Custom Studio Templates LAN sync
+      if (req.method === 'GET' && urlPath === '/lan/templates/custom') {
+        const templates =
+          typeof this.localDb.listCustomTemplates === 'function' ? this.localDb.listCustomTemplates() : [];
+        this.sendJson(res, 200, {templates});
+        return;
+      }
+      if (req.method === 'POST' && urlPath === '/lan/templates/custom') {
+        const body = JSON.parse(rawBody || '{}');
+        const list = Array.isArray(body.templates) ? body.templates.slice(0, 50) : [];
+        const resMerge =
+          typeof this.localDb.mergeRemoteCustomTemplates === 'function'
+            ? this.localDb.mergeRemoteCustomTemplates(list)
+            : {accepted: 0};
+        this.sendJson(res, 200, resMerge);
+        return;
+      }
+
+      // Safe Staff @username Directory LAN sync (metadata only — NEVER PIN hashes or salts)
+      if (req.method === 'GET' && urlPath === '/lan/staff-directory') {
+        const list =
+          typeof this.localDb.listCombinedStaffDirectory === 'function'
+            ? this.localDb.listCombinedStaffDirectory()
+            : [];
+        this.sendJson(res, 200, {
+          staff: list.map((s) => ({username: s.username, full_name: s.full_name, role: s.role})),
+        });
+        return;
+      }
+      if (req.method === 'POST' && urlPath === '/lan/staff-directory') {
+        const body = JSON.parse(rawBody || '{}');
+        const list = Array.isArray(body.staff) ? body.staff.slice(0, 200) : [];
+        const resDir =
+          typeof this.localDb.mergeRemoteStaffDirectory === 'function'
+            ? this.localDb.mergeRemoteStaffDirectory(list)
+            : {added: 0};
+        this.sendJson(res, 200, resDir);
         return;
       }
 
@@ -911,13 +975,37 @@ class LanPeerService {
     const pullRes = await signedFetch('GET', '/lan/sync/pull', null);
     const applied = this.localDb.applyRemotePeerDocuments(pullRes.documents || []);
 
-    // Also exchange Shared Folder items (best-effort for backwards compatibility with older peers)
+    // Also exchange Shared Folder items using SHA-256 delta manifest (skip files peer already holds)
     let sharedPushed = 0;
     let sharedPulled = 0;
+    let customTemplatesPulled = 0;
+    const newSharedItems = [];
     try {
-      const localShared = this.localDb.listSharedFolderItems().slice(0, 15).map((row) => {
+      let peerHaveShas = new Set();
+      try {
+        const mf = await signedFetch('GET', '/lan/shared/manifest', null);
+        if (mf && Array.isArray(mf.hashes)) peerHaveShas = new Set(mf.hashes);
+      } catch {
+        // Older peer without manifest endpoint — fall back gracefully
+      }
+      const allLocalShared = this.localDb.listSharedFolderItems();
+      const localHaveShas = [];
+      for (const r of allLocalShared) {
+        if (r.sha256 && r.stored_name && this.sharedFolderDir) {
+          try {
+            const {resolved} = resolveConfinedPath(this.sharedFolderDir, r.stored_name);
+            if (fs.existsSync(resolved)) localHaveShas.push(r.sha256);
+          } catch {
+            // Skip invalid local path
+          }
+        }
+      }
+      const existingSharedIds = new Set(allLocalShared.map((r) => r.id));
+
+      const localShared = allLocalShared.slice(0, 15).map((row) => {
         let fileBase64 = '';
-        if (row.stored_name && this.sharedFolderDir) {
+        const peerAlreadyHas = Boolean(row.sha256 && peerHaveShas.has(row.sha256));
+        if (!peerAlreadyHas && row.stored_name && this.sharedFolderDir) {
           try {
             const {resolved} = resolveConfinedPath(this.sharedFolderDir, row.stored_name);
             if (fs.existsSync(resolved) && fs.statSync(resolved).size <= MAX_SHARED_SYNC_BYTES) {
@@ -957,7 +1045,10 @@ class LanPeerService {
         const sp = await signedFetch('POST', '/lan/shared/push', {items: localShared});
         sharedPushed = Number(sp.accepted || 0);
       }
-      const pullShared = await signedFetch('GET', '/lan/shared/pull', null);
+      const skipQuery = localHaveShas.length
+        ? `?skipSha=${encodeURIComponent(localHaveShas.slice(0, 40).join(','))}`
+        : '';
+      const pullShared = await signedFetch('GET', `/lan/shared/pull${skipQuery}`, null);
       for (const it of pullShared.items || []) {
         let verifiedStoredName = '';
         if (it.fileBase64 && this.sharedFolderDir) {
@@ -972,6 +1063,7 @@ class LanPeerService {
             }
           }
         }
+        const wasNew = !existingSharedIds.has(it.id);
         if (typeof this.localDb.mergeRemoteSharedFolderItem === 'function') {
           this.localDb.mergeRemoteSharedFolderItem({
             ...it,
@@ -981,10 +1073,53 @@ class LanPeerService {
         } else {
           this.localDb.addSharedFolderItem({...it, storedName: verifiedStoredName});
         }
+        if (wasNew) {
+          newSharedItems.push({
+            id: it.id,
+            filename: it.filename,
+            toUsername: String(it.toUsername || '').toLowerCase(),
+            returnToActor: String(it.returnToActor || '').toLowerCase(),
+            fromActor: String(it.fromActor || ''),
+            instructionType: it.instructionType || it.purpose || 'FOR_PRINTING',
+            priority: it.priority || 'NORMAL',
+            status: it.status || 'OPEN',
+          });
+        }
         sharedPulled += 1;
       }
     } catch {
       // Peer may be running an older version without Shared Folder endpoints
+    }
+
+    // Best-effort LAN sync of Custom Studio Templates & safe Staff @username directory
+    try {
+      if (typeof this.localDb.listCustomTemplates === 'function') {
+        const localCustom = this.localDb.listCustomTemplates();
+        if (localCustom.length) {
+          await signedFetch('POST', '/lan/templates/custom', {templates: localCustom.slice(0, 50)});
+        }
+        const remoteCustom = await signedFetch('GET', '/lan/templates/custom', null);
+        if (remoteCustom && Array.isArray(remoteCustom.templates) && typeof this.localDb.mergeRemoteCustomTemplates === 'function') {
+          const mergedTpl = this.localDb.mergeRemoteCustomTemplates(remoteCustom.templates);
+          customTemplatesPulled = Number(mergedTpl.accepted || 0);
+        }
+      }
+      if (typeof this.localDb.listCombinedStaffDirectory === 'function') {
+        const localDir = this.localDb.listCombinedStaffDirectory().map((s) => ({
+          username: s.username,
+          full_name: s.full_name,
+          role: s.role,
+        }));
+        if (localDir.length) {
+          await signedFetch('POST', '/lan/staff-directory', {staff: localDir});
+        }
+        const remoteDir = await signedFetch('GET', '/lan/staff-directory', null);
+        if (remoteDir && Array.isArray(remoteDir.staff) && typeof this.localDb.mergeRemoteStaffDirectory === 'function') {
+          this.localDb.mergeRemoteStaffDirectory(remoteDir.staff);
+        }
+      }
+    } catch {
+      // Older peers may not expose template/directory endpoints
     }
 
     return {
@@ -994,6 +1129,8 @@ class LanPeerService {
       sharedPushed,
       sharedPulled,
       sharedSynced: sharedPushed + sharedPulled,
+      customTemplatesPulled,
+      newSharedItems,
       conflicts: (pushRes.conflicts || []).length + applied.conflicts.length,
     };
   }

@@ -14,7 +14,7 @@ const APP_ROOT = path.resolve(__dirname, '..');
 const MAX_SHARED_FILE_BYTES = 25 * 1024 * 1024;
 const ALLOWED_SHARED_EXTS = new Set([
   '.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt', '.csv', '.json',
-  '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.rtf', '.html',
+  '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.rtf',
 ]);
 
 let splashWindow = null;
@@ -281,14 +281,18 @@ function getActiveActorId() {
   return localDb.getOnboardingState().adminEmail || 'offline@local';
 }
 
-function resolvePdfPageSize(paperSize) {
+function resolvePdfPageSize(paperSize, contentHeightMm = 0) {
   const key = String(paperSize || 'A4').toUpperCase();
   if (key === 'A5') return 'A5';
   if (key === 'LETTER') return 'Letter';
-  // Electron printToPDF accepts custom micron dimensions (1 inch = 25.4 mm = 25400 microns)
+  // Electron printToPDF accepts custom micron dimensions (1 mm = 1000 microns)
   if (key === 'A6') return {width: 105000, height: 148000};
-  if (key === 'THERMAL_80') return {width: 80000, height: 297000};
-  if (key === 'THERMAL_58') return {width: 58000, height: 297000};
+  const thermalH =
+    Number(contentHeightMm) > 0
+      ? Math.round(Math.min(Math.max(Number(contentHeightMm) + 12, 80), 1200) * 1000)
+      : 220000;
+  if (key === 'THERMAL_80') return {width: 80000, height: thermalH};
+  if (key === 'THERMAL_58') return {width: 58000, height: thermalH};
   return 'A4';
 }
 
@@ -335,7 +339,6 @@ function guessMime(filename) {
     '.txt': 'text/plain',
     '.csv': 'text/csv',
     '.json': 'application/json',
-    '.html': 'text/html',
     '.doc': 'application/msword',
     '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     '.xls': 'application/vnd.ms-excel',
@@ -428,9 +431,33 @@ function registerIpc() {
   );
   ipcMain.handle('opes:reports-analytics', () => localDb.getReportsAnalytics());
 
+  const STAFF_ADMIN_ROLES = new Set(['DIRECTOR', 'IT_ADMIN', 'HR_OFFICER', 'ADMIN', 'SUPER_ADMIN']);
+  const TEMPLATE_DELETE_ROLES = new Set(['DIRECTOR', 'IT_ADMIN', 'QUALITY_COMPLIANCE', 'FINANCE_BILLING', 'ADMIN', 'SUPER_ADMIN']);
+
+  function isStaffAdmin() {
+    if (sessionBearerToken && STAFF_ADMIN_ROLES.has(String(sessionUserRole || '').toUpperCase())) return true;
+    if (activeLocalStaff && STAFF_ADMIN_ROLES.has(String(activeLocalStaff.role || '').toUpperCase())) return true;
+    return false;
+  }
+
   ipcMain.handle('opes:list-staff', () => localDb.listLocalStaff());
+  ipcMain.handle('opes:list-staff-directory', () => localDb.listCombinedStaffDirectory());
 
   ipcMain.handle('opes:create-staff-pin', (_evt, payload = {}) => {
+    const existingStaff = localDb.listLocalStaff();
+    const isBootstrap = existingStaff.length === 0;
+    const targetId = String(payload.staffId || payload.username || '').trim().toLowerCase().replace(/^@+/, '');
+    const existsAlready = existingStaff.some(
+      (s) => String(s.staff_id || '').toLowerCase() === targetId || String(s.username || '').toLowerCase() === targetId,
+    );
+
+    if (!isBootstrap && !isStaffAdmin() && !sessionBearerToken) {
+      throw new Error('Only a Director, IT Admin, or HR Officer can create or update staff accounts.');
+    }
+    if (existsAlready && !isBootstrap && !isStaffAdmin() && !sessionBearerToken) {
+      throw new Error('Use "Change My PIN" to update your own PIN, or ask a Director / IT Admin.');
+    }
+
     const created = localDb.upsertLocalStaff({
       staffId: payload.staffId || payload.username,
       username: payload.username || payload.staffId,
@@ -438,8 +465,40 @@ function registerIpc() {
       role: payload.role,
       pin: payload.pin,
     });
-    activeLocalStaff = created;
+    // Never silently log out an already signed-in user when creating another staff member
+    if (isBootstrap && !activeLocalStaff) {
+      activeLocalStaff = created;
+    }
     return created;
+  });
+
+  ipcMain.handle('opes:reset-staff-pin', (_evt, payload = {}) => {
+    if (!isStaffAdmin() && !sessionBearerToken) {
+      throw new Error('Only a Director, IT Admin, or HR Officer can reset another user PIN.');
+    }
+    return localDb.resetLocalStaffPin(payload.staffId, payload.newPin, getActiveActorId());
+  });
+
+  ipcMain.handle('opes:change-own-pin', (_evt, payload = {}) => {
+    if (!activeLocalStaff) {
+      throw new Error('Sign in with your Username & PIN first to change your PIN.');
+    }
+    return localDb.changeOwnStaffPin(activeLocalStaff.staffId, payload.oldPin, payload.newPin);
+  });
+
+  ipcMain.handle('opes:delete-staff', (_evt, staffId) => {
+    if (!isStaffAdmin() && !sessionBearerToken) {
+      throw new Error('Only a Director, IT Admin, or HR Officer can remove staff accounts.');
+    }
+    const target = String(staffId || '').trim().toLowerCase().replace(/^@+/, '');
+    if (
+      activeLocalStaff &&
+      (String(activeLocalStaff.staffId || '').toLowerCase() === target ||
+        String(activeLocalStaff.username || '').toLowerCase() === target)
+    ) {
+      throw new Error('You cannot delete the currently signed-in account. Switch accounts or lock first.');
+    }
+    return localDb.deleteLocalStaff(target, getActiveActorId());
   });
 
   ipcMain.handle('opes:verify-staff-pin', (_evt, payload = {}) => {
@@ -519,8 +578,31 @@ function registerIpc() {
   );
 
   ipcMain.handle('opes:get-template', (_evt, code) => localDb.getTemplate(code));
-  ipcMain.handle('opes:template-upsert', (_evt, tpl) => localDb.upsertLocalTemplate(tpl || {}, getActiveActorId()));
-  ipcMain.handle('opes:template-delete', (_evt, code) => localDb.deleteLocalTemplate(code, getActiveActorId()));
+  ipcMain.handle('opes:list-custom-templates', () => localDb.listCustomTemplates());
+  ipcMain.handle('opes:is-bundled-template', (_evt, code) => ({
+    bundled: localDb.isBundledTemplate(code),
+  }));
+  ipcMain.handle('opes:template-upsert', (_evt, tpl) => {
+    if (localDb.listLocalStaff().length > 0 && !activeLocalStaff && !sessionBearerToken) {
+      throw new Error('Sign in before creating or modifying templates.');
+    }
+    const code = String((tpl && tpl.code) || '').trim().toUpperCase();
+    if (code && localDb.isBundledTemplate(code) && !isStaffAdmin() && !sessionBearerToken) {
+      throw new Error('Only a Director, IT Admin, or HR Officer can overwrite a bundled master template. Clone it with a new code instead.');
+    }
+    return localDb.upsertLocalTemplate(tpl || {}, getActiveActorId());
+  });
+  ipcMain.handle('opes:template-delete', (_evt, code) => {
+    const role = String(getActiveActorRole() || '').toUpperCase();
+    if (
+      localDb.listLocalStaff().length > 0 &&
+      !TEMPLATE_DELETE_ROLES.has(role) &&
+      !sessionBearerToken
+    ) {
+      throw new Error('Only a Director, IT Admin, Quality, or Finance Officer can delete custom templates.');
+    }
+    return localDb.deleteLocalTemplate(code, getActiveActorId());
+  });
   ipcMain.handle('opes:reseed-catalog', () => localDb.reseedFromBundle());
   ipcMain.handle('opes:get-document', (_evt, uid) => localDb.getLocalDocument(uid));
 
@@ -721,7 +803,7 @@ function registerIpc() {
     const isThermal = chosenSize === 'THERMAL_80' || chosenSize === 'THERMAL_58';
     const pdfBuf = await mainWindow.webContents.printToPDF({
       printBackground: true,
-      pageSize: resolvePdfPageSize(chosenSize),
+      pageSize: resolvePdfPageSize(chosenSize, payload.contentHeightMm),
       landscape: isThermal ? false : Boolean(payload.landscape),
       margins: isThermal ? {top: 0.1, bottom: 0.1, left: 0.1, right: 0.1} : {top: 0.4, bottom: 0.4, left: 0.4, right: 0.4},
     });
@@ -798,20 +880,21 @@ function registerIpc() {
     const {resolved} = resolveConfinedPath(sharedFolderDir, item.stored_name);
     if (!fs.existsSync(resolved)) throw new Error('File is not stored locally yet.');
     const ext = path.extname(resolved).toLowerCase();
-    if (['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt', '.html'].includes(ext)) {
+    const copyCount = Math.min(Math.max(Number(item.copies) || 1, 1), 500);
+    if (['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt'].includes(ext)) {
       const printWin = new BrowserWindow({
         show: false,
         webPreferences: {contextIsolation: true, nodeIntegration: false, sandbox: true},
       });
       await printWin.loadFile(resolved);
-      printWin.webContents.print({silent: false, printBackground: true}, () => {
+      printWin.webContents.print({silent: false, printBackground: true, copies: copyCount}, () => {
         if (!printWin.isDestroyed()) printWin.close();
       });
     } else {
       await shell.openPath(resolved);
     }
     localDb.updateSharedFolderStatus(item.id, 'PRINTED', getActiveActorId());
-    return {printed: true, id: item.id};
+    return {printed: true, id: item.id, copies: copyCount};
   });
 
   ipcMain.handle('opes:shared-save-copy', async (_evt, id) => {
@@ -957,7 +1040,7 @@ function registerIpc() {
     if (result.canceled || !result.filePath) return {canceled: true};
     const pdfBuf = await mainWindow.webContents.printToPDF({
       printBackground: true,
-      pageSize: resolvePdfPageSize(chosenSize),
+      pageSize: resolvePdfPageSize(chosenSize, payload.contentHeightMm),
       landscape: isThermal ? false : Boolean(payload.landscape),
       margins: isThermal ? {top: 0.1, bottom: 0.1, left: 0.1, right: 0.1} : {top: 0.4, bottom: 0.4, left: 0.4, right: 0.4},
     });
@@ -1123,14 +1206,16 @@ function registerIpc() {
         resolve({ok: false});
         return;
       }
+      const copyCount = Math.min(Math.max(Number(opts && opts.copies) || 1, 1), 500);
       mainWindow.webContents.print(
         {
           silent: false,
           printBackground: true,
           landscape: Boolean(opts && opts.landscape),
+          copies: copyCount,
         },
         (success, failureReason) => {
-          resolve({ok: Boolean(success), failureReason: failureReason || ''});
+          resolve({ok: Boolean(success), failureReason: failureReason || '', copies: copyCount});
         },
       );
     });

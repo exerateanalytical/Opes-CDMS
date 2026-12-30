@@ -136,6 +136,17 @@ const I18N = {
     draftFilterLocal: 'My Local Docs',
     draftFilterShared: 'Shared from Web',
     draftFilterPending: 'Pending Sync',
+    livePreviewBtn: 'Live Preview',
+    changeMyPinHeading: 'Change My Own PIN',
+    updateMyPinBtn: 'Update My PIN',
+    resetPinBtn: 'Reset PIN',
+    removeStaffBtn: 'Delete',
+    drawSignatureBtn: 'Draw Signature',
+    clearSignatureBtn: 'Clear',
+    subtotalLabel: 'Subtotal',
+    customTemplatesHeading: 'My Custom Studio Templates',
+    bundledOverwriteWarning: 'This code matches a bundled master template. Saving will override it (or click Clone Copy to use a new code).',
+    newTaskArrivedTitle: 'New Assigned Task',
   },
   fr: {
     tagline: 'Système de Gestion des Documents Cliniques',
@@ -257,6 +268,17 @@ const I18N = {
     draftFilterLocal: 'Mes documents',
     draftFilterShared: 'Partagés du Web',
     draftFilterPending: 'En attente de synchro',
+    livePreviewBtn: 'Aperçu en direct',
+    changeMyPinHeading: 'Modifier mon code PIN',
+    updateMyPinBtn: 'Mettre à jour mon PIN',
+    resetPinBtn: 'Réinitialiser PIN',
+    removeStaffBtn: 'Supprimer',
+    drawSignatureBtn: 'Dessiner la signature',
+    clearSignatureBtn: 'Effacer',
+    subtotalLabel: 'Sous-total',
+    customTemplatesHeading: 'Mes modèles personnalisés du Studio',
+    bundledOverwriteWarning: 'Ce code correspond à un modèle maître intégré. L’enregistrement le remplacera (utilisez Cloner pour un nouveau code).',
+    newTaskArrivedTitle: 'Nouvelle tâche assignée',
   },
 };
 
@@ -1077,6 +1099,17 @@ function renderFieldControl(field, formData) {
     const rows = Array.isArray(val) && val.length ? val : [{}];
     formData[key] = rows;
 
+    const findCol = (patterns) => cols.findIndex((c) => patterns.some((rx) => rx.test(String(c || ''))));
+    const qtyIdx = findCol([/^qty$/i, /\bquantity\b/i, /\bqt[eé]\b/i]);
+    const priceIdx = findCol([/unit\s*price/i, /\bprice\b/i, /\brate\b/i, /unit\s*cost/i, /\bprix\b/i]);
+    const totalIdx = findCol([/line\s*total/i, /\btotal\b/i, /\bamount\b/i, /\bamt\b/i, /\bmontant\b/i]);
+    const parseNum = (v) => {
+      const cleaned = String(v ?? '').replace(/[^0-9.-]/g, '');
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) ? n : NaN;
+    };
+    const canAutoCalc = totalIdx >= 0;
+
     const wrap = document.createElement('div');
     const scrollWrap = document.createElement('div');
     scrollWrap.className = 'table-scroll';
@@ -1096,20 +1129,61 @@ function renderFieldControl(field, formData) {
     table.appendChild(thead);
 
     const tbody = document.createElement('tbody');
+    const totalsBar = document.createElement('div');
+    totalsBar.className = canAutoCalc ? 'table-totals-bar' : 'hidden';
+    const totalsLbl = document.createElement('span');
+    totalsLbl.textContent = (I18N[currentLang] && I18N[currentLang].subtotalLabel) || 'Subtotal';
+    const totalsVal = document.createElement('strong');
+    totalsBar.appendChild(totalsLbl);
+    totalsBar.appendChild(totalsVal);
+
+    const updateSubtotal = () => {
+      if (!canAutoCalc) return;
+      let sum = 0;
+      let any = false;
+      for (const r of rows) {
+        const n = parseNum(r[cols[totalIdx]]);
+        if (Number.isFinite(n)) {
+          sum += n;
+          any = true;
+        }
+      }
+      totalsVal.textContent = any ? sum.toLocaleString(undefined, {maximumFractionDigits: 2}) : '0';
+      if (any) {
+        const formatted = Number.isInteger(sum) ? String(sum) : sum.toFixed(2);
+        if (Object.prototype.hasOwnProperty.call(formData, 'subtotal')) {
+          formData.subtotal = formatted;
+        }
+      }
+    };
+
     const renderRows = () => {
       tbody.textContent = '';
       rows.forEach((rowObj, rIdx) => {
         const tr = document.createElement('tr');
-        for (const col of cols) {
+        const cellInputs = [];
+        cols.forEach((col, cIdx) => {
           const td = document.createElement('td');
           const inp = document.createElement('input');
-          inp.value = rowObj[col] || '';
+          inp.value = rowObj[col] !== undefined && rowObj[col] !== null ? String(rowObj[col]) : '';
+          cellInputs.push(inp);
           inp.addEventListener('input', () => {
             rows[rIdx][col] = inp.value;
+            if (qtyIdx >= 0 && priceIdx >= 0 && totalIdx >= 0 && (cIdx === qtyIdx || cIdx === priceIdx)) {
+              const q = parseNum(rows[rIdx][cols[qtyIdx]]);
+              const p = parseNum(rows[rIdx][cols[priceIdx]]);
+              if (Number.isFinite(q) && Number.isFinite(p)) {
+                const lt = q * p;
+                const formatted = Number.isInteger(lt) ? String(lt) : lt.toFixed(2);
+                rows[rIdx][cols[totalIdx]] = formatted;
+                if (cellInputs[totalIdx]) cellInputs[totalIdx].value = formatted;
+              }
+            }
+            updateSubtotal();
           });
           td.appendChild(inp);
           tr.appendChild(td);
-        }
+        });
         const remTd = document.createElement('td');
         const remBtn = document.createElement('button');
         remBtn.type = 'button';
@@ -1124,17 +1198,22 @@ function renderFieldControl(field, formData) {
             rows[0] = {};
             renderRows();
           }
+          updateSubtotal();
         });
         remTd.appendChild(remBtn);
         tr.appendChild(remTd);
         tbody.appendChild(tr);
       });
+      updateSubtotal();
     };
     renderRows();
     table.appendChild(tbody);
     scrollWrap.appendChild(table);
     wrap.appendChild(scrollWrap);
+    wrap.appendChild(totalsBar);
 
+    const addRowControls = document.createElement('div');
+    addRowControls.className = 'toolbar-controls mt-6';
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.className = 'btn-sm';
@@ -1143,20 +1222,29 @@ function renderFieldControl(field, formData) {
       rows.push({});
       renderRows();
     });
-    wrap.appendChild(addBtn);
+    addRowControls.appendChild(addBtn);
+    wrap.appendChild(addRowControls);
     return wrap;
   }
 
   if (type === 'signature') {
-    const wrap = document.createElement('div');
-    wrap.className = 'endpoint-row';
+    const outer = document.createElement('div');
+    outer.className = 'sig-control-wrap';
+
+    const row = document.createElement('div');
+    row.className = 'endpoint-row';
+    const isDataImg = typeof val === 'string' && val.startsWith('data:image/png;base64,');
     const inp = document.createElement('input');
     inp.type = 'text';
-    inp.placeholder = field.placeholder || 'Type full clinician name & credential to sign';
-    inp.value = val !== undefined && val !== null ? String(val) : '';
+    inp.placeholder = field.placeholder || 'Type full name & credential to sign, or draw below';
+    inp.value = isDataImg ? '[Drawn Signature Attached]' : val !== undefined && val !== null ? String(val) : '';
     inp.addEventListener('input', () => {
-      formData[key] = inp.value;
+      if (inp.value !== '[Drawn Signature Attached]') {
+        formData[key] = inp.value;
+        previewImg.classList.add('hidden');
+      }
     });
+
     const stampBtn = document.createElement('button');
     stampBtn.type = 'button';
     stampBtn.className = 'btn-sm';
@@ -1169,10 +1257,106 @@ function renderFieldControl(field, formData) {
       const stamped = who + ' · ' + new Date().toLocaleString();
       inp.value = stamped;
       formData[key] = stamped;
+      previewImg.classList.add('hidden');
+      padWrap.classList.add('hidden');
     });
-    wrap.appendChild(inp);
-    wrap.appendChild(stampBtn);
-    return wrap;
+
+    const drawToggleBtn = document.createElement('button');
+    drawToggleBtn.type = 'button';
+    drawToggleBtn.className = 'btn-sm';
+    drawToggleBtn.textContent = (I18N[currentLang] && I18N[currentLang].drawSignatureBtn) || 'Draw Signature';
+
+    row.appendChild(inp);
+    row.appendChild(stampBtn);
+    row.appendChild(drawToggleBtn);
+    outer.appendChild(row);
+
+    const previewImg = document.createElement('img');
+    previewImg.className = 'sig-preview-img' + (isDataImg ? '' : ' hidden');
+    previewImg.alt = 'Saved handwritten signature';
+    if (isDataImg) previewImg.src = val;
+    outer.appendChild(previewImg);
+
+    const padWrap = document.createElement('div');
+    padWrap.className = 'sig-pad-wrap hidden';
+    const canvas = document.createElement('canvas');
+    canvas.width = 420;
+    canvas.height = 110;
+    canvas.className = 'sig-pad-canvas';
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#073656';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    let drawing = false;
+    const getPos = (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const pt = ev.touches ? ev.touches[0] : ev;
+      return {
+        x: ((pt.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((pt.clientY - rect.top) / rect.height) * canvas.height,
+      };
+    };
+    const startDraw = (ev) => {
+      drawing = true;
+      const p = getPos(ev);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ev.preventDefault();
+    };
+    const moveDraw = (ev) => {
+      if (!drawing) return;
+      const p = getPos(ev);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ev.preventDefault();
+    };
+    const endDraw = () => {
+      if (!drawing || !canvas.isConnected) {
+        drawing = false;
+        return;
+      }
+      drawing = false;
+      const dataUrl = canvas.toDataURL('image/png');
+      formData[key] = dataUrl;
+      previewImg.src = dataUrl;
+      previewImg.classList.remove('hidden');
+      inp.value = '[Drawn Signature Attached]';
+    };
+    canvas.addEventListener('pointerdown', startDraw);
+    canvas.addEventListener('pointermove', moveDraw);
+    window.addEventListener('pointerup', endDraw);
+
+    const padBtns = document.createElement('div');
+    padBtns.className = 'toolbar-controls';
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'btn-sm';
+    clearBtn.textContent = (I18N[currentLang] && I18N[currentLang].clearSignatureBtn) || 'Clear';
+    clearBtn.addEventListener('click', () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      formData[key] = '';
+      previewImg.classList.add('hidden');
+      inp.value = '';
+    });
+    const doneBtn = document.createElement('button');
+    doneBtn.type = 'button';
+    doneBtn.className = 'btn-sm btn-sm-teal';
+    doneBtn.textContent = 'Done';
+    doneBtn.addEventListener('click', () => {
+      padWrap.classList.add('hidden');
+    });
+    padBtns.appendChild(clearBtn);
+    padBtns.appendChild(doneBtn);
+    padWrap.appendChild(canvas);
+    padWrap.appendChild(padBtns);
+    outer.appendChild(padWrap);
+
+    drawToggleBtn.addEventListener('click', () => {
+      padWrap.classList.toggle('hidden');
+    });
+    return outer;
   }
 
   const inp = document.createElement('input');
@@ -1320,28 +1504,63 @@ async function renderA4Preview() {
     sheet.appendChild(desc);
   }
 
+  const NON_PATIENT_DEPTS = new Set(['FIN', 'HR', 'FAC', 'IT', 'QA', 'ADMIN', 'INV']);
+  const isNonPatientDoc =
+    NON_PATIENT_DEPTS.has(String(tpl.department_code || '').toUpperCase()) ||
+    /receipt|quotation|proforma|invoice|delivery note|memo|roster/i.test(
+      String(tpl.title || '') + ' ' + String(tpl.category || ''),
+    );
+
   const pTable = document.createElement('table');
-  pTable.className = 'a4-patient-grid';
-  const pRows = [
-    ['Patient Name', $('edPatientName').value.trim() || '—', 'MRN', $('edPatientMrn').value.trim() || '—'],
-    ['Date of Birth', $('edPatientDob').value || '—', 'Encounter No.', $('edEncounter').value.trim() || '—'],
-    ['Record UID', uid || 'Unsaved Draft', 'Document Type', tpl.document_type || 'FORM'],
-  ];
-  for (const [k1, v1, k2, v2] of pRows) {
-    const tr = document.createElement('tr');
-    const th1 = document.createElement('th');
-    th1.textContent = k1;
-    const td1 = document.createElement('td');
-    td1.textContent = v1;
-    const th2 = document.createElement('th');
-    th2.textContent = k2;
-    const td2 = document.createElement('td');
-    td2.textContent = v2;
-    tr.appendChild(th1);
-    tr.appendChild(td1);
-    tr.appendChild(th2);
-    tr.appendChild(td2);
-    pTable.appendChild(tr);
+  pTable.className = isThermal ? 'a4-patient-grid thermal-meta' : 'a4-patient-grid';
+  const pRows = isNonPatientDoc
+    ? [
+        ['Client / Recipient', $('edPatientName').value.trim() || '—', 'Ref / ID', $('edPatientMrn').value.trim() || '—'],
+        ['Date', $('edPatientDob').value || new Date().toISOString().slice(0, 10), 'Order / Ref #', $('edEncounter').value.trim() || '—'],
+        ['Record UID', uid || 'Unsaved Draft', 'Document Type', tpl.document_type || 'FORM'],
+      ]
+    : [
+        ['Patient Name', $('edPatientName').value.trim() || '—', 'MRN', $('edPatientMrn').value.trim() || '—'],
+        ['Date of Birth', $('edPatientDob').value || '—', 'Encounter No.', $('edEncounter').value.trim() || '—'],
+        ['Record UID', uid || 'Unsaved Draft', 'Document Type', tpl.document_type || 'FORM'],
+      ];
+  if (isThermal) {
+    for (const [k1, v1, k2, v2] of pRows) {
+      const trA = document.createElement('tr');
+      const thA = document.createElement('th');
+      thA.textContent = k1;
+      const tdA = document.createElement('td');
+      tdA.textContent = v1;
+      trA.appendChild(thA);
+      trA.appendChild(tdA);
+      pTable.appendChild(trA);
+
+      const trB = document.createElement('tr');
+      const thB = document.createElement('th');
+      thB.textContent = k2;
+      const tdB = document.createElement('td');
+      tdB.textContent = v2;
+      trB.appendChild(thB);
+      trB.appendChild(tdB);
+      pTable.appendChild(trB);
+    }
+  } else {
+    for (const [k1, v1, k2, v2] of pRows) {
+      const tr = document.createElement('tr');
+      const th1 = document.createElement('th');
+      th1.textContent = k1;
+      const td1 = document.createElement('td');
+      td1.textContent = v1;
+      const th2 = document.createElement('th');
+      th2.textContent = k2;
+      const td2 = document.createElement('td');
+      td2.textContent = v2;
+      tr.appendChild(th1);
+      tr.appendChild(td1);
+      tr.appendChild(th2);
+      tr.appendChild(td2);
+      pTable.appendChild(tr);
+    }
   }
   sheet.appendChild(pTable);
 
@@ -1375,6 +1594,12 @@ async function renderA4Preview() {
         const td = document.createElement('td');
         if (f.type === 'checkbox' || f.type === 'checklist_row') {
           td.textContent = rawVal ? '☑ Yes — ' + (f.description || 'Confirmed') : '☐ No / Not checked';
+        } else if (f.type === 'signature' && typeof rawVal === 'string' && rawVal.startsWith('data:image/png;base64,')) {
+          const sigImg = document.createElement('img');
+          sigImg.src = rawVal;
+          sigImg.alt = 'Authorized signature';
+          sigImg.className = 'sig-preview-img';
+          td.appendChild(sigImg);
         } else if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
           td.textContent = String(rawVal) + (f.unit ? ' ' + f.unit : '');
         } else {
@@ -1413,14 +1638,36 @@ async function renderA4Preview() {
       tbl.appendChild(thead);
 
       const tbody = document.createElement('tbody');
+      const totalIdx = cols.findIndex((c) => /line\s*total|\btotal\b|\bamount\b|\bamt\b|\bmontant\b/i.test(String(c || '')));
+      let tableSum = 0;
+      let hasSum = false;
       for (const r of rows) {
         const tr = document.createElement('tr');
-        for (const c of cols) {
+        cols.forEach((c, cIdx) => {
           const td = document.createElement('td');
-          td.textContent = r && r[c] ? String(r[c]) : '—';
+          const cellText = r && r[c] !== undefined && r[c] !== null && String(r[c]) !== '' ? String(r[c]) : '—';
+          td.textContent = cellText;
+          if (cIdx === totalIdx && cellText !== '—') {
+            const n = parseFloat(cellText.replace(/[^0-9.-]/g, ''));
+            if (Number.isFinite(n)) {
+              tableSum += n;
+              hasSum = true;
+            }
+          }
           tr.appendChild(td);
-        }
+        });
         tbody.appendChild(tr);
+      }
+      if (hasSum && cols.length >= 2) {
+        const trTot = document.createElement('tr');
+        const tdLbl = document.createElement('td');
+        tdLbl.colSpan = Math.max(1, cols.length - 1);
+        tdLbl.textContent = (I18N[currentLang] && I18N[currentLang].subtotalLabel) || 'Subtotal';
+        const tdVal = document.createElement('td');
+        tdVal.textContent = tableSum.toLocaleString(undefined, {maximumFractionDigits: 2});
+        trTot.appendChild(tdLbl);
+        trTot.appendChild(tdVal);
+        tbody.appendChild(trTot);
       }
       tbl.appendChild(tbody);
       secDiv.appendChild(tbl);
@@ -1830,7 +2077,7 @@ async function loadTemplates(query, deptCode, append, docType) {
     p.textContent =
       query || deptCode || typeVal
         ? 'Try clearing your search or selecting "All departments" and "All types".'
-        : 'Click "Restore Bundled Forms" above to reload all 1,446 bundled forms.';
+        : 'Click "Restore Bundled Forms" above to reload all 1,456 bundled forms.';
     empty.appendChild(strong);
     empty.appendChild(p);
     list.appendChild(empty);
@@ -2601,7 +2848,11 @@ async function handleDroppedFile(file) {
 
 async function loadStaffList() {
   const staff = await window.opesDesktop.listLocalStaff();
-  populateStaffDatalist(staff);
+  const directory =
+    typeof window.opesDesktop.listStaffDirectory === 'function'
+      ? await window.opesDesktop.listStaffDirectory()
+      : staff;
+  populateStaffDatalist(directory);
   const wrap = $('setupStaffList');
   wrap.textContent = '';
   if (!staff || !staff.length) {
@@ -2611,11 +2862,13 @@ async function loadStaffList() {
     wrap.appendChild(p);
     return;
   }
+  const activeUser =
+    bootState && bootState.activeStaff ? String(bootState.activeStaff.username || bootState.activeStaff.staffId || '').toLowerCase() : '';
   const table = document.createElement('table');
   table.className = 'data-table';
   const thead = document.createElement('thead');
   const hr = document.createElement('tr');
-  for (const h of ['@Username (Login & Collaboration)', 'Full Name', 'Hospital Role', 'Last Offline Sign-In']) {
+  for (const h of ['@Username (Login & Collaboration)', 'Full Name', 'Hospital Role', 'Last Offline Sign-In', 'Actions']) {
     const th = document.createElement('th');
     th.textContent = h;
     hr.appendChild(th);
@@ -2635,10 +2888,71 @@ async function loadStaffList() {
     const c4 = document.createElement('td');
     c4.className = 'mono';
     c4.textContent = s.last_login_at ? new Date(s.last_login_at).toLocaleString() : 'Never';
+    const c5 = document.createElement('td');
+    const act = document.createElement('div');
+    act.className = 'staff-action-row';
+
+    const resetInp = document.createElement('input');
+    resetInp.type = 'password';
+    resetInp.placeholder = 'New PIN';
+    resetInp.className = 'staff-reset-input';
+    resetInp.minLength = 4;
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn-sm';
+    resetBtn.textContent = (I18N[currentLang] && I18N[currentLang].resetPinBtn) || 'Reset PIN';
+    resetBtn.addEventListener('click', async () => {
+      const nextPin = resetInp.value.trim();
+      if (nextPin.length < 4) {
+        showNotice($('syncBanner'), 'Enter a new PIN (4+ chars) in the box first.', 'warn');
+        return;
+      }
+      try {
+        await window.opesDesktop.resetLocalStaffPin({staffId: s.staff_id, newPin: nextPin});
+        resetInp.value = '';
+        showNotice($('syncBanner'), 'Reset PIN for @' + (s.username || s.staff_id) + '.', 'ok');
+      } catch (err) {
+        showNotice($('syncBanner'), err.message || 'Could not reset PIN.', 'warn');
+      }
+    });
+    act.appendChild(resetInp);
+    act.appendChild(resetBtn);
+
+    const isSelf = activeUser && (String(s.staff_id || '').toLowerCase() === activeUser || String(s.username || '').toLowerCase() === activeUser);
+    if (!isSelf) {
+      let armed = false;
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-sm btn-sm-danger';
+      delBtn.textContent = (I18N[currentLang] && I18N[currentLang].removeStaffBtn) || 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!armed) {
+          armed = true;
+          delBtn.textContent = 'Confirm?';
+          setTimeout(() => {
+            armed = false;
+            delBtn.textContent = (I18N[currentLang] && I18N[currentLang].removeStaffBtn) || 'Delete';
+          }, 4000);
+          return;
+        }
+        try {
+          await window.opesDesktop.deleteLocalStaff(s.staff_id);
+          await loadStaffList();
+          showNotice($('syncBanner'), 'Removed staff account @' + (s.username || s.staff_id) + '.', 'ok');
+        } catch (err) {
+          showNotice($('syncBanner'), err.message || 'Could not remove staff account.', 'warn');
+        }
+      });
+      act.appendChild(delBtn);
+    }
+
+    c5.appendChild(act);
     tr.appendChild(c1);
     tr.appendChild(c2);
     tr.appendChild(c3);
     tr.appendChild(c4);
+    tr.appendChild(c5);
     tbody.appendChild(tr);
   }
   table.appendChild(tbody);
@@ -3331,6 +3645,8 @@ function wireEventListeners() {
       }
       await setEditorMode('preview');
       await waitPaintFrames();
+      const isThermalShare = paperSize === 'THERMAL_80' || paperSize === 'THERMAL_58';
+      const contentHeightMm = isThermalShare ? Math.ceil(($('a4PreviewSheet').scrollHeight || 420) * 0.2646) : 0;
       const item = await window.opesDesktop.shareClinicalDocument({
         uid: activeEditor.uid,
         targetDesk,
@@ -3340,10 +3656,10 @@ function wireEventListeners() {
         priority,
         copies,
         paperSize,
+        contentHeightMm,
         note,
         landscape:
-          paperSize !== 'THERMAL_80' &&
-          paperSize !== 'THERMAL_58' &&
+          !isThermalShare &&
           String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
       });
       $('sendSharedToUsername').value = '';
@@ -3447,10 +3763,12 @@ function wireEventListeners() {
       const isThermal = paperSize === 'THERMAL_80' || paperSize === 'THERMAL_58';
       await setEditorMode('preview');
       await waitPaintFrames();
+      const contentHeightMm = isThermal ? Math.ceil(($('a4PreviewSheet').scrollHeight || 420) * 0.2646) : 0;
       const res = await window.opesDesktop.exportDocumentPdf({
         uid: activeEditor.uid || '',
         filename: (activeEditor.template.code || 'OPES-Document') + '-' + paperSize + '.pdf',
         paperSize,
+        contentHeightMm,
         landscape: !isThermal && String(activeEditor.template.orientation || '').toUpperCase() === 'LANDSCAPE',
       });
       if (!res.canceled) {
@@ -3523,6 +3841,11 @@ function wireEventListeners() {
       fields: [{key: 'field_' + Math.floor(Math.random() * 900 + 100), label: 'Field Label', type: 'text', required: false, span: 1}],
     });
     renderStudioSections();
+  });
+  $('studioPreviewBtn').addEventListener('click', () => openStudioPreview());
+  $('studioPreviewCloseBtn').addEventListener('click', () => $('studioPreviewModal').classList.add('hidden'));
+  $('studioCode').addEventListener('input', () => {
+    checkStudioOverwriteWarning().catch(() => {});
   });
   $('studioLoadCloneBtn').addEventListener('click', () => loadTemplateIntoStudio(true));
   $('studioLoadEditBtn').addEventListener('click', () => loadTemplateIntoStudio(false));
@@ -3611,6 +3934,21 @@ function wireEventListeners() {
       );
     } catch (err) {
       showNotice($('syncBanner'), err.message || 'Unable to save local staff account.', 'warn');
+    }
+  });
+
+  $('changeMyPinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await window.opesDesktop.changeOwnStaffPin({
+        oldPin: $('myOldPin').value,
+        newPin: $('myNewPin').value,
+      });
+      $('myOldPin').value = '';
+      $('myNewPin').value = '';
+      showNotice($('syncBanner'), 'Your personal PIN has been updated securely.', 'ok');
+    } catch (err) {
+      showNotice($('syncBanner'), err.message || 'Unable to update your PIN.', 'warn');
     }
   });
 
@@ -4021,6 +4359,26 @@ async function boot() {
             'ok',
           );
         }
+        const newItems = Array.isArray(info && info.newSharedItems) ? info.newSharedItems : [];
+        const myUser =
+          bootState && bootState.activeStaff
+            ? String(bootState.activeStaff.username || bootState.activeStaff.staffId || '').toLowerCase()
+            : '';
+        if (myUser && newItems.length > 0) {
+          const mine = newItems.filter(
+            (it) =>
+              String(it.toUsername || '').toLowerCase() === myUser ||
+              (['RETURNED', 'PRINTED_DELIVERED'].includes(it.status) &&
+                String(it.returnToActor || '').toLowerCase() === myUser),
+          );
+          for (const it of mine.slice(0, 3)) {
+            showToast(
+              (I18N[currentLang] && I18N[currentLang].newTaskArrivedTitle) || 'New Assigned Task',
+              it.filename + ' · ' + (INSTRUCTION_LABELS[it.instructionType] || it.instructionType) + (it.fromActor ? ' from @' + it.fromActor : ''),
+              it.priority === 'STAT' || it.priority === 'URGENT' ? 'warn' : 'ok',
+            );
+          }
+        }
       });
     }
 
@@ -4050,12 +4408,161 @@ const STUDIO_FIELD_TYPES = [
   {v: 'signature', l: 'Signature'},
 ];
 
+function showToast(title, message, variant = 'ok') {
+  const container = $('opesToastContainer');
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = 'opes-toast' + (variant === 'warn' ? ' warn' : '');
+  const st = document.createElement('strong');
+  st.textContent = String(title || 'Notice');
+  const sp = document.createElement('span');
+  sp.textContent = String(message || '');
+  el.appendChild(st);
+  el.appendChild(sp);
+  container.appendChild(el);
+  setTimeout(() => {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, 6500);
+}
+
+async function checkStudioOverwriteWarning() {
+  const warnEl = $('studioOverwriteWarn');
+  if (!warnEl) return;
+  const code = $('studioCode').value.trim().toUpperCase();
+  if (!code || code.length < 3 || typeof window.opesDesktop.checkTemplateBundled !== 'function') {
+    warnEl.classList.add('hidden');
+    return;
+  }
+  try {
+    const res = await window.opesDesktop.checkTemplateBundled(code);
+    if (res && res.bundled) {
+      warnEl.textContent =
+        (I18N[currentLang] && I18N[currentLang].bundledOverwriteWarning) ||
+        'This code matches a bundled master template. Saving will override it (or click Clone Copy to use a new code).';
+      warnEl.classList.remove('hidden');
+    } else {
+      warnEl.classList.add('hidden');
+    }
+  } catch {
+    warnEl.classList.add('hidden');
+  }
+}
+
+async function loadStudioCustomTemplates() {
+  const wrap = $('studioCustomList');
+  if (!wrap || typeof window.opesDesktop.listCustomTemplates !== 'function') return;
+  wrap.textContent = '';
+  try {
+    const list = await window.opesDesktop.listCustomTemplates();
+    if (!list || !list.length) return;
+    const lbl = document.createElement('div');
+    lbl.className = 'kv-label';
+    lbl.textContent = (I18N[currentLang] && I18N[currentLang].customTemplatesHeading) || 'My Custom Studio Templates';
+    wrap.appendChild(lbl);
+    const grid = document.createElement('div');
+    grid.className = 'studio-custom-grid';
+    for (const tpl of list) {
+      const chip = document.createElement('div');
+      chip.className = 'studio-custom-chip';
+      const meta = document.createElement('span');
+      meta.textContent = tpl.code + ' · ' + tpl.title + ' (' + (tpl.page_size || 'A4') + ')';
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn-sm';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => {
+        $('studioCloneCodeInput').value = tpl.code;
+        loadTemplateIntoStudio(false);
+      });
+      chip.appendChild(meta);
+      chip.appendChild(editBtn);
+      grid.appendChild(chip);
+    }
+    wrap.appendChild(grid);
+  } catch {
+    // Ignore custom list read error
+  }
+}
+
+function openStudioPreview() {
+  if (!studioDraft) ensureStudioReady();
+  const sheet = $('studioPreviewSheet');
+  if (!sheet) return;
+  sheet.textContent = '';
+  const size = $('studioPageSize').value || 'A4';
+  const isThermal = size === 'THERMAL_80' || size === 'THERMAL_58';
+  sheet.className = 'a4-sheet' + (PAPER_SIZE_CLASS[size] ? ' ' + PAPER_SIZE_CLASS[size] : '');
+  if (!isThermal && $('studioOrientation').value === 'LANDSCAPE') sheet.classList.add('landscape');
+
+  const hospitalName = (bootState && bootState.onboarding && bootState.onboarding.hospitalName) || 'OPES CDMS Clinical Facility';
+  const mast = document.createElement('div');
+  mast.className = 'a4-masthead';
+  const bText = document.createElement('div');
+  const h = document.createElement('div');
+  h.className = 'a4-hospital';
+  h.textContent = hospitalName;
+  const sub = document.createElement('div');
+  sub.className = 'a4-campus';
+  sub.textContent = $('studioBanner').value.trim() || $('studioTitle').value.trim() || 'Document Preview';
+  bText.appendChild(h);
+  bText.appendChild(sub);
+  const meta = document.createElement('div');
+  meta.className = 'a4-meta-right mono';
+  meta.textContent = ($('studioCode').value.trim() || 'CUSTOM') + ' · ' + size;
+  mast.appendChild(bText);
+  mast.appendChild(meta);
+  sheet.appendChild(mast);
+
+  const title = document.createElement('div');
+  title.className = 'a4-doc-title';
+  title.textContent = $('studioTitle').value.trim() || 'Untitled Template';
+  sheet.appendChild(title);
+
+  for (const sec of studioDraft.sections || []) {
+    const secDiv = document.createElement('div');
+    secDiv.className = 'a4-sec';
+    const st = document.createElement('div');
+    st.className = 'a4-sec-title';
+    st.textContent = sec.title || 'Section';
+    secDiv.appendChild(st);
+    const kv = document.createElement('table');
+    kv.className = 'a4-kv-table';
+    for (const f of sec.fields || []) {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.textContent = (f.label || f.key || 'Field') + (f.required ? ' *' : '');
+      const td = document.createElement('td');
+      td.textContent =
+        isTableFieldType(f.type)
+          ? 'Table: ' + (Array.isArray(f.tableHeaders) ? f.tableHeaders.join(' | ') : 'Item | Qty | Total')
+          : f.type === 'signature'
+            ? '[Signature line / drawn pad]'
+            : f.placeholder || '[' + (f.type || 'text') + ']';
+      tr.appendChild(th);
+      tr.appendChild(td);
+      kv.appendChild(tr);
+    }
+    secDiv.appendChild(kv);
+    sheet.appendChild(secDiv);
+  }
+
+  if ($('studioFooter').value.trim()) {
+    const foot = document.createElement('div');
+    foot.className = 'a4-footer';
+    foot.textContent = $('studioFooter').value.trim();
+    sheet.appendChild(foot);
+  }
+  $('studioPreviewModal').classList.remove('hidden');
+}
+
 function ensureStudioReady() {
   if (!studioDraft) {
     loadStudioPreset('A4');
   } else {
     renderStudioSections();
   }
+  loadStudioCustomTemplates().catch(() => {});
+  checkStudioOverwriteWarning().catch(() => {});
 }
 
 function loadStudioPreset(presetKey) {
@@ -4312,6 +4819,35 @@ function renderStudioSections() {
       });
       renderStudioSections();
     });
+    const orderWrap = document.createElement('span');
+    orderWrap.className = 'studio-order-btns';
+    const upSecBtn = document.createElement('button');
+    upSecBtn.type = 'button';
+    upSecBtn.className = 'btn-sm';
+    upSecBtn.textContent = '↑';
+    upSecBtn.title = 'Move section up';
+    upSecBtn.disabled = sIdx === 0;
+    upSecBtn.addEventListener('click', () => {
+      const tmp = studioDraft.sections[sIdx - 1];
+      studioDraft.sections[sIdx - 1] = studioDraft.sections[sIdx];
+      studioDraft.sections[sIdx] = tmp;
+      renderStudioSections();
+    });
+    const dnSecBtn = document.createElement('button');
+    dnSecBtn.type = 'button';
+    dnSecBtn.className = 'btn-sm';
+    dnSecBtn.textContent = '↓';
+    dnSecBtn.title = 'Move section down';
+    dnSecBtn.disabled = sIdx === studioDraft.sections.length - 1;
+    dnSecBtn.addEventListener('click', () => {
+      const tmp = studioDraft.sections[sIdx + 1];
+      studioDraft.sections[sIdx + 1] = studioDraft.sections[sIdx];
+      studioDraft.sections[sIdx] = tmp;
+      renderStudioSections();
+    });
+    orderWrap.appendChild(upSecBtn);
+    orderWrap.appendChild(dnSecBtn);
+
     const delSecBtn = document.createElement('button');
     delSecBtn.type = 'button';
     delSecBtn.className = 'btn-sm btn-sm-danger';
@@ -4321,6 +4857,7 @@ function renderStudioSections() {
       renderStudioSections();
     });
     head.appendChild(secTitleInput);
+    head.appendChild(orderWrap);
     head.appendChild(addFieldBtn);
     head.appendChild(delSecBtn);
     card.appendChild(head);
@@ -4401,6 +4938,35 @@ function renderStudioSections() {
       reqLbl.appendChild(reqCb);
       reqLbl.appendChild(document.createTextNode('Req'));
 
+      const fOrder = document.createElement('span');
+      fOrder.className = 'studio-order-btns';
+      const upF = document.createElement('button');
+      upF.type = 'button';
+      upF.className = 'btn-sm';
+      upF.textContent = '↑';
+      upF.title = 'Move field up';
+      upF.disabled = fIdx === 0;
+      upF.addEventListener('click', () => {
+        const tmp = sec.fields[fIdx - 1];
+        sec.fields[fIdx - 1] = sec.fields[fIdx];
+        sec.fields[fIdx] = tmp;
+        renderStudioSections();
+      });
+      const dnF = document.createElement('button');
+      dnF.type = 'button';
+      dnF.className = 'btn-sm';
+      dnF.textContent = '↓';
+      dnF.title = 'Move field down';
+      dnF.disabled = fIdx === fields.length - 1;
+      dnF.addEventListener('click', () => {
+        const tmp = sec.fields[fIdx + 1];
+        sec.fields[fIdx + 1] = sec.fields[fIdx];
+        sec.fields[fIdx] = tmp;
+        renderStudioSections();
+      });
+      fOrder.appendChild(upF);
+      fOrder.appendChild(dnF);
+
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn-sm btn-sm-danger';
@@ -4417,6 +4983,7 @@ function renderStudioSections() {
       row.appendChild(extraIn);
       row.appendChild(spanSel);
       row.appendChild(reqLbl);
+      row.appendChild(fOrder);
       row.appendChild(delBtn);
       card.appendChild(row);
     });
@@ -4458,6 +5025,8 @@ async function saveStudioTemplate(openAfter) {
     const refreshed = await window.opesDesktop.getBootstrap();
     renderStatus(refreshed);
     await loadDepartments();
+    await loadStudioCustomTemplates();
+    await checkStudioOverwriteWarning();
     showNotice($('studioNotice'), 'Saved "' + saved.title + '" (' + saved.code + ' · ' + saved.page_size + ') to local Form Library.', 'ok');
     if (openAfter) {
       await openFormEditor(saved.code, null, 'edit');

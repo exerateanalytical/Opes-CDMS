@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Automated pre-packaging verification for OPES CDMS Desktop v1.0.4.
+ * Automated pre-packaging verification for OPES CDMS Desktop v1.0.5.
  * Runs locally and inside GitHub Actions (Windows, macOS, Linux) before
  * building the installable .exe / .dmg / .AppImage.
  */
@@ -154,7 +154,33 @@ async function run() {
     );
     assert.equal(customTpl.page_size, 'THERMAL_80');
     assert.ok(db.getTemplate('CUST-STUDIO-TEST'));
+    assert.equal(db.listCustomTemplates().some((t) => t.code === 'CUST-STUDIO-TEST'), true);
+    assert.throws(
+      () => db.deleteLocalTemplate('FIN-RCP-80MM-004', 'sec.marie'),
+      /bundled master templates cannot be deleted/i,
+      'Bundled master templates must be protected from deletion',
+    );
+    assert.equal(db.isBundledTemplate('FIN-RCP-80MM-004'), true);
+    assert.equal(db.isBundledTemplate('CUST-STUDIO-TEST'), false);
     assert.equal(db.deleteLocalTemplate('CUST-STUDIO-TEST', 'sec.marie').deleted, true);
+
+    // Remote custom template merge + safe staff directory (no PINs) verification
+    const mergedCustom = db.mergeRemoteCustomTemplates([
+      {
+        code: 'CUST-LAN-SYNC-01',
+        title: 'LAN Shared Custom Receipt',
+        departmentCode: 'FIN',
+        pageSize: 'A6',
+        is_custom: 1,
+        schemaJson: {sections: []},
+      },
+    ]);
+    assert.equal(mergedCustom.accepted, 1);
+    assert.ok(db.getTemplate('CUST-LAN-SYNC-01'));
+    db.deleteLocalTemplate('CUST-LAN-SYNC-01', 'admin@local');
+    const dirRes = db.mergeRemoteStaffDirectory([{username: 'remote.sec', full_name: 'Remote Secretary', role: 'SECRETARY'}]);
+    assert.equal(dirRes.added, 1);
+    assert.ok(db.listCombinedStaffDirectory().some((s) => s.username === 'remote.sec'));
 
     // Zero-dependency native Excel (.xlsx) workbook verification
     const xlsxBuf = buildXlsxBuffer([
@@ -220,6 +246,15 @@ async function run() {
       /too many failed|wait \d+s/i,
       '6th attempt after 5 failures must trigger temporary lockout',
     );
+    // Staff lifecycle: reset PIN, change own PIN, and delete
+    db.resetLocalStaffPin('stat.jean', '7788', 'dir.paul');
+    assert.ok(db.verifyLocalStaffPin({staffId: 'stat.jean', pin: '7788'}), 'Reset PIN must work and clear lockout');
+    db.changeOwnStaffPin('stat.jean', '7788', '9911');
+    assert.ok(db.verifyLocalStaffPin({staffId: 'stat.jean', pin: '9911'}), 'Changed own PIN must authenticate');
+    assert.throws(() => db.changeOwnStaffPin('stat.jean', '0000', '2233'), /current pin is incorrect/i);
+    assert.equal(db.deleteLocalStaff('stat.jean', 'dir.paul').deleted, true);
+    // Re-create stat.jean for remaining checks if any
+    db.upsertLocalStaff({staffId: 'stat.jean', username: 'stat.jean', fullName: 'Jean Mbarga', role: 'STATISTICIAN', pin: '4829'});
 
     // Workstation Trust Authority info + Ed25519 Cryptographic Seal + External Verifier
     const trustInfo = trust.getInfo();

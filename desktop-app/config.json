@@ -13,6 +13,6 @@
   "licenseValidityDays": 365,
   "graceMode": "read-only-export",
   "offlineDatabaseFile": "opes-cdms-local.db",
-  "bundledTemplateCount": 1446,
+  "bundledTemplateCount": 1456,
   "bundledDepartmentCount": 31
 }
