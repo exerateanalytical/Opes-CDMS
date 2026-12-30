@@ -26,6 +26,32 @@ try {
 
 const GENESIS_HASH = '0'.repeat(64);
 
+const HOSPITAL_ROLES = [
+  {code: 'PHYSICIAN', label: 'Attending Physician / Doctor', labelFr: 'Médecin Traitant', departmentHint: 'IM'},
+  {code: 'SURGEON', label: 'Surgeon / Operating Theatre', labelFr: 'Chirurgien / Bloc Opératoire', departmentHint: 'SURG'},
+  {code: 'NURSE', label: 'Ward / Triage Nurse', labelFr: 'Infirmier(ère) de Service', departmentHint: 'NURS'},
+  {code: 'MIDWIFE', label: 'Midwife / Maternity', labelFr: 'Sage-Femme / Maternité', departmentHint: 'OBGYN'},
+  {code: 'LABORATORY', label: 'Laboratory Scientist / Tech', labelFr: 'Technicien / Biologiste Labo', departmentHint: 'LAB'},
+  {code: 'RADIOLOGY', label: 'Radiographer / Imaging', labelFr: 'Radiologue / Imagerie', departmentHint: 'RAD'},
+  {code: 'PHARMACIST', label: 'Pharmacist / Dispensary', labelFr: 'Pharmacien / Dispensaire', departmentHint: 'PHARM'},
+  {code: 'STATISTICIAN', label: 'Medical Statistician / M&E', labelFr: 'Statisticien Médical / S&E', departmentHint: 'ADMIN'},
+  {code: 'STOCK_MANAGER', label: 'Stock / Stores & Inventory', labelFr: 'Gestionnaire de Stock / Magasin', departmentHint: 'FAC'},
+  {code: 'HR_OFFICER', label: 'Human Resources (HR)', labelFr: 'Ressources Humaines (RH)', departmentHint: 'HR'},
+  {code: 'PRINTING_HOUSE', label: 'Printing House / Production', labelFr: 'Imprimerie / Reproduction', departmentHint: 'ADMIN'},
+  {code: 'DIRECTOR', label: 'Hospital / Medical Director', labelFr: 'Directeur Médical / Hôpital', departmentHint: 'ADMIN'},
+  {code: 'SECRETARY', label: 'Executive / Dept Secretary', labelFr: 'Secrétaire de Direction', departmentHint: 'ADMIN'},
+  {code: 'RECORDS_OFFICER', label: 'Health Records / Archives', labelFr: 'Archiviste / Dossiers Médicaux', departmentHint: 'HIM'},
+  {code: 'FINANCE_BILLING', label: 'Finance / Billing / Cashier', labelFr: 'Finance / Facturation / Caisse', departmentHint: 'FIN'},
+  {code: 'QUALITY_COMPLIANCE', label: 'Quality & Compliance Auditor', labelFr: 'Qualité & Conformité', departmentHint: 'QA'},
+  {code: 'IT_ADMIN', label: 'IT / Systems Administrator', labelFr: 'Administrateur Informatique', departmentHint: 'IT'},
+  {code: 'CLINICAL_RESEARCH', label: 'Clinical Researcher', labelFr: 'Chercheur Clinique', departmentHint: 'RES'},
+];
+
+function sanitizeStoredFilename(name) {
+  const base = path.basename(String(name || 'file.bin')).replace(/[^a-zA-Z0-9._-]/g, '_');
+  return base.slice(0, 120) || 'file.bin';
+}
+
 function computeEntryHash(prevHash, action, actorEmail, detailsJson) {
   return crypto
     .createHash('sha256')
@@ -130,6 +156,7 @@ class JsonFallbackStore {
       templates: {},
       localDocuments: {},
       localStaff: {},
+      sharedFolder: {},
       auditEvents: [],
       licenseState: null,
     };
@@ -148,6 +175,7 @@ class JsonFallbackStore {
           templates: parsed.templates || {},
           localDocuments: parsed.localDocuments || {},
           localStaff: parsed.localStaff || {},
+          sharedFolder: parsed.sharedFolder || {},
           auditEvents: Array.isArray(parsed.auditEvents) ? parsed.auditEvents : [],
           licenseState: parsed.licenseState || null,
         };
@@ -227,12 +255,15 @@ class JsonFallbackStore {
 
   getStats() {
     const docs = Object.values(this.state.localDocuments);
+    const shared = Object.values(this.state.sharedFolder || {});
     return {
       templates: Object.keys(this.state.templates).length,
       departments: this.state.departments.length,
       documents: docs.length,
       pendingSync: docs.filter((d) => d.sync_state === 'PENDING').length,
       staffCount: Object.keys(this.state.localStaff).length,
+      sharedCount: shared.length,
+      sharedPendingPrint: shared.filter((s) => s.purpose === 'FOR_PRINTING' && s.status !== 'PRINTED').length,
       auditCount: this.state.auditEvents.length,
       dbPath: this.dbPath,
       storageEngine: this.storageEngine,
@@ -250,19 +281,22 @@ class JsonFallbackStore {
       .map((d) => ({...d, template_count: counts[d.code] || 0}));
   }
 
-  searchTemplates(query = '', departmentCode = '', limit = 100, offset = 0) {
+  searchTemplates(query = '', departmentCode = '', limit = 100, offset = 0, documentType = '') {
     const cleanLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
     const cleanOffset = Math.max(Number(offset) || 0, 0);
     const q = String(query || '').trim().toLowerCase();
     const dept = String(departmentCode || '').trim();
+    const dType = String(documentType || '').trim().toUpperCase();
     const matches = Object.values(this.state.templates).filter((t) => {
       if (dept && t.department_code !== dept) return false;
+      if (dType && String(t.document_type || '').toUpperCase() !== dType) return false;
       if (!q) return true;
       return (
         t.title.toLowerCase().includes(q) ||
         t.code.toLowerCase().includes(q) ||
         (t.category || '').toLowerCase().includes(q) ||
-        t.department_code.toLowerCase().includes(q)
+        t.department_code.toLowerCase().includes(q) ||
+        String(t.document_type || '').toLowerCase().includes(q)
       );
     });
     matches.sort((a, b) =>
@@ -278,9 +312,54 @@ class JsonFallbackStore {
       category: t.category,
       current_version: t.current_version,
       page_size: t.page_size,
+      orientation: t.orientation || 'PORTRAIT',
       description: t.description,
     }));
     return {items, total: matches.length, offset: cleanOffset, limit: cleanLimit};
+  }
+
+  getReportsAnalytics() {
+    const docTypeCounts = {};
+    const reportTemplates = [];
+    for (const t of Object.values(this.state.templates)) {
+      const dt = String(t.document_type || 'FORM').toUpperCase();
+      docTypeCounts[dt] = (docTypeCounts[dt] || 0) + 1;
+      if (['REPORT', 'CHART', 'CERTIFICATE', 'DISCHARGE'].includes(dt)) {
+        reportTemplates.push({
+          code: t.code,
+          title: t.title,
+          department_code: t.department_code,
+          document_type: dt,
+          current_version: t.current_version,
+          category: t.category,
+        });
+      }
+    }
+    reportTemplates.sort((a, b) => a.title.localeCompare(b.title));
+
+    const localByStatus = {DRAFT: 0, IN_REVIEW: 0, FINALIZED: 0};
+    const localByDepartment = {};
+    for (const d of Object.values(this.state.localDocuments)) {
+      const st = String(d.status || 'DRAFT').toUpperCase();
+      localByStatus[st] = (localByStatus[st] || 0) + 1;
+      const dc = d.department_code || 'GEN';
+      localByDepartment[dc] = (localByDepartment[dc] || 0) + 1;
+    }
+
+    const shared = Object.values(this.state.sharedFolder || {});
+    return {
+      docTypeCounts,
+      localByStatus,
+      localByDepartment,
+      sharedFolderStats: {
+        total: shared.length,
+        forPrinting: shared.filter((s) => s.purpose === 'FOR_PRINTING' && s.status !== 'PRINTED').length,
+        forReview: shared.filter((s) => s.purpose === 'FOR_REVIEW' && s.status !== 'APPROVED').length,
+        printed: shared.filter((s) => s.status === 'PRINTED').length,
+      },
+      reportTemplates: reportTemplates.slice(0, 60),
+      totalReportTemplates: reportTemplates.length,
+    };
   }
 
   getQuickLaunchTemplates() {
@@ -305,6 +384,7 @@ class JsonFallbackStore {
   listLocalStaff() {
     return Object.values(this.state.localStaff).map((s) => ({
       staff_id: s.staff_id,
+      username: s.username || s.staff_id,
       full_name: s.full_name,
       role: s.role,
       created_at: s.created_at,
@@ -312,9 +392,10 @@ class JsonFallbackStore {
     }));
   }
 
-  upsertLocalStaff({staffId, fullName, role, pin}) {
-    const id = String(staffId || '').trim().toLowerCase();
-    if (!id || id.length < 2) throw new Error('Staff ID or email must be at least 2 characters.');
+  upsertLocalStaff({staffId, username, fullName, role, pin}) {
+    const id = String(staffId || username || '').trim().toLowerCase();
+    if (!id || id.length < 2) throw new Error('Username, Staff ID, or email must be at least 2 characters.');
+    const cleanUser = String(username || id).trim().toLowerCase();
     const cleanPin = String(pin || '').trim();
     if (cleanPin.length < 4) throw new Error('Local PIN must be at least 4 characters.');
     const now = new Date().toISOString();
@@ -322,28 +403,39 @@ class JsonFallbackStore {
     const existing = this.state.localStaff[id];
     this.state.localStaff[id] = {
       staff_id: id,
-      full_name: String(fullName || staffId).trim(),
-      role: String(role || 'Clinician').trim(),
+      username: cleanUser,
+      full_name: String(fullName || staffId || username).trim(),
+      role: String(role || 'PHYSICIAN').trim(),
       pin_hash: hash,
       pin_salt: salt,
       created_at: existing ? existing.created_at : now,
       last_login_at: existing ? existing.last_login_at : null,
     };
-    this.appendAudit('LOCAL_STAFF_PIN_SET', id, {fullName: this.state.localStaff[id].full_name});
+    this.appendAudit('LOCAL_STAFF_PIN_SET', id, {
+      fullName: this.state.localStaff[id].full_name,
+      role: this.state.localStaff[id].role,
+    });
     this.persist();
-    return {staffId: id, fullName: this.state.localStaff[id].full_name, role: this.state.localStaff[id].role};
+    return {
+      staffId: id,
+      username: cleanUser,
+      fullName: this.state.localStaff[id].full_name,
+      role: this.state.localStaff[id].role,
+    };
   }
 
   verifyLocalStaffPin({staffId, pin}) {
-    const id = String(staffId || '').trim().toLowerCase();
-    const rec = this.state.localStaff[id];
+    const ident = String(staffId || '').trim().toLowerCase();
+    const rec =
+      this.state.localStaff[ident] ||
+      Object.values(this.state.localStaff).find((s) => String(s.username || '').toLowerCase() === ident);
     if (!rec || !verifyPinSecret(pin, rec.pin_salt, rec.pin_hash)) {
       return null;
     }
     rec.last_login_at = new Date().toISOString();
-    this.appendAudit('LOCAL_STAFF_SIGNED_IN', id, {role: rec.role});
+    this.appendAudit('LOCAL_STAFF_SIGNED_IN', rec.staff_id, {role: rec.role});
     this.persist();
-    return {staffId: rec.staff_id, fullName: rec.full_name, role: rec.role};
+    return {staffId: rec.staff_id, username: rec.username || rec.staff_id, fullName: rec.full_name, role: rec.role};
   }
 
   saveLocalDocument(doc) {
@@ -366,6 +458,10 @@ class JsonFallbackStore {
       server_version_number: existing ? existing.server_version_number : 0,
       sync_state: 'PENDING',
       created_by_email: doc.createdByEmail || 'offline@local',
+      doc_sha256: doc.docSha256 || (existing ? existing.doc_sha256 : '') || '',
+      doc_signature_b64: doc.docSignatureB64 || (existing ? existing.doc_signature_b64 : '') || '',
+      signer_key_id: doc.signerKeyId || (existing ? existing.signer_key_id : '') || '',
+      signed_at: doc.signedAt || (existing ? existing.signed_at : '') || '',
       created_at: existing ? existing.created_at : now,
       updated_at: now,
     };
@@ -373,9 +469,103 @@ class JsonFallbackStore {
       uid,
       templateCode: doc.templateCode,
       versionNumber: nextVersion,
+      sha256: doc.docSha256 ? String(doc.docSha256).slice(0, 16) : '',
     });
     this.persist();
-    return {uid, versionNumber: nextVersion, syncState: 'PENDING', updatedAt: now};
+    return {
+      uid,
+      versionNumber: nextVersion,
+      syncState: 'PENDING',
+      updatedAt: now,
+      docSha256: this.state.localDocuments[uid].doc_sha256,
+      signerKeyId: this.state.localDocuments[uid].signer_key_id,
+    };
+  }
+
+  addSharedFolderItem(item) {
+    const now = new Date().toISOString();
+    const id = item.id || `SHF-${crypto.randomUUID().slice(0, 12).toUpperCase()}`;
+    const record = {
+      id,
+      filename: String(item.filename || 'document.pdf').slice(0, 180),
+      stored_name: String(item.storedName || ''),
+      mime_type: String(item.mimeType || 'application/octet-stream'),
+      size_bytes: Number(item.sizeBytes || 0),
+      sha256: String(item.sha256 || ''),
+      from_actor: String(item.fromActor || 'offline@local'),
+      from_role: String(item.fromRole || 'STAFF'),
+      target_desk: String(item.targetDesk || 'PRINTING_HOUSE'),
+      purpose: String(item.purpose || 'FOR_PRINTING'),
+      status: String(item.status || 'OPEN'),
+      note: String(item.note || '').slice(0, 600),
+      linked_doc_uid: String(item.linkedDocUid || ''),
+      comments_json: JSON.stringify(Array.isArray(item.comments) ? item.comments : []),
+      created_at: item.createdAt || now,
+      updated_at: now,
+    };
+    this.state.sharedFolder[id] = record;
+    this.appendAudit('SHARED_FOLDER_ADDED', record.from_actor, {
+      id,
+      filename: record.filename,
+      targetDesk: record.target_desk,
+      purpose: record.purpose,
+    });
+    this.persist();
+    return {...record, comments: JSON.parse(record.comments_json)};
+  }
+
+  listSharedFolderItems(targetDesk = '', status = '') {
+    const td = String(targetDesk || '').trim();
+    const st = String(status || '').trim();
+    return Object.values(this.state.sharedFolder || {})
+      .filter((item) => (!td || item.target_desk === td) && (!st || item.status === st))
+      .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
+      .map((item) => ({...item, comments: JSON.parse(item.comments_json || '[]')}));
+  }
+
+  getSharedFolderItem(id) {
+    const row = (this.state.sharedFolder || {})[String(id || '')];
+    if (!row) return null;
+    return {...row, comments: JSON.parse(row.comments_json || '[]')};
+  }
+
+  updateSharedFolderStatus(id, status, actor = 'offline@local') {
+    const row = (this.state.sharedFolder || {})[String(id || '')];
+    if (!row) throw new Error('Shared item not found.');
+    row.status = String(status || 'OPEN');
+    row.updated_at = new Date().toISOString();
+    this.appendAudit('SHARED_FOLDER_STATUS', actor, {id: row.id, status: row.status});
+    this.persist();
+    return {...row, comments: JSON.parse(row.comments_json || '[]')};
+  }
+
+  addSharedFolderComment(id, {actor, role, text}) {
+    const row = (this.state.sharedFolder || {})[String(id || '')];
+    if (!row) throw new Error('Shared item not found.');
+    const cleanText = String(text || '').trim().slice(0, 500);
+    if (!cleanText) throw new Error('Comment cannot be empty.');
+    const comments = JSON.parse(row.comments_json || '[]');
+    comments.push({
+      actor: String(actor || 'offline@local'),
+      role: String(role || 'STAFF'),
+      text: cleanText,
+      at: new Date().toISOString(),
+    });
+    row.comments_json = JSON.stringify(comments);
+    row.updated_at = new Date().toISOString();
+    this.appendAudit('SHARED_FOLDER_COMMENT', String(actor || 'offline@local'), {id: row.id});
+    this.persist();
+    return {...row, comments};
+  }
+
+  deleteSharedFolderItem(id, actor = 'offline@local') {
+    const key = String(id || '');
+    const row = (this.state.sharedFolder || {})[key];
+    if (!row) return {deleted: false};
+    delete this.state.sharedFolder[key];
+    this.appendAudit('SHARED_FOLDER_DELETED', actor, {id: key, filename: row.filename});
+    this.persist();
+    return {deleted: true, storedName: row.stored_name};
   }
 
   deleteLocalDocument(uid, actorEmail = 'offline@local') {
@@ -686,6 +876,10 @@ class LocalOpesDatabase {
         server_version_number INTEGER NOT NULL DEFAULT 0,
         sync_state TEXT NOT NULL DEFAULT 'PENDING',
         created_by_email TEXT NOT NULL DEFAULT '',
+        doc_sha256 TEXT NOT NULL DEFAULT '',
+        doc_signature_b64 TEXT NOT NULL DEFAULT '',
+        signer_key_id TEXT NOT NULL DEFAULT '',
+        signed_at TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -693,13 +887,34 @@ class LocalOpesDatabase {
 
       CREATE TABLE IF NOT EXISTS local_staff (
         staff_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL DEFAULT '',
         full_name TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'Clinician',
+        role TEXT NOT NULL DEFAULT 'PHYSICIAN',
         pin_hash TEXT NOT NULL,
         pin_salt TEXT NOT NULL,
         created_at TEXT NOT NULL,
         last_login_at TEXT
       );
+
+      CREATE TABLE IF NOT EXISTS shared_folder_items (
+        id TEXT PRIMARY KEY,
+        filename TEXT NOT NULL,
+        stored_name TEXT NOT NULL DEFAULT '',
+        mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        sha256 TEXT NOT NULL DEFAULT '',
+        from_actor TEXT NOT NULL DEFAULT '',
+        from_role TEXT NOT NULL DEFAULT '',
+        target_desk TEXT NOT NULL DEFAULT 'PRINTING_HOUSE',
+        purpose TEXT NOT NULL DEFAULT 'FOR_PRINTING',
+        status TEXT NOT NULL DEFAULT 'OPEN',
+        note TEXT NOT NULL DEFAULT '',
+        linked_doc_uid TEXT NOT NULL DEFAULT '',
+        comments_json TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_shared_desk ON shared_folder_items(target_desk);
 
       CREATE TABLE IF NOT EXISTS audit_events (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -718,6 +933,20 @@ class LocalOpesDatabase {
         updated_at TEXT NOT NULL
       );
     `);
+
+    // Safe forward migrations for existing v1.0.1-v1.0.3 SQLite installs
+    const safeAlter = (sqlStmt) => {
+      try {
+        this.db.exec(sqlStmt);
+      } catch {
+        // Column already exists
+      }
+    };
+    safeAlter("ALTER TABLE local_documents ADD COLUMN doc_sha256 TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE local_documents ADD COLUMN doc_signature_b64 TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE local_documents ADD COLUMN signer_key_id TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE local_documents ADD COLUMN signed_at TEXT NOT NULL DEFAULT ''");
+    safeAlter("ALTER TABLE local_staff ADD COLUMN username TEXT NOT NULL DEFAULT ''");
   }
 
   seedIfEmpty(force = false) {
@@ -830,6 +1059,10 @@ class LocalOpesDatabase {
       .prepare("SELECT COUNT(*) AS cnt FROM local_documents WHERE sync_state = 'PENDING'")
       .get().cnt;
     const staffCount = this.db.prepare('SELECT COUNT(*) AS cnt FROM local_staff').get().cnt;
+    const sharedCount = this.db.prepare('SELECT COUNT(*) AS cnt FROM shared_folder_items').get().cnt;
+    const sharedPendingPrint = this.db
+      .prepare("SELECT COUNT(*) AS cnt FROM shared_folder_items WHERE purpose = 'FOR_PRINTING' AND status != 'PRINTED'")
+      .get().cnt;
     const auditCount = this.db.prepare('SELECT COUNT(*) AS cnt FROM audit_events').get().cnt;
     return {
       templates,
@@ -837,6 +1070,8 @@ class LocalOpesDatabase {
       documents,
       pendingSync,
       staffCount,
+      sharedCount,
+      sharedPendingPrint,
       auditCount,
       dbPath: this.dbPath,
       storageEngine: this.storageEngine,
@@ -857,56 +1092,87 @@ class LocalOpesDatabase {
       .all();
   }
 
-  searchTemplates(query = '', departmentCode = '', limit = 100, offset = 0) {
-    if (this.fallback) return this.fallback.searchTemplates(query, departmentCode, limit, offset);
+  searchTemplates(query = '', departmentCode = '', limit = 100, offset = 0, documentType = '') {
+    if (this.fallback) return this.fallback.searchTemplates(query, departmentCode, limit, offset, documentType);
     const cleanLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
     const cleanOffset = Math.max(Number(offset) || 0, 0);
     const qText = String(query || '').trim();
+    const dType = String(documentType || '').trim().toUpperCase();
     const q = `%${qText}%`;
 
-    let total = 0;
-    let items = [];
-    if (departmentCode && qText) {
-      total = this.db
-        .prepare(
-          'SELECT COUNT(*) AS cnt FROM templates WHERE department_code = ? AND (title LIKE ? OR code LIKE ? OR category LIKE ?)',
-        )
-        .get(departmentCode, q, q, q).cnt;
-      items = this.db
-        .prepare(
-          'SELECT code, title, department_code, document_type, category, current_version, page_size, description FROM templates WHERE department_code = ? AND (title LIKE ? OR code LIKE ? OR category LIKE ?) ORDER BY title LIMIT ? OFFSET ?',
-        )
-        .all(departmentCode, q, q, q, cleanLimit, cleanOffset);
-    } else if (departmentCode) {
-      total = this.db
-        .prepare('SELECT COUNT(*) AS cnt FROM templates WHERE department_code = ?')
-        .get(departmentCode).cnt;
-      items = this.db
-        .prepare(
-          'SELECT code, title, department_code, document_type, category, current_version, page_size, description FROM templates WHERE department_code = ? ORDER BY title LIMIT ? OFFSET ?',
-        )
-        .all(departmentCode, cleanLimit, cleanOffset);
-    } else if (qText) {
-      total = this.db
-        .prepare(
-          'SELECT COUNT(*) AS cnt FROM templates WHERE title LIKE ? OR code LIKE ? OR category LIKE ? OR department_code LIKE ?',
-        )
-        .get(q, q, q, q).cnt;
-      items = this.db
-        .prepare(
-          'SELECT code, title, department_code, document_type, category, current_version, page_size, description FROM templates WHERE title LIKE ? OR code LIKE ? OR category LIKE ? OR department_code LIKE ? ORDER BY title LIMIT ? OFFSET ?',
-        )
-        .all(q, q, q, q, cleanLimit, cleanOffset);
-    } else {
-      total = this.db.prepare('SELECT COUNT(*) AS cnt FROM templates').get().cnt;
-      items = this.db
-        .prepare(
-          'SELECT code, title, department_code, document_type, category, current_version, page_size, description FROM templates ORDER BY department_code, title LIMIT ? OFFSET ?',
-        )
-        .all(cleanLimit, cleanOffset);
+    const where = [];
+    const params = [];
+    if (departmentCode) {
+      where.push('department_code = ?');
+      params.push(departmentCode);
     }
+    if (dType) {
+      where.push('UPPER(document_type) = ?');
+      params.push(dType);
+    }
+    if (qText) {
+      where.push('(title LIKE ? OR code LIKE ? OR category LIKE ? OR department_code LIKE ? OR document_type LIKE ?)');
+      params.push(q, q, q, q, q);
+    }
+    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const orderSql = qText ? 'ORDER BY title' : 'ORDER BY department_code, title';
+
+    const total = this.db.prepare(`SELECT COUNT(*) AS cnt FROM templates ${whereSql}`).get(...params).cnt;
+    const items = this.db
+      .prepare(
+        `SELECT code, title, department_code, document_type, category, current_version, page_size, orientation, description FROM templates ${whereSql} ${orderSql} LIMIT ? OFFSET ?`,
+      )
+      .all(...params, cleanLimit, cleanOffset);
 
     return {items, total, offset: cleanOffset, limit: cleanLimit};
+  }
+
+  getReportsAnalytics() {
+    if (this.fallback) return this.fallback.getReportsAnalytics();
+    const typeRows = this.db
+      .prepare('SELECT UPPER(document_type) AS dt, COUNT(*) AS cnt FROM templates GROUP BY UPPER(document_type)')
+      .all();
+    const docTypeCounts = {};
+    for (const r of typeRows) docTypeCounts[r.dt || 'FORM'] = r.cnt;
+
+    const statusRows = this.db
+      .prepare('SELECT UPPER(status) AS st, COUNT(*) AS cnt FROM local_documents GROUP BY UPPER(status)')
+      .all();
+    const localByStatus = {DRAFT: 0, IN_REVIEW: 0, FINALIZED: 0};
+    for (const r of statusRows) localByStatus[r.st || 'DRAFT'] = r.cnt;
+
+    const deptRows = this.db
+      .prepare('SELECT department_code AS dc, COUNT(*) AS cnt FROM local_documents GROUP BY department_code')
+      .all();
+    const localByDepartment = {};
+    for (const r of deptRows) localByDepartment[r.dc || 'GEN'] = r.cnt;
+
+    const sharedTotal = this.db.prepare('SELECT COUNT(*) AS cnt FROM shared_folder_items').get().cnt;
+    const forPrinting = this.db
+      .prepare("SELECT COUNT(*) AS cnt FROM shared_folder_items WHERE purpose = 'FOR_PRINTING' AND status != 'PRINTED'")
+      .get().cnt;
+    const forReview = this.db
+      .prepare("SELECT COUNT(*) AS cnt FROM shared_folder_items WHERE purpose = 'FOR_REVIEW' AND status != 'APPROVED'")
+      .get().cnt;
+    const printed = this.db.prepare("SELECT COUNT(*) AS cnt FROM shared_folder_items WHERE status = 'PRINTED'").get().cnt;
+
+    const totalReportTemplates = this.db
+      .prepare("SELECT COUNT(*) AS cnt FROM templates WHERE UPPER(document_type) IN ('REPORT','CHART','CERTIFICATE','DISCHARGE')")
+      .get().cnt;
+    const reportTemplates = this.db
+      .prepare(
+        "SELECT code, title, department_code, UPPER(document_type) AS document_type, current_version, category FROM templates WHERE UPPER(document_type) IN ('REPORT','CHART','CERTIFICATE','DISCHARGE') ORDER BY title LIMIT 60",
+      )
+      .all();
+
+    return {
+      docTypeCounts,
+      localByStatus,
+      localByDepartment,
+      sharedFolderStats: {total: sharedTotal, forPrinting, forReview, printed},
+      reportTemplates,
+      totalReportTemplates,
+    };
   }
 
   getQuickLaunchTemplates() {
@@ -927,11 +1193,13 @@ class LocalOpesDatabase {
       .slice(0, 8);
     const quickForms = this.getQuickLaunchTemplates();
     const recentDocuments = this.listLocalDocuments(8);
+    const recentShared = this.listSharedFolderItems().slice(0, 5);
     return {
       stats,
       topDepartments,
       quickForms,
       recentDocuments,
+      recentShared,
     };
   }
 
@@ -945,46 +1213,55 @@ class LocalOpesDatabase {
   listLocalStaff() {
     if (this.fallback) return this.fallback.listLocalStaff();
     return this.db
-      .prepare('SELECT staff_id, full_name, role, created_at, last_login_at FROM local_staff ORDER BY staff_id')
+      .prepare('SELECT staff_id, username, full_name, role, created_at, last_login_at FROM local_staff ORDER BY staff_id')
       .all();
   }
 
-  upsertLocalStaff({staffId, fullName, role, pin}) {
-    if (this.fallback) return this.fallback.upsertLocalStaff({staffId, fullName, role, pin});
-    const id = String(staffId || '').trim().toLowerCase();
-    if (!id || id.length < 2) throw new Error('Staff ID or email must be at least 2 characters.');
+  upsertLocalStaff({staffId, username, fullName, role, pin}) {
+    if (this.fallback) return this.fallback.upsertLocalStaff({staffId, username, fullName, role, pin});
+    const id = String(staffId || username || '').trim().toLowerCase();
+    if (!id || id.length < 2) throw new Error('Username, Staff ID, or email must be at least 2 characters.');
+    const cleanUser = String(username || id).trim().toLowerCase();
     const cleanPin = String(pin || '').trim();
     if (cleanPin.length < 4) throw new Error('Local PIN must be at least 4 characters.');
     const now = new Date().toISOString();
     const {salt, hash} = hashPinSecret(cleanPin);
-    const cleanName = String(fullName || staffId).trim();
-    const cleanRole = String(role || 'Clinician').trim();
+    const cleanName = String(fullName || staffId || username).trim();
+    const cleanRole = String(role || 'PHYSICIAN').trim();
     this.db
       .prepare(
-        `INSERT INTO local_staff (staff_id, full_name, role, pin_hash, pin_salt, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO local_staff (staff_id, username, full_name, role, pin_hash, pin_salt, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(staff_id) DO UPDATE SET
+           username = excluded.username,
            full_name = excluded.full_name,
            role = excluded.role,
            pin_hash = excluded.pin_hash,
            pin_salt = excluded.pin_salt`,
       )
-      .run(id, cleanName, cleanRole, hash, salt, now);
-    this.appendAudit('LOCAL_STAFF_PIN_SET', id, {fullName: cleanName});
-    return {staffId: id, fullName: cleanName, role: cleanRole};
+      .run(id, cleanUser, cleanName, cleanRole, hash, salt, now);
+    this.appendAudit('LOCAL_STAFF_PIN_SET', id, {fullName: cleanName, role: cleanRole});
+    return {staffId: id, username: cleanUser, fullName: cleanName, role: cleanRole};
   }
 
   verifyLocalStaffPin({staffId, pin}) {
     if (this.fallback) return this.fallback.verifyLocalStaffPin({staffId, pin});
     const id = String(staffId || '').trim().toLowerCase();
-    const row = this.db.prepare('SELECT * FROM local_staff WHERE staff_id = ?').get(id);
+    const row = this.db
+      .prepare('SELECT * FROM local_staff WHERE staff_id = ? OR LOWER(username) = ? LIMIT 1')
+      .get(id, id);
     if (!row || !verifyPinSecret(pin, row.pin_salt, row.pin_hash)) {
       return null;
     }
     const now = new Date().toISOString();
-    this.db.prepare('UPDATE local_staff SET last_login_at = ? WHERE staff_id = ?').run(now, id);
-    this.appendAudit('LOCAL_STAFF_SIGNED_IN', id, {role: row.role});
-    return {staffId: row.staff_id, fullName: row.full_name, role: row.role};
+    this.db.prepare('UPDATE local_staff SET last_login_at = ? WHERE staff_id = ?').run(now, row.staff_id);
+    this.appendAudit('LOCAL_STAFF_SIGNED_IN', row.staff_id, {role: row.role});
+    return {
+      staffId: row.staff_id,
+      username: row.username || row.staff_id,
+      fullName: row.full_name,
+      role: row.role,
+    };
   }
 
   saveLocalDocument(doc) {
@@ -993,14 +1270,20 @@ class LocalOpesDatabase {
     const uid = doc.uid || `DOC-${crypto.randomUUID()}`;
     const existing = this.db.prepare('SELECT * FROM local_documents WHERE uid = ?').get(uid);
     const nextVersion = existing ? existing.version_number + 1 : 1;
+    const sha = doc.docSha256 || (existing ? existing.doc_sha256 : '') || '';
+    const sig = doc.docSignatureB64 || (existing ? existing.doc_signature_b64 : '') || '';
+    const keyId = doc.signerKeyId || (existing ? existing.signer_key_id : '') || '';
+    const signedAt = doc.signedAt || (existing ? existing.signed_at : '') || '';
 
     this.db
       .prepare(
         `INSERT INTO local_documents (
           uid, template_code, title, department_code, patient_name, patient_mrn,
           patient_dob, encounter_number, status, form_data_json, version_number,
-          server_version_number, sync_state, created_by_email, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?)
+          server_version_number, sync_state, created_by_email,
+          doc_sha256, doc_signature_b64, signer_key_id, signed_at,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(uid) DO UPDATE SET
           patient_name = excluded.patient_name,
           patient_mrn = excluded.patient_mrn,
@@ -1010,6 +1293,10 @@ class LocalOpesDatabase {
           form_data_json = excluded.form_data_json,
           version_number = excluded.version_number,
           sync_state = 'PENDING',
+          doc_sha256 = excluded.doc_sha256,
+          doc_signature_b64 = excluded.doc_signature_b64,
+          signer_key_id = excluded.signer_key_id,
+          signed_at = excluded.signed_at,
           updated_at = excluded.updated_at`,
       )
       .run(
@@ -1026,6 +1313,10 @@ class LocalOpesDatabase {
         nextVersion,
         existing ? existing.server_version_number : 0,
         doc.createdByEmail || 'offline@local',
+        sha,
+        sig,
+        keyId,
+        signedAt,
         existing ? existing.created_at : now,
         now,
       );
@@ -1034,9 +1325,10 @@ class LocalOpesDatabase {
       uid,
       templateCode: doc.templateCode,
       versionNumber: nextVersion,
+      sha256: sha ? sha.slice(0, 16) : '',
     });
 
-    return {uid, versionNumber: nextVersion, syncState: 'PENDING', updatedAt: now};
+    return {uid, versionNumber: nextVersion, syncState: 'PENDING', updatedAt: now, docSha256: sha, signerKeyId: keyId};
   }
 
   deleteLocalDocument(uid, actorEmail = 'offline@local') {
@@ -1047,6 +1339,113 @@ class LocalOpesDatabase {
       return {deleted: true, uid: String(uid || '')};
     }
     return {deleted: false};
+  }
+
+  addSharedFolderItem(item) {
+    if (this.fallback) return this.fallback.addSharedFolderItem(item);
+    const now = new Date().toISOString();
+    const id = item.id || `SHF-${crypto.randomUUID().slice(0, 12).toUpperCase()}`;
+    const commentsJson = JSON.stringify(Array.isArray(item.comments) ? item.comments : []);
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO shared_folder_items (
+          id, filename, stored_name, mime_type, size_bytes, sha256,
+          from_actor, from_role, target_desk, purpose, status, note,
+          linked_doc_uid, comments_json, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        id,
+        String(item.filename || 'document.pdf').slice(0, 180),
+        String(item.storedName || ''),
+        String(item.mimeType || 'application/octet-stream'),
+        Number(item.sizeBytes || 0),
+        String(item.sha256 || ''),
+        String(item.fromActor || 'offline@local'),
+        String(item.fromRole || 'STAFF'),
+        String(item.targetDesk || 'PRINTING_HOUSE'),
+        String(item.purpose || 'FOR_PRINTING'),
+        String(item.status || 'OPEN'),
+        String(item.note || '').slice(0, 600),
+        String(item.linkedDocUid || ''),
+        commentsJson,
+        item.createdAt || now,
+        now,
+      );
+    this.appendAudit('SHARED_FOLDER_ADDED', String(item.fromActor || 'offline@local'), {
+      id,
+      filename: String(item.filename || ''),
+      targetDesk: String(item.targetDesk || 'PRINTING_HOUSE'),
+      purpose: String(item.purpose || 'FOR_PRINTING'),
+    });
+    return this.getSharedFolderItem(id);
+  }
+
+  listSharedFolderItems(targetDesk = '', status = '') {
+    if (this.fallback) return this.fallback.listSharedFolderItems(targetDesk, status);
+    const where = [];
+    const params = [];
+    if (targetDesk) {
+      where.push('target_desk = ?');
+      params.push(targetDesk);
+    }
+    if (status) {
+      where.push('status = ?');
+      params.push(status);
+    }
+    const sqlWhere = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    return this.db
+      .prepare(`SELECT * FROM shared_folder_items ${sqlWhere} ORDER BY updated_at DESC LIMIT 200`)
+      .all(...params)
+      .map((r) => ({...r, comments: JSON.parse(r.comments_json || '[]')}));
+  }
+
+  getSharedFolderItem(id) {
+    if (this.fallback) return this.fallback.getSharedFolderItem(id);
+    const row = this.db.prepare('SELECT * FROM shared_folder_items WHERE id = ?').get(String(id || ''));
+    if (!row) return null;
+    return {...row, comments: JSON.parse(row.comments_json || '[]')};
+  }
+
+  updateSharedFolderStatus(id, status, actor = 'offline@local') {
+    if (this.fallback) return this.fallback.updateSharedFolderStatus(id, status, actor);
+    const existing = this.getSharedFolderItem(id);
+    if (!existing) throw new Error('Shared item not found.');
+    const now = new Date().toISOString();
+    this.db
+      .prepare('UPDATE shared_folder_items SET status = ?, updated_at = ? WHERE id = ?')
+      .run(String(status || 'OPEN'), now, existing.id);
+    this.appendAudit('SHARED_FOLDER_STATUS', actor, {id: existing.id, status: String(status || 'OPEN')});
+    return this.getSharedFolderItem(existing.id);
+  }
+
+  addSharedFolderComment(id, {actor, role, text}) {
+    if (this.fallback) return this.fallback.addSharedFolderComment(id, {actor, role, text});
+    const existing = this.getSharedFolderItem(id);
+    if (!existing) throw new Error('Shared item not found.');
+    const cleanText = String(text || '').trim().slice(0, 500);
+    if (!cleanText) throw new Error('Comment cannot be empty.');
+    const comments = Array.isArray(existing.comments) ? existing.comments : [];
+    comments.push({
+      actor: String(actor || 'offline@local'),
+      role: String(role || 'STAFF'),
+      text: cleanText,
+      at: new Date().toISOString(),
+    });
+    this.db
+      .prepare('UPDATE shared_folder_items SET comments_json = ?, updated_at = ? WHERE id = ?')
+      .run(JSON.stringify(comments), new Date().toISOString(), existing.id);
+    this.appendAudit('SHARED_FOLDER_COMMENT', String(actor || 'offline@local'), {id: existing.id});
+    return this.getSharedFolderItem(existing.id);
+  }
+
+  deleteSharedFolderItem(id, actor = 'offline@local') {
+    if (this.fallback) return this.fallback.deleteSharedFolderItem(id, actor);
+    const existing = this.getSharedFolderItem(id);
+    if (!existing) return {deleted: false};
+    this.db.prepare('DELETE FROM shared_folder_items WHERE id = ?').run(existing.id);
+    this.appendAudit('SHARED_FOLDER_DELETED', actor, {id: existing.id, filename: existing.filename});
+    return {deleted: true, storedName: existing.stored_name};
   }
 
   listLocalDocuments(limit = 150) {
@@ -1430,4 +1829,4 @@ class LocalOpesDatabase {
   }
 }
 
-module.exports = {LocalOpesDatabase, resolveSeedPath};
+module.exports = {LocalOpesDatabase, resolveSeedPath, HOSPITAL_ROLES, sanitizeStoredFilename};

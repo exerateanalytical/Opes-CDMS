@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('opesDesktop', {
   setSyncEndpoint: (url) => ipcRenderer.invoke('opes:set-sync-endpoint', url),
   completeOnboarding: (payload) => ipcRenderer.invoke('opes:complete-onboarding', payload),
   getDashboardSummary: () => ipcRenderer.invoke('opes:dashboard-summary'),
+  getReportsAnalytics: () => ipcRenderer.invoke('opes:reports-analytics'),
   listLocalStaff: () => ipcRenderer.invoke('opes:list-staff'),
   createLocalStaffPin: (payload) => ipcRenderer.invoke('opes:create-staff-pin', payload),
   signInOfflinePin: (payload) => ipcRenderer.invoke('opes:verify-staff-pin', payload),
@@ -20,14 +21,29 @@ contextBridge.exposeInMainWorld('opesDesktop', {
   reseedCatalog: () => ipcRenderer.invoke('opes:reseed-catalog'),
   getLocalDocument: (uid) => ipcRenderer.invoke('opes:get-document', uid),
   saveLocalDocument: (doc) => ipcRenderer.invoke('opes:save-document', doc),
+  verifyLocalDocument: (uid) => ipcRenderer.invoke('opes:verify-document', uid),
   deleteLocalDocument: (uid) => ipcRenderer.invoke('opes:delete-document', uid),
   listLocalDocuments: () => ipcRenderer.invoke('opes:list-documents'),
+  generateQrDataUrl: (payload) => ipcRenderer.invoke('opes:generate-qr', payload),
+  createMobileHandoff: (payload) => ipcRenderer.invoke('opes:create-mobile-handoff', payload),
+  listSharedFolder: (filter) => ipcRenderer.invoke('opes:shared-list', filter),
+  pickAndShareFile: (meta) => ipcRenderer.invoke('opes:shared-pick-file', meta),
+  dropSharedFile: (payload) => ipcRenderer.invoke('opes:shared-drop-buffer', payload),
+  shareClinicalDocument: (payload) => ipcRenderer.invoke('opes:shared-send-doc', payload),
+  updateSharedStatus: (payload) => ipcRenderer.invoke('opes:shared-status', payload),
+  addSharedComment: (payload) => ipcRenderer.invoke('opes:shared-comment', payload),
+  openSharedFile: (id) => ipcRenderer.invoke('opes:shared-open', id),
+  printSharedFile: (id) => ipcRenderer.invoke('opes:shared-print', id),
+  saveSharedFileCopy: (id) => ipcRenderer.invoke('opes:shared-save-copy', id),
+  verifySharedFile: (id) => ipcRenderer.invoke('opes:shared-verify', id),
+  deleteSharedItem: (id) => ipcRenderer.invoke('opes:shared-delete', id),
+  runAiAssist: (payload) => ipcRenderer.invoke('opes:ai-assist', payload),
   getAuditTrail: () => ipcRenderer.invoke('opes:audit-events'),
   exportOfflineBackup: () => ipcRenderer.invoke('opes:export-backup'),
   importOfflineBackup: () => ipcRenderer.invoke('opes:import-backup'),
   exportDocumentPdf: (payload) => ipcRenderer.invoke('opes:export-document-pdf', payload),
   exportDocumentJson: (uid) => ipcRenderer.invoke('opes:export-document-json', uid),
-  printView: () => ipcRenderer.invoke('opes:print-view'),
+  printView: (opts) => ipcRenderer.invoke('opes:print-view', opts),
   importLicenseFile: () => ipcRenderer.invoke('opes:import-license'),
   signInOnline: (payload) => ipcRenderer.invoke('opes:sign-in-online', payload),
   verifyMfaOnline: (payload) => ipcRenderer.invoke('opes:verify-mfa', payload),
@@ -42,5 +58,15 @@ contextBridge.exposeInMainWorld('opesDesktop', {
     const listener = (_evt, state) => cb(state);
     ipcRenderer.on('opes:update-status', listener);
     return () => ipcRenderer.removeListener('opes:update-status', listener);
+  },
+  onMobileDocUpdated: (cb) => {
+    const listener = (_evt, info) => cb(info);
+    ipcRenderer.on('opes:mobile-doc-updated', listener);
+    return () => ipcRenderer.removeListener('opes:mobile-doc-updated', listener);
+  },
+  onTriggerPrint: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on('opes:trigger-print', listener);
+    return () => ipcRenderer.removeListener('opes:trigger-print', listener);
   },
 });

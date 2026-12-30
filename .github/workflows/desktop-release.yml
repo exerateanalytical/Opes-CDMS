@@ -53,6 +53,7 @@ jobs:
           node --check electron/main.cjs
           node --check electron/preload.js
           node --check electron/db.cjs
+          node --check electron/doc-security.cjs
           node --check electron/license.cjs
           node --check electron/sync.cjs
           node --check electron/lan-peer.cjs

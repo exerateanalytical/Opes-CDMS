@@ -1,26 +1,33 @@
 /**
- * Offline LAN Peer Discovery & Collaboration Server for OPES CDMS Desktop.
- *
- * Allows multiple OPES CDMS Desktop computers AND Expo mobile apps on the same
- * local hospital Wi-Fi / Ethernet network to discover each other and collaborate
- * on clinical forms with ZERO internet access:
+ * Offline LAN Peer Discovery, Shared Folder Sync & Mobile QR Handoff Server
+ * for OPES CDMS Desktop (v1.0.4).
  *
  * 1. Discovery: UDP broadcast beacon on port 41234 (metadata ONLY — never PHI).
- * 2. Authentication: Requires shared Hospital LAN Pairing Code / cluster key.
- *    Requests carry HMAC-SHA256 signature (`X-OPES-LAN-Sig`), timestamp, and nonce
- *    with a ±5-minute replay window.
- * 3. Transport: Local HTTP JSON sync server on port 47821 (`/lan/ping`, `/lan/pair`,
- *    `/lan/sync/push`, `/lan/sync/pull`) backed directly by local SQLite.
+ * 2. Authentication: HMAC-SHA256 signature (`X-OPES-LAN-Sig`), timestamp, and nonce
+ *    with a ±5-minute replay window + 6-digit hospital pairing code handshake.
+ * 3. Document & Shared Folder Sync: `/lan/sync/push`, `/lan/sync/pull`,
+ *    `/lan/shared/push`, `/lan/shared/pull` (inter-department HR -> Printing House,
+ *    Stock -> Director/Secretary over hospital Wi-Fi with zero internet).
+ * 4. Same-Network Mobile QR Handoff: `/lan/mobile/:token` lets any phone/tablet
+ *    on the same hospital Wi-Fi scan a document's QR code to continue editing
+ *    and save directly back to the Desktop workstation in real time.
  */
+'use strict';
+
 const crypto = require('node:crypto');
 const dgram = require('node:dgram');
+const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
+const path = require('node:path');
+const {sanitizeStoredFilename} = require('./db.cjs');
 
 const DISCOVERY_PORT = 41234;
 const SYNC_PORT = 47821;
 const PEER_TTL_MS = 20_000;
 const REPLAY_WINDOW_MS = 5 * 60_000;
+const MOBILE_HANDOFF_TTL_MS = 20 * 60_000;
+const MAX_SHARED_SYNC_BYTES = 8 * 1024 * 1024;
 
 function getLocalLanIp() {
   const interfaces = os.networkInterfaces();
@@ -53,9 +60,10 @@ function safeEqualText(a, b) {
 }
 
 function isPrivateLanAddress(host) {
-  const h = String(host || '').trim().toLowerCase();
+  let h = String(host || '').trim().toLowerCase();
   if (!h) return false;
-  if (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local')) return true;
+  if (h.startsWith('::ffff:')) h = h.slice(7);
+  if (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h.endsWith('.local')) return true;
   const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (!m) return false;
   const octets = m.slice(1).map(Number);
@@ -64,14 +72,125 @@ function isPrivateLanAddress(host) {
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
 }
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resolveConfinedPath(baseDir, storedName) {
+  const safeName = sanitizeStoredFilename(storedName);
+  const absBase = path.resolve(baseDir);
+  const resolved = path.resolve(absBase, safeName);
+  if (!resolved.startsWith(absBase + path.sep)) {
+    throw new Error('Invalid file path outside shared folder.');
+  }
+  return {safeName, resolved};
+}
+
+function renderMobileHandoffPage(session, hospitalName, savedBanner = '') {
+  const fieldsHtml = (session.sections || [])
+    .map((sec) => {
+      const items = (sec.fields || [])
+        .filter((f) => !['vitals_grid', 'lab_grid', 'items_table', 'medication_table', 'consultation_register_table', 'admission_register_table'].includes(f.type))
+        .map((f) => {
+          const key = f.key || f.id || f.label || 'field';
+          const val = session.formData && session.formData[key] !== undefined ? session.formData[key] : '';
+          const fieldName = 'f_' + encodeURIComponent(key);
+          const lbl = escapeHtml(f.label || key);
+          if (f.type === 'textarea') {
+            return `<label class="lbl">${lbl}<textarea name="${fieldName}" rows="3">${escapeHtml(val)}</textarea></label>`;
+          }
+          if (f.type === 'select' && Array.isArray(f.options)) {
+            const opts = ['<option value="">Select...</option>']
+              .concat(
+                f.options.map((o) => {
+                  const ov = typeof o === 'string' ? o : o.value || o.label || '';
+                  const ol = typeof o === 'string' ? o : o.label || ov;
+                  const sel = String(val) === String(ov) ? ' selected' : '';
+                  return `<option value="${escapeHtml(ov)}"${sel}>${escapeHtml(ol)}</option>`;
+                }),
+              )
+              .join('');
+            return `<label class="lbl">${lbl}<select name="${fieldName}">${opts}</select></label>`;
+          }
+          if (f.type === 'checkbox' || f.type === 'checklist_row') {
+            const chk = val ? ' checked' : '';
+            return `<label class="chk"><input type="checkbox" name="${fieldName}" value="true"${chk}/> <span>${lbl}</span></label>`;
+          }
+          const inputType = f.type === 'date' || f.type === 'time' || f.type === 'number' ? f.type : 'text';
+          return `<label class="lbl">${lbl}<input type="${inputType}" name="${fieldName}" value="${escapeHtml(val)}"/></label>`;
+        })
+        .join('');
+      if (!items) return '';
+      return `<section class="card"><h3>${escapeHtml(sec.title || 'Clinical Section')}</h3>${items}</section>`;
+    })
+    .join('');
+
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>OPES CDMS Mobile Continuation — ${escapeHtml(session.title)}</title>
+<style>
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f5f7f9;color:#172b4d;}
+  header{background:#073656;color:#fff;padding:16px 18px;border-bottom:3px solid #b8923b;}
+  header h1{margin:0;font-size:17px;}
+  header p{margin:4px 0 0;font-size:12px;color:#c3d2e0;}
+  main{max-width:680px;margin:0 auto;padding:14px;}
+  .banner{background:#e8f5ec;border:1px solid #72a483;color:#166534;padding:10px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;font-weight:600;}
+  .card{background:#fff;border:1px solid #d9e0e7;border-radius:8px;padding:14px;margin-bottom:12px;}
+  .card h3{margin:0 0 10px;font-size:14px;color:#073656;border-bottom:1px solid #e9eef3;padding-bottom:6px;}
+  .lbl{display:block;font-size:12.5px;font-weight:600;color:#17212b;margin-bottom:10px;}
+  input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
+    display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #cbd2d5;border-radius:6px;font-size:15px;font-family:inherit;background:#fff;color:#172b4d;
+  }
+  .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:10px;}
+  .btn{width:100%;padding:13px;border:0;border-radius:7px;background:#0f8b9d;color:#fff;font-size:15px;font-weight:700;cursor:pointer;}
+  footer{text-align:center;padding:14px;font-size:11.5px;color:#526174;}
+</style></head><body>
+<header>
+  <h1>${escapeHtml(session.title)}</h1>
+  <p>${escapeHtml(hospitalName)} · ${escapeHtml(session.templateCode)} · Same-Network LAN Continuation</p>
+</header>
+<main>
+  ${savedBanner ? `<div class="banner">${escapeHtml(savedBanner)}</div>` : ''}
+  <form method="POST" action="/lan/mobile/${encodeURIComponent(session.token)}/save">
+    <section class="card">
+      <h3>Patient &amp; Document Header</h3>
+      <label class="lbl">Patient Full Name<input type="text" name="patientName" value="${escapeHtml(session.patientName)}"/></label>
+      <label class="lbl">Medical Record No. (MRN)<input type="text" name="patientMrn" value="${escapeHtml(session.patientMrn)}"/></label>
+      <label class="lbl">Date of Birth<input type="date" name="patientDob" value="${escapeHtml(session.patientDob)}"/></label>
+      <label class="lbl">Encounter / Visit No.<input type="text" name="encounterNumber" value="${escapeHtml(session.encounterNumber)}"/></label>
+      <label class="lbl">Status
+        <select name="status">
+          <option value="DRAFT"${session.status === 'DRAFT' ? ' selected' : ''}>Draft</option>
+          <option value="IN_REVIEW"${session.status === 'IN_REVIEW' ? ' selected' : ''}>In Review</option>
+          <option value="FINALIZED"${session.status === 'FINALIZED' ? ' selected' : ''}>Finalized</option>
+        </select>
+      </label>
+    </section>
+    ${fieldsHtml}
+    <button type="submit" class="btn">Save &amp; Sync Back to Desktop Workstation</button>
+  </form>
+</main>
+<footer>Powered by OPES Health Systems · Local Hospital Wi-Fi Session (No Internet Needed)</footer>
+</body></html>`;
+}
+
 class LanPeerService {
-  constructor({localDb, nodeId, getProfile}) {
+  constructor({localDb, nodeId, getProfile, sharedFolderDir, onMobileDocumentSaved}) {
     this.localDb = localDb;
     this.nodeId = nodeId || `NODE-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     this.getProfile = getProfile;
+    this.sharedFolderDir = sharedFolderDir || '';
+    this.onMobileDocumentSaved = typeof onMobileDocumentSaved === 'function' ? onMobileDocumentSaved : null;
     this.peers = new Map();
     this.seenNonces = new Map();
     this.pairFailures = new Map();
+    this.mobileSessions = new Map();
     this.udpSocket = null;
     this.httpServer = null;
     this.beaconTimer = null;
@@ -90,12 +209,41 @@ class LanPeerService {
     return crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12);
   }
 
+  createMobileHandoff(docPayload, actor = 'offline@local') {
+    this.prunePeers();
+    const token = crypto.randomBytes(24).toString('hex');
+    const expiresAt = Date.now() + MOBILE_HANDOFF_TTL_MS;
+    const session = {
+      token,
+      uid: docPayload.uid || '',
+      templateCode: String(docPayload.templateCode || ''),
+      title: String(docPayload.title || 'Clinical Document'),
+      departmentCode: String(docPayload.departmentCode || 'GEN'),
+      patientName: String(docPayload.patientName || ''),
+      patientMrn: String(docPayload.patientMrn || ''),
+      patientDob: String(docPayload.patientDob || ''),
+      encounterNumber: String(docPayload.encounterNumber || ''),
+      status: String(docPayload.status || 'DRAFT'),
+      formData: JSON.parse(JSON.stringify(docPayload.formData || {})),
+      sections: Array.isArray(docPayload.sections) ? docPayload.sections : [],
+      actor: String(actor || 'offline@local'),
+      expiresAt,
+    };
+    this.mobileSessions.set(token, session);
+    const localIp = getLocalLanIp();
+    const url = `http://${localIp}:${SYNC_PORT}/lan/mobile/${token}`;
+    this.localDb.appendAudit('MOBILE_QR_HANDOFF_CREATED', actor, {
+      templateCode: session.templateCode,
+      uid: session.uid || 'new-draft',
+    });
+    return {token, url, localIp, syncPort: SYNC_PORT, expiresAt: new Date(expiresAt).toISOString()};
+  }
+
   start() {
     if (this.running) return this.getStatus();
     this.running = true;
     this.lastError = null;
 
-    // 1. Start local authenticated HTTP sync server for Desktop & Mobile peers
     try {
       this.httpServer = http.createServer((req, res) => {
         this.handleHttpRequest(req, res);
@@ -108,7 +256,6 @@ class LanPeerService {
       this.lastError = err.message || 'Unable to start LAN HTTP server';
     }
 
-    // 2. Start UDP broadcast discovery socket (non-PHI beacons only)
     try {
       this.udpSocket = dgram.createSocket({type: 'udp4', reuseAddr: true});
       this.udpSocket.on('error', (err) => {
@@ -203,13 +350,17 @@ class LanPeerService {
   }
 
   prunePeers() {
-    const cutoff = Date.now() - PEER_TTL_MS;
+    const now = Date.now();
+    const cutoff = now - PEER_TTL_MS;
     for (const [id, peer] of this.peers.entries()) {
       if (peer.lastSeenAt < cutoff) this.peers.delete(id);
     }
-    const nonceCutoff = Date.now() - REPLAY_WINDOW_MS;
+    const nonceCutoff = now - REPLAY_WINDOW_MS;
     for (const [nonce, ts] of this.seenNonces.entries()) {
       if (ts < nonceCutoff) this.seenNonces.delete(nonce);
+    }
+    for (const [tok, sess] of this.mobileSessions.entries()) {
+      if (sess.expiresAt < now) this.mobileSessions.delete(tok);
     }
   }
 
@@ -234,13 +385,13 @@ class LanPeerService {
     return {ok: true};
   }
 
-  readBody(req) {
+  readBody(req, maxBytes = 12 * 1024 * 1024) {
     return new Promise((resolve, reject) => {
       let total = 0;
       const chunks = [];
       req.on('data', (chunk) => {
         total += chunk.length;
-        if (total > 2 * 1024 * 1024) {
+        if (total > maxBytes) {
           reject(new Error('Payload too large'));
           req.destroy();
           return;
@@ -261,12 +412,120 @@ class LanPeerService {
     res.end(payload);
   }
 
+  sendHtml(res, status, html) {
+    res.writeHead(status, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self';",
+    });
+    res.end(html);
+  }
+
+  findMobileSession(token) {
+    this.prunePeers();
+    for (const [k, v] of this.mobileSessions.entries()) {
+      if (safeEqualText(k, token)) return v;
+    }
+    return null;
+  }
+
   async handleHttpRequest(req, res) {
     try {
       const urlPath = String(req.url || '/').split('?')[0];
       const profile = this.getProfile();
+      const remoteIp = String(req.socket.remoteAddress || '');
 
-      // Safe non-PHI discovery ping
+      // 1. Mobile Same-Network QR Handoff (Private LAN only + 256-bit one-time token)
+      const mobMatch = urlPath.match(/^\/lan\/mobile\/([a-f0-9]{48})(\/save)?$/);
+      if (mobMatch) {
+        if (!isPrivateLanAddress(remoteIp)) {
+          this.sendHtml(res, 403, '<h3>Same-network LAN access required.</h3>');
+          return;
+        }
+        const token = mobMatch[1];
+        const isSave = Boolean(mobMatch[2]);
+        const sess = this.findMobileSession(token);
+        if (!sess) {
+          this.sendHtml(
+            res,
+            404,
+            '<h3>This mobile handoff QR link has expired. Generate a fresh QR code from the Desktop editor.</h3>',
+          );
+          return;
+        }
+        if (req.method === 'GET' && !isSave) {
+          this.sendHtml(res, 200, renderMobileHandoffPage(sess, profile.hospitalName || 'OPES CDMS Desktop'));
+          return;
+        }
+        if (req.method === 'POST' && isSave) {
+          const rawForm = await this.readBody(req, 2 * 1024 * 1024);
+          const params = new URLSearchParams(rawForm);
+          sess.patientName = String(params.get('patientName') || '').trim();
+          sess.patientMrn = String(params.get('patientMrn') || '').trim();
+          sess.patientDob = String(params.get('patientDob') || '').trim();
+          sess.encounterNumber = String(params.get('encounterNumber') || '').trim();
+          sess.status = ['DRAFT', 'IN_REVIEW', 'FINALIZED'].includes(params.get('status'))
+            ? params.get('status')
+            : 'DRAFT';
+
+          // Reset checkbox keys then apply submitted values
+          for (const sec of sess.sections || []) {
+            for (const f of sec.fields || []) {
+              const key = f.key || f.id || f.label;
+              if (key && (f.type === 'checkbox' || f.type === 'checklist_row')) {
+                sess.formData[key] = false;
+              }
+            }
+          }
+          for (const [k, v] of params.entries()) {
+            if (k.startsWith('f_')) {
+              const fieldKey = decodeURIComponent(k.slice(2));
+              sess.formData[fieldKey] = v === 'true' ? true : v;
+            }
+          }
+
+          const saved = this.onMobileDocumentSaved
+            ? this.onMobileDocumentSaved({
+                uid: sess.uid || undefined,
+                templateCode: sess.templateCode,
+                title: sess.title,
+                departmentCode: sess.departmentCode,
+                patientName: sess.patientName,
+                patientMrn: sess.patientMrn,
+                patientDob: sess.patientDob,
+                encounterNumber: sess.encounterNumber,
+                status: sess.status,
+                formData: sess.formData,
+                createdByEmail: sess.actor + ' (Mobile LAN)',
+              })
+            : this.localDb.saveLocalDocument({
+                uid: sess.uid || undefined,
+                templateCode: sess.templateCode,
+                title: sess.title,
+                departmentCode: sess.departmentCode,
+                patientName: sess.patientName,
+                patientMrn: sess.patientMrn,
+                patientDob: sess.patientDob,
+                encounterNumber: sess.encounterNumber,
+                status: sess.status,
+                formData: sess.formData,
+                createdByEmail: sess.actor + ' (Mobile LAN)',
+              });
+          sess.uid = saved.uid;
+          this.sendHtml(
+            res,
+            200,
+            renderMobileHandoffPage(
+              sess,
+              profile.hospitalName || 'OPES CDMS Desktop',
+              `Saved back to Desktop Workstation! Record ${saved.uid} (v${saved.versionNumber}) is now updated live.`,
+            ),
+          );
+          return;
+        }
+      }
+
+      // 2. Safe non-PHI discovery ping
       if (req.method === 'GET' && urlPath === '/lan/ping') {
         this.sendJson(res, 200, {
           ok: true,
@@ -282,9 +541,8 @@ class LanPeerService {
 
       const rawBody = req.method === 'POST' ? await this.readBody(req) : '';
 
-      // Pairing handshake (validates 6-digit hospital pairing code -> returns cluster key hint)
+      // 3. Pairing handshake
       if (req.method === 'POST' && urlPath === '/lan/pair') {
-        const remoteIp = String(req.socket.remoteAddress || 'unknown');
         const failRec = this.pairFailures.get(remoteIp);
         if (failRec && failRec.count >= 5 && Date.now() - failRec.lastAt < 60_000) {
           this.sendJson(res, 429, {error: 'Too many invalid pairing attempts. Try again in 1 minute.'});
@@ -314,7 +572,7 @@ class LanPeerService {
         return;
       }
 
-      // All PHI-bearing LAN routes require valid HMAC-SHA256 signature + nonce
+      // 4. All PHI & Shared Folder LAN routes require valid HMAC-SHA256 signature + nonce
       const auth = this.verifySignedRequest(req, rawBody);
       if (!auth.ok) {
         this.sendJson(res, 401, {error: auth.reason});
@@ -346,6 +604,88 @@ class LanPeerService {
         return;
       }
 
+      // Shared Folder LAN Push (inter-department file transfer over local Wi-Fi)
+      if (req.method === 'POST' && urlPath === '/lan/shared/push') {
+        const body = JSON.parse(rawBody || '{}');
+        const items = Array.isArray(body.items) ? body.items.slice(0, 25) : [];
+        let accepted = 0;
+        for (const it of items) {
+          if (!it || !it.id || !it.filename) continue;
+          let storedName = '';
+          if (it.fileBase64 && this.sharedFolderDir) {
+            const buf = Buffer.from(String(it.fileBase64), 'base64');
+            if (buf.length <= MAX_SHARED_SYNC_BYTES) {
+              const actualSha = crypto.createHash('sha256').update(buf).digest('hex');
+              if (!it.sha256 || actualSha === it.sha256) {
+                fs.mkdirSync(this.sharedFolderDir, {recursive: true});
+                const target = resolveConfinedPath(this.sharedFolderDir, `${it.id}-${it.filename}`);
+                fs.writeFileSync(target.resolved, buf);
+                storedName = target.safeName;
+              }
+            }
+          }
+          this.localDb.addSharedFolderItem({
+            id: it.id,
+            filename: it.filename,
+            storedName: storedName || it.storedName || '',
+            mimeType: it.mimeType,
+            sizeBytes: it.sizeBytes,
+            sha256: it.sha256,
+            fromActor: it.fromActor,
+            fromRole: it.fromRole,
+            targetDesk: it.targetDesk,
+            purpose: it.purpose,
+            status: it.status,
+            note: it.note,
+            linkedDocUid: it.linkedDocUid,
+            comments: it.comments,
+            createdAt: it.createdAt,
+          });
+          accepted++;
+        }
+        this.sendJson(res, 200, {accepted});
+        return;
+      }
+
+      if (req.method === 'GET' && urlPath === '/lan/shared/pull') {
+        const items = this.localDb.listSharedFolderItems().slice(0, 20).map((row) => {
+          let fileBase64 = '';
+          if (row.stored_name && this.sharedFolderDir) {
+            try {
+              const {resolved} = resolveConfinedPath(this.sharedFolderDir, row.stored_name);
+              if (fs.existsSync(resolved)) {
+                const stat = fs.statSync(resolved);
+                if (stat.size <= MAX_SHARED_SYNC_BYTES) {
+                  fileBase64 = fs.readFileSync(resolved).toString('base64');
+                }
+              }
+            } catch {
+              fileBase64 = '';
+            }
+          }
+          return {
+            id: row.id,
+            filename: row.filename,
+            storedName: row.stored_name,
+            mimeType: row.mime_type,
+            sizeBytes: row.size_bytes,
+            sha256: row.sha256,
+            fromActor: row.from_actor,
+            fromRole: row.from_role,
+            targetDesk: row.target_desk,
+            purpose: row.purpose,
+            status: row.status,
+            note: row.note,
+            linkedDocUid: row.linked_doc_uid,
+            comments: row.comments || [],
+            createdAt: row.created_at,
+            fileBase64,
+          };
+        });
+        this.sendJson(res, 200, {items});
+        return;
+      }
+
       this.sendJson(res, 404, {error: 'Unknown LAN endpoint'});
     } catch {
       this.sendJson(res, 500, {error: 'LAN peer request failed.'});
@@ -362,7 +702,6 @@ class LanPeerService {
     const trustedPeers = typeof this.localDb.getTrustedPeerKeys === 'function' ? this.localDb.getTrustedPeerKeys() : {};
     let activeSecret = clusterKey || trustedPeers[peerCacheId] || '';
 
-    // Always pair when an explicit 6-digit pairing code is supplied
     if (pairingCode && String(pairingCode).trim()) {
       const pairRes = await fetch(`${base}/lan/pair`, {
         method: 'POST',
@@ -415,10 +754,71 @@ class LanPeerService {
     const pullRes = await signedFetch('GET', '/lan/sync/pull', null);
     const applied = this.localDb.applyRemotePeerDocuments(pullRes.documents || []);
 
+    // Also exchange Shared Folder items (best-effort for backwards compatibility with older peers)
+    let sharedSynced = 0;
+    try {
+      const localShared = this.localDb.listSharedFolderItems().slice(0, 15).map((row) => {
+        let fileBase64 = '';
+        if (row.stored_name && this.sharedFolderDir) {
+          try {
+            const {resolved} = resolveConfinedPath(this.sharedFolderDir, row.stored_name);
+            if (fs.existsSync(resolved) && fs.statSync(resolved).size <= MAX_SHARED_SYNC_BYTES) {
+              fileBase64 = fs.readFileSync(resolved).toString('base64');
+            }
+          } catch {
+            fileBase64 = '';
+          }
+        }
+        return {
+          id: row.id,
+          filename: row.filename,
+          storedName: row.stored_name,
+          mimeType: row.mime_type,
+          sizeBytes: row.size_bytes,
+          sha256: row.sha256,
+          fromActor: row.from_actor,
+          fromRole: row.from_role,
+          targetDesk: row.target_desk,
+          purpose: row.purpose,
+          status: row.status,
+          note: row.note,
+          linkedDocUid: row.linked_doc_uid,
+          comments: row.comments || [],
+          createdAt: row.created_at,
+          fileBase64,
+        };
+      });
+      if (localShared.length) {
+        const sp = await signedFetch('POST', '/lan/shared/push', {items: localShared});
+        sharedSynced += Number(sp.accepted || 0);
+      }
+      const pullShared = await signedFetch('GET', '/lan/shared/pull', null);
+      for (const it of pullShared.items || []) {
+        let storedName = '';
+        if (it.fileBase64 && this.sharedFolderDir) {
+          const buf = Buffer.from(String(it.fileBase64), 'base64');
+          if (buf.length <= MAX_SHARED_SYNC_BYTES) {
+            const actualSha = crypto.createHash('sha256').update(buf).digest('hex');
+            if (!it.sha256 || actualSha === it.sha256) {
+              fs.mkdirSync(this.sharedFolderDir, {recursive: true});
+              const target = resolveConfinedPath(this.sharedFolderDir, `${it.id}-${it.filename}`);
+              fs.writeFileSync(target.resolved, buf);
+              storedName = target.safeName;
+            }
+          }
+        }
+        this.localDb.addSharedFolderItem({...it, storedName});
+        sharedSynced += 1;
+      }
+    } catch {
+      // Peer may be running an older version without Shared Folder endpoints
+    }
+
     return {
       peer: `${address}:${Number(syncPort) || SYNC_PORT}`,
       pushed: (pushRes.accepted || []).length,
       pulled: applied.accepted.length,
+      sharedSynced,
       conflicts: (pushRes.conflicts || []).length + applied.conflicts.length,
     };
   }
@@ -435,9 +835,10 @@ class LanPeerService {
       syncPort: SYNC_PORT,
       pairingCode: onboarding.lanPairingCode || '',
       peers: Array.from(this.peers.values()),
+      activeMobileHandoffs: this.mobileSessions.size,
       lastError: this.lastError,
     };
   }
 }
 
-module.exports = {LanPeerService, DISCOVERY_PORT, SYNC_PORT};
+module.exports = {LanPeerService, DISCOVERY_PORT, SYNC_PORT, resolveConfinedPath};

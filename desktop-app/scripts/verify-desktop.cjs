@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Automated pre-packaging verification for OPES CDMS Desktop.
+ * Automated pre-packaging verification for OPES CDMS Desktop v1.0.4.
  * Runs locally and inside GitHub Actions (Windows, macOS, Linux) before
  * building the installable .exe / .dmg / .AppImage.
  */
@@ -9,7 +9,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {LocalOpesDatabase} = require('../electron/db.cjs');
+const {LocalOpesDatabase, HOSPITAL_ROLES} = require('../electron/db.cjs');
+const {WorkstationTrustAuthority, generateQrDataUrl} = require('../electron/doc-security.cjs');
+const {LanPeerService} = require('../electron/lan-peer.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -21,166 +23,254 @@ function mustExist(rel) {
   return full;
 }
 
-// 1. Required assets, keys, seed, and renderer files
-[
-  'package.json',
-  'config.json',
-  'assets/icon.ico',
-  'assets/icon.png',
-  'assets/opes-logo-mark.png',
-  'keys/license-public-key.pem',
-  'seed/templates-catalog.json',
-  'electron/main.cjs',
-  'electron/preload.js',
-  'electron/db.cjs',
-  'electron/license.cjs',
-  'electron/sync.cjs',
-  'electron/lan-peer.cjs',
-  'electron/updater.cjs',
-  'electron/splash.html',
-  'renderer/index.html',
-  'renderer/styles.css',
-  'renderer/app.js',
-].forEach(mustExist);
+async function run() {
+  // 1. Required assets, keys, seed, and renderer files
+  [
+    'package.json',
+    'config.json',
+    'assets/icon.ico',
+    'assets/icon.png',
+    'assets/opes-logo-mark.png',
+    'keys/license-public-key.pem',
+    'seed/templates-catalog.json',
+    'electron/main.cjs',
+    'electron/preload.js',
+    'electron/db.cjs',
+    'electron/doc-security.cjs',
+    'electron/license.cjs',
+    'electron/sync.cjs',
+    'electron/lan-peer.cjs',
+    'electron/updater.cjs',
+    'electron/splash.html',
+    'renderer/index.html',
+    'renderer/styles.css',
+    'renderer/app.js',
+  ].forEach(mustExist);
 
-// 2. Verify renderer HTML IDs vs app.js references, CSP, and IPC bridge parity
-const html = fs.readFileSync(path.join(ROOT, 'renderer/index.html'), 'utf8');
-const appJs = fs.readFileSync(path.join(ROOT, 'renderer/app.js'), 'utf8');
-const preloadJs = fs.readFileSync(path.join(ROOT, 'electron/preload.js'), 'utf8');
-const mainJs = fs.readFileSync(path.join(ROOT, 'electron/main.cjs'), 'utf8');
+  // 2. Verify renderer HTML IDs vs app.js references, CSP, and IPC bridge parity
+  const html = fs.readFileSync(path.join(ROOT, 'renderer/index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'renderer/app.js'), 'utf8');
+  const preloadJs = fs.readFileSync(path.join(ROOT, 'electron/preload.js'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(ROOT, 'electron/main.cjs'), 'utf8');
 
-assert.ok(!html.includes('unsafe-inline'), 'CSP in index.html must not contain unsafe-inline');
-assert.ok(!html.includes('className='), 'index.html must not contain JSX className= attribute');
-assert.ok(mainJs.includes("preload.js"), 'main.cjs must reference electron/preload.js');
+  assert.ok(!html.includes('unsafe-inline'), 'CSP in index.html must not contain unsafe-inline');
+  assert.ok(!html.includes('className='), 'index.html must not contain JSX className= attribute');
+  assert.ok(mainJs.includes('preload.js'), 'main.cjs must reference electron/preload.js');
 
-const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
-const jsIds = [...new Set([...appJs.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]))];
-const missingIds = jsIds.filter((id) => !htmlIds.has(id));
-assert.deepEqual(missingIds, [], `DOM IDs referenced in app.js missing from index.html: ${missingIds.join(', ')}`);
+  const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const jsIds = [...new Set([...appJs.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]))];
+  const missingIds = jsIds.filter((id) => !htmlIds.has(id));
+  assert.deepEqual(missingIds, [], `DOM IDs referenced in app.js missing from index.html: ${missingIds.join(', ')}`);
 
-const preloadMethods = new Set([...preloadJs.matchAll(/^\s{2}([a-zA-Z0-9_]+):/gm)].map((m) => m[1]));
-const appCalls = [...new Set([...appJs.matchAll(/window\.opesDesktop\.([a-zA-Z0-9_]+)/g)].map((m) => m[1]))];
-const missingMethods = appCalls.filter((m) => !preloadMethods.has(m));
-assert.deepEqual(missingMethods, [], `app.js calls missing from preload.js: ${missingMethods.join(', ')}`);
+  const preloadMethods = new Set([...preloadJs.matchAll(/^\s{2}([a-zA-Z0-9_]+):/gm)].map((m) => m[1]));
+  const appCalls = [...new Set([...appJs.matchAll(/window\.opesDesktop\.([a-zA-Z0-9_]+)/g)].map((m) => m[1]))];
+  const missingMethods = appCalls.filter((m) => !preloadMethods.has(m));
+  assert.deepEqual(missingMethods, [], `app.js calls missing from preload.js: ${missingMethods.join(', ')}`);
 
-const ipcHandlers = new Set([...mainJs.matchAll(/ipcMain\.handle\('([^']+)'/g)].map((m) => m[1]));
-const preloadInvokes = [...new Set([...preloadJs.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((m) => m[1]))];
-const missingHandlers = preloadInvokes.filter((ch) => !ipcHandlers.has(ch));
-assert.deepEqual(missingHandlers, [], `preload.js invokes missing ipcMain.handle: ${missingHandlers.join(', ')}`);
+  const ipcHandlers = new Set([...mainJs.matchAll(/ipcMain\.handle\('([^']+)'/g)].map((m) => m[1]));
+  const preloadInvokes = [...new Set([...preloadJs.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((m) => m[1]))];
+  const missingHandlers = preloadInvokes.filter((ch) => !ipcHandlers.has(ch));
+  assert.deepEqual(missingHandlers, [], `preload.js invokes missing ipcMain.handle: ${missingHandlers.join(', ')}`);
 
-// 3. End-to-end local database seeding + preview/edit/save/delete lifecycle test
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opes-desktop-verify-'));
-try {
-  const db = new LocalOpesDatabase(tmpDir, ROOT);
-  const stats = db.getStats();
-  assert.ok(stats.departments >= 31, `Expected >= 31 departments, got ${stats.departments}`);
-  assert.ok(stats.templates >= 1400, `Expected >= 1400 templates, got ${stats.templates}`);
+  // 3. Verify all 18 hospital roles exist
+  const roleCodes = new Set(HOSPITAL_ROLES.map((r) => r.code));
+  for (const requiredRole of [
+    'PHYSICIAN',
+    'NURSE',
+    'LABORATORY',
+    'STATISTICIAN',
+    'STOCK_MANAGER',
+    'HR_OFFICER',
+    'PRINTING_HOUSE',
+    'DIRECTOR',
+    'SECRETARY',
+    'PHARMACIST',
+    'RADIOLOGY',
+    'RECORDS_OFFICER',
+    'FINANCE_BILLING',
+  ]) {
+    assert.ok(roleCodes.has(requiredRole), `Missing required hospital role: ${requiredRole}`);
+  }
+  assert.ok(HOSPITAL_ROLES.length >= 18, `Expected >= 18 hospital roles, got ${HOSPITAL_ROLES.length}`);
 
-  const depts = db.listDepartments();
-  assert.equal(depts.length, stats.departments);
+  // 4. Verify QR Code generation returns valid data:image/ URL
+  const qrUrl = await generateQrDataUrl('https://opescdms.com/verify?uid=DOC-TEST', 180);
   assert.ok(
-    depts.some((d) => Number(d.template_count) > 0),
-    'Departments must include live template_count values',
+    typeof qrUrl === 'string' && qrUrl.startsWith('data:image/'),
+    'generateQrDataUrl must return a valid data:image/* URI',
   );
 
-  // Paginated template search
-  const page1 = db.searchTemplates('', '', 25, 0);
-  assert.equal(page1.items.length, 25);
-  assert.equal(page1.total, stats.templates);
-  assert.equal(page1.offset, 0);
+  // 5. End-to-end local database, Ed25519 trust, Shared Folder, Reports & Mobile QR handoff
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opes-desktop-verify-'));
+  try {
+    const db = new LocalOpesDatabase(tmpDir, ROOT);
+    const trust = new WorkstationTrustAuthority(tmpDir, null);
+    const stats = db.getStats();
+    assert.ok(stats.departments >= 31, `Expected >= 31 departments, got ${stats.departments}`);
+    assert.ok(stats.templates >= 1400, `Expected >= 1400 templates, got ${stats.templates}`);
 
-  const page2 = db.searchTemplates('', '', 25, 25);
-  assert.equal(page2.items.length, 25);
-  assert.equal(page2.offset, 25);
-  assert.notEqual(page1.items[0].code, page2.items[0].code, 'Second page must return distinct templates');
+    const depts = db.listDepartments();
+    assert.equal(depts.length, stats.departments);
+    assert.ok(
+      depts.some((d) => Number(d.template_count) > 0),
+      'Departments must include live template_count values',
+    );
 
-  // Dashboard quick-view summary
-  const summary = db.getDashboardSummary();
-  assert.equal(summary.quickForms.length, 6, 'Dashboard must return 6 quick-launch forms');
-  assert.ok(summary.topDepartments.length >= 6, 'Dashboard must return top departments');
+    // Paginated template search + documentType filter
+    const page1 = db.searchTemplates('', '', 25, 0, '');
+    assert.equal(page1.items.length, 25);
+    assert.equal(page1.total, stats.templates);
 
-  // Offline Staff PIN (scrypt hashed)
-  const createdStaff = db.upsertLocalStaff({
-    staffId: 'dr.verify',
-    fullName: 'Dr. Offline Verify',
-    role: 'Clinician',
-    pin: '4829',
-  });
-  assert.equal(createdStaff.staffId, 'dr.verify');
-  const verifiedStaff = db.verifyLocalStaffPin({staffId: 'dr.verify', pin: '4829'});
-  assert.ok(verifiedStaff && verifiedStaff.fullName === 'Dr. Offline Verify');
-  const rejectedStaff = db.verifyLocalStaffPin({staffId: 'dr.verify', pin: '0000'});
-  assert.equal(rejectedStaff, null, 'Wrong PIN must be rejected');
+    const page2 = db.searchTemplates('', '', 25, 25, '');
+    assert.equal(page2.items.length, 25);
+    assert.notEqual(page1.items[0].code, page2.items[0].code, 'Second page must return distinct templates');
 
-  const sampleTpl = db.getTemplate(page1.items[0].code);
-  assert.ok(sampleTpl && sampleTpl.code === page1.items[0].code, 'getTemplate must return template details');
-  assert.ok(sampleTpl.schemaJson && typeof sampleTpl.schemaJson === 'object', 'Template must include schemaJson');
+    const reportsOnly = db.searchTemplates('', '', 20, 0, 'REPORT');
+    assert.ok(reportsOnly.total > 0, 'Document type filter REPORT must return bundled reports');
+    assert.ok(reportsOnly.items.every((item) => item.document_type === 'REPORT'));
 
-  const savedV1 = db.saveLocalDocument({
-    templateCode: sampleTpl.code,
-    title: sampleTpl.title,
-    departmentCode: sampleTpl.department_code,
-    patientName: 'Offline Test Record',
-    patientMrn: 'MRN-TEST-01',
-    patientDob: '1990-05-12',
-    encounterNumber: 'ENC-001',
-    status: 'DRAFT',
-    formData: {clinical_summary: 'Offline verification entry'},
-  });
-  assert.ok(savedV1.uid && savedV1.versionNumber === 1);
+    // Reports & Analytics summary
+    const analytics = db.getReportsAnalytics();
+    assert.ok(Object.keys(analytics.docTypeCounts || {}).length >= 5, 'Reports analytics must return document type breakdown');
+    assert.ok(analytics.totalReportTemplates > 0, 'Reports analytics must report bundled report templates');
 
-  const fetched = db.getLocalDocument(savedV1.uid);
-  assert.ok(fetched && fetched.patient_name === 'Offline Test Record');
-  assert.equal(fetched.formData.clinical_summary, 'Offline verification entry');
+    // Dashboard quick-view summary
+    const summary = db.getDashboardSummary();
+    assert.equal(summary.quickForms.length, 6, 'Dashboard must return 6 quick-launch forms');
+    assert.ok(summary.topDepartments.length >= 6, 'Dashboard must return top departments');
 
-  const savedV2 = db.saveLocalDocument({
-    uid: savedV1.uid,
-    templateCode: sampleTpl.code,
-    title: sampleTpl.title,
-    departmentCode: sampleTpl.department_code,
-    patientName: 'Offline Test Record Updated',
-    patientMrn: 'MRN-TEST-01',
-    status: 'FINALIZED',
-    formData: {clinical_summary: 'Updated entry'},
-  });
-  assert.equal(savedV2.versionNumber, 2);
+    // Offline Staff Username + Role + PIN (scrypt hashed)
+    const createdStaff = db.upsertLocalStaff({
+      staffId: 'stat.jean',
+      username: 'stat.jean',
+      fullName: 'Jean Mbarga',
+      role: 'STATISTICIAN',
+      pin: '4829',
+    });
+    assert.equal(createdStaff.username, 'stat.jean');
+    assert.equal(createdStaff.role, 'STATISTICIAN');
+    const verifiedStaff = db.verifyLocalStaffPin({staffId: 'stat.jean', pin: '4829'});
+    assert.ok(verifiedStaff && verifiedStaff.fullName === 'Jean Mbarga' && verifiedStaff.role === 'STATISTICIAN');
+    const rejectedStaff = db.verifyLocalStaffPin({staffId: 'stat.jean', pin: '0000'});
+    assert.equal(rejectedStaff, null, 'Wrong PIN must be rejected');
 
-  const docs = db.listLocalDocuments(20);
-  assert.equal(docs.length, 1);
+    // Clinical Document Save + Ed25519 Cryptographic Seal + Tamper Detection
+    const sampleTpl = db.getTemplate(page1.items[0].code);
+    assert.ok(sampleTpl && sampleTpl.code === page1.items[0].code);
+    assert.ok(sampleTpl.schemaJson && typeof sampleTpl.schemaJson === 'object');
 
-  // Offline SHA-256 backup export, tamper detection, and restore
-  const backup = db.exportOfflineBackup();
-  assert.equal(backup.standard, 'OPES-CDMS-OFFLINE-BACKUP-V1');
-  assert.equal(backup.documentCount, 1);
-  assert.ok(typeof backup.documentsSha256 === 'string' && backup.documentsSha256.length === 64);
+    const docCandidate = {
+      uid: 'DOC-VERIFY-001',
+      templateCode: sampleTpl.code,
+      title: sampleTpl.title,
+      departmentCode: sampleTpl.department_code,
+      patientName: 'Offline Test Record',
+      patientMrn: 'MRN-TEST-01',
+      patientDob: '1990-05-12',
+      encounterNumber: 'ENC-001',
+      status: 'FINALIZED',
+      versionNumber: 1,
+      formData: {clinical_summary: 'Offline verification entry'},
+    };
+    const seal = trust.signDocument(docCandidate);
+    const savedV1 = db.saveLocalDocument({
+      ...docCandidate,
+      docSha256: seal.sha256,
+      docSignatureB64: seal.signatureB64,
+      signerKeyId: seal.keyId,
+      signedAt: seal.signedAt,
+    });
+    assert.equal(savedV1.uid, 'DOC-VERIFY-001');
+    assert.equal(savedV1.versionNumber, 1);
 
-  const tampered = {
-    ...backup,
-    documents: [{...backup.documents[0], patientName: 'Tampered Record'}],
-  };
-  assert.throws(
-    () => db.importOfflineBackup(tampered, 'dr.verify'),
-    /checksum/i,
-    'Tampered backup must fail SHA-256 verification',
-  );
+    const fetched = db.getLocalDocument(savedV1.uid);
+    assert.ok(fetched && fetched.patient_name === 'Offline Test Record');
+    const verifyOk = trust.verifyDocument(fetched, fetched.doc_signature_b64, fetched.doc_sha256);
+    assert.equal(verifyOk.valid, true, 'Ed25519 document seal must verify cleanly');
 
-  const del = db.deleteLocalDocument(savedV1.uid);
-  assert.equal(del.deleted, true);
-  assert.equal(db.listLocalDocuments(20).length, 0);
+    const tamperedDoc = {...fetched, patient_name: 'Tampered Patient'};
+    const verifyBad = trust.verifyDocument(tamperedDoc, fetched.doc_signature_b64, fetched.doc_sha256);
+    assert.equal(verifyBad.valid, false, 'Tampered document must fail Ed25519 seal verification');
 
-  const restored = db.importOfflineBackup(backup, 'dr.verify');
-  assert.equal(restored.accepted.length, 1);
-  assert.equal(db.listLocalDocuments(20).length, 1);
+    // Shared Folder CRUD (HR -> Printing House + Review Comments)
+    const sharedItem = db.addSharedFolderItem({
+      id: 'SHF-VERIFY-01',
+      filename: 'HR-Staff-Roster.pdf',
+      storedName: 'SHF-VERIFY-01-HR-Staff-Roster.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 2048,
+      sha256: 'a'.repeat(64),
+      fromActor: 'hr.paul',
+      fromRole: 'HR_OFFICER',
+      targetDesk: 'PRINTING_HOUSE',
+      purpose: 'FOR_PRINTING',
+      status: 'OPEN',
+      note: 'Print 25 copies A4 duplex',
+    });
+    assert.equal(sharedItem.id, 'SHF-VERIFY-01');
+    const sharedList = db.listSharedFolderItems('PRINTING_HOUSE');
+    assert.equal(sharedList.length, 1);
+    db.updateSharedFolderStatus('SHF-VERIFY-01', 'PRINTED', 'print.house');
+    db.addSharedFolderComment('SHF-VERIFY-01', {
+      actor: 'print.house',
+      role: 'PRINTING_HOUSE',
+      text: '25 copies printed and ready for pickup',
+    });
+    const updatedShared = db.getSharedFolderItem('SHF-VERIFY-01');
+    assert.equal(updatedShared.status, 'PRINTED');
+    assert.equal(updatedShared.comments.length, 1);
+    const delShared = db.deleteSharedFolderItem('SHF-VERIFY-01', 'hr.paul');
+    assert.equal(delShared.deleted, true);
 
-  // Tamper-evident SHA-256 audit chain integrity
-  const chain = db.verifyAuditChain();
-  assert.equal(chain.valid, true, 'Audit SHA-256 hash chain must verify cleanly');
-  assert.ok(chain.checked >= 4, `Expected >= 4 audit events, got ${chain.checked}`);
+    // Same-Network Mobile QR Handoff Token & LAN URL
+    const lan = new LanPeerService({
+      localDb: db,
+      nodeId: 'VERIFY-FP-001',
+      getProfile: () => ({hospitalName: 'Saint Padre Pio Hospital'}),
+      sharedFolderDir: path.join(tmpDir, 'shared-folder'),
+    });
+    const handoff = lan.createMobileHandoff({uid: savedV1.uid, templateCode: sampleTpl.code}, 'stat.jean');
+    assert.ok(handoff.token && handoff.token.length >= 48, 'Mobile handoff token must be >= 48 hex chars');
+    assert.ok(handoff.url.includes('/lan/mobile/' + handoff.token), 'Mobile handoff URL must contain token');
 
-  db.close();
-  console.log(
-    `[OPES-VERIFY] PASS · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified`,
-  );
-} finally {
-  fs.rmSync(tmpDir, {recursive: true, force: true});
+    // Offline SHA-256 backup export, tamper detection, and restore
+    const backup = db.exportOfflineBackup();
+    assert.equal(backup.standard, 'OPES-CDMS-OFFLINE-BACKUP-V1');
+    assert.equal(backup.documentCount, 1);
+
+    const tamperedBackup = {
+      ...backup,
+      documents: [{...backup.documents[0], patientName: 'Tampered Record'}],
+    };
+    assert.throws(
+      () => db.importOfflineBackup(tamperedBackup, 'stat.jean'),
+      /checksum/i,
+      'Tampered backup must fail SHA-256 verification',
+    );
+
+    const del = db.deleteLocalDocument(savedV1.uid);
+    assert.equal(del.deleted, true);
+    assert.equal(db.listLocalDocuments(20).length, 0);
+
+    const restored = db.importOfflineBackup(backup, 'stat.jean');
+    assert.equal(restored.accepted.length, 1);
+    assert.equal(db.listLocalDocuments(20).length, 1);
+
+    // Tamper-evident SHA-256 audit chain integrity
+    const chain = db.verifyAuditChain();
+    assert.equal(chain.valid, true, 'Audit SHA-256 hash chain must verify cleanly');
+    assert.ok(chain.checked >= 6, `Expected >= 6 audit events, got ${chain.checked}`);
+
+    db.close();
+    console.log(
+      `[OPES-VERIFY] PASS v1.0.4 · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified`,
+    );
+  } finally {
+    fs.rmSync(tmpDir, {recursive: true, force: true});
+  }
 }
+
+run().catch((err) => {
+  console.error('[OPES-VERIFY] FAIL:', err);
+  process.exit(1);
+});

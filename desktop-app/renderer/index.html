@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <!-- 1. Industry-Standard Clinical Login Gate (Saint Padre Pio Hospital Palette + Animating Forms) -->
+    <!-- 1. Clinical Login Gate (Saint Padre Pio Palette + All 18 Roles + Username & PIN) -->
     <section id="loginGateView" class="login-gate" aria-label="Sign in">
       <div class="login-stage">
         <div class="login-topbar">
@@ -27,14 +27,10 @@
             </div>
           </div>
 
-          <!-- Animating Clinical Forms Showcase (GPU compositor transform/opacity only) -->
           <div class="forms-stage" aria-hidden="true">
             <div class="forms-cascade">
               <div class="mini-form mf-1">
-                <div class="mf-head">
-                  <span>Admission Record</span>
-                  <span class="mf-check">✓</span>
-                </div>
+                <div class="mf-head"><span>Admission Record</span><span class="mf-check">✓</span></div>
                 <div class="mf-code mono">ADM-001 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
@@ -43,12 +39,8 @@
                   <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
                 </div>
               </div>
-
               <div class="mini-form mf-2">
-                <div class="mf-head">
-                  <span>Triage Assessment</span>
-                  <span class="mf-check">✓</span>
-                </div>
+                <div class="mf-head"><span>Triage Assessment</span><span class="mf-check">✓</span></div>
                 <div class="mf-code mono">EMR-012 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
@@ -57,12 +49,8 @@
                   <div class="mf-row"><span class="mf-l w-70"></span></div>
                 </div>
               </div>
-
               <div class="mini-form mf-3">
-                <div class="mf-head">
-                  <span>Lab Requisition</span>
-                  <span class="mf-check">✓</span>
-                </div>
+                <div class="mf-head"><span>Lab Requisition</span><span class="mf-check">✓</span></div>
                 <div class="mf-code mono">LAB-004 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-70"></span><span class="mf-l w-25"></span></div>
@@ -71,13 +59,9 @@
                   <div class="mf-box"></div>
                 </div>
               </div>
-
               <div class="mini-form mf-4">
-                <div class="mf-head">
-                  <span>Operative Note</span>
-                  <span class="mf-check">✓</span>
-                </div>
-                <div class="mf-code mono">SUR-018 · A4</div>
+                <div class="mf-head"><span>Stock &amp; HR Memo</span><span class="mf-check">✓</span></div>
+                <div class="mf-code mono">OPS-018 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
                   <div class="mf-box"></div>
@@ -85,12 +69,8 @@
                   <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
                 </div>
               </div>
-
               <div class="mini-form mf-5">
-                <div class="mf-head">
-                  <span>Discharge Summary</span>
-                  <span class="mf-check">✓</span>
-                </div>
+                <div class="mf-head"><span>Discharge Summary</span><span class="mf-check">✓</span></div>
                 <div class="mf-code mono">DIS-009 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
@@ -100,11 +80,9 @@
                 </div>
               </div>
             </div>
-            <div class="forms-track">
-              <div class="forms-track-bar"></div>
-            </div>
+            <div class="forms-track"><div class="forms-track-bar"></div></div>
             <div class="forms-stage-meta mono" id="gateCatalogMeta">
-              1,446 Clinical Forms · 31 Departments · Offline SQLite · LAN Ready
+              1,446 Clinical Forms · 31 Departments · Ed25519 Signed · LAN &amp; QR Ready
             </div>
           </div>
         </div>
@@ -120,12 +98,12 @@
           <img class="login-panel-crest" src="../assets/opes-logo-mark.png" alt="OPES CDMS" />
           <h2 id="gateHeading" data-i18n="signIn">Sign in</h2>
           <p class="login-panel-sub" id="gateSubtitle" data-i18n="signInSub">
-            Sign in with your local Staff ID &amp; PIN offline, or connect your opescdms.com account.
+            All hospital roles supported — Physician, Nurse, Laboratory, Statistician, Stock, HR, Printing House, Director &amp; Secretary.
           </p>
 
           <div class="gate-mode-switch" role="tablist" aria-label="Sign in mode">
             <button type="button" id="gateModePinBtn" class="gate-mode-btn active" role="tab" data-i18n="offlinePin">
-              Offline PIN
+              Offline Username &amp; PIN
             </button>
             <button type="button" id="gateModeOnlineBtn" class="gate-mode-btn" role="tab" data-i18n="onlineAccount">
               Online Account
@@ -134,10 +112,10 @@
 
           <div id="gateNotice" class="gate-notice hidden" role="status"></div>
 
-          <!-- Offline PIN Sign-In Form -->
+          <!-- Offline Username / Staff ID + PIN Sign-In -->
           <form id="gatePinForm" class="gate-form">
-            <label for="gateStaffId" data-i18n="staffIdLabel">Staff ID or Email</label>
-            <input id="gateStaffId" placeholder="dr.mensah or STF-104" autocomplete="username" />
+            <label for="gateStaffId" data-i18n="staffIdLabel">Username, Staff ID, or Email</label>
+            <input id="gateStaffId" placeholder="dr.mensah, lab.nadia, stat.jean, stock.claire, hr.paul" autocomplete="username" />
             <label for="gatePinInput" data-i18n="pinLabel">Local Staff PIN</label>
             <input id="gatePinInput" type="password" inputmode="numeric" placeholder="Enter your PIN" autocomplete="current-password" />
             <button type="button" id="gateTogglePinBtn" class="gate-inline-link" data-i18n="showInput">
@@ -145,30 +123,30 @@
             </button>
             <button type="submit" class="gate-primary-btn" data-i18n="signIn">Sign in</button>
             <button type="button" id="gateShowCreatePinBtn" class="gate-inline-link mt-6" data-i18n="createPinPrompt">
-              First time on this workstation? Create a local Staff PIN
+              First time on this workstation? Create a local Username &amp; PIN
             </button>
           </form>
 
-          <!-- Create Local Staff PIN Form (100% Offline) -->
+          <!-- Create Local Staff Account (All 18 Roles) -->
           <form id="gateCreatePinForm" class="gate-form hidden">
-            <label for="newStaffId">Staff ID or Email</label>
-            <input id="newStaffId" required placeholder="dr.mensah" />
+            <label for="newStaffId">Username or Staff ID</label>
+            <input id="newStaffId" required placeholder="e.g. stat.jean, lab.nadia, stock.claire, print.house" />
             <label for="newStaffName">Full Name</label>
-            <input id="newStaffName" required placeholder="Dr. Samuel Mensah" />
-            <label for="newStaffRole">Clinical Role</label>
-            <input id="newStaffRole" value="Clinician" placeholder="Physician / Nurse / Records" />
-            <label for="newStaffPin">Create PIN (4+ digits or characters)</label>
+            <input id="newStaffName" required placeholder="Full Name" />
+            <label for="newStaffRole">Hospital Role / Department Type</label>
+            <select id="newStaffRole" required></select>
+            <label for="newStaffPin">Create Local PIN (4+ characters)</label>
             <input id="newStaffPin" type="password" required minlength="4" placeholder="Create local PIN" />
-            <button type="submit" class="gate-primary-btn">Save PIN &amp; Sign In</button>
+            <button type="submit" class="gate-primary-btn">Save Account &amp; Sign In</button>
             <button type="button" id="gateBackToPinBtn" class="gate-inline-link mt-6">
-              Back to PIN sign-in
+              Back to Username &amp; PIN sign-in
             </button>
           </form>
 
-          <!-- Online opescdms.com Sign-In Form -->
+          <!-- Online opescdms.com Sign-In -->
           <form id="gateOnlineForm" class="gate-form hidden">
             <label for="gateOnlineIdent">Username, Staff ID, or Email</label>
-            <input id="gateOnlineIdent" placeholder="dr.mensah@hospital.org" autocomplete="username" />
+            <input id="gateOnlineIdent" placeholder="username or dr.mensah@hospital.org" autocomplete="username" />
             <label for="gateOnlinePwd">Password</label>
             <input id="gateOnlinePwd" type="password" placeholder="Enter your password" autocomplete="current-password" />
             <button type="submit" class="gate-primary-btn">Sign in to opescdms.com</button>
@@ -196,7 +174,7 @@
           </div>
 
           <p class="gate-security-note" data-i18n="authorisedOnly">
-            Authorised clinical staff only. Every access is recorded in the local SHA-256 audit chain.
+            Authorised hospital staff only. Every document is sealed with Ed25519 &amp; logged in the SHA-256 audit chain.
           </p>
         </div>
       </aside>
@@ -211,40 +189,95 @@
             <div class="brand-text">
               <div class="brand-title">OPES CDMS</div>
               <div class="brand-sub" id="sideHospitalName">Offline Workstation</div>
+              <div class="brand-role mono" id="sideActiveRole">Role: Workstation</div>
             </div>
           </div>
 
           <nav class="nav-section">
             <div class="nav-label" data-i18n="navWorkspace">Clinical Workspace</div>
+
             <button type="button" class="nav-btn active" id="tabDashboardBtn">
-              <span data-i18n="dashboard">Dashboard</span>
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                <span data-i18n="dashboard">Dashboard</span>
+              </span>
             </button>
+
             <button type="button" class="nav-btn" id="tabFormsBtn">
-              <span data-i18n="formLibrary">Form Library</span>
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span data-i18n="formLibrary">Form Library</span>
+              </span>
               <span class="nav-count mono" id="badgeFormsCount">—</span>
             </button>
+
             <button type="button" class="nav-btn" id="tabDraftsBtn">
-              <span data-i18n="savedDocuments">Saved Documents</span>
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span data-i18n="savedDocuments">Saved Documents</span>
+              </span>
               <span class="nav-count mono" id="badgeDraftsCount">0</span>
             </button>
 
-            <div class="nav-label" data-i18n="navHospital">Hospital &amp; Network</div>
-            <button type="button" class="nav-btn" id="tabSetupBtn">
-              <span data-i18n="hospitalSetup">Hospital Setup</span>
+            <button type="button" class="nav-btn" id="tabReportsBtn">
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span data-i18n="reportsAnalytics">Reports &amp; Analytics</span>
+              </span>
             </button>
+
+            <button type="button" class="nav-btn" id="tabAiBtn">
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span data-i18n="aiAssistant">AI Clinical Assist</span>
+              </span>
+            </button>
+
+            <div class="nav-label" data-i18n="navHospital">Collaboration &amp; Operations</div>
+
+            <button type="button" class="nav-btn" id="tabSharedBtn">
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                <span data-i18n="sharedFolder">Shared Folder</span>
+              </span>
+              <span class="nav-count mono" id="badgeSharedCount">0</span>
+            </button>
+
             <button type="button" class="nav-btn" id="tabLanBtn">
-              <span data-i18n="localNetwork">Local Network (LAN)</span>
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                <span data-i18n="localNetwork">Local Network (LAN)</span>
+              </span>
             </button>
+
+            <button type="button" class="nav-btn" id="tabSetupBtn">
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span data-i18n="hospitalSetup">Hospital &amp; Roles</span>
+              </span>
+            </button>
+
             <button type="button" class="nav-btn" id="tabSyncBtn">
-              <span data-i18n="syncLicense">Sync &amp; License</span>
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                <span data-i18n="syncLicense">Sync &amp; License</span>
+              </span>
             </button>
+
             <button type="button" class="nav-btn" id="tabAuditBtn">
-              <span data-i18n="auditBackup">Audit &amp; Backup</span>
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span data-i18n="auditBackup">Trust, Audit &amp; Backup</span>
+              </span>
             </button>
 
             <div class="nav-label" data-i18n="navInfo">Information</div>
+
             <button type="button" class="nav-btn" id="tabAboutBtn">
-              <span data-i18n="aboutContact">About &amp; Contact</span>
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span data-i18n="aboutContact">About &amp; Contact</span>
+              </span>
             </button>
           </nav>
         </div>
@@ -280,13 +313,13 @@
         <main class="main-scroll">
           <div id="syncBanner" class="alert hidden" role="status"></div>
 
-          <!-- Panel 0: Industry-Standard Clinical Dashboard Quick View -->
+          <!-- Panel 0: Clinical Dashboard Quick View -->
           <div id="panelDashboard">
             <div class="topbar">
               <div>
                 <h2 data-i18n="clinicalDashboard">Clinical Dashboard</h2>
                 <div class="sub" id="dashSubtitle">
-                  Quick view of bundled clinical forms, offline records, departments, and local LAN readiness
+                  Quick view of bundled forms, offline records, shared printing queue, departments, and LAN readiness
                 </div>
               </div>
               <div class="toolbar-controls">
@@ -296,13 +329,15 @@
                   type="search"
                   placeholder="Search 1,446 clinical forms…"
                 />
+                <button type="button" id="dashSharedBtn" class="btn-sm" data-i18n="dropSharedFile">
+                  Drop to Shared Folder
+                </button>
                 <button type="button" id="dashNewDocBtn" class="btn-sm btn-sm-primary" data-i18n="newDocument">
                   + New Clinical Document
                 </button>
               </div>
             </div>
 
-            <!-- 4-Column Single-Elevation KPI Strip -->
             <div class="kpi-strip">
               <div class="kpi-cell">
                 <div class="kpi-val mono" id="dashKpiForms">—</div>
@@ -310,19 +345,18 @@
               </div>
               <div class="kpi-cell">
                 <div class="kpi-val mono" id="dashKpiDocs">0</div>
-                <div class="kpi-label" id="dashKpiDocsSub">Saved Offline · SQLite WAL</div>
+                <div class="kpi-label" id="dashKpiDocsSub">Saved Offline · Ed25519 Signed</div>
               </div>
               <div class="kpi-cell">
-                <div class="kpi-val mono" id="dashKpiPending">0</div>
-                <div class="kpi-label" data-i18n="pendingSyncSub">Pending Sync · LAN &amp; Cloud</div>
+                <div class="kpi-val mono" id="dashKpiShared">0</div>
+                <div class="kpi-label" id="dashKpiSharedSub">Shared Folder · Print &amp; Review</div>
               </div>
-              <div class="kpi-cell">
+              <div class="kpi-cell kpi-cell-gold">
                 <div class="kpi-val mono" id="dashKpiGrace">7d</div>
                 <div class="kpi-label" id="dashKpiGraceSub">7-Day Verification Window</div>
               </div>
             </div>
 
-            <!-- Two-Column Operational Workspace -->
             <div class="dash-grid">
               <div class="dash-left">
                 <div class="surface-box">
@@ -330,7 +364,7 @@
                     <div>
                       <div class="section-heading" data-i18n="quickLaunchTitle">Quick-Launch Clinical Forms</div>
                       <div class="row-sub" data-i18n="quickLaunchSub">
-                        Most-used hospital forms ready to preview or fill offline immediately
+                        Most-used hospital forms ready to preview, fill, or print offline immediately
                       </div>
                     </div>
                     <button type="button" id="dashViewAllFormsBtn" class="btn-sm" data-i18n="viewAllForms">
@@ -344,11 +378,11 @@
                   <div class="flex-between mb-12">
                     <div>
                       <div class="section-heading" data-i18n="recentOfflineDocs">Recent Offline Documents</div>
-                      <div class="row-sub">Stored in local workstation database</div>
+                      <div class="row-sub">Cryptographically signed in your local workstation database</div>
                     </div>
                     <button type="button" id="dashViewAllDraftsBtn" class="btn-sm">View All Saved</button>
                   </div>
-                  <div id="dashRecentDocsWrap"></div>
+                  <div id="dashRecentDocsWrap" class="table-scroll"></div>
                 </div>
               </div>
 
@@ -360,31 +394,43 @@
                 </div>
 
                 <div class="surface-box">
-                  <div class="section-heading mb-8" data-i18n="lanReadiness">Offline LAN Hub &amp; Readiness</div>
+                  <div class="section-heading mb-8" data-i18n="lanReadiness">Offline LAN Hub &amp; Trust</div>
                   <div class="kv-label">Workstation Address &amp; Pairing Code</div>
                   <div class="kv-value mono mt-6" id="dashLanSummary">—</div>
                   <div class="row-sub mt-6" id="dashActorSummary">Offline Workstation Ready</div>
                   <div class="toolbar-controls mt-12">
                     <button type="button" id="dashOpenLanBtn" class="btn-sm">Open LAN Hub</button>
-                    <button type="button" id="dashOpenAuditBtn" class="btn-sm">Audit &amp; Backup</button>
+                    <button type="button" id="dashOpenAuditBtn" class="btn-sm">Trust &amp; Backup</button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Panel 1: Form Library (1,446 Bundled Clinical Documents with Pagination) -->
+          <!-- Panel 1: Form Library (1,446 Bundled Clinical Documents + Type & Dept Filters) -->
           <div id="panelForms" class="hidden">
             <div class="topbar">
               <div>
                 <h2 data-i18n="offlineFormLibrary">Offline Clinical Form Library</h2>
-                <div class="sub" id="formsSubtitle">
-                  Loading bundled clinical forms from local database…
-                </div>
+                <div class="sub" id="formsSubtitle">Loading bundled clinical forms from local database…</div>
               </div>
               <div class="toolbar-controls">
                 <select id="deptFilter" class="dept-select" aria-label="Filter by department">
                   <option value="">All departments</option>
+                </select>
+                <select id="docTypeFilter" class="type-select" aria-label="Filter by document type">
+                  <option value="">All types</option>
+                  <option value="FORM">Clinical Forms</option>
+                  <option value="REPORT">Reports</option>
+                  <option value="ASSESSMENT">Assessments</option>
+                  <option value="CHART">Charts &amp; Registers</option>
+                  <option value="CHECKLIST">Checklists</option>
+                  <option value="CONSENT">Consents</option>
+                  <option value="CERTIFICATE">Certificates</option>
+                  <option value="PRESCRIPTION">Prescriptions</option>
+                  <option value="ORDER">Orders / Requisitions</option>
+                  <option value="NOTE">Clinical Notes</option>
+                  <option value="DISCHARGE">Discharge Summaries</option>
                 </select>
                 <input
                   id="searchInput"
@@ -392,9 +438,7 @@
                   type="search"
                   placeholder="Search forms by name, code, or specialty…"
                 />
-                <button type="button" id="reseedBtn" class="btn-sm hidden">
-                  Restore Bundled Forms
-                </button>
+                <button type="button" id="reseedBtn" class="btn-sm hidden">Restore Bundled Forms</button>
               </div>
             </div>
 
@@ -421,13 +465,11 @@
 
             <div id="formsPaginationBar" class="pagination-bar hidden">
               <span class="row-sub mono" id="formsPaginationText">Showing 0 of 0</span>
-              <button type="button" id="loadMoreFormsBtn" class="btn-sm btn-sm-primary">
-                Load More Forms
-              </button>
+              <button type="button" id="loadMoreFormsBtn" class="btn-sm btn-sm-primary">Load More Forms</button>
             </div>
           </div>
 
-          <!-- Panel 2: Clinical Document Preview & Editor Workspace -->
+          <!-- Panel 2: Clinical Document Preview, Edit, QR Handoff, Print & Trust -->
           <div id="panelEditor" class="hidden">
             <div class="topbar no-print">
               <div class="editor-title-block">
@@ -437,21 +479,21 @@
               <div class="toolbar-controls">
                 <button type="button" id="editorBackBtn" class="btn-sm">Back to Library</button>
                 <div class="mode-switch" role="tablist" aria-label="Document view mode">
-                  <button type="button" id="modeEditBtn" class="mode-btn active" role="tab">
-                    Edit Form
-                  </button>
-                  <button type="button" id="modePreviewBtn" class="mode-btn" role="tab">
-                    Preview A4
-                  </button>
+                  <button type="button" id="modeEditBtn" class="mode-btn active" role="tab">Edit Form</button>
+                  <button type="button" id="modePreviewBtn" class="mode-btn" role="tab">Print Preview A4</button>
                 </div>
-                <button type="button" id="editorSaveBtn" class="btn-sm btn-sm-teal">
-                  Save Offline
-                </button>
+                <button type="button" id="editorSaveBtn" class="btn-sm btn-sm-teal">Save &amp; Sign</button>
+                <button type="button" id="editorMobileQrBtn" class="btn-sm btn-sm-primary">Continue on Mobile (QR)</button>
+                <button type="button" id="editorSendSharedBtn" class="btn-sm">Send to Shared Folder</button>
+                <button type="button" id="editorAiCheckBtn" class="btn-sm">AI Check</button>
+                <button type="button" id="editorVerifySealBtn" class="btn-sm">Verify Seal</button>
                 <button type="button" id="editorPrintBtn" class="btn-sm">Print A4</button>
                 <button type="button" id="editorPdfBtn" class="btn-sm">Export PDF</button>
                 <button type="button" id="editorJsonBtn" class="btn-sm">Export JSON</button>
               </div>
             </div>
+
+            <div id="editorAiBanner" class="alert hidden no-print" role="status"></div>
 
             <div id="editorEditPane" class="no-print">
               <div class="editor-header-box">
@@ -488,15 +530,11 @@
 
               <div class="editor-footer-bar">
                 <span class="row-sub" id="editorSaveHint">
-                  Changes are saved directly to your local offline database.
+                  Changes are sealed with Ed25519 and saved directly to your local offline database.
                 </span>
                 <div class="toolbar-controls">
-                  <button type="button" id="editorPreviewBottomBtn" class="btn-sm">
-                    Preview A4 Document
-                  </button>
-                  <button type="button" id="editorSaveBottomBtn" class="btn-sm btn-sm-teal">
-                    Save Offline
-                  </button>
+                  <button type="button" id="editorPreviewBottomBtn" class="btn-sm">Print Preview A4</button>
+                  <button type="button" id="editorSaveBottomBtn" class="btn-sm btn-sm-teal">Save &amp; Sign Offline</button>
                 </div>
               </div>
             </div>
@@ -512,26 +550,201 @@
               <div>
                 <h2 data-i18n="savedOfflineDocs">Saved Offline Documents</h2>
                 <div class="sub">
-                  Persisted in your local workstation database · Preview, edit, print, export, or sync
+                  Cryptographically sealed in your local database · Preview, edit, verify trust, print, share, or sync
                 </div>
               </div>
               <div class="toolbar-controls">
-                <button type="button" id="draftsNewBtn" class="btn-sm btn-sm-primary">
-                  Browse Form Library
-                </button>
+                <button type="button" id="draftsNewBtn" class="btn-sm btn-sm-primary">Browse Form Library</button>
                 <button type="button" id="refreshDraftsBtn" class="btn-sm">Refresh List</button>
               </div>
             </div>
             <div id="draftList" class="doc-list"></div>
           </div>
 
-          <!-- Panel 4: Hospital Setup, Local Staff PINs & Online Account -->
+          <!-- Panel 4: Reports & Hospital Analytics -->
+          <div id="panelReports" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2 data-i18n="reportsAnalytics">Reports &amp; Hospital Analytics</h2>
+                <div class="sub">
+                  Complete catalog breakdown across all clinical reports, registers, certificates, discharges, and local workstation activity
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <button type="button" id="refreshReportsBtn" class="btn-sm">Refresh Stats</button>
+                <button type="button" id="printReportsBtn" class="btn-sm btn-sm-primary">Print Report Summary</button>
+              </div>
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-cell">
+                <div class="kpi-val mono" id="repTotalTemplates">—</div>
+                <div class="kpi-label">Reports, Charts &amp; Certificates</div>
+              </div>
+              <div class="kpi-cell">
+                <div class="kpi-val mono" id="repFinalizedDocs">0</div>
+                <div class="kpi-label">Finalized Offline Records</div>
+              </div>
+              <div class="kpi-cell">
+                <div class="kpi-val mono" id="repDraftDocs">0</div>
+                <div class="kpi-label">Drafts &amp; In Review</div>
+              </div>
+              <div class="kpi-cell kpi-cell-gold">
+                <div class="kpi-val mono" id="repSharedPending">0</div>
+                <div class="kpi-label">Shared Folder Print Queue</div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="surface-box">
+                <div class="section-heading mb-8">Document Types Across Catalog</div>
+                <div class="row-sub mb-12">Click any type to open those templates in the Form Library</div>
+                <div id="repTypeBreakdown" class="dept-dir-list"></div>
+              </div>
+              <div class="surface-box">
+                <div class="section-heading mb-8">Local Records by Department</div>
+                <div class="row-sub mb-12">Saved clinical records created or synced on this workstation</div>
+                <div id="repLocalDeptWrap" class="table-scroll"></div>
+              </div>
+            </div>
+
+            <div class="surface-box">
+              <div class="section-heading mb-8">Bundled Hospital Reports, Certificates &amp; Discharges</div>
+              <div id="repTemplatesList" class="doc-list"></div>
+            </div>
+          </div>
+
+          <!-- Panel 5: AI Clinical Governance Assistant -->
+          <div id="panelAi" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2 data-i18n="aiAssistant">AI Clinical Assistant</h2>
+                <div class="sub">
+                  Human-in-the-loop clinical quality coaching, plain-language patient explanations (EN/FR), PII redaction scan &amp; policy Q&amp;A
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <span class="mono row-sub" id="aiConnectionState">Checking online status…</span>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <form id="aiAssistForm" class="surface-box">
+                <div class="section-heading mb-8">Run Clinical AI Governance Assist</div>
+                <label for="aiModeSelect">Assistant Mode</label>
+                <select id="aiModeSelect">
+                  <option value="presign-coach">Pre-Sign Document Quality &amp; Completeness Coach</option>
+                  <option value="plain-language">Plain-Language Patient Consent / Discharge Explainer</option>
+                  <option value="pii-scan">PII &amp; Patient Privacy Redaction Scan</option>
+                  <option value="policy-qa">Hospital Policy &amp; Clinical Documentation Q&amp;A</option>
+                </select>
+                <label for="aiLangSelect">Output Language (Plain-Language Explainer)</label>
+                <select id="aiLangSelect">
+                  <option value="English">English</option>
+                  <option value="French">Français (French)</option>
+                </select>
+                <label for="aiDocTitleInput">Document Title / Context</label>
+                <input id="aiDocTitleInput" placeholder="e.g. Surgical Informed Consent or Discharge Summary" />
+                <label for="aiPromptInput">Clinical Draft Text or Policy Question</label>
+                <textarea id="aiPromptInput" rows="6" placeholder="Paste draft notes, consent wording, or ask a documentation policy question…"></textarea>
+                <div class="toolbar-controls">
+                  <button type="submit" class="btn-sm btn-sm-primary" id="aiRunBtn">Run Cloud AI Assist</button>
+                  <button type="button" class="btn-sm" id="aiLocalAuditBtn">Run Offline Local Rule Check</button>
+                </div>
+              </form>
+
+              <div class="surface-box">
+                <div class="section-heading mb-8">Assistant Output &amp; Recommendations</div>
+                <p class="row-sub mb-12">
+                  Cloud AI connects securely via your authenticated opescdms.com session (zero API keys stored on desktop). Advisory only — clinicians always review before signing.
+                </p>
+                <div id="aiOutputBox" class="ai-output-box">
+                  Select a mode and submit clinical notes or open any form and click "AI Check" in the Editor toolbar.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 6: Shared Folder (Inter-Department Drop, Printing House & Review Hub) -->
+          <div id="panelShared" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2 data-i18n="sharedFolder">Hospital Shared Folder (Print, Review &amp; Collaborate)</h2>
+                <div class="sub">
+                  Drop files for Printing House, Hospital Director, Secretary, HR, Stock, or Laboratory — syncs across local hospital Wi-Fi with SHA-256 verification
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <select id="sharedFilterDesk" class="type-select" aria-label="Filter by destination desk">
+                  <option value="">All Destinations</option>
+                  <option value="PRINTING_HOUSE">Printing House</option>
+                  <option value="DIRECTOR">Hospital Director</option>
+                  <option value="SECRETARY">Executive Secretary</option>
+                  <option value="HR_OFFICER">Human Resources (HR)</option>
+                  <option value="STOCK_MANAGER">Stock / Stores</option>
+                  <option value="LABORATORY">Laboratory</option>
+                  <option value="PHARMACIST">Pharmacy</option>
+                  <option value="STATISTICIAN">Statistician / M&amp;E</option>
+                  <option value="RECORDS_OFFICER">Health Records</option>
+                  <option value="FINANCE_BILLING">Finance / Billing</option>
+                  <option value="ALL_DEPARTMENTS">All Departments</option>
+                </select>
+                <button type="button" id="refreshSharedBtn" class="btn-sm">Refresh Folder</button>
+              </div>
+            </div>
+
+            <div class="surface-box">
+              <div class="section-heading mb-8">Drop or Send File to Another Desk</div>
+              <div class="grid-header mb-12">
+                <div>
+                  <label for="sharedTargetDesk">Send To (Destination Desk)</label>
+                  <select id="sharedTargetDesk">
+                    <option value="PRINTING_HOUSE">Printing House (To Print)</option>
+                    <option value="DIRECTOR">Hospital / Medical Director</option>
+                    <option value="SECRETARY">Executive Secretary</option>
+                    <option value="HR_OFFICER">Human Resources (HR)</option>
+                    <option value="STOCK_MANAGER">Stock / Inventory Stores</option>
+                    <option value="LABORATORY">Laboratory</option>
+                    <option value="PHARMACIST">Pharmacy</option>
+                    <option value="STATISTICIAN">Medical Statistician</option>
+                    <option value="RECORDS_OFFICER">Health Records / Archives</option>
+                    <option value="FINANCE_BILLING">Finance &amp; Billing</option>
+                    <option value="ALL_DEPARTMENTS">All Hospital Departments</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="sharedPurpose">Action Needed</label>
+                  <select id="sharedPurpose">
+                    <option value="FOR_PRINTING">For Printing (Printing House)</option>
+                    <option value="FOR_REVIEW">For Review / Approval</option>
+                    <option value="FOR_COLLABORATION">For Team Collaboration</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="sharedNote">Instructions / Copy Count / Note</label>
+                  <input id="sharedNote" placeholder="e.g. Print 30 copies A4 duplex, or Please review stock sheet" />
+                </div>
+              </div>
+
+              <div id="sharedDropZone" class="drop-zone" tabindex="0">
+                <strong>Drag &amp; Drop a PDF, Word, Excel, Image, or CSV file here</strong>
+                <span class="row-sub">Max 25 MB · Automatic SHA-256 checksum &amp; LAN sync to hospital workstations</span>
+                <button type="button" id="pickSharedFileBtn" class="btn-sm btn-sm-teal mt-8">
+                  Browse &amp; Drop File into Shared Folder
+                </button>
+              </div>
+            </div>
+
+            <div id="sharedList" class="doc-list"></div>
+          </div>
+
+          <!-- Panel 7: Hospital Setup, All 18 Roles & Online Account -->
           <div id="panelSetup" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Hospital Setup, Offline Staff PINs &amp; Online Account</h2>
+                <h2>Hospital Setup, Staff Accounts (All 18 Roles) &amp; Online Sync</h2>
                 <div class="sub">
-                  Configure facility headers, local offline PIN accounts, and sync connection to
+                  Configure facility headers, local offline Username &amp; PIN accounts for every department role, and online sync at
                   <span class="mono" id="setupSyncHost">https://opescdms.com</span>
                 </div>
               </div>
@@ -541,22 +754,19 @@
               <form id="onboardingForm" class="surface-box">
                 <div class="section-heading">Facility &amp; Workstation Profile</div>
                 <p class="row-sub mb-12">
-                  Used on A4 clinical document headers and offline LAN discovery. Works completely offline.
+                  Applied to A4 clinical document headers, QR verification stamps, and offline LAN discovery.
                 </p>
                 <label for="obHospital">Hospital or Clinic Name</label>
                 <input id="obHospital" required placeholder="Saint Padre Pio Hospital" />
                 <label for="obCampus">Ward or Campus (optional)</label>
-                <input id="obCampus" placeholder="Akwa Nord · Main Campus" />
+                <input id="obCampus" placeholder="Main Campus" />
                 <label for="obAdminName">Administrator Name</label>
-                <input id="obAdminName" required placeholder="Dr. Samuel Mensah" />
+                <input id="obAdminName" required placeholder="Administrator Full Name" />
                 <label for="obAdminEmail">Administrator Email</label>
                 <input id="obAdminEmail" type="email" required placeholder="admin@hospital.org" />
                 <label class="check-row">
                   <input id="obLan" type="checkbox" checked />
-                  <span>
-                    Enable local Wi-Fi / LAN discovery so other OPES Desktop computers and the mobile
-                    app can collaborate offline
-                  </span>
+                  <span>Enable local hospital Wi-Fi / LAN discovery, Shared Folder sync &amp; Mobile QR handoff</span>
                 </label>
                 <button type="submit" class="primary">Save Facility Profile</button>
               </form>
@@ -564,22 +774,16 @@
               <div class="surface-box">
                 <div class="section-heading">Connect Online Account (opescdms.com)</div>
                 <p class="row-sub mb-12">
-                  Optional while offline. Sign in within 7 days to verify your account and back up saved
-                  clinical documents online.
+                  Sign in with username, staff ID, or email to unlock cloud backup, 7-day verification, and Cloud AI Assist.
                 </p>
                 <div id="loginNotice" class="alert hidden"></div>
                 <div id="signedInBox" class="alert ok hidden"></div>
 
                 <form id="onlineLoginForm">
                   <label for="ident">Username, Staff ID, or Email</label>
-                  <input id="ident" placeholder="dr.mensah or STF-104" autocomplete="username" />
+                  <input id="ident" placeholder="username or dr.mensah@hospital.org" autocomplete="username" />
                   <label for="pwd">Password</label>
-                  <input
-                    id="pwd"
-                    type="password"
-                    placeholder="Enter your password"
-                    autocomplete="current-password"
-                  />
+                  <input id="pwd" type="password" placeholder="Enter your password" autocomplete="current-password" />
                   <button type="submit" class="primary">Sign In to opescdms.com</button>
                 </form>
 
@@ -590,45 +794,46 @@
                 </form>
 
                 <div class="mt-12">
-                  <button type="button" id="signOutBtn" class="secondary hidden">
-                    Sign Out Online Session
-                  </button>
+                  <button type="button" id="signOutBtn" class="secondary hidden">Sign Out Online Session</button>
                 </div>
               </div>
             </div>
 
             <div class="surface-box">
-              <div class="section-heading mb-8">Offline Staff PIN Accounts (scrypt-protected locally)</div>
+              <div class="section-heading mb-8">Offline Staff Accounts (Username + Role + scrypt PIN)</div>
               <p class="row-sub mb-12">
-                Add local clinicians who can unlock this workstation offline with their Staff ID and PIN.
+                Create offline logins for Physicians, Nurses, Laboratory, Statistician, Stock Manager, HR, Printing House, Director, Secretary, Pharmacy, Radiology, Records, and Finance.
               </p>
-              <form id="setupStaffPinForm" class="inline-form-row">
+              <form id="setupStaffPinForm" class="staff-form-grid">
                 <div>
-                  <label for="setupStaffId">Staff ID / Email</label>
-                  <input id="setupStaffId" required placeholder="dr.nkeng" />
+                  <label for="setupStaffId">Username / Staff ID</label>
+                  <input id="setupStaffId" required placeholder="stat.jean or lab.nadia" />
                 </div>
                 <div>
                   <label for="setupStaffName">Full Name</label>
-                  <input id="setupStaffName" required placeholder="Dr. Nkeng" />
+                  <input id="setupStaffName" required placeholder="Full Name" />
+                </div>
+                <div>
+                  <label for="setupStaffRole">Hospital Role</label>
+                  <select id="setupStaffRole" required></select>
                 </div>
                 <div>
                   <label for="setupStaffPin">Local PIN (4+)</label>
                   <input id="setupStaffPin" type="password" required minlength="4" placeholder="1234" />
                 </div>
-                <button type="submit" class="btn-sm btn-sm-primary">Add / Update PIN</button>
+                <button type="submit" class="btn-sm btn-sm-primary">Add / Update Staff</button>
               </form>
-              <div id="setupStaffList" class="mt-12"></div>
+              <div id="setupStaffList" class="mt-12 table-scroll"></div>
             </div>
           </div>
 
-          <!-- Panel 5: Local Network (LAN) Collaboration -->
+          <!-- Panel 8: Local Network (LAN) Collaboration -->
           <div id="panelLan" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Local Network Collaboration</h2>
+                <h2>Local Network (LAN) Collaboration &amp; Mobile QR Handoff</h2>
                 <div class="sub">
-                  Auto-detects OPES Desktop workstations &amp; pairs with the mobile app on the same
-                  hospital Wi-Fi
+                  Sync clinical documents &amp; Shared Folder files across hospital computers and continue open forms on Mobile over the same Wi-Fi
                 </div>
               </div>
               <button type="button" id="refreshPeersBtn" class="btn-sm">Scan Network</button>
@@ -637,8 +842,7 @@
               <div class="kv-label">This Workstation LAN Hub &amp; 6-Digit Pairing Code</div>
               <div class="kv-value mono kv-value-lg" id="lanHostInfo">—</div>
               <div class="row-sub mt-6">
-                Enter this address and pairing code inside another OPES Desktop computer or the OPES
-                Mobile app to exchange offline clinical documents over local Wi-Fi.
+                Enter this address and pairing code on another OPES Desktop computer or scan a document's Mobile QR code on the same hospital Wi-Fi.
               </div>
             </div>
             <div class="surface-box">
@@ -663,19 +867,16 @@
             <div id="peerList" class="doc-list"></div>
           </div>
 
-          <!-- Panel 6: Online Sync, Updates & 1-Year License -->
+          <!-- Panel 9: Online Sync, Updates & 1-Year License -->
           <div id="panelSync" class="hidden">
             <div class="topbar">
               <div>
                 <h2>Online Sync, Updates &amp; 1-Year License</h2>
                 <div class="sub">
-                  Synchronizes with <span class="mono" id="syncSubtitleUrl">https://opescdms.com</span> ·
-                  Offline Ed25519 verification
+                  Synchronizes with <span class="mono" id="syncSubtitleUrl">https://opescdms.com</span> · Offline Ed25519 verification
                 </div>
               </div>
-              <button type="button" id="wsImportLicBtn" class="btn-sm btn-sm-primary">
-                Import .opeslic License
-              </button>
+              <button type="button" id="wsImportLicBtn" class="btn-sm btn-sm-primary">Import .opeslic License</button>
             </div>
             <div class="grid-2">
               <div class="surface-box">
@@ -693,17 +894,13 @@
               <div class="flex-between">
                 <div>
                   <div class="kv-label">Software &amp; Clinical Form Catalog Updates</div>
-                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.0.3</div>
-                  <div class="row-sub mt-6" id="updDesc">
-                    Signed with Ed25519 · Catalog deltas verified with SHA-256
-                  </div>
+                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.0.4</div>
+                  <div class="row-sub mt-6" id="updDesc">Signed with Ed25519 · Catalog deltas verified with SHA-256</div>
                 </div>
                 <div class="toolbar-controls">
                   <button type="button" id="checkUpdatesBtn" class="btn-sm">Check for Updates</button>
                   <button type="button" id="updateCatalogBtn" class="btn-sm">Update Form Catalog</button>
-                  <button type="button" id="installUpdateBtn" class="btn-sm btn-sm-primary hidden">
-                    Download &amp; Install
-                  </button>
+                  <button type="button" id="installUpdateBtn" class="btn-sm btn-sm-primary hidden">Download &amp; Install</button>
                 </div>
               </div>
               <label class="check-row mt-12">
@@ -722,37 +919,39 @@
             </div>
           </div>
 
-          <!-- Panel 7: Offline Audit Trail & Local Backup / Restore -->
+          <!-- Panel 10: Cryptographic Trust, SHA-256 Audit Chain & Offline Backup -->
           <div id="panelAudit" class="hidden">
             <div class="topbar">
               <div>
-                <h2>Tamper-Evident Audit Chain &amp; Offline Backup</h2>
+                <h2>Workstation Trust, Audit Chain &amp; Offline Backup</h2>
                 <div class="sub">
-                  Verify SHA-256 hash-chained local events and export or restore checksummed offline backups
+                  Ed25519 document signing identity, tamper-evident SHA-256 audit log, and checksummed offline backups
                 </div>
               </div>
               <div class="toolbar-controls">
                 <button type="button" id="refreshAuditBtn" class="btn-sm">Verify Chain</button>
-                <button type="button" id="exportBackupBtn" class="btn-sm btn-sm-teal">
-                  Export Offline Backup (.json)
-                </button>
-                <button type="button" id="importBackupBtn" class="btn-sm btn-sm-primary">
-                  Restore Backup (.json)
-                </button>
+                <button type="button" id="exportBackupBtn" class="btn-sm btn-sm-teal">Export Offline Backup (.json)</button>
+                <button type="button" id="importBackupBtn" class="btn-sm btn-sm-primary">Restore Backup (.json)</button>
               </div>
             </div>
 
-            <div id="auditVerifyBanner" class="alert ok">
-              Checking local SHA-256 audit chain integrity…
+            <div class="surface-box">
+              <div class="kv-label">Workstation Cryptographic Document Trust Authority</div>
+              <div class="kv-value mono" id="trustKeySummary">Ed25519-SHA256 · Loading…</div>
+              <div class="row-sub mt-6" id="trustProtectionSummary">
+                Every clinical document saved or printed on this workstation is signed with an OS-protected Ed25519 key and embedded in its A4 QR code for instant offline verification.
+              </div>
             </div>
+
+            <div id="auditVerifyBanner" class="alert ok">Checking local SHA-256 audit chain integrity…</div>
 
             <div class="surface-box">
               <div class="section-heading mb-8">Recent Local Workstation Audit Events</div>
-              <div id="auditTableWrap"></div>
+              <div id="auditTableWrap" class="table-scroll"></div>
             </div>
           </div>
 
-          <!-- Panel 8: About & Contact (OPES Health Systems) -->
+          <!-- Panel 11: About & Contact -->
           <div id="panelAbout" class="hidden">
             <div class="topbar">
               <div>
@@ -766,44 +965,32 @@
                 <div>
                   <div class="brand-title-dark">OPES CDMS Desktop</div>
                   <div class="brand-sub brand-sub-muted" id="aboutVersionLine">
-                    Version 1.0.3 · Powered by OPES Health Systems
+                    Version 1.0.4 · Powered by OPES Health Systems
                   </div>
                 </div>
               </div>
               <p class="about-copy">
-                Clinical Document Management System built for continuous hospital care. Includes all
-                1,446+ structured clinical forms offline in a local database, A4 clinical document
-                preview, interactive editing, offline saving, local Staff PIN protection, tamper-evident
-                SHA-256 audit chaining, offline USB backup/restore, PDF &amp; JSON export, same-network
-                Desktop &amp; Mobile collaboration, signed updates, and secure synchronization with
-                your online account at opescdms.com.
+                Clinical Document Management System built for continuous hospital care. Includes all 1,446+
+                structured clinical forms and reports across 31 departments offline in SQLite, 18 hospital staff
+                roles, Ed25519 cryptographic document signing with A4 QR verification stamps, same-network
+                Desktop-to-Mobile QR handoff, inter-department Shared Folder for Printing House &amp; review,
+                Cloud AI Clinical Governance Assist, tamper-evident SHA-256 audit chaining, and secure
+                synchronization with opescdms.com.
               </p>
             </div>
             <div class="grid-2">
               <div class="surface-box">
                 <div class="kv-label">Support &amp; Partnerships</div>
                 <div class="kv-value mb-8">OPES Health Systems</div>
-                <div class="row-sub mt-6">
-                  Email: <span class="mono text-navy">contact@opeshealthsystems.com</span>
-                </div>
-                <div class="row-sub mt-6">
-                  Phone / WhatsApp: <span class="mono text-navy">+237 670 41 62 38</span>
-                </div>
-                <div class="row-sub mt-6">
-                  Location: <span class="text-navy">Bonamousadi, Douala, Cameroon</span>
-                </div>
+                <div class="row-sub mt-6">Email: <span class="mono text-navy">contact@opeshealthsystems.com</span></div>
+                <div class="row-sub mt-6">Phone / WhatsApp: <span class="mono text-navy">+237 670 41 62 38</span></div>
+                <div class="row-sub mt-6">Location: <span class="text-navy">Bonamousadi, Douala, Cameroon</span></div>
               </div>
               <div class="surface-box">
-                <div class="kv-label">Official Websites &amp; Data Safety</div>
-                <div class="row-sub mt-6">
-                  Organization: <span class="mono text-navy">https://opeshealthsystems.com</span>
-                </div>
-                <div class="row-sub mt-6">
-                  Online Sync Portal: <span class="mono text-navy">https://opescdms.com</span>
-                </div>
-                <div class="row-sub mt-6">
-                  License Safety: <span class="text-navy">Read-only export stays unlocked after expiry</span>
-                </div>
+                <div class="kv-label">Official Websites &amp; Security Standards</div>
+                <div class="row-sub mt-6">Organization: <span class="mono text-navy">https://opeshealthsystems.com</span></div>
+                <div class="row-sub mt-6">Online Sync Portal: <span class="mono text-navy">https://opescdms.com</span></div>
+                <div class="row-sub mt-6">Security: <span class="text-navy">Ed25519 Document Seals · OS Keychain / DPAPI · SHA-256 Audit Chain</span></div>
               </div>
             </div>
           </div>
@@ -815,6 +1002,30 @@
         </footer>
       </div>
     </section>
+
+    <!-- 3. Same-Network Mobile QR Handoff Modal -->
+    <div id="mobileQrModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="mobileQrTitle">
+      <div class="modal-card">
+        <div class="flex-between mb-12">
+          <div>
+            <h3 id="mobileQrTitle" class="section-heading">Continue Document on Mobile (Same Wi-Fi)</h3>
+            <div class="row-sub">Scan this QR code with any phone or tablet on the same hospital network</div>
+          </div>
+          <button type="button" id="closeMobileQrBtn" class="btn-sm">Close</button>
+        </div>
+        <div class="qr-modal-body">
+          <img id="mobileQrImg" class="qr-modal-img" alt="Mobile handoff QR code" />
+          <div class="qr-modal-meta">
+            <div class="kv-label">One-Time Local Network Link (20-min Expiry)</div>
+            <div id="mobileQrUrl" class="mono qr-url-box">—</div>
+            <div id="mobileQrExpires" class="row-sub mt-6">Valid on local hospital Wi-Fi only · No internet needed</div>
+            <div class="row-sub mt-6">
+              Edits saved on your phone immediately update this Desktop workstation and record in the SHA-256 audit log.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <script src="./app.js"></script>
   </body>

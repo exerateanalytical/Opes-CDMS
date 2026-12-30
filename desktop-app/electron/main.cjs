@@ -1,33 +1,42 @@
-const {app, BrowserWindow, Menu, dialog, ipcMain, session} = require('electron');
+const {app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, session, shell} = require('electron');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const {LocalOpesDatabase} = require('./db.cjs');
-const {LanPeerService} = require('./lan-peer.cjs');
+const {LocalOpesDatabase, HOSPITAL_ROLES} = require('./db.cjs');
+const {generateQrDataUrl, WorkstationTrustAuthority} = require('./doc-security.cjs');
+const {LanPeerService, resolveConfinedPath} = require('./lan-peer.cjs');
 const {getDeviceFingerprint, verifyOfflineLicense} = require('./license.cjs');
 const {performAccountSync} = require('./sync.cjs');
 const {DesktopUpdateService, isAllowedUpdateUrl} = require('./updater.cjs');
 
 const APP_ROOT = path.resolve(__dirname, '..');
+const MAX_SHARED_FILE_BYTES = 25 * 1024 * 1024;
+const ALLOWED_SHARED_EXTS = new Set([
+  '.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt', '.csv', '.json',
+  '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.rtf', '.html',
+]);
+
 let splashWindow = null;
 let mainWindow = null;
 let localDb = null;
+let trustAuthority = null;
 let lanPeer = null;
 let updater = null;
+let sharedFolderDir = '';
 let runtimeConfig = {
   syncEndpoint: 'https://opescdms.com',
-  version: '1.0.3',
+  version: '1.0.4',
 };
 let sessionBearerToken = '';
 let sessionUserEmail = '';
-let activeLocalStaff = null; // { staffId, fullName, role }
+let sessionUserRole = '';
+let activeLocalStaff = null; // { staffId, username, fullName, role }
 let pendingMfaChallengeToken = '';
 
-// Windows 10/11 taskbar & Start Menu app identity
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.opescdms.desktop');
 }
 
-// Enforce single running instance so SQLite and LAN ports never collide
 const gotSingleLock = app.requestSingleInstanceLock();
 if (!gotSingleLock) {
   app.quit();
@@ -78,7 +87,6 @@ function getLicenseSummary() {
 }
 
 function hardenWebContents(wc) {
-  // Block all popup windows and external navigation
   wc.setWindowOpenHandler(() => ({action: 'deny'}));
   wc.on('will-navigate', (event, targetUrl) => {
     if (!targetUrl.startsWith('file://')) {
@@ -93,11 +101,11 @@ function buildAppMenu() {
       label: 'File',
       submenu: [
         {
-          label: 'Print Current View',
+          label: 'Print Current Document / View',
           accelerator: 'CmdOrCtrl+P',
           click: () => {
             if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.print({printBackground: true});
+              mainWindow.webContents.send('opes:trigger-print');
             }
           },
         },
@@ -144,9 +152,10 @@ function buildAppMenu() {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
               title: 'About OPES CDMS Desktop',
-              message: `OPES CDMS Desktop v${runtimeConfig.version || '1.0.3'}`,
+              message: `OPES CDMS Desktop v${runtimeConfig.version || '1.0.4'}`,
               detail:
                 'Powered by OPES Health Systems\n' +
+                `Workstation Trust Key: ${trustAuthority ? trustAuthority.keyId : 'Ed25519'}\n` +
                 'Website: https://opeshealthsystems.com\n' +
                 'Sync Portal: https://opescdms.com\n' +
                 'Email: contact@opeshealthsystems.com\n' +
@@ -182,8 +191,8 @@ function createSplashWindow() {
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 820,
+    width: 1320,
+    height: 840,
     minWidth: 960,
     minHeight: 640,
     show: false,
@@ -195,6 +204,7 @@ function createMainWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      webSecurity: true,
       devTools: !app.isPackaged,
     },
   });
@@ -213,9 +223,8 @@ function createMainWindow() {
   };
 
   mainWindow.once('ready-to-show', () => {
-    setTimeout(revealMain, 650);
+    setTimeout(revealMain, 600);
   });
-  // Safety net so splash can never hang if ready-to-show is delayed
   setTimeout(revealMain, 4500);
 
   mainWindow.loadFile(path.join(APP_ROOT, 'renderer', 'index.html'));
@@ -236,10 +245,93 @@ function getActiveActorId() {
   return localDb.getOnboardingState().adminEmail || 'offline@local';
 }
 
+function getActiveActorRole() {
+  if (activeLocalStaff && activeLocalStaff.role) return activeLocalStaff.role;
+  if (sessionUserRole) return sessionUserRole;
+  return 'STAFF';
+}
+
+function saveAndSignDocument(docInput) {
+  const uid = docInput.uid || `DOC-${crypto.randomUUID()}`;
+  const existing = localDb.getLocalDocument(uid);
+  const nextVersion = existing ? existing.version_number + 1 : 1;
+  const candidate = {
+    ...docInput,
+    uid,
+    versionNumber: nextVersion,
+    createdByEmail: docInput.createdByEmail || getActiveActorId(),
+  };
+  const seal = trustAuthority ? trustAuthority.signDocument(candidate) : null;
+  return localDb.saveLocalDocument({
+    ...candidate,
+    docSha256: seal ? seal.sha256 : '',
+    docSignatureB64: seal ? seal.signatureB64 : '',
+    signerKeyId: seal ? seal.keyId : '',
+    signedAt: seal ? seal.signedAt : '',
+  });
+}
+
+function guessMime(filename) {
+  const ext = path.extname(String(filename || '')).toLowerCase();
+  const map = {
+    '.pdf': 'application/pdf',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.txt': 'text/plain',
+    '.csv': 'text/csv',
+    '.json': 'application/json',
+    '.html': 'text/html',
+    '.doc': 'application/msword',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.xls': 'application/vnd.ms-excel',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  };
+  return map[ext] || 'application/octet-stream';
+}
+
+function ingestSharedFileBuffer({filename, buffer, targetDesk, purpose, note, linkedDocUid}) {
+  const cleanName = path.basename(String(filename || 'shared-file.bin'));
+  const ext = path.extname(cleanName).toLowerCase();
+  if (ext && !ALLOWED_SHARED_EXTS.has(ext)) {
+    throw new Error(`File type ${ext} is blocked for workstation security. Allowed: PDF, Office, CSV, TXT, PNG, JPG, JSON.`);
+  }
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    throw new Error('Cannot share an empty file.');
+  }
+  if (buffer.length > MAX_SHARED_FILE_BYTES) {
+    throw new Error('File exceeds the 25 MB Shared Folder safety limit.');
+  }
+  fs.mkdirSync(sharedFolderDir, {recursive: true});
+  const id = `SHF-${crypto.randomUUID().slice(0, 12).toUpperCase()}`;
+  const {safeName, resolved} = resolveConfinedPath(sharedFolderDir, `${id}-${cleanName}`);
+  fs.writeFileSync(resolved, buffer);
+  const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
+
+  return localDb.addSharedFolderItem({
+    id,
+    filename: cleanName,
+    storedName: safeName,
+    mimeType: guessMime(cleanName),
+    sizeBytes: buffer.length,
+    sha256,
+    fromActor: getActiveActorId(),
+    fromRole: getActiveActorRole(),
+    targetDesk: String(targetDesk || 'PRINTING_HOUSE'),
+    purpose: String(purpose || 'FOR_PRINTING'),
+    status: 'OPEN',
+    note: String(note || ''),
+    linkedDocUid: String(linkedDocUid || ''),
+  });
+}
+
 function registerIpc() {
   ipcMain.handle('opes:bootstrap', () => ({
     config: {...runtimeConfig, syncEndpoint: getEffectiveSyncEndpoint()},
     stats: localDb.getStats(),
+    roles: HOSPITAL_ROLES,
+    trust: trustAuthority ? trustAuthority.getInfo() : null,
     onboarding: localDb.getOnboardingState(),
     syncGrace: localDb.getSyncGraceStatus(),
     license: getLicenseSummary(),
@@ -259,12 +351,14 @@ function registerIpc() {
   });
 
   ipcMain.handle('opes:dashboard-summary', () => localDb.getDashboardSummary());
+  ipcMain.handle('opes:reports-analytics', () => localDb.getReportsAnalytics());
 
   ipcMain.handle('opes:list-staff', () => localDb.listLocalStaff());
 
   ipcMain.handle('opes:create-staff-pin', (_evt, payload = {}) => {
     const created = localDb.upsertLocalStaff({
-      staffId: payload.staffId,
+      staffId: payload.staffId || payload.username,
+      username: payload.username || payload.staffId,
       fullName: payload.fullName,
       role: payload.role,
       pin: payload.pin,
@@ -279,7 +373,7 @@ function registerIpc() {
       pin: payload.pin,
     });
     if (!verified) {
-      throw new Error('Invalid Staff ID or PIN.');
+      throw new Error('Invalid Username, Staff ID, or PIN.');
     }
     activeLocalStaff = verified;
     return verified;
@@ -344,13 +438,12 @@ function registerIpc() {
       payload.departmentCode || '',
       payload.limit || 80,
       payload.offset || 0,
+      payload.documentType || '',
     ),
   );
 
   ipcMain.handle('opes:get-template', (_evt, code) => localDb.getTemplate(code));
-
   ipcMain.handle('opes:reseed-catalog', () => localDb.reseedFromBundle());
-
   ipcMain.handle('opes:get-document', (_evt, uid) => localDb.getLocalDocument(uid));
 
   ipcMain.handle('opes:save-document', (_evt, doc) => {
@@ -362,17 +455,234 @@ function registerIpc() {
     if (grace.readOnlyEnforced) {
       throw new Error('7-day offline verification reached. Sync to opescdms.com to resume editing (read-only export remains unlocked).');
     }
-    return localDb.saveLocalDocument({
-      ...(doc || {}),
-      createdByEmail: getActiveActorId(),
+    return saveAndSignDocument(doc || {});
+  });
+
+  ipcMain.handle('opes:verify-document', (_evt, uid) => {
+    const doc = localDb.getLocalDocument(uid);
+    if (!doc) throw new Error('Document not found in local database.');
+    if (!trustAuthority) throw new Error('Trust authority not initialized.');
+    return trustAuthority.verifyDocument(doc, doc.doc_signature_b64, doc.doc_sha256);
+  });
+
+  ipcMain.handle('opes:delete-document', (_evt, uid) => localDb.deleteLocalDocument(uid, getActiveActorId()));
+  ipcMain.handle('opes:list-documents', () => localDb.listLocalDocuments(150));
+
+  // QR Code generation (A4 clinical verification stamp + Mobile LAN handoff)
+  ipcMain.handle('opes:generate-qr', async (_evt, payload = {}) => {
+    const dataUrl = await generateQrDataUrl(payload.text || 'OPES-CDMS', payload.size || 220);
+    return {dataUrl};
+  });
+
+  ipcMain.handle('opes:create-mobile-handoff', async (_evt, payload = {}) => {
+    if (!lanPeer.running) lanPeer.start();
+    const handoff = lanPeer.createMobileHandoff(payload || {}, getActiveActorId());
+    const qrDataUrl = await generateQrDataUrl(handoff.url, 260);
+    return {...handoff, qrDataUrl};
+  });
+
+  // Shared Folder (Inter-Department Drop, Printing House & Review Hub)
+  ipcMain.handle('opes:shared-list', (_evt, filter = {}) =>
+    localDb.listSharedFolderItems(filter.targetDesk || '', filter.status || ''),
+  );
+
+  ipcMain.handle('opes:shared-pick-file', async (_evt, meta = {}) => {
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select File to Drop into Hospital Shared Folder',
+      properties: ['openFile'],
+      filters: [
+        {
+          name: 'Clinical & Office Documents',
+          extensions: ['pdf', 'png', 'jpg', 'jpeg', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'json'],
+        },
+      ],
+    });
+    if (picked.canceled || !picked.filePaths[0]) return {canceled: true};
+    const filePath = picked.filePaths[0];
+    const stat = fs.statSync(filePath);
+    if (stat.size > MAX_SHARED_FILE_BYTES) {
+      throw new Error('Selected file exceeds 25 MB Shared Folder limit.');
+    }
+    const buf = fs.readFileSync(filePath);
+    const item = ingestSharedFileBuffer({
+      filename: path.basename(filePath),
+      buffer: buf,
+      targetDesk: meta.targetDesk,
+      purpose: meta.purpose,
+      note: meta.note,
+    });
+    return {canceled: false, item};
+  });
+
+  ipcMain.handle('opes:shared-drop-buffer', (_evt, payload = {}) => {
+    const buf = Buffer.from(String(payload.base64 || ''), 'base64');
+    return ingestSharedFileBuffer({
+      filename: payload.filename || 'dropped-file.pdf',
+      buffer: buf,
+      targetDesk: payload.targetDesk,
+      purpose: payload.purpose,
+      note: payload.note,
     });
   });
 
-  ipcMain.handle('opes:delete-document', (_evt, uid) => {
-    return localDb.deleteLocalDocument(uid, getActiveActorId());
+  ipcMain.handle('opes:shared-send-doc', async (_evt, payload = {}) => {
+    const doc = localDb.getLocalDocument(payload.uid);
+    if (!doc) throw new Error('Save the clinical document first before sending it to the Shared Folder.');
+    const pdfBuf = await mainWindow.webContents.printToPDF({
+      printBackground: true,
+      pageSize: 'A4',
+      landscape: Boolean(payload.landscape),
+      margins: {top: 0.4, bottom: 0.4, left: 0.4, right: 0.4},
+    });
+    const cleanName = `${doc.template_code || 'OPES'}-${doc.patient_mrn || doc.uid}.pdf`.replace(/[^a-zA-Z0-9._-]/g, '_');
+    return ingestSharedFileBuffer({
+      filename: cleanName,
+      buffer: pdfBuf,
+      targetDesk: payload.targetDesk || 'PRINTING_HOUSE',
+      purpose: payload.purpose || 'FOR_PRINTING',
+      note: payload.note || `Clinical document ${doc.title} (${doc.uid})`,
+      linkedDocUid: doc.uid,
+    });
   });
 
-  ipcMain.handle('opes:list-documents', () => localDb.listLocalDocuments(150));
+  ipcMain.handle('opes:shared-status', (_evt, payload = {}) =>
+    localDb.updateSharedFolderStatus(payload.id, payload.status, getActiveActorId()),
+  );
+
+  ipcMain.handle('opes:shared-comment', (_evt, payload = {}) =>
+    localDb.addSharedFolderComment(payload.id, {
+      actor: getActiveActorId(),
+      role: getActiveActorRole(),
+      text: payload.text,
+    }),
+  );
+
+  ipcMain.handle('opes:shared-verify', (_evt, id) => {
+    const item = localDb.getSharedFolderItem(id);
+    if (!item || !item.stored_name) throw new Error('Shared file record not found.');
+    const {resolved} = resolveConfinedPath(sharedFolderDir, item.stored_name);
+    if (!fs.existsSync(resolved)) return {valid: false, reason: 'File binary is missing on this workstation.'};
+    const actualSha = crypto.createHash('sha256').update(fs.readFileSync(resolved)).digest('hex');
+    const valid = !item.sha256 || actualSha === item.sha256;
+    return {
+      valid,
+      actualSha,
+      expectedSha: item.sha256,
+      reason: valid ? 'SHA-256 file integrity verified cleanly.' : 'File checksum mismatch detected!',
+    };
+  });
+
+  ipcMain.handle('opes:shared-open', async (_evt, id) => {
+    const item = localDb.getSharedFolderItem(id);
+    if (!item || !item.stored_name) throw new Error('Shared file not found.');
+    const {resolved} = resolveConfinedPath(sharedFolderDir, item.stored_name);
+    if (!fs.existsSync(resolved)) throw new Error('File is not stored locally yet.');
+    const errMsg = await shell.openPath(resolved);
+    if (errMsg) throw new Error(errMsg);
+    return {opened: true};
+  });
+
+  ipcMain.handle('opes:shared-print', async (_evt, id) => {
+    const item = localDb.getSharedFolderItem(id);
+    if (!item || !item.stored_name) throw new Error('Shared file not found.');
+    const {resolved} = resolveConfinedPath(sharedFolderDir, item.stored_name);
+    if (!fs.existsSync(resolved)) throw new Error('File is not stored locally yet.');
+    const ext = path.extname(resolved).toLowerCase();
+    if (['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.txt', '.html'].includes(ext)) {
+      const printWin = new BrowserWindow({
+        show: false,
+        webPreferences: {contextIsolation: true, nodeIntegration: false, sandbox: true},
+      });
+      await printWin.loadFile(resolved);
+      printWin.webContents.print({silent: false, printBackground: true}, () => {
+        if (!printWin.isDestroyed()) printWin.close();
+      });
+    } else {
+      await shell.openPath(resolved);
+    }
+    localDb.updateSharedFolderStatus(item.id, 'PRINTED', getActiveActorId());
+    return {printed: true, id: item.id};
+  });
+
+  ipcMain.handle('opes:shared-save-copy', async (_evt, id) => {
+    const item = localDb.getSharedFolderItem(id);
+    if (!item || !item.stored_name) throw new Error('Shared file not found.');
+    const {resolved} = resolveConfinedPath(sharedFolderDir, item.stored_name);
+    if (!fs.existsSync(resolved)) throw new Error('File not found on disk.');
+    const out = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save Copy from Shared Folder',
+      defaultPath: item.filename,
+    });
+    if (out.canceled || !out.filePath) return {canceled: true};
+    fs.copyFileSync(resolved, out.filePath);
+    return {canceled: false, filePath: out.filePath};
+  });
+
+  ipcMain.handle('opes:shared-delete', (_evt, id) => {
+    const res = localDb.deleteSharedFolderItem(id, getActiveActorId());
+    if (res.deleted && res.storedName) {
+      try {
+        const {resolved} = resolveConfinedPath(sharedFolderDir, res.storedName);
+        if (fs.existsSync(resolved)) fs.unlinkSync(resolved);
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+    return res;
+  });
+
+  // AI Clinical Governance Proxy (Calls opescdms.com server-side Gemini Interactions API — zero keys on desktop)
+  ipcMain.handle('opes:ai-assist', async (_evt, payload = {}) => {
+    const baseUrl = getEffectiveSyncEndpoint();
+    if (!sessionBearerToken) {
+      throw new Error(
+        'Cloud AI Clinical Assistant requires an active opescdms.com online sign-in. Sign in under Hospital Setup (or Login Gate -> Online Account) while connected to Wi-Fi.',
+      );
+    }
+    const mode = String(payload.mode || 'presign-coach');
+    let endpoint = '/api/v1/ai-governance/presign-coach';
+    let body = {};
+    if (mode === 'presign-coach') {
+      endpoint = '/api/v1/ai-governance/presign-coach';
+      body = {
+        title: String(payload.title || 'Draft Clinical Document'),
+        documentType: String(payload.documentType || 'FORM'),
+        departmentCode: String(payload.departmentCode || 'GEN'),
+        formText: String(payload.text || ''),
+      };
+    } else if (mode === 'plain-language') {
+      endpoint = '/api/v1/ai-governance/plain-language';
+      body = {
+        title: String(payload.title || 'Clinical Document'),
+        documentType: String(payload.documentType || 'CONSENT'),
+        language: String(payload.language || 'English'),
+        text: String(payload.text || ''),
+      };
+    } else if (mode === 'pii-scan') {
+      endpoint = '/api/v1/ai-governance/pii-redaction-scan';
+      body = {text: String(payload.text || '')};
+    } else if (mode === 'policy-qa') {
+      endpoint = '/api/v1/ai-governance/policy-qa';
+      body = {question: String(payload.question || payload.text || '')};
+    } else {
+      throw new Error('Unsupported AI Assist mode.');
+    }
+
+    const res = await fetch(`${baseUrl}${endpoint}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${sessionBearerToken}`,
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `AI service returned HTTP ${res.status}.`);
+    }
+    localDb.appendAudit('DESKTOP_AI_ASSIST', getActiveActorId(), {mode});
+    return data;
+  });
 
   ipcMain.handle('opes:audit-events', () => ({
     verification: localDb.verifyAuditChain(),
@@ -413,7 +723,6 @@ function registerIpc() {
     };
   });
 
-  // Read-only export stays unlocked even after Day 7 or license expiry
   ipcMain.handle('opes:export-document-pdf', async (_evt, payload = {}) => {
     const suggested = String(payload.filename || 'opes-clinical-document.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
     const result = await dialog.showSaveDialog(mainWindow, {
@@ -425,10 +734,11 @@ function registerIpc() {
     const pdfBuf = await mainWindow.webContents.printToPDF({
       printBackground: true,
       pageSize: 'A4',
+      landscape: Boolean(payload.landscape),
       margins: {top: 0.4, bottom: 0.4, left: 0.4, right: 0.4},
     });
     fs.writeFileSync(result.filePath, pdfBuf);
-    localDb.appendAudit('DOCUMENT_EXPORTED_PDF', sessionUserEmail || 'offline@local', {
+    localDb.appendAudit('DOCUMENT_EXPORTED_PDF', getActiveActorId(), {
       uid: String(payload.uid || ''),
       file: path.basename(result.filePath),
     });
@@ -440,24 +750,48 @@ function registerIpc() {
     if (!doc) throw new Error('Document not found in local database.');
     const suggested = `${doc.template_code || 'OPES'}-${doc.uid}.json`.replace(/[^a-zA-Z0-9._-]/g, '_');
     const result = await dialog.showSaveDialog(mainWindow, {
-      title: 'Export Clinical Record (JSON)',
+      title: 'Export Cryptographically Signed Clinical Record (JSON)',
       defaultPath: suggested,
       filters: [{name: 'JSON Clinical Record', extensions: ['json']}],
     });
     if (result.canceled || !result.filePath) return {canceled: true};
-    fs.writeFileSync(result.filePath, JSON.stringify(doc, null, 2), 'utf8');
-    localDb.appendAudit('DOCUMENT_EXPORTED_JSON', sessionUserEmail || 'offline@local', {
+    const exportEnvelope = {
+      standard: 'OPES-CDMS-SIGNED-RECORD-V1',
+      exportedAt: new Date().toISOString(),
+      trustSeal: {
+        algorithm: 'Ed25519-SHA256',
+        keyId: doc.signer_key_id || (trustAuthority ? trustAuthority.keyId : ''),
+        sha256: doc.doc_sha256 || '',
+        signatureB64: doc.doc_signature_b64 || '',
+        publicKeyPem: trustAuthority ? trustAuthority.publicKeyPem : '',
+      },
+      record: doc,
+    };
+    fs.writeFileSync(result.filePath, JSON.stringify(exportEnvelope, null, 2), 'utf8');
+    localDb.appendAudit('DOCUMENT_EXPORTED_JSON', getActiveActorId(), {
       uid: doc.uid,
       file: path.basename(result.filePath),
     });
     return {canceled: false, filePath: result.filePath};
   });
 
-  ipcMain.handle('opes:print-view', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.print({printBackground: true});
-    }
-    return {ok: true};
+  ipcMain.handle('opes:print-view', (_evt, opts = {}) => {
+    return new Promise((resolve) => {
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        resolve({ok: false});
+        return;
+      }
+      mainWindow.webContents.print(
+        {
+          silent: false,
+          printBackground: true,
+          landscape: Boolean(opts && opts.landscape),
+        },
+        (success, failureReason) => {
+          resolve({ok: Boolean(success), failureReason: failureReason || ''});
+        },
+      );
+    });
   });
 
   ipcMain.handle('opes:import-license', async () => {
@@ -475,7 +809,7 @@ function registerIpc() {
       return {canceled: false, imported: false, verdict};
     }
     localDb.saveLicenseRecord(JSON.stringify(cert), new Date().toISOString());
-    localDb.appendAudit('LICENSE_IMPORTED', sessionUserEmail || 'desktop-admin', {
+    localDb.appendAudit('LICENSE_IMPORTED', getActiveActorId(), {
       licenseId: verdict.license?.licenseId,
       expiresAt: verdict.license?.expiresAt,
     });
@@ -506,6 +840,7 @@ function registerIpc() {
     if (data.token) {
       sessionBearerToken = data.token;
       sessionUserEmail = data.user?.email || String(payload.identifier || '').trim();
+      sessionUserRole = data.user?.role || '';
     }
     return {user: data.user || null, requiresMfa: false};
   });
@@ -531,6 +866,7 @@ function registerIpc() {
     if (data.token) {
       sessionBearerToken = data.token;
       sessionUserEmail = data.user?.email || '';
+      sessionUserRole = data.user?.role || '';
     }
     return {user: data.user || null};
   });
@@ -538,6 +874,7 @@ function registerIpc() {
   ipcMain.handle('opes:sign-out', () => {
     sessionBearerToken = '';
     sessionUserEmail = '';
+    sessionUserRole = '';
     pendingMfaChallengeToken = '';
     return {ok: true};
   });
@@ -550,7 +887,6 @@ function registerIpc() {
       localDb,
       deviceId: getDeviceFingerprint(),
     });
-    // Record the 7-day account verification check-in on opescdms.com
     const baseUrl = String(syncUrl).replace(/\/+$/, '');
     const licRow = localDb.getLicenseRecord();
     let licId = '';
@@ -588,18 +924,31 @@ function registerIpc() {
 if (gotSingleLock) {
   app.whenReady().then(() => {
     try {
-      // Deny unsolicited browser permissions (camera/mic/location/notifications)
       session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => {
         callback(false);
       });
 
       loadConfig();
+      const userDataDir = app.getPath('userData');
+      sharedFolderDir = path.join(userDataDir, 'shared-folder');
+      fs.mkdirSync(sharedFolderDir, {recursive: true});
+
+      localDb = new LocalOpesDatabase(userDataDir, APP_ROOT);
+      trustAuthority = new WorkstationTrustAuthority(userDataDir, safeStorage);
       buildAppMenu();
-      localDb = new LocalOpesDatabase(app.getPath('userData'), APP_ROOT);
+
       lanPeer = new LanPeerService({
         localDb,
         nodeId: getDeviceFingerprint().slice(0, 12),
         getProfile: () => localDb.getOnboardingState(),
+        sharedFolderDir,
+        onMobileDocumentSaved: (docInput) => {
+          const saved = saveAndSignDocument(docInput);
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('opes:mobile-doc-updated', saved);
+          }
+          return saved;
+        },
       });
       updater = new DesktopUpdateService({
         app,
@@ -617,7 +966,6 @@ if (gotSingleLock) {
       createSplashWindow();
       createMainWindow();
 
-      // Silent background check once after startup (non-blocking, fails quietly when offline)
       setTimeout(() => {
         if (updater && updater.isAutoCheckEnabled()) {
           updater.checkForUpdates(getEffectiveSyncEndpoint()).catch(() => {});
