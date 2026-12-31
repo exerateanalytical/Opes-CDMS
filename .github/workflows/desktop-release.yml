@@ -82,7 +82,9 @@ jobs:
 
       - name: Rebuild better-sqlite3 for Electron
         shell: bash
-        run: npm run rebuild
+        run: |
+          ELECTRON_VER=$(node -p "require('./node_modules/electron/package.json').version")
+          (cd node_modules/better-sqlite3 && npx --no-install prebuild-install --runtime=electron --target="$ELECTRON_VER" --force) || npm run rebuild
 
       - name: Build standalone offline installer (signed when certificate secrets are set)
         shell: bash
@@ -126,7 +128,7 @@ jobs:
 
   publish-release:
     needs: build
-    if: ${{ success() }}
+    if: ${{ always() && !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

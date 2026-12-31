@@ -102,7 +102,7 @@ class DesktopUpdateService {
 
   getCurrentVersion() {
     const cfg = this.getConfig() || {};
-    return String(cfg.version || this.app.getVersion() || '1.0.5');
+    return String(cfg.version || this.app.getVersion() || '1.0.6');
   }
 
   isAutoCheckEnabled() {

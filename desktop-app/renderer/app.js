@@ -4446,7 +4446,7 @@ async function boot() {
   if (!window.opesDesktop || typeof window.opesDesktop.getBootstrap !== 'function') {
     showNotice(
       $('gateNotice'),
-      'Desktop bridge failed to initialize (window.opesDesktop missing). Please reinstall OPES CDMS Desktop v1.0.5.',
+      'Desktop bridge failed to initialize (window.opesDesktop missing). Please reinstall OPES CDMS Desktop v1.0.6.',
       'warn',
     );
     return;

@@ -613,13 +613,13 @@ async function run() {
 
     // Auto-Updater Service verification (enabled by default, semver comparison, clean loop start/stop)
     const updSvc = new DesktopUpdateService({
-      app: {isPackaged: false, getVersion: () => '1.0.5'},
+      app: {isPackaged: false, getVersion: () => '1.0.6'},
       appRoot: ROOT,
       localDb: db,
-      getConfig: () => ({version: '1.0.5', syncEndpoint: 'https://opescdms.com'}),
+      getConfig: () => ({version: '1.0.6', syncEndpoint: 'https://opescdms.com'}),
     });
     assert.equal(updSvc.isAutoCheckEnabled(), true, 'Auto-updates must be enabled by default');
-    assert.equal(compareSemver('1.0.6', '1.0.5'), 1, 'Semver comparison must detect newer version');
+    assert.equal(compareSemver('1.0.7', '1.0.6'), 1, 'Semver comparison must detect newer version');
     updSvc.setAutoCheckEnabled(false);
     assert.equal(updSvc.isAutoCheckEnabled(), false);
     updSvc.setAutoCheckEnabled(true);
@@ -634,7 +634,7 @@ async function run() {
 
     db.close();
     console.log(
-      `[OPES-VERIFY] PASS v1.0.5 · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified`,
+      `[OPES-VERIFY] PASS v1.0.6 · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified`,
     );
   } finally {
     fs.rmSync(tmpDir, {recursive: true, force: true});

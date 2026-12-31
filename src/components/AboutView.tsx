@@ -90,7 +90,7 @@ export function AboutView({
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <span className="font-semibold text-teal-clinical">Opes Health Systems</span>
               <span aria-hidden="true">·</span>
-              <span>OPES CDMS v1.0.5</span>
+              <span>OPES CDMS v1.0.6</span>
               {branding?.hospitalName && branding.hospitalName !== 'OPES CDMS' && (
                 <>
                   <span aria-hidden="true">·</span>

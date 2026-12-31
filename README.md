@@ -4,7 +4,7 @@
 Official Platform: [opescdms.com](https://opescdms.com) · Contact: [contact@opeshealthsystems.com](mailto:contact@opeshealthsystems.com) · Repository: [`exerateanalytical/Opes-CDMS`](https://github.com/exerateanalytical/Opes-CDMS)
 
 > **GitHub Repository Summary**  
-> Enterprise Clinical Document Management System built by **OPES Health Systems** — combining Web/PWA, offline-first Electron Desktop (`v1.0.5`), and native Expo Mobile (iOS/Android) with **1,560 structured clinical and hospital operations forms** across **31 departments** (**64,054+ validated fields**), Ed25519 QR-verified printing, Document & Receipt Studio, AES-256-GCM LAN collaboration, FHIR R4 / DHIS2 interoperability, and Clinical Trial EDC/eTMF compliance.
+> Enterprise Clinical Document Management System built by **OPES Health Systems** — combining Web/PWA, offline-first Electron Desktop (`v1.0.6`), and native Expo Mobile (iOS/Android) with **1,560 structured clinical and hospital operations forms** across **31 departments** (**64,054+ validated fields**), Ed25519 QR-verified printing, Document & Receipt Studio, AES-256-GCM LAN collaboration, FHIR R4 / DHIS2 interoperability, and Clinical Trial EDC/eTMF compliance.
 
 ---
 
@@ -13,7 +13,7 @@ Official Platform: [opescdms.com](https://opescdms.com) · Contact: [contact@ope
 1. [About OPES Health Systems](#about-opes-health-systems)
 2. [Platform Overview (3 Apps, 1 Ecosystem)](#platform-overview-3-apps-1-ecosystem)
 3. [Core Capabilities](#core-capabilities)
-4. [Desktop Edition (`desktop-app/` · v1.0.5)](#desktop-edition-desktop-app--v105)
+4. [Desktop Edition (`desktop-app/` · v1.0.6)](#desktop-edition-desktop-app--v106)
 5. [Mobile Edition (`expo-app/` · Expo SDK 52)](#mobile-edition-expo-app--expo-sdk-52)
 6. [Web Platform, API & PWA (`src/`, `server.ts`)](#web-platform-api--pwa-src-serverts)
 7. [Licensing & Usage Tracks](#licensing--usage-tracks)
@@ -42,8 +42,8 @@ OPES CDMS ships as a unified monorepo powering three coordinated runtimes:
 | Runtime | Path | Stack | Primary Role |
 | :--- | :--- | :--- | :--- |
 | **Web, API & PWA** | `src/`, `server.ts` | React 19, TypeScript, Vite, Tailwind CSS 4, Express, PostgreSQL + Drizzle ORM, Firebase Admin/Auth | Multi-tenant hospital workspace, public verification portals, Developer Forms API, cloud sync, admin & licensing authority |
-| **Desktop Edition (`v1.0.5`)** | `desktop-app/` | Electron 33, `better-sqlite3` (with JSON fallback), `electron-updater`, Ed25519 verifier | Offline-first hospital workstation app with Document & Receipt Studio, local staff PIN/RBAC, `@username` Shared Folder workflows, and AES-256-GCM LAN collaboration |
-| **Mobile Edition (`v1.0.5`)** | `expo-app/` | Expo SDK 52, React Native 0.76, Expo Router, `expo-camera`, `expo-secure-store`, `expo-updates` | Native iOS & Android bedside companion for inpatient care, vitals/NEWS2, camera OCR-to-Ward scanning, QR handoff, and shift-ready mobile workflows |
+| **Desktop Edition (`v1.0.6`)** | `desktop-app/` | Electron 33, `better-sqlite3` (with JSON fallback), `electron-updater`, Ed25519 verifier | Offline-first hospital workstation app with Document & Receipt Studio, local staff PIN/RBAC, `@username` Shared Folder workflows, and AES-256-GCM LAN collaboration |
+| **Mobile Edition (`v1.0.6`)** | `expo-app/` | Expo SDK 52, React Native 0.76, Expo Router, `expo-camera`, `expo-secure-store`, `expo-updates` | Native iOS & Android bedside companion for inpatient care, vitals/NEWS2, camera OCR-to-Ward scanning, QR handoff, and shift-ready mobile workflows |
 
 ---
 
@@ -61,7 +61,7 @@ OPES CDMS ships as a unified monorepo powering three coordinated runtimes:
 
 ---
 
-## Desktop Edition (`desktop-app/` · v1.0.5)
+## Desktop Edition (`desktop-app/` · v1.0.6)
 
 Designed for hospital workstations that must keep operating reliably with **zero internet connection**:
 
@@ -181,7 +181,7 @@ Opes-CDMS/
 │   ├── db/               # Drizzle ORM schema & PostgreSQL config
 │   ├── hooks/            # React hooks (PWA install, etc.)
 │   └── lib/              # Helpers & clinical HTML/PDF renderers
-├── desktop-app/          # Electron 33 offline-first desktop app (v1.0.5)
+├── desktop-app/          # Electron 33 offline-first desktop app (v1.0.6)
 │   ├── electron/         # Main process, preload, SQLite store, Ed25519 license, AES-256-GCM LAN peer
 │   ├── renderer/         # Studio, catalog, collaboration, print/thermal UI (EN/FR i18n)
 │   ├── seed/             # Bundled 1,560-template / 31-department catalog JSON

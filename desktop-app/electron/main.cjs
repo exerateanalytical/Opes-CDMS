@@ -26,7 +26,7 @@ let updater = null;
 let sharedFolderDir = '';
 let runtimeConfig = {
   syncEndpoint: 'https://opescdms.com',
-  version: '1.0.5',
+  version: '1.0.6',
 };
 let sessionBearerToken = '';
 let sessionUserEmail = '';
@@ -185,7 +185,7 @@ function buildAppMenu() {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
               title: 'About OPES CDMS Desktop',
-              message: `OPES CDMS Desktop v${runtimeConfig.version || '1.0.5'}`,
+              message: `OPES CDMS Desktop v${runtimeConfig.version || '1.0.6'}`,
               detail:
                 'Powered by Opes Health Systems\n' +
                 'Lead Developer: Jude Nshome\n' +

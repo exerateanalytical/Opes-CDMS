@@ -648,7 +648,7 @@ export function PublicChrome({
               <ul className="space-y-1.5 text-xs text-slate-600">
                 <li><button type="button" onClick={() => go('/pricing')} className="hover:text-navy cursor-pointer text-start">{t('footer.plansPricing')}</button></li>
                 <li><button type="button" onClick={() => go('/downloads')} className={`hover:text-navy cursor-pointer text-start ${active === 'downloads' ? 'font-semibold text-navy' : 'font-medium text-navy'}`}>Desktop &amp; Mobile Apps</button></li>
-                <li><button type="button" onClick={() => go('/desktop')} className="hover:text-navy cursor-pointer text-start">Desktop App (v1.0.5)</button></li>
+                <li><button type="button" onClick={() => go('/desktop')} className="hover:text-navy cursor-pointer text-start">Desktop App (v1.0.6)</button></li>
                 <li><button type="button" onClick={() => go('/mobile')} className={`hover:text-navy cursor-pointer text-start ${active === 'mobile-design' ? 'font-semibold text-navy' : ''}`}>Mobile App Preview</button></li>
                 <li><button type="button" onClick={() => go('/patient-portal')} className="hover:text-navy font-medium text-navy cursor-pointer text-start">Patient Health Portal</button></li>
                 <li><button type="button" onClick={onOpenVerify} className="hover:text-navy cursor-pointer text-start">{t('nav.verifyPrintedDoc')}</button></li>

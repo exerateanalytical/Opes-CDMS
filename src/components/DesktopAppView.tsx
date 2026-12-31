@@ -226,13 +226,13 @@ export function DesktopAppView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.5'}.zip`;
+      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.6'}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
       setDownloadNote(
-        `Downloaded v${keyInfo?.desktopVersion || '1.0.5'} bundle with ${Number(tplCount).toLocaleString()} forms, offline onboarding wizard, LAN peer server, About & Contact page, and https://opescdms.com sync config.`,
+        `Downloaded v${keyInfo?.desktopVersion || '1.0.6'} bundle with ${Number(tplCount).toLocaleString()} forms, offline onboarding wizard, LAN peer server, About & Contact page, and https://opescdms.com sync config.`,
       );
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'Unable to download desktop package.');
@@ -457,7 +457,7 @@ export function DesktopAppView({
             <div className="text-xs font-medium text-slate-500">
               <span>OPES CDMS Desktop</span>
               <span aria-hidden="true" className="mx-2 text-slate-300">·</span>
-              <span className="font-mono tabular-nums">v{keyInfo?.desktopVersion || '1.0.5'}</span>
+              <span className="font-mono tabular-nums">v{keyInfo?.desktopVersion || '1.0.6'}</span>
               <span aria-hidden="true" className="mx-2 text-slate-300">·</span>
               <span>Powered by OPES Health Systems</span>
             </div>
@@ -642,7 +642,7 @@ export function DesktopAppView({
                 </div>
                 <a
                   href="/api/v1/desktop/download"
-                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.5'}.zip`}
+                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.6'}.zip`}
                   className="block truncate font-mono text-xs text-teal-clinical hover:underline pt-1"
                 >
                   {directDownloadUrl}

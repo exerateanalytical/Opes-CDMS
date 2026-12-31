@@ -10,7 +10,7 @@ export default ({config}: ConfigContext): ExpoConfig => ({
   name: 'OPES CDMS',
   slug: 'opes-cdms',
   scheme: 'opescdms',
-  version: '1.0.5',
+  version: '1.0.6',
   orientation: 'default',
   userInterfaceStyle: 'automatic',
   backgroundColor: '#FFFFFF',
