@@ -140,6 +140,7 @@ export function CommandPalette({
   const {t, primaryLang: lang, dir} = useLanguage();
   const [query, setQuery] = useState('');
   const [remote, setRemote] = useState<RemoteSearchResponse | null>(null);
+  const [opsResults, setOpsResults] = useState<Array<{kind: string; id: string; title: string; subtitle: string; route: string}>>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -211,14 +212,18 @@ export function CommandPalette({
     setLoadingRemote(true);
     const timer = window.setTimeout(async () => {
       try {
-        const res = await authFetch(
-          `/api/v1/search?q=${encodeURIComponent(trimmed)}&scope=ALL&limit=8`,
-          {signal: controller.signal},
-        );
+        const [res, opsRes] = await Promise.all([
+          authFetch(`/api/v1/search?q=${encodeURIComponent(trimmed)}&scope=ALL&limit=8`, {signal: controller.signal}),
+          authFetch(`/api/v1/search/ops?q=${encodeURIComponent(trimmed)}`, {signal: controller.signal}).catch(() => null),
+        ]);
         if (res.ok) {
           const data = (await res.json()) as RemoteSearchResponse;
           paletteCache.set(cacheKey, data);
           setRemote(data);
+        }
+        if (opsRes && opsRes.ok) {
+          const opsData = (await opsRes.json()) as {results?: typeof opsResults};
+          setOpsResults(Array.isArray(opsData.results) ? opsData.results : []);
         }
       } catch {
         // ignore abort
@@ -368,6 +373,22 @@ export function CommandPalette({
       }
     }
 
+    if (q && opsResults.length > 0) {
+      for (const op of opsResults.slice(0, 6)) {
+        list.push({
+          id: `ops:${op.id}`,
+          group: 'Records',
+          title: op.title,
+          subtitle: `${op.kind} · ${op.subtitle}`,
+          icon: FileText,
+          action: () => {
+            onNavigate(op.route);
+            onClose();
+          },
+        });
+      }
+    }
+
     return list;
   }, [
     documents,
@@ -378,6 +399,7 @@ export function CommandPalette({
     onOpenOcrScanner,
     onOpenTemplate,
     onOpenVault,
+    opsResults,
     onSelectPatient,
     patients,
     query,

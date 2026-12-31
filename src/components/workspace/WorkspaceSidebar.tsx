@@ -116,10 +116,14 @@ export function WorkspaceSidebar({
             <button
               type="button"
               onClick={onToggleRoleFilter}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold rounded-md border border-slate-200 bg-slate-50/70 text-slate-600 hover:text-navy hover:border-slate-300 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs font-medium rounded-md border border-slate-200 bg-slate-50 text-slate-700 hover:text-navy hover:border-navy transition-colors cursor-pointer"
             >
-              <span>{roleFilterActive ? `Role view${roleLabel ? ` · ${roleLabel}` : ''}` : 'Showing all modules'}</span>
-              <span className="text-teal-clinical">{roleFilterActive ? 'Show all' : 'Focus'}</span>
+              <span className="truncate font-semibold text-navy">
+                {roleFilterActive ? `${roleLabel || 'Role'} Focus` : 'All Hospital Modules'}
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                {roleFilterActive ? 'Show all' : 'Focus'}
+              </span>
             </button>
           )}
           {lifecycleNavGroups.map((group, groupIndex) => {
@@ -188,7 +192,7 @@ export function WorkspaceSidebar({
                         >
                           <Icon
                             className={`w-[18px] h-[18px] shrink-0 ${
-                              active ? 'text-white' : item.iconColor || 'text-navy'
+                              active ? 'text-white' : 'text-slate-600'
                             }`}
                           />
                           {!sidebarCollapsed && (

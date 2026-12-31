@@ -7,18 +7,30 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
+  Droplets,
   FlaskConical,
   Loader2,
   LogOut,
+  MonitorPlay,
   Pill,
   Plus,
   RefreshCw,
+  Scan,
   ScanText,
+  Scissors,
+  ShieldCheck,
   Sparkles,
   Stethoscope,
+  Users,
 } from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
 import {STANDARD_HOSPITAL_WARDS} from '../shared/ocr-ward-types.ts';
+import {NursingFlowsheetPanel} from './NursingFlowsheetPanel.tsx';
+import {OpdQueueDisplayModal} from './OpdQueueDisplayModal.tsx';
+import {DischargeRecallHubPanel} from './DischargeRecallHubPanel.tsx';
+import {SpecialtyClinicalSuitePanel} from './SpecialtyClinicalSuitePanel.tsx';
+import {WorkforceGovernancePanel} from './WorkforceGovernancePanel.tsx';
+import {DiagnosticsCriticalPanel} from './DiagnosticsCriticalPanel.tsx';
 import type {
   AppointmentTriageStatus,
   BedStatusCode,
@@ -33,7 +45,7 @@ import type {
 } from '../shared/clinical-ops-types.ts';
 import type {PatientRecord} from '../shared/types.ts';
 
-type CareHubTab = 'beds' | 'sbar' | 'emar' | 'triage' | 'cpoe';
+type CareHubTab = 'beds' | 'sbar' | 'emar' | 'flowsheet' | 'triage' | 'cpoe' | 'continuity' | 'specialty' | 'diagnostics' | 'workforce';
 
 interface ClinicalWardOperationsViewProps {
   patients: PatientRecord[];
@@ -87,10 +99,37 @@ export function ClinicalWardOperationsView({
 
   // Domain state
   const [beds, setBeds] = useState<WardBedRecord[]>([]);
+  const [bedNursingMap, setBedNursingMap] = useState<
+    Record<string, {assignedNurse: string; acuityLevel: SbarAcuity; fallRisk: boolean; oxygenSupport: string}>
+  >({});
+  const [editingBedNursing, setEditingBedNursing] = useState<{
+    wardUnit: string;
+    bedLabel: string;
+    assignedNurse: string;
+    acuityLevel: SbarAcuity;
+    fallRisk: boolean;
+    oxygenSupport: string;
+  } | null>(null);
   const [handovers, setHandovers] = useState<SbarHandoverRecord[]>([]);
   const [emarOrders, setEmarOrders] = useState<EmarMedicationOrder[]>([]);
+  const [emarEscalations, setEmarEscalations] = useState<
+    Array<{
+      id: number;
+      patientMrn: string;
+      patientName: string;
+      wardUnit: string;
+      bedLabel: string;
+      medication: string;
+      dose: string;
+      scheduledTime: string;
+      minutesOverdue: number;
+      severity: 'CRITICAL' | 'OVERDUE' | 'UPCOMING';
+      recommendedAction: string;
+    }>
+  >([]);
   const [triageEntries, setTriageEntries] = useState<OutpatientTriageEntry[]>([]);
   const [cpoeOrders, setCpoeOrders] = useState<CpoeOrderRecord[]>([]);
+  const [queueDisplayOpen, setQueueDisplayOpen] = useState(false);
 
   // Bed transfer / add bed modals
   const [transferPatient, setTransferPatient] = useState<{
@@ -172,10 +211,35 @@ export function ClinicalWardOperationsView({
     setLoading(true);
     try {
       if (targetTab === 'beds') {
-        const res = await authFetch('/api/v1/ward-ops/beds');
+        const [res, nurseRes] = await Promise.all([
+          authFetch('/api/v1/ward-ops/beds'),
+          authFetch('/api/v1/ward-ops/bed-nursing'),
+        ]);
         if (res.ok) {
           const data = (await res.json()) as {beds: WardBedRecord[]};
           setBeds(data.beds ?? []);
+        }
+        if (nurseRes.ok) {
+          const nData = (await nurseRes.json()) as {
+            assignments: Array<{
+              wardUnit: string;
+              bedLabel: string;
+              assignedNurse: string;
+              acuityLevel: SbarAcuity;
+              fallRisk: boolean;
+              oxygenSupport: string;
+            }>;
+          };
+          const map: Record<string, {assignedNurse: string; acuityLevel: SbarAcuity; fallRisk: boolean; oxygenSupport: string}> = {};
+          for (const a of nData.assignments || []) {
+            map[`${a.wardUnit}::${a.bedLabel}`] = {
+              assignedNurse: a.assignedNurse,
+              acuityLevel: a.acuityLevel,
+              fallRisk: a.fallRisk,
+              oxygenSupport: a.oxygenSupport,
+            };
+          }
+          setBedNursingMap(map);
         }
       } else if (targetTab === 'sbar') {
         const res = await authFetch('/api/v1/ward-ops/sbar');
@@ -184,10 +248,17 @@ export function ClinicalWardOperationsView({
           setHandovers(data.handovers ?? []);
         }
       } else if (targetTab === 'emar') {
-        const res = await authFetch('/api/v1/ward-ops/emar');
+        const [res, escRes] = await Promise.all([
+          authFetch('/api/v1/ward-ops/emar'),
+          authFetch('/api/v1/ward-ops/emar/escalations'),
+        ]);
         if (res.ok) {
           const data = (await res.json()) as {orders: EmarMedicationOrder[]};
           setEmarOrders(data.orders ?? []);
+        }
+        if (escRes.ok) {
+          const eData = (await escRes.json()) as {escalations: typeof emarEscalations};
+          setEmarEscalations(eData.escalations ?? []);
         }
       } else if (targetTab === 'triage') {
         const res = await authFetch('/api/v1/ward-ops/appointments');
@@ -508,8 +579,13 @@ export function ClinicalWardOperationsView({
             {id: 'beds', label: 'Live Bed Board', icon: BedDouble},
             {id: 'sbar', label: 'SBAR Handover', icon: ClipboardCheck},
             {id: 'emar', label: 'eMAR & Pharmacy', icon: Pill},
-            {id: 'triage', label: 'Appointments & ED Triage', icon: CalendarClock},
+            {id: 'flowsheet', label: 'Fluid I/O & Care Plan', icon: Droplets},
+            {id: 'triage', label: 'OPD Queue & ED Triage', icon: CalendarClock},
             {id: 'cpoe', label: 'CPOE Lab & Imaging', icon: FlaskConical},
+            {id: 'continuity', label: 'Discharge & Recalls', icon: Users},
+            {id: 'specialty', label: 'Specialty Units', icon: Scissors},
+            {id: 'diagnostics', label: 'Diagnostics & Critical', icon: Scan},
+            {id: 'workforce', label: 'Workforce & Registry', icon: ShieldCheck},
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -690,8 +766,81 @@ export function ClinicalWardOperationsView({
             </form>
           )}
 
+          {editingBedNursing && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await authFetch('/api/v1/ward-ops/bed-nursing', {
+                  method: 'POST',
+                  body: JSON.stringify(editingBedNursing),
+                });
+                if (res.ok) {
+                  onToast(`Nurse assignment saved for ${editingBedNursing.bedLabel}.`);
+                  setEditingBedNursing(null);
+                  await loadActiveTab('beds');
+                }
+              }}
+              className="bg-slate-50 border border-slate-300 rounded-md p-3.5 grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs"
+            >
+              <div className="sm:col-span-6 flex items-center justify-between">
+                <strong className="text-navy">
+                  Assign Nurse &amp; Acuity: {editingBedNursing.wardUnit} · {editingBedNursing.bedLabel}
+                </strong>
+                <button
+                  type="button"
+                  onClick={() => setEditingBedNursing(null)}
+                  className="text-slate-500 hover:text-navy cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+              <input
+                type="text"
+                placeholder="Assigned Nurse (e.g. Nurse Clara)"
+                value={editingBedNursing.assignedNurse}
+                onChange={(e) => setEditingBedNursing({...editingBedNursing, assignedNurse: e.target.value})}
+                className="h-8 rounded-md border border-slate-300 px-2.5 bg-white sm:col-span-2"
+              />
+              <select
+                value={editingBedNursing.acuityLevel}
+                onChange={(e) =>
+                  setEditingBedNursing({...editingBedNursing, acuityLevel: e.target.value as SbarAcuity})
+                }
+                className="h-8 rounded-md border border-slate-300 px-2.5 bg-white"
+              >
+                <option value="STABLE">STABLE</option>
+                <option value="WATCH">WATCH</option>
+                <option value="UNSTABLE">UNSTABLE</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+              <input
+                type="text"
+                placeholder="O2 support (e.g. 2L NC)"
+                value={editingBedNursing.oxygenSupport}
+                onChange={(e) => setEditingBedNursing({...editingBedNursing, oxygenSupport: e.target.value})}
+                className="h-8 rounded-md border border-slate-300 px-2.5 bg-white"
+              />
+              <label className="inline-flex items-center gap-1.5 text-slate-700 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={editingBedNursing.fallRisk}
+                  onChange={(e) => setEditingBedNursing({...editingBedNursing, fallRisk: e.target.checked})}
+                />
+                Fall Risk
+              </label>
+              <button
+                type="submit"
+                className="h-8 rounded-md bg-navy text-white font-semibold hover:bg-navy-hover cursor-pointer"
+              >
+                Save Assignment
+              </button>
+            </form>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-            {filteredBeds.map((bed) => (
+            {filteredBeds.map((bed) => {
+              const meta = bedNursingMap[`${bed.wardUnit}::${bed.bedLabel}`];
+              return (
               <div key={`${bed.wardUnit}-${bed.bedLabel}`} className="bg-white border border-slate-200 rounded-md p-3.5 flex flex-col justify-between gap-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
@@ -704,6 +853,18 @@ export function ClinicalWardOperationsView({
                     {bed.wardUnit}
                     {bed.isolationType ? ` · ${bed.isolationType}` : ''}
                   </div>
+                  {meta && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                      <span className={`font-mono font-bold ${ACUITY_COLOR[meta.acuityLevel]}`}>
+                        {meta.acuityLevel}
+                      </span>
+                      {meta.assignedNurse && (
+                        <span className="text-slate-600">· RN: {meta.assignedNurse}</span>
+                      )}
+                      {meta.fallRisk && <span className="text-amber-700 font-semibold">· Fall Risk</span>}
+                      {meta.oxygenSupport && <span className="text-sky-700 font-semibold">· O2 {meta.oxygenSupport}</span>}
+                    </div>
+                  )}
                   {bed.patientMrn ? (
                     <div className="pt-1 border-t border-slate-100">
                       <button
@@ -723,6 +884,22 @@ export function ClinicalWardOperationsView({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingBedNursing({
+                        wardUnit: bed.wardUnit,
+                        bedLabel: bed.bedLabel,
+                        assignedNurse: meta?.assignedNurse || '',
+                        acuityLevel: meta?.acuityLevel || 'STABLE',
+                        fallRisk: meta?.fallRisk || false,
+                        oxygenSupport: meta?.oxygenSupport || '',
+                      })
+                    }
+                    className="px-2 py-1 rounded border border-slate-200 text-[10px] font-semibold text-navy hover:bg-slate-50 cursor-pointer"
+                  >
+                    Nurse / Acuity
+                  </button>
                   {bed.patientMrn ? (
                     <>
                       <button
@@ -773,7 +950,8 @@ export function ClinicalWardOperationsView({
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -957,6 +1135,47 @@ export function ClinicalWardOperationsView({
             </button>
           </div>
 
+          {emarEscalations.length > 0 && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-3.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2 font-bold text-red-800">
+                <span className="inline-flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4" />
+                  Missed / Overdue eMAR Escalation Alerts ({emarEscalations.length})
+                </span>
+              </div>
+              <div className="divide-y divide-red-100">
+                {emarEscalations.slice(0, 5).map((esc) => (
+                  <div key={esc.id} className="py-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <strong className="text-red-900">{esc.patientName}</strong> ({esc.bedLabel || esc.wardUnit}) &mdash;{' '}
+                      {esc.medication} {esc.dose} · Due {esc.scheduledTime || 'TBD'}{' '}
+                      <span className="font-mono font-semibold text-red-700">
+                        [{esc.severity}
+                        {esc.minutesOverdue > 0 ? ` +${esc.minutesOverdue}m` : ''}]
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await authFetch(`/api/v1/ward-ops/emar/${esc.id}/escalate`, {
+                          method: 'POST',
+                          body: JSON.stringify({note: esc.recommendedAction}),
+                        });
+                        if (res.ok) {
+                          onToast(`Charge nurse alerted for ${esc.medication} (${esc.patientName}).`);
+                          await loadActiveTab('emar');
+                        }
+                      }}
+                      className="h-7 px-2.5 rounded-md bg-red-700 text-white text-[11px] font-semibold hover:bg-red-800 cursor-pointer"
+                    >
+                      Escalate Now
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {emarOpen && (
             <form onSubmit={handleCreateEmar} className="bg-white border border-slate-200 rounded-md p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
               <select
@@ -1108,14 +1327,24 @@ export function ClinicalWardOperationsView({
             <div className="text-xs text-slate-600">
               Emergency Severity Index (ESI 1–5) live triage board &amp; outpatient clinic check-in queue.
             </div>
-            <button
-              type="button"
-              onClick={() => setTriageOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Check In / Triage Patient
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setQueueDisplayOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <MonitorPlay className="w-3.5 h-3.5" />
+                Waiting Room Display
+              </button>
+              <button
+                type="button"
+                onClick={() => setTriageOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Check In / Triage Patient
+              </button>
+            </div>
           </div>
 
           {triageOpen && (
@@ -1426,6 +1655,30 @@ export function ClinicalWardOperationsView({
             )}
           </div>
         </div>
+      )}
+
+      {tab === 'flowsheet' && <NursingFlowsheetPanel patients={patients} onToast={onToast} />}
+
+      {tab === 'continuity' && <DischargeRecallHubPanel patients={patients} onToast={onToast} />}
+
+      {tab === 'specialty' && <SpecialtyClinicalSuitePanel patients={patients} onToast={onToast} />}
+
+      {tab === 'diagnostics' && <DiagnosticsCriticalPanel patients={patients} onToast={onToast} />}
+
+      {tab === 'workforce' && <WorkforceGovernancePanel onToast={onToast} />}
+
+      {queueDisplayOpen && (
+        <OpdQueueDisplayModal
+          entries={triageEntries}
+          onClose={() => setQueueDisplayOpen(false)}
+          onCallNext={(entry) => {
+            void authFetch(`/api/v1/ward-ops/appointments/${entry.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({status: 'IN_CONSULT'}),
+            }).then(() => loadActiveTab('triage'));
+          }}
+          onToast={onToast}
+        />
       )}
 
       {loading && (

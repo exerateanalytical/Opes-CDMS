@@ -23,10 +23,12 @@ import {
   Zap,
 } from 'lucide-react';
 import {STANDARD_HOSPITAL_WARDS} from '../shared/ocr-ward-types.ts';
+import {ClosedLoopOrderBundleModal} from './ClosedLoopOrderBundleModal.tsx';
 import {CsvImportModal} from './CsvImportModal.tsx';
 import {PatientChartLauncherModal} from './PatientChartLauncherModal.tsx';
 import {PatientTrendsPanel} from './PatientTrendsPanel.tsx';
 import {ThermalLabelModal} from './ThermalLabelModal.tsx';
+import type {DuplicatePatientCandidate} from '../shared/clinical-safety.ts';
 import {useLanguage} from '../contexts/LanguageContext.tsx';
 import {authFetch} from '../lib/firebase.ts';
 import {exportPatientBedsideCardPdf, exportPatientWristbandPdf} from '../lib/patient-qr-card.ts';
@@ -122,6 +124,47 @@ export function PatientsView({
   const [dossierFilter, setDossierFilter] = useState<'ALL' | PatientDossierEntryKind>('ALL');
   const [resolvingDefId, setResolvingDefId] = useState<number | null>(null);
   const [downloadingVaultId, setDownloadingVaultId] = useState<number | null>(null);
+  const [orderBundlePatient, setOrderBundlePatient] = useState<PatientRecord | null>(null);
+  const [duplicateCandidates, setDuplicateCandidates] = useState<DuplicatePatientCandidate[]>([]);
+
+  // Live debounced front-desk duplicate patient MRN / phonetic / DOB / phone check
+  useEffect(() => {
+    if (!editorOpen) {
+      setDuplicateCandidates([]);
+      return;
+    }
+    const mrn = form.mrn.trim();
+    const fullName = form.fullName.trim();
+    const phone = form.phone.trim();
+    const dob = form.dateOfBirth.trim();
+    if (mrn.length < 2 && fullName.length < 3 && phone.length < 7) {
+      setDuplicateCandidates([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const params = new URLSearchParams();
+        if (mrn) params.set('mrn', mrn);
+        if (fullName) params.set('fullName', fullName);
+        if (dob) params.set('dateOfBirth', dob);
+        if (phone) params.set('phone', phone);
+        const res = await authFetch(`/api/v1/patients/duplicates?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {candidates?: DuplicatePatientCandidate[]};
+          setDuplicateCandidates(Array.isArray(data.candidates) ? data.candidates : []);
+        }
+      } catch {
+        // ignore abort/network error while typing
+      }
+    }, 260);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [editorOpen, form.mrn, form.fullName, form.dateOfBirth, form.phone]);
 
   const loadPatientDossier = useCallback(async (mrn: string) => {
     setLoadingDossier(true);
@@ -468,6 +511,52 @@ export function PatientsView({
               <X className="w-4 h-4 text-navy" />
             </button>
           </div>
+
+          {duplicateCandidates.length > 0 && (
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
+                <AlertTriangle className="w-4 h-4 text-amber-800 shrink-0" />
+                <span>
+                  Potential Duplicate Patient Detected ({duplicateCandidates.length} match
+                  {duplicateCandidates.length > 1 ? 'es' : ''}) — verify before creating a new MRN
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {duplicateCandidates.map((cand) => (
+                  <div
+                    key={`${cand.mrn}-${cand.id ?? ''}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-amber-200 bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono font-bold text-navy">{cand.mrn}</span>{' '}
+                      <span className="font-semibold text-slate-900">{cand.fullName}</span>
+                      {cand.dateOfBirth ? ` · DOB ${cand.dateOfBirth}` : ''}
+                      {cand.phone ? ` · ${cand.phone}` : ''}
+                      <span className="ml-2 text-[11px] font-semibold text-amber-900">
+                        ({cand.score}% match: {cand.reasons.join(', ')})
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const existing = patients.find((p) => p.mrn.toUpperCase() === cand.mrn.toUpperCase());
+                        if (existing) {
+                          setSelectedPatient(existing);
+                          setEditorOpen(false);
+                        } else {
+                          setQuery(cand.mrn);
+                          setEditorOpen(false);
+                        }
+                      }}
+                      className="h-7 px-2.5 rounded bg-navy text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      Open Existing Chart
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <label className="space-y-1">
@@ -1166,14 +1255,24 @@ export function PatientsView({
                     {selectedPatient.bloodGroup || '—'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedPatient(null)}
-                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md hover:bg-slate-100 cursor-pointer"
-                  aria-label="Close patient drawer"
-                >
-                  <X className="w-5 h-5 text-navy" />
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setOrderBundlePatient(selectedPatient)}
+                    className="h-9 px-3 rounded-md bg-navy hover:bg-navy-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>Order Bundle (Lab + Rx + Invoice)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPatient(null)}
+                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md hover:bg-slate-100 cursor-pointer"
+                    aria-label="Close patient drawer"
+                  >
+                    <X className="w-5 h-5 text-navy" />
+                  </button>
+                </div>
               </div>
 
               <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
@@ -1849,6 +1948,26 @@ export function PatientsView({
           }}
           onOpenDocument={(docId) => onOpenDocument?.(docId)}
           onBrowseAllFormsForPatient={(patient) => onStartFormForPatient(patient)}
+          onToast={onToast}
+        />
+      )}
+
+      {orderBundlePatient && (
+        <ClosedLoopOrderBundleModal
+          patient={{
+            mrn: orderBundlePatient.mrn,
+            fullName: orderBundlePatient.fullName,
+            dateOfBirth: orderBundlePatient.dateOfBirth,
+            allergies: orderBundlePatient.allergies,
+            wardUnit: orderBundlePatient.wardUnit,
+            bedLabel: orderBundlePatient.bedLabel,
+          }}
+          onClose={() => setOrderBundlePatient(null)}
+          onCompleted={() => {
+            if (selectedPatient) {
+              void loadPatientDossier(selectedPatient.mrn);
+            }
+          }}
           onToast={onToast}
         />
       )}

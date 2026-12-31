@@ -1019,6 +1019,30 @@ class LanPeerService {
         return;
       }
 
+      // Real-Time LAN Ward Instant Messaging & Urgent Ward Alerts
+      if (req.method === 'POST' && urlPath === '/lan/chat') {
+        const body = parseAuthBody();
+        const incoming = body && body.message ? body.message : body;
+        if (!incoming || !incoming.text) {
+          sendAuthJson(400, {error: 'Message text is required.'});
+          return;
+        }
+        const saved =
+          typeof this.localDb.saveLanMessage === 'function'
+            ? this.localDb.saveLanMessage({
+                ...incoming,
+                senderComputer: incoming.senderComputer || body.deviceName || remoteIp,
+              })
+            : incoming;
+        const isUrgent = saved.priority === 'URGENT' || saved.priority === 'STAT';
+        this.emitPeerEvent({
+          type: isUrgent ? 'urgent_ward_alert' : 'lan_message',
+          message: saved,
+        });
+        sendAuthJson(200, {accepted: true, id: saved.id});
+        return;
+      }
+
       this.sendJson(res, 404, {error: 'Unknown LAN endpoint'});
     } catch {
       this.sendJson(res, 500, {error: 'LAN peer request failed.'});
@@ -1258,6 +1282,45 @@ class LanPeerService {
       newSharedItems,
       conflicts: (pushRes.conflicts || []).length + applied.conflicts.length,
     };
+  }
+
+  async broadcastLanMessage(message) {
+    this.prunePeers();
+    const trustedPeers = typeof this.localDb.getTrustedPeerKeys === 'function' ? this.localDb.getTrustedPeerKeys() : {};
+    const clusterSecret = this.getClusterSecret();
+    let delivered = 0;
+    const peers = Array.from(this.peers.values());
+    for (const peer of peers) {
+      if (!isPrivateLanAddress(peer.address)) continue;
+      const port = Number(peer.syncPort) || SYNC_PORT;
+      const peerCacheId = `${peer.address}:${port}`;
+      const secret = trustedPeers[peerCacheId] || clusterSecret;
+      if (!secret) continue;
+      try {
+        const rawBody = JSON.stringify(
+          encryptLanPayload(secret, {deviceName: os.hostname(), message}),
+        );
+        const ts = String(Date.now());
+        const nonce = crypto.randomBytes(12).toString('hex');
+        const sig = hmacSign(secret, `${ts}.${nonce}.POST./lan/chat.${rawBody}`);
+        const res = await fetch(`http://${peer.address}:${port}/lan/chat`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-OPES-LAN-TS': ts,
+            'X-OPES-LAN-NONCE': nonce,
+            'X-OPES-LAN-SIG': sig,
+            'X-OPES-LAN-Enc': 'aes-256-gcm',
+            'X-OPES-LAN-Accept-Enc': 'aes-256-gcm',
+          },
+          body: rawBody,
+        });
+        if (res.ok) delivered += 1;
+      } catch {
+        // Best-effort LAN peer fan-out
+      }
+    }
+    return {delivered, totalPeers: peers.length};
   }
 
   getStatus() {

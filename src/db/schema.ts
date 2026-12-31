@@ -2848,3 +2848,578 @@ export const desktopWorkstations = pgTable(
   ],
 );
 
+export interface CashierShiftTransaction {
+  id: string;
+  timestamp: string;
+  channel: 'CASH' | 'MTN_MOMO' | 'ORANGE_MONEY' | 'CARD_BANK' | 'INSURANCE' | 'REFUND';
+  amount: number;
+  reference: string;
+  patientName: string;
+  patientMrn: string;
+  receiptNumber: string;
+  note: string;
+  recordedBy: string;
+}
+
+export const cashierShifts = pgTable(
+  'cashier_shifts',
+  {
+    id: serial('id').primaryKey(),
+    tenantId: integer('tenant_id'),
+    shiftCode: text('shift_code').notNull().unique(),
+    shiftPeriod: text('shift_period').notNull().default('MORNING'), // MORNING | AFTERNOON | NIGHT | FULL_DAY
+    registerName: text('register_name').notNull().default('Main Cash Desk 01'),
+    cashierName: text('cashier_name').notNull(),
+    cashierEmail: text('cashier_email').notNull(),
+    currency: text('currency').notNull().default('XAF'),
+    openingFloat: integer('opening_float').notNull().default(0),
+    cashTotal: integer('cash_total').notNull().default(0),
+    mtnMomoTotal: integer('mtn_momo_total').notNull().default(0),
+    mtnMomoCount: integer('mtn_momo_count').notNull().default(0),
+    orangeMoneyTotal: integer('orange_money_total').notNull().default(0),
+    orangeMoneyCount: integer('orange_money_count').notNull().default(0),
+    cardBankTotal: integer('card_bank_total').notNull().default(0),
+    insuranceTotal: integer('insurance_total').notNull().default(0),
+    refundsTotal: integer('refunds_total').notNull().default(0),
+    expectedCash: integer('expected_cash').notNull().default(0),
+    countedCash: integer('counted_cash'),
+    variance: integer('variance').notNull().default(0),
+    transactionsJson: jsonb('transactions_json').$type<CashierShiftTransaction[]>().notNull().default([]),
+    notes: text('notes').notNull().default(''),
+    status: text('status').notNull().default('OPEN'), // OPEN | CLOSED
+    openedAt: timestamp('opened_at', {withTimezone: true}).defaultNow().notNull(),
+    closedAt: timestamp('closed_at', {withTimezone: true}),
+    closedBy: text('closed_by').notNull().default(''),
+  },
+  (table) => [
+    index('idx_cashier_shifts_tenant').on(table.tenantId),
+    index('idx_cashier_shifts_status').on(table.status),
+    index('idx_cashier_shifts_opened').on(table.openedAt),
+  ],
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// v1.4.0 INPATIENT NURSING, PATIENT RECALLS & REVENUE INTEGRITY CONTROLS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const wardBedNursingMeta = pgTable(
+  'ward_bed_nursing_meta',
+  {
+    id: serial('id').primaryKey(),
+    tenantId: integer('tenant_id'),
+    wardUnit: text('ward_unit').notNull(),
+    bedLabel: text('bed_label').notNull(),
+    assignedNurse: text('assigned_nurse').notNull().default(''),
+    acuityLevel: text('acuity_level').notNull().default('STABLE'), // STABLE | WATCH | UNSTABLE | CRITICAL
+    fallRisk: boolean('fall_risk').notNull().default(false),
+    oxygenSupport: text('oxygen_support').notNull().default(''),
+    updatedBy: text('updated_by').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('uq_bed_nursing_unit_label').on(table.wardUnit, table.bedLabel)],
+);
+
+export const nursingFlowsheetEntries = pgTable(
+  'nursing_flowsheet_entries',
+  {
+    id: serial('id').primaryKey(),
+    tenantId: integer('tenant_id'),
+    patientMrn: text('patient_mrn').notNull(),
+    patientName: text('patient_name').notNull(),
+    wardUnit: text('ward_unit').notNull().default('General Medical Ward'),
+    bedLabel: text('bed_label').notNull().default(''),
+    entryType: text('entry_type').notNull(), // FLUID_IN | FLUID_OUT | CARE_PLAN
+    category: text('category').notNull().default('ORAL'),
+    label: text('label').notNull(),
+    amountMl: integer('amount_ml').notNull().default(0),
+    shiftLabel: text('shift_label').notNull().default('Day Shift'),
+    completed: boolean('completed').notNull().default(false),
+    notes: text('notes').notNull().default(''),
+    recordedBy: text('recorded_by').notNull().default(''),
+    recordedAt: timestamp('recorded_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_nursing_fs_mrn').on(table.patientMrn),
+    index('idx_nursing_fs_type').on(table.entryType),
+    index('idx_nursing_fs_recorded').on(table.recordedAt),
+  ],
+);
+
+export const patientRecallItems = pgTable(
+  'patient_recall_items',
+  {
+    id: serial('id').primaryKey(),
+    tenantId: integer('tenant_id'),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    phone: text('phone').notNull().default(''),
+    program: text('program').notNull().default('ANC'), // ANC | IMMUNIZATION | POSTNATAL | DISCHARGE_FOLLOWUP | CHRONIC
+    visitLabel: text('visit_label').notNull(),
+    dueDate: text('due_date').notNull(), // YYYY-MM-DD
+    status: text('status').notNull().default('DUE'), // DUE | OVERDUE | REMINDED | COMPLETED
+    channelPref: text('channel_pref').notNull().default('WHATSAPP'), // SMS | WHATSAPP | PHONE
+    lastContactedAt: timestamp('last_contacted_at', {withTimezone: true}),
+    notes: text('notes').notNull().default(''),
+    createdBy: text('created_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_recall_due_date').on(table.dueDate),
+    index('idx_recall_status').on(table.status),
+    index('idx_recall_program').on(table.program),
+  ],
+);
+
+export const revenueApprovalRequests = pgTable(
+  'revenue_approval_requests',
+  {
+    id: serial('id').primaryKey(),
+    tenantId: integer('tenant_id'),
+    requestCode: text('request_code').notNull().unique(),
+    requestType: text('request_type').notNull(), // DISCOUNT | WAIVER | VOID
+    invoiceId: integer('invoice_id').references(() => rcmInvoices.id, {onDelete: 'set null'}),
+    invoiceNumber: text('invoice_number').notNull().default(''),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull().default(''),
+    originalAmount: integer('original_amount').notNull().default(0),
+    requestedAmount: integer('requested_amount').notNull().default(0),
+    currency: text('currency').notNull().default('XAF'),
+    reason: text('reason').notNull(),
+    status: text('status').notNull().default('PENDING'), // PENDING | APPROVED | REJECTED
+    requestedBy: text('requested_by').notNull(),
+    requestedByEmail: text('requested_by_email').notNull().default(''),
+    reviewedBy: text('reviewed_by').notNull().default(''),
+    reviewedAt: timestamp('reviewed_at', {withTimezone: true}),
+    reviewNote: text('review_note').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_rev_approval_status').on(table.status),
+    index('idx_rev_approval_inv').on(table.invoiceId),
+  ],
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// v1.5.0 SPECIALTY UNITS, WORKFORCE, CIVIL REGISTRY & PHARMACY SUPPLY CHAIN
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const surgicalCases = pgTable(
+  'surgical_cases',
+  {
+    id: serial('id').primaryKey(),
+    caseNumber: text('case_number').notNull().unique(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    procedureName: text('procedure_name').notNull(),
+    theatreRoom: text('theatre_room').notNull().default('OR-1'),
+    surgeonName: text('surgeon_name').notNull().default(''),
+    anesthetistName: text('anesthetist_name').notNull().default(''),
+    scheduledAt: text('scheduled_at').notNull(),
+    estimatedMinutes: integer('estimated_minutes').notNull().default(60),
+    status: text('status').notNull().default('SCHEDULED'), // SCHEDULED | PRE_OP | IN_THEATRE | RECOVERY | COMPLETED | CANCELLED
+    whoSignInDone: boolean('who_sign_in_done').notNull().default(false),
+    whoTimeOutDone: boolean('who_time_out_done').notNull().default(false),
+    whoSignOutDone: boolean('who_sign_out_done').notNull().default(false),
+    checklistNotes: text('checklist_notes').notNull().default(''),
+    createdBy: text('created_by').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_surg_status').on(table.status)],
+);
+
+export const bloodBankUnits = pgTable(
+  'blood_bank_units',
+  {
+    id: serial('id').primaryKey(),
+    unitCode: text('unit_code').notNull().unique(),
+    bloodGroup: text('blood_group').notNull(), // O+ O- A+ A- B+ B- AB+ AB-
+    component: text('component').notNull().default('WHOLE_BLOOD'), // WHOLE_BLOOD | PRBC | FFP | PLATELETS
+    volumeMl: integer('volume_ml').notNull().default(450),
+    donorRef: text('donor_ref').notNull().default(''),
+    collectionDate: text('collection_date').notNull(),
+    expiryDate: text('expiry_date').notNull(),
+    status: text('status').notNull().default('AVAILABLE'), // AVAILABLE | RESERVED | TRANSFUSED | QUARANTINED | EXPIRED
+    reservedForMrn: text('reserved_for_mrn').notNull().default(''),
+    reservedForName: text('reserved_for_name').notNull().default(''),
+    crossmatchResult: text('crossmatch_result').notNull().default(''), // COMPATIBLE | INCOMPATIBLE | PENDING
+    transfusionNotes: text('transfusion_notes').notNull().default(''),
+    reactionFlag: boolean('reaction_flag').notNull().default(false),
+    updatedBy: text('updated_by').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_blood_group').on(table.bloodGroup), index('idx_blood_status').on(table.status)],
+);
+
+export const maternityPartographLogs = pgTable(
+  'maternity_partograph_logs',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    deliveryRef: text('delivery_ref').notNull().default(''),
+    gravidaPara: text('gravida_para').notNull().default(''),
+    hoursInLabor: integer('hours_in_labor').notNull().default(0),
+    cervicalDilationCm: integer('cervical_dilation_cm').notNull().default(0),
+    fetalHeartRateBpm: integer('fetal_heart_rate_bpm').notNull().default(140),
+    contractionsPer10m: integer('contractions_per_10m').notNull().default(3),
+    membraneStatus: text('membrane_status').notNull().default('INTACT'), // INTACT | CLEAR | MECONIUM
+    apgar1: integer('apgar_1'),
+    apgar5: integer('apgar_5'),
+    apgar10: integer('apgar_10'),
+    birthWeightGrams: integer('birth_weight_grams'),
+    deliveryMode: text('delivery_mode').notNull().default(''), // SVD | C_SECTION | ASSISTED
+    notes: text('notes').notNull().default(''),
+    recordedBy: text('recorded_by').notNull().default(''),
+    recordedAt: timestamp('recorded_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_partograph_mrn').on(table.patientMrn)],
+);
+
+export const pediatricGrowthEpiLogs = pgTable(
+  'pediatric_growth_epi_logs',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    ageMonths: integer('age_months').notNull().default(0),
+    weightKg: text('weight_kg').notNull().default(''),
+    heightCm: text('height_cm').notNull().default(''),
+    muacCm: text('muac_cm').notNull().default(''),
+    nutritionalStatus: text('nutritional_status').notNull().default('NORMAL'), // NORMAL | MODERATE | SEVERE
+    vaccineCode: text('vaccine_code').notNull().default(''), // BCG | OPV | PENTA | PCV | ROTA | MR | YF
+    vaccineDose: text('vaccine_dose').notNull().default(''),
+    status: text('status').notNull().default('GIVEN'), // GIVEN | DUE | OVERDUE
+    notes: text('notes').notNull().default(''),
+    recordedBy: text('recorded_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_peds_epi_mrn').on(table.patientMrn)],
+);
+
+export const biomedicalAssets = pgTable(
+  'biomedical_assets',
+  {
+    id: serial('id').primaryKey(),
+    assetTag: text('asset_tag').notNull().unique(),
+    equipmentName: text('equipment_name').notNull(),
+    department: text('department').notNull().default('General'),
+    serialNumber: text('serial_number').notNull().default(''),
+    manufacturer: text('manufacturer').notNull().default(''),
+    status: text('status').notNull().default('OPERATIONAL'), // OPERATIONAL | MAINTENANCE_DUE | DOWNTIME | RETIRED
+    lastPmDate: text('last_pm_date').notNull().default(''),
+    nextPmDate: text('next_pm_date').notNull().default(''),
+    downtimeIssue: text('downtime_issue').notNull().default(''),
+    updatedBy: text('updated_by').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_biomed_status').on(table.status)],
+);
+
+export const staffRosterShifts = pgTable(
+  'staff_roster_shifts',
+  {
+    id: serial('id').primaryKey(),
+    staffName: text('staff_name').notNull(),
+    staffRole: text('staff_role').notNull().default('NURSE'),
+    department: text('department').notNull().default('OPD'),
+    shiftDate: text('shift_date').notNull(),
+    shiftType: text('shift_type').notNull().default('MORNING'), // MORNING | AFTERNOON | NIGHT | ON_CALL
+    status: text('status').notNull().default('SCHEDULED'), // SCHEDULED | SWAP_REQUESTED | SWAPPED | COMPLETED
+    swapRequestedWith: text('swap_requested_with').notNull().default(''),
+    swapReason: text('swap_reason').notNull().default(''),
+    clockInAt: timestamp('clock_in_at', {withTimezone: true}),
+    clockOutAt: timestamp('clock_out_at', {withTimezone: true}),
+    overtimeMinutes: integer('overtime_minutes').notNull().default(0),
+    createdBy: text('created_by').notNull().default(''),
+  },
+  (table) => [index('idx_roster_date').on(table.shiftDate)],
+);
+
+export const staffCredentials = pgTable(
+  'staff_credentials',
+  {
+    id: serial('id').primaryKey(),
+    staffName: text('staff_name').notNull(),
+    staffRole: text('staff_role').notNull().default('DOCTOR'),
+    department: text('department').notNull().default('Clinical'),
+    credentialType: text('credential_type').notNull(), // MEDICAL_LICENSE | NURSING_LICENSE | BLS_ACLS | LAB_CERT
+    licenseNumber: text('license_number').notNull(),
+    issuingBody: text('issuing_body').notNull().default(''),
+    expiryDate: text('expiry_date').notNull(),
+    notes: text('notes').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_cred_expiry').on(table.expiryDate)],
+);
+
+export const civilRegistryCertificates = pgTable(
+  'civil_registry_certificates',
+  {
+    id: serial('id').primaryKey(),
+    certificateNumber: text('certificate_number').notNull().unique(),
+    certType: text('cert_type').notNull(), // BIRTH | DEATH
+    subjectName: text('subject_name').notNull(),
+    parentOrNextOfKin: text('parent_or_next_of_kin').notNull().default(''),
+    eventDate: text('event_date').notNull(),
+    placeOfEvent: text('place_of_event').notNull().default('Hospital Maternity / Ward'),
+    sex: text('sex').notNull().default(''),
+    causeOrWeight: text('cause_or_weight').notNull().default(''),
+    attendingClinician: text('attending_clinician').notNull().default(''),
+    issuedBy: text('issued_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_civil_type').on(table.certType)],
+);
+
+export const pharmacyPurchaseOrders = pgTable(
+  'pharmacy_purchase_orders',
+  {
+    id: serial('id').primaryKey(),
+    poNumber: text('po_number').notNull().unique(),
+    supplierName: text('supplier_name').notNull(),
+    sku: text('sku').notNull(),
+    medicationName: text('medication_name').notNull(),
+    orderedQty: integer('ordered_qty').notNull().default(0),
+    receivedQty: integer('received_qty').notNull().default(0),
+    unitCost: integer('unit_cost').notNull().default(0),
+    batchNumber: text('batch_number').notNull().default(''),
+    expiryDate: text('expiry_date').notNull().default(''),
+    status: text('status').notNull().default('ORDERED'), // ORDERED | PARTIAL | RECEIVED | CANCELLED
+    createdBy: text('created_by').notNull().default(''),
+    receivedAt: timestamp('received_at', {withTimezone: true}),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_po_status').on(table.status)],
+);
+
+export const wardStockRequisitions = pgTable(
+  'ward_stock_requisitions',
+  {
+    id: serial('id').primaryKey(),
+    reqNumber: text('req_number').notNull().unique(),
+    wardUnit: text('ward_unit').notNull(),
+    sku: text('sku').notNull(),
+    medicationName: text('medication_name').notNull(),
+    requestedQty: integer('requested_qty').notNull().default(0),
+    issuedQty: integer('issued_qty').notNull().default(0),
+    status: text('status').notNull().default('PENDING'), // PENDING | ISSUED | REJECTED
+    requestedBy: text('requested_by').notNull().default(''),
+    issuedBy: text('issued_by').notNull().default(''),
+    notes: text('notes').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_ward_req_status').on(table.status)],
+);
+
+// ── v1.6.0 Diagnostics, Critical Care, Referrals, Support & Finance ERP ──────
+
+export const radiologyOrders = pgTable(
+  'radiology_orders',
+  {
+    id: serial('id').primaryKey(),
+    accessionNumber: text('accession_number').notNull().unique(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    modality: text('modality').notNull().default('XRAY'), // XRAY | CT | MRI | ULTRASOUND | MAMMO | ECHO
+    bodyPart: text('body_part').notNull(),
+    priority: text('priority').notNull().default('ROUTINE'), // ROUTINE | URGENT | STAT
+    status: text('status').notNull().default('ORDERED'), // ORDERED | SCHEDULED | IN_MODALITY | REPORTED | CRITICAL_ACK
+    clinicalIndication: text('clinical_indication').notNull().default(''),
+    findings: text('findings').notNull().default(''),
+    impression: text('impression').notNull().default(''),
+    radiologistName: text('radiologist_name').notNull().default(''),
+    criticalFlag: boolean('critical_flag').notNull().default(false),
+    studyRef: text('study_ref').notNull().default(''),
+    orderedBy: text('ordered_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_rad_status').on(table.status), index('idx_rad_mrn').on(table.patientMrn)],
+);
+
+export const icuBundleLogs = pgTable(
+  'icu_bundle_logs',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    bedLabel: text('bed_label').notNull().default('ICU-1'),
+    ventilatorMode: text('ventilator_mode').notNull().default('SIMV'),
+    fio2Pct: integer('fio2_pct').notNull().default(40),
+    peepCmH2o: integer('peep_cm_h2o').notNull().default(5),
+    spo2Pct: integer('spo2_pct').notNull().default(98),
+    rassScore: integer('rass_score').notNull().default(0),
+    centralLineDay: integer('central_line_day').notNull().default(0),
+    foleyCatheterDay: integer('foley_catheter_day').notNull().default(0),
+    vapBundleDone: boolean('vap_bundle_done').notNull().default(false),
+    clabsiBundleDone: boolean('clabsi_bundle_done').notNull().default(false),
+    notes: text('notes').notNull().default(''),
+    recordedBy: text('recorded_by').notNull().default(''),
+    recordedAt: timestamp('recorded_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_icu_mrn').on(table.patientMrn)],
+);
+
+export const ambulanceReferrals = pgTable(
+  'ambulance_referrals',
+  {
+    id: serial('id').primaryKey(),
+    transferCode: text('transfer_code').notNull().unique(),
+    direction: text('direction').notNull().default('OUTBOUND'), // INBOUND | OUTBOUND | TRANSFER
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    originatingUnit: text('originating_unit').notNull().default('Emergency'),
+    destinationFacility: text('destination_facility').notNull(),
+    urgency: text('urgency').notNull().default('URGENT'), // ROUTINE | URGENT | STAT
+    ambulanceUnit: text('ambulance_unit').notNull().default('AMB-01'),
+    driverName: text('driver_name').notNull().default(''),
+    gpsCoords: text('gps_coords').notNull().default(''),
+    status: text('status').notNull().default('REQUESTED'), // REQUESTED | DISPATCHED | EN_ROUTE | ARRIVED | COMPLETED
+    vitalsSnapshot: text('vitals_snapshot').notNull().default(''),
+    clinicalSummary: text('clinical_summary').notNull().default(''),
+    dispatchedAt: timestamp('dispatched_at', {withTimezone: true}),
+    arrivedAt: timestamp('arrived_at', {withTimezone: true}),
+    createdBy: text('created_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_amb_status').on(table.status)],
+);
+
+export const infectionControlAudits = pgTable(
+  'infection_control_audits',
+  {
+    id: serial('id').primaryKey(),
+    recordType: text('record_type').notNull().default('HAND_HYGIENE'), // HAI_CASE | HAND_HYGIENE | ISOLATION_AUDIT
+    category: text('category').notNull().default('HAND_HYGIENE'), // CAUTI | CLABSI | VAP | SSI | MRSA | HAND_HYGIENE | ISOLATION
+    wardUnit: text('ward_unit').notNull().default('General Medicine'),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull().default(''),
+    pathogenOrCheck: text('pathogen_or_check').notNull().default(''),
+    complianceScorePct: integer('compliance_score_pct').notNull().default(100),
+    isolatedFlag: boolean('isolated_flag').notNull().default(false),
+    actionPlan: text('action_plan').notNull().default(''),
+    auditorName: text('auditor_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_ipc_type').on(table.recordType)],
+);
+
+export const mortuaryBays = pgTable(
+  'mortuary_bays',
+  {
+    id: serial('id').primaryKey(),
+    bayCode: text('bay_code').notNull().unique(),
+    deceasedName: text('deceased_name').notNull().default(''),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    dateOfDeath: text('date_of_death').notNull().default(''),
+    causeOfDeath: text('cause_of_death').notNull().default(''),
+    tempCelsius: text('temp_celsius').notNull().default('3.5'),
+    status: text('status').notNull().default('AVAILABLE'), // AVAILABLE | OCCUPIED | RELEASED | MAINTENANCE
+    nextOfKinName: text('next_of_kin_name').notNull().default(''),
+    nextOfKinIdRef: text('next_of_kin_id_ref').notNull().default(''),
+    releaseAuthRef: text('release_auth_ref').notNull().default(''),
+    releasedAt: timestamp('released_at', {withTimezone: true}),
+    releasedBy: text('released_by').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_mortuary_status').on(table.status)],
+);
+
+export const ledgerEntries = pgTable(
+  'ledger_entries',
+  {
+    id: serial('id').primaryKey(),
+    voucherNo: text('voucher_no').notNull().unique(),
+    entryType: text('entry_type').notNull().default('EXPENSE'), // REVENUE | EXPENSE | ADJUSTMENT
+    category: text('category').notNull().default('Operations'),
+    department: text('department').notNull().default('Administration'),
+    description: text('description').notNull(),
+    amountXaf: integer('amount_xaf').notNull().default(0),
+    paymentMethod: text('payment_method').notNull().default('BANK'),
+    referenceNo: text('reference_no').notNull().default(''),
+    status: text('status').notNull().default('POSTED'), // POSTED | VOIDED
+    createdBy: text('created_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_ledger_type').on(table.entryType)],
+);
+
+export const payrollRuns = pgTable(
+  'payroll_runs',
+  {
+    id: serial('id').primaryKey(),
+    periodMonth: text('period_month').notNull(), // YYYY-MM
+    staffName: text('staff_name').notNull(),
+    staffRole: text('staff_role').notNull().default('NURSE'),
+    department: text('department').notNull().default('General'),
+    baseSalaryXaf: integer('base_salary_xaf').notNull().default(0),
+    shiftsWorked: integer('shifts_worked').notNull().default(0),
+    overtimeMinutes: integer('overtime_minutes').notNull().default(0),
+    overtimePayXaf: integer('overtime_pay_xaf').notNull().default(0),
+    deductionsXaf: integer('deductions_xaf').notNull().default(0),
+    netPayXaf: integer('net_pay_xaf').notNull().default(0),
+    status: text('status').notNull().default('DRAFT'), // DRAFT | APPROVED | PAID
+    approvedBy: text('approved_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_payroll_period').on(table.periodMonth)],
+);
+
+export const insuranceClaimBatches = pgTable(
+  'insurance_claim_batches',
+  {
+    id: serial('id').primaryKey(),
+    batchNumber: text('batch_number').notNull().unique(),
+    insurerName: text('insurer_name').notNull(),
+    claimCount: integer('claim_count').notNull().default(1),
+    totalClaimedXaf: integer('total_claimed_xaf').notNull().default(0),
+    approvedAmountXaf: integer('approved_amount_xaf').notNull().default(0),
+    deniedAmountXaf: integer('denied_amount_xaf').notNull().default(0),
+    status: text('status').notNull().default('SUBMITTED'), // SUBMITTED | PARTIAL | PAID | APPEALED
+    denialReason: text('denial_reason').notNull().default(''),
+    appealNotes: text('appeal_notes').notNull().default(''),
+    submittedBy: text('submitted_by').notNull().default(''),
+    submittedAt: timestamp('submitted_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_ins_batch_status').on(table.status)],
+);
+
+export const supplierInvoices = pgTable(
+  'supplier_invoices',
+  {
+    id: serial('id').primaryKey(),
+    invoiceNumber: text('invoice_number').notNull().unique(),
+    poNumber: text('po_number').notNull(),
+    supplierName: text('supplier_name').notNull(),
+    sku: text('sku').notNull().default(''),
+    grnReceivedQty: integer('grn_received_qty').notNull().default(0),
+    billedQty: integer('billed_qty').notNull().default(0),
+    unitCost: integer('unit_cost').notNull().default(0),
+    totalAmountXaf: integer('total_amount_xaf').notNull().default(0),
+    matchStatus: text('match_status').notNull().default('MATCHED'), // MATCHED | QTY_MISMATCH | PRICE_MISMATCH | PAID
+    notes: text('notes').notNull().default(''),
+    recordedBy: text('recorded_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_sup_inv_po').on(table.poNumber)],
+);
+
+export const scheduledReportConfigs = pgTable(
+  'scheduled_report_configs',
+  {
+    id: serial('id').primaryKey(),
+    reportType: text('report_type').notNull().default('DAILY_EXECUTIVE'), // DAILY_EXECUTIVE | WEEKLY_QUALITY | MONTHLY_DHIS2 | FINANCE_PL
+    recipientEmail: text('recipient_email').notNull(),
+    cadence: text('cadence').notNull().default('DAILY'), // DAILY | WEEKLY | MONTHLY
+    format: text('format').notNull().default('PDF_PRINT'), // PDF_PRINT | CSV | JSON
+    active: boolean('active').notNull().default(true),
+    lastSentAt: timestamp('last_sent_at', {withTimezone: true}),
+    createdBy: text('created_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_sched_rep_active').on(table.active)],
+);

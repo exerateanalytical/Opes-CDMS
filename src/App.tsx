@@ -282,6 +282,7 @@ import {
   type NavGroupKey,
 } from './lib/workspace-helpers.ts';
 import {WorkspaceSidebar} from './components/workspace/WorkspaceSidebar.tsx';
+import {resolveRoleWorkspaceProfile} from './shared/role-workspaces.ts';
 import {MobileNavDrawer} from './components/workspace/MobileNavDrawer.tsx';
 import {
   WorkspaceWorkflowBar,
@@ -436,6 +437,7 @@ export default function App() {
   const [researchInitialTab, setResearchInitialTab] = useState<'overview' | 'edc' | 'queries' | 'etmf' | 'gaps' | 'forms' | undefined>(undefined);
   const [researchInitialTabNonce, setResearchInitialTabNonce] = useState(0);
   const [messagingPrefill, setMessagingPrefill] = useState<MessagingPrefillPayload | null>(null);
+  const [rcmInitialTab, setRcmInitialTab] = useState<'invoices' | 'claims' | 'shifts'>('shifts');
   const [showAllNavModules, setShowAllNavModules] = useState(false);
   const [careFlags, setCareFlags] = useState<Record<CareModuleFlagKey, boolean>>(DEFAULT_CARE_MODULE_FLAGS);
 
@@ -3719,15 +3721,7 @@ export default function App() {
   };
 
   const roleUpper = (currentUserProfile?.role || '').trim().toUpperCase();
-  const isResearchSuiteRole = [
-    'PRINCIPAL_INVESTIGATOR',
-    'CRA_MONITOR',
-    'DATA_MANAGER',
-    'REGULATORY_INSPECTOR',
-  ].includes(roleUpper);
-  const isApiDevRole = roleUpper === 'API_DEVELOPER';
-  const isPharmacistRole = roleUpper === 'PHARMACIST';
-  const isLabTechRole = roleUpper === 'LAB_TECH' || roleUpper === 'LAB_SCIENTIST';
+  const roleProfile = resolveRoleWorkspaceProfile(currentUserProfile?.role);
 
   const isNavKeyAllowedByFlags = (key: string): boolean => {
     if (key === 'ward-ops') return careFlags.careWardOpsEnabled;
@@ -3736,23 +3730,12 @@ export default function App() {
     if (key === 'schedule') return careFlags.careScheduleEnabled;
     if (key === 'messaging') return careFlags.careMessagingEnabled;
     if (key === 'rcm-billing') return careFlags.careRcmBillingEnabled;
+    if (key === 'admin-panel') return isAdminRole;
     return true;
   };
 
-  const rawClinicalKeys: string[] = isResearchSuiteRole
-    ? ['research-suite', 'dashboard', 'patients', 'records', 'queue']
-    : isApiDevRole
-      ? ['api', 'dashboard', 'templates', 'verify', 'audit']
-      : isPharmacistRole
-        ? ['pharmacy', 'ward-ops', 'patients', 'messaging', 'dashboard', 'records']
-        : isLabTechRole
-          ? ['lab-lis', 'patients', 'messaging', 'dashboard', 'records']
-          : isOpsRole
-            ? ['ops-hub', 'rcm-billing', 'schedule', 'messaging', 'dashboard', 'records']
-            : ['dashboard', 'ward-ops', 'pharmacy', 'lab-lis', 'schedule', 'patients', 'queue', 'records', 'messaging'];
-  const clinicalKeys: string[] = rawClinicalKeys.filter(isNavKeyAllowedByFlags);
-
-  const usedKeys = new Set(clinicalKeys);
+  const primaryRoleKeys: string[] = roleProfile.primaryNavKeys.filter(isNavKeyAllowedByFlags);
+  const usedKeys = new Set(primaryRoleKeys);
   const pickUnique = (keys: string[]) =>
     keys
       .filter((k) => {
@@ -3767,17 +3750,9 @@ export default function App() {
   const rawNavGroups: LifecycleNavGroup[] = [
     {
       key: 'clinical',
-      stage: isPharmacistRole
-        ? 'Pharmacy Shift'
-        : isLabTechRole
-          ? 'Lab & LIS Shift'
-          : isOpsRole
-            ? 'Daily Operations'
-            : isResearchSuiteRole
-              ? 'Trials Workbench'
-              : 'Clinical Care',
+      stage: roleProfile.sidebarStageTitle,
       collapsible: false,
-      items: clinicalKeys.map((k) => navCatalogByKey[k]).filter(Boolean),
+      items: primaryRoleKeys.map((k) => navCatalogByKey[k]).filter(Boolean),
     },
     {
       key: 'forms',
@@ -3813,15 +3788,9 @@ export default function App() {
     },
   ];
   const roleAllowedGroupKeys = new Set<NavGroupKey>(
-    showAllNavModules || isAdminRole || !roleUpper
+    showAllNavModules
       ? ['clinical', 'forms', 'records', 'operations', 'system']
-      : isPharmacistRole || isLabTechRole
-        ? ['clinical', 'system']
-        : isOpsRole
-          ? ['clinical', 'operations', 'records', 'system']
-          : isResearchSuiteRole
-            ? ['clinical', 'records']
-            : ['clinical', 'forms', 'records', 'system'],
+      : roleProfile.allowedGroupKeys,
   );
   const lifecycleNavGroups: LifecycleNavGroup[] = rawNavGroups.filter(
     (g) => g.items.length > 0 && roleAllowedGroupKeys.has(g.key),
@@ -4318,6 +4287,21 @@ export default function App() {
                 onOpenSchedule={careFlags.careScheduleEnabled ? () => navigateWorkspaceRoute('schedule') : undefined}
                 onOpenMessaging={careFlags.careMessagingEnabled ? () => navigateWorkspaceRoute('messaging') : undefined}
                 onOpenPilotSetup={isAdminRole ? () => navigateWorkspaceRoute('pilot-setup') : undefined}
+                onOpenRcmBilling={
+                  careFlags.careRcmBillingEnabled
+                    ? (tab = 'shifts') => {
+                        setRcmInitialTab(tab);
+                        navigateWorkspaceRoute('rcm-billing');
+                      }
+                    : undefined
+                }
+                onOpenDesktopFleet={() => navigateWorkspaceRoute('desktop-app')}
+                onOpenTemplateType={(docType) => {
+                  setSelectedDept('ALL');
+                  setSelectedType(docType);
+                  setRoute('templates');
+                }}
+                userRole={currentUserProfile?.role}
                 branding={branding}
                 language={language}
               />
@@ -5159,7 +5143,7 @@ export default function App() {
           {route === 'rcm-billing' && (
             <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6">
               {careFlags.careRcmBillingEnabled ? (
-                <RcmBillingView onToast={showToast} />
+                <RcmBillingView onToast={showToast} initialTab={rcmInitialTab} />
               ) : (
                 <DisabledCareModuleNotice
                   label="Hospital Billing & Claims (RCM)"

@@ -2,10 +2,12 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  Banknote,
   BedDouble,
   Building2,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Download,
   Eye,
@@ -13,13 +15,16 @@ import {
   FilePenLine,
   FilePlus2,
   FlaskConical,
+  FolderKanban,
   GitBranch,
+  Laptop,
   Lightbulb,
   Loader2,
   Lock,
   MessageSquare,
   Pill,
   Printer,
+  Receipt,
   RefreshCw,
   Rocket,
   Scale,
@@ -32,6 +37,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import {resolveRoleWorkspaceProfile, type RoleWorkspaceAction} from '../shared/role-workspaces.ts';
 import {authFetch} from '../lib/firebase.ts';
 import {
   AjaxSearchCache,
@@ -152,6 +158,10 @@ interface DashboardViewProps {
   onOpenSchedule?: () => void;
   onOpenMessaging?: () => void;
   onOpenPilotSetup?: () => void;
+  onOpenRcmBilling?: (tab?: 'invoices' | 'claims' | 'shifts') => void;
+  onOpenDesktopFleet?: () => void;
+  onOpenTemplateType?: (docType: string) => void;
+  userRole?: string;
   branding?: HospitalBranding;
   language?: 'en' | 'fr';
 }
@@ -218,12 +228,17 @@ export function DashboardView({
   onOpenSchedule,
   onOpenMessaging,
   onOpenPilotSetup,
+  onOpenRcmBilling,
+  onOpenDesktopFleet,
+  onOpenTemplateType,
+  userRole,
   branding: _branding,
   language: _language,
 }: DashboardViewProps) {
   const {t, primaryLang: lang, dir} = useLanguage();
   void _branding;
   void _language;
+  const roleProfile = useMemo(() => resolveRoleWorkspaceProfile(userRole), [userRole]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchScope, setSearchScope] = useState<SearchScope>('ALL');
   const [searchResults, setSearchResults] = useState<SearchResponse | null>(null);
@@ -236,6 +251,186 @@ export function DashboardView({
   const [govSummary, setGovSummary] = useState<DmsGovernanceSummary | null>(null);
   const [deptTab, setDeptTab] = useState<'clinical' | 'admin' | 'research'>('clinical');
   const [showAllDepts, setShowAllDepts] = useState(false);
+
+  // Categorized Template Explorer triggered when clicking the Master Templates KPI card
+  const [templateExplorerOpen, setTemplateExplorerOpen] = useState(false);
+  const [explorerGroupBy, setExplorerGroupBy] = useState<'category' | 'department' | 'type'>('category');
+  const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(null);
+  const [categoryTemplates, setCategoryTemplates] = useState<DocumentTemplate[]>([]);
+  const [loadingCategoryTemplates, setLoadingCategoryTemplates] = useState(false);
+
+  const groupedTemplateCategories = useMemo(() => {
+    if (explorerGroupBy === 'department') {
+      return departments
+        .map((d) => ({
+          key: d.code,
+          label: translateDepartmentName(d.name, lang),
+          sub: d.code,
+          count:
+            typeof d.templateCount === 'number'
+              ? d.templateCount
+              : templates.filter((tpl) => tpl.departmentCode === d.code).length,
+        }))
+        .sort((a, b) => b.count - a.count);
+    }
+    if (explorerGroupBy === 'type') {
+      const counts = new Map<string, number>();
+      for (const tpl of templates) {
+        counts.set(tpl.documentType, (counts.get(tpl.documentType) || 0) + 1);
+      }
+      return Object.entries(DOCUMENT_TYPE_LABELS)
+        .map(([code, label]) => ({
+          key: code,
+          label,
+          sub: code,
+          count: counts.get(code) || 0,
+        }))
+        .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    }
+    // Group by clinical category
+    const catMap = new Map<string, {count: number; depts: Set<string>}>();
+    for (const tpl of templates) {
+      const cat = (tpl.category || 'General Clinical').trim();
+      const entry = catMap.get(cat) || {count: 0, depts: new Set<string>()};
+      entry.count += 1;
+      entry.depts.add(tpl.departmentCode);
+      catMap.set(cat, entry);
+    }
+    return Array.from(catMap.entries())
+      .map(([cat, meta]) => ({
+        key: cat,
+        label: cat,
+        sub: `${meta.depts.size} dept${meta.depts.size === 1 ? '' : 's'}`,
+        count: meta.count,
+      }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [explorerGroupBy, departments, templates, lang]);
+
+  const loadExplorerCategoryTemplates = useCallback(
+    async (groupBy: 'category' | 'department' | 'type', key: string) => {
+      setSelectedCategoryKey(key);
+      setLoadingCategoryTemplates(true);
+      try {
+        let url = '';
+        if (groupBy === 'department') {
+          url = `/api/v1/templates?department=${encodeURIComponent(key)}&limit=18`;
+        } else if (groupBy === 'type') {
+          url = `/api/v1/templates?type=${encodeURIComponent(key)}&limit=18`;
+        } else {
+          url = `/api/v1/search?scope=TEMPLATES&q=${encodeURIComponent(key)}&limit=18`;
+        }
+        const res = await authFetch(url);
+        if (res.ok) {
+          const data = (await res.json()) as {
+            templates?: DocumentTemplate[];
+            items?: DocumentTemplate[];
+          };
+          const list = Array.isArray(data.templates)
+            ? data.templates
+            : Array.isArray(data.items)
+              ? data.items
+              : [];
+          setCategoryTemplates(list);
+        } else {
+          setCategoryTemplates(
+            templates.filter((tpl) =>
+              groupBy === 'department'
+                ? tpl.departmentCode === key
+                : groupBy === 'type'
+                  ? tpl.documentType === key
+                  : (tpl.category || 'General Clinical').trim() === key,
+            ),
+          );
+        }
+      } catch {
+        setCategoryTemplates(
+          templates.filter((tpl) =>
+            groupBy === 'department'
+              ? tpl.departmentCode === key
+              : groupBy === 'type'
+                ? tpl.documentType === key
+                : (tpl.category || 'General Clinical').trim() === key,
+          ),
+        );
+      } finally {
+        setLoadingCategoryTemplates(false);
+      }
+    },
+    [templates],
+  );
+
+  const runRoleQuickAction = (action: RoleWorkspaceAction) => {
+    switch (action.key) {
+      case 'cashier-shift':
+        if (onOpenRcmBilling) onOpenRcmBilling('shifts');
+        else onOpenTemplates('FIN');
+        return;
+      case 'rcm-billing':
+        if (onOpenRcmBilling) onOpenRcmBilling('invoices');
+        else onOpenTemplates('FIN');
+        return;
+      case 'pharmacy':
+        if (onOpenPharmacy) onOpenPharmacy();
+        else onOpenTemplates('PHARM');
+        return;
+      case 'lab-lis':
+        if (onOpenLabLis) onOpenLabLis();
+        else onOpenTemplates('LAB');
+        return;
+      case 'ward-ops':
+        if (onOpenWardOps) onOpenWardOps();
+        else onOpenTemplates('NURS');
+        return;
+      case 'patients':
+        if (onOpenPatientLauncher) onOpenPatientLauncher();
+        else onOpenRecords('ALL');
+        return;
+      case 'queue':
+        if (onOpenQueue) onOpenQueue();
+        else onOpenRecords('IN_REVIEW');
+        return;
+      case 'records':
+        onOpenRecords('ALL');
+        return;
+      case 'branding':
+        onOpenBranding();
+        return;
+      case 'desktop-app':
+        if (onOpenDesktopFleet) onOpenDesktopFleet();
+        else onOpenTemplates('ALL');
+        return;
+      case 'schedule':
+        if (onOpenSchedule) onOpenSchedule();
+        else onOpenTemplates('OPD');
+        return;
+      case 'messaging':
+        if (onOpenMessaging) onOpenMessaging();
+        else onOpenRecords('ALL');
+        return;
+      case 'admin-panel':
+        if (onOpenPilotSetup) onOpenPilotSetup();
+        else onOpenBranding();
+        return;
+      case 'templates':
+      default:
+        onOpenTemplates('ALL');
+    }
+  };
+
+  const renderQuickActionIcon = (actionKey: RoleWorkspaceAction['key']) => {
+    if (actionKey === 'cashier-shift') return <Banknote className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'rcm-billing') return <Receipt className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'pharmacy') return <Pill className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'lab-lis') return <FlaskConical className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'ward-ops') return <BedDouble className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'patients') return <Users className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'queue') return <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'desktop-app') return <Laptop className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'branding') return <Building2 className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'schedule') return <CalendarDays className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    if (actionKey === 'messaging') return <MessageSquare className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+    return <FilePlus2 className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />;
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -531,116 +726,41 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Clinical Shift Workflow Launchpad (4 high-frequency daily actions) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-        {onOpenWardOps && (
-          <button
-            type="button"
-            onClick={onOpenWardOps}
-            className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
-          >
-            <BedDouble className="w-5 h-5 text-navy shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-semibold text-navy truncate">Inpatient Care Hub</div>
-              <div className="text-xs text-slate-500 mt-0.5 truncate">Beds · SBAR · eMAR · Triage</div>
-            </div>
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => (onOpenPatientLauncher ? onOpenPatientLauncher() : onOpenRecords('ALL'))}
-          className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
-        >
-          <Users className="w-5 h-5 text-navy shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-semibold text-navy truncate">Patient-to-Chart</div>
-            <div className="text-xs text-slate-500 mt-0.5 truncate">Pre-fill forms &amp; packets</div>
+      {/* Role-Focused Daily Desk (tailored to active staff role, clean flat Inter cards) */}
+      <section className="space-y-2.5" aria-label={roleProfile.deskTitle}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-navy">{roleProfile.deskTitle}</h2>
+            <p className="text-xs text-slate-500">{roleProfile.deskSubtitle}</p>
           </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => (onOpenQueue ? onOpenQueue() : onOpenRecords('IN_REVIEW'))}
-          className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
-        >
-          <CheckCircle2 className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs sm:text-sm font-semibold text-navy truncate">{t('ws.navQueue')}</span>
-              <span className="font-mono text-xs font-bold tabular-nums text-teal-clinical shrink-0">
-                {queuePendingCount ?? reviewCount}
-              </span>
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5 truncate">Pending approvals &amp; co-sign</div>
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => (onOpenVault ? onOpenVault() : onOpenRecords('ALL'))}
-          className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-3"
-        >
-          <FileArchive className="w-5 h-5 text-navy shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-semibold text-navy truncate">{t('ws.navDmsVault')}</div>
-            <div className="text-xs text-slate-500 mt-0.5 truncate">Uploaded PDFs, OCR &amp; ROI</div>
-          </div>
-        </button>
-      </div>
-
-      {/* Fast Pilot Department Shortcuts */}
-      {(onOpenPharmacy || onOpenLabLis || onOpenSchedule || onOpenMessaging || onOpenPilotSetup) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {onOpenPharmacy && (
+          {onOpenRcmBilling && (
             <button
               type="button"
-              onClick={onOpenPharmacy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
+              onClick={() => onOpenRcmBilling('shifts')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
             >
-              <Pill className="w-3.5 h-3.5 text-slate-700" />
-              Pharmacy &amp; Dispensing
-            </button>
-          )}
-          {onOpenLabLis && (
-            <button
-              type="button"
-              onClick={onOpenLabLis}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
-            >
-              <FlaskConical className="w-3.5 h-3.5 text-slate-700" />
-              Lab &amp; LIS
-            </button>
-          )}
-          {onOpenSchedule && (
-            <button
-              type="button"
-              onClick={onOpenSchedule}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
-            >
-              <CalendarDays className="w-3.5 h-3.5 text-slate-700" />
-              Doctor Schedule
-            </button>
-          )}
-          {onOpenMessaging && (
-            <button
-              type="button"
-              onClick={onOpenMessaging}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-white border border-slate-200 rounded-md hover:border-navy cursor-pointer"
-            >
-              <MessageSquare className="w-3.5 h-3.5 text-slate-700" />
-              SMS &amp; WhatsApp
-            </button>
-          )}
-          {onOpenPilotSetup && (
-            <button
-              type="button"
-              onClick={onOpenPilotSetup}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-navy bg-slate-50 border border-slate-200 rounded-md hover:border-navy cursor-pointer"
-            >
-              <Rocket className="w-3.5 h-3.5 text-navy" />
-              Pilot Setup Wizard
+              <Banknote className="w-3.5 h-3.5 text-slate-600" />
+              <span>Shift Closeout &amp; MoMo</span>
             </button>
           )}
         </div>
-      )}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          {roleProfile.quickActions.map((action) => (
+            <button
+              key={action.key}
+              type="button"
+              onClick={() => runRoleQuickAction(action)}
+              className="min-w-0 bg-white border border-slate-200 rounded-md p-3.5 text-start hover:border-navy transition-colors cursor-pointer flex items-start gap-2.5"
+            >
+              {renderQuickActionIcon(action.key)}
+              <div className="min-w-0 flex-1">
+                <div className="text-xs sm:text-sm font-semibold text-navy truncate">{action.label}</div>
+                <div className="text-xs text-slate-500 mt-0.5 truncate">{action.description}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Full workspace dashboard sections (available on mobile, tablet & desktop) */}
       <div className="space-y-5 sm:space-y-6">
@@ -1150,7 +1270,7 @@ export function DashboardView({
                                       className={`min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 rounded-sm cursor-pointer transition-colors ${
                                         active
                                           ? 'bg-white/15 text-white hover:bg-white/25'
-                                          : 'border border-slate-200 bg-white text-blue-600 hover:border-navy hover:bg-slate-50'
+                                          : 'border border-slate-200 bg-white text-slate-700 hover:border-navy hover:bg-slate-50'
                                       }`}
                                     >
                                       <Eye className="w-3.5 h-3.5" />
@@ -1168,7 +1288,7 @@ export function DashboardView({
                                         className={`min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] inline-flex items-center justify-center p-2 sm:p-1.5 rounded-sm cursor-pointer transition-colors ${
                                           active
                                             ? 'bg-white/15 text-white hover:bg-white/25'
-                                            : 'border border-slate-200 bg-white text-teal-600 hover:border-navy hover:bg-slate-50'
+                                            : 'border border-slate-200 bg-white text-slate-700 hover:border-navy hover:bg-slate-50'
                                         }`}
                                       >
                                         <Download className="w-3.5 h-3.5" />
@@ -1239,18 +1359,28 @@ export function DashboardView({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <button
           type="button"
-          onClick={() => onOpenTemplates('ALL')}
-          className="min-w-0 w-full bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 text-start hover:border-navy transition-colors cursor-pointer"
+          onClick={() => setTemplateExplorerOpen((open) => !open)}
+          aria-expanded={templateExplorerOpen}
+          className={`min-w-0 w-full bg-white border rounded-md p-3.5 sm:p-5 text-start transition-colors cursor-pointer ${
+            templateExplorerOpen ? 'border-navy ring-1 ring-navy/20' : 'border-slate-200 hover:border-navy'
+          }`}
         >
-          <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <FilePlus2 className="w-3.5 h-3.5 text-navy shrink-0" />
-            <span className="truncate">{t('dash.masterTemplates')}</span>
+          <div className="flex items-center justify-between gap-1.5 text-xs text-slate-500">
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <FilePlus2 className="w-3.5 h-3.5 text-navy shrink-0" />
+              <span className="truncate">{t('dash.masterTemplates')}</span>
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-500 shrink-0 transition-transform ${
+                templateExplorerOpen ? 'rotate-180 text-navy' : ''
+              }`}
+            />
           </div>
           <div dir="ltr" className="mt-1 text-xl sm:text-2xl font-bold font-mono tabular-nums text-navy">
             {totalTemplates.toLocaleString()}
           </div>
           <div className="mt-0.5 text-xs text-slate-500 tabular-nums truncate">
-            {departments.length} · A4 &amp; A5
+            {templateExplorerOpen ? 'Showing categories below' : `Click to categorize · ${departments.length} depts`}
           </div>
         </button>
 
@@ -1303,6 +1433,182 @@ export function DashboardView({
           </div>
         </button>
       </div>
+
+      {/* Inline Categorized Template Explorer (opens when clicking Master Templates) */}
+      {templateExplorerOpen && (
+        <section
+          aria-label="Categorized Template Explorer"
+          className="bg-white border border-slate-300 rounded-md p-4 sm:p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div className="flex items-center gap-2">
+              <FolderKanban className="w-4 h-4 text-navy shrink-0" />
+              <div>
+                <h3 className="text-sm font-bold text-navy">Categorized Template Explorer</h3>
+                <p className="text-xs text-slate-500">
+                  Browse all {totalTemplates.toLocaleString()} forms grouped by clinical category, department, or document type
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  {id: 'category', label: 'Clinical Categories'},
+                  {id: 'department', label: 'By Department'},
+                  {id: 'type', label: 'By Document Type'},
+                ] as const
+              ).map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => {
+                    setExplorerGroupBy(mode.id);
+                    setSelectedCategoryKey(null);
+                    setCategoryTemplates([]);
+                  }}
+                  className={`px-3 py-1.5 rounded-md border text-xs font-semibold cursor-pointer ${
+                    explorerGroupBy === mode.id
+                      ? 'bg-navy text-white border-navy'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-navy'
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => onOpenTemplates('ALL')}
+                className="px-3 py-1.5 rounded-md border border-slate-300 bg-slate-50 text-xs font-semibold text-navy hover:border-navy cursor-pointer"
+              >
+                Open Full Library →
+              </button>
+              <button
+                type="button"
+                onClick={() => setTemplateExplorerOpen(false)}
+                aria-label="Close categorized templates"
+                className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:text-navy cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Category Cards Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+            {groupedTemplateCategories.slice(0, 20).map((group) => {
+              const active = selectedCategoryKey === group.key;
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  onClick={() => void loadExplorerCategoryTemplates(explorerGroupBy, group.key)}
+                  className={`p-3 rounded-md border text-start transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-navy text-white border-navy'
+                      : 'bg-slate-50/60 text-slate-800 border-slate-200 hover:border-navy hover:bg-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold truncate">{group.label}</span>
+                    <span
+                      className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
+                        active ? 'text-white/90' : 'text-navy'
+                      }`}
+                    >
+                      {group.count}
+                    </span>
+                  </div>
+                  <div className={`text-[11px] mt-0.5 truncate ${active ? 'text-slate-200' : 'text-slate-500'}`}>
+                    {group.sub}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Selected Category Live Forms Drawer */}
+          {selectedCategoryKey && (
+            <div className="border-t border-slate-200 pt-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-navy">
+                  Templates in “{selectedCategoryKey}”
+                  {!loadingCategoryTemplates && (
+                    <span className="ms-2 font-mono font-normal text-slate-500">
+                      ({categoryTemplates.length} loaded)
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (explorerGroupBy === 'department') {
+                      onOpenTemplates(selectedCategoryKey);
+                    } else if (explorerGroupBy === 'type' && onOpenTemplateType) {
+                      onOpenTemplateType(selectedCategoryKey);
+                    } else {
+                      onOpenTemplates('ALL', selectedCategoryKey);
+                    }
+                  }}
+                  className="text-xs font-semibold text-navy hover:underline cursor-pointer"
+                >
+                  Open this category in Forms Library →
+                </button>
+              </div>
+              {loadingCategoryTemplates ? (
+                <div className="py-5 text-center text-xs text-slate-500 inline-flex items-center gap-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-navy" />
+                  <span>Loading forms in {selectedCategoryKey}…</span>
+                </div>
+              ) : categoryTemplates.length === 0 ? (
+                <div className="py-4 text-xs text-slate-500">No forms matched this category.</div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                  {categoryTemplates.map((tpl) => (
+                    <div
+                      key={tpl.code}
+                      className="border border-slate-200 rounded-md p-2.5 bg-white flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-navy truncate">
+                          {translateFormTitle(tpl.title, lang)}
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500 truncate">
+                          {tpl.code} · {tpl.departmentCode} · {tpl.pageSize}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onOpenTemplateEditor(tpl, 'fill')}
+                          className="h-7 px-2 rounded bg-navy text-white text-[11px] font-semibold cursor-pointer"
+                        >
+                          Fill
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onPreviewTemplate(tpl)}
+                          title="Preview"
+                          className="h-7 w-7 rounded border border-slate-200 text-slate-700 hover:border-navy inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenTemplateEditor(tpl, 'blank')}
+                          title="Blank print"
+                          className="h-7 w-7 rounded border border-slate-200 text-slate-700 hover:border-navy inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* HIM Officer Daily Workflow Checklist */}
       {govSummary && onOpenEnterpriseDms && (() => {

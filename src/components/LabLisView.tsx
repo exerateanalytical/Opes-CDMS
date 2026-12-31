@@ -44,6 +44,13 @@ export function LabLisView({onOpenMessaging, onOpenPatientChart, onToast}: LabLi
   const [isCriticalFlag, setIsCriticalFlag] = useState(false);
   const [callbackLog, setCallbackLog] = useState('');
 
+  // Mandatory physician critical read-back confirmation state
+  const [readbackOrderId, setReadbackOrderId] = useState<number | null>(null);
+  const [readbackPhysician, setReadbackPhysician] = useState('');
+  const [readbackValue, setReadbackValue] = useState('');
+  const [readbackAction, setReadbackAction] = useState('');
+  const [readbackBusy, setReadbackBusy] = useState(false);
+
   // Quick order form
   const [patientMrn, setPatientMrn] = useState('');
   const [patientName, setPatientName] = useState('');
@@ -164,6 +171,38 @@ export function LabLisView({onOpenMessaging, onOpenPatientChart, onToast}: LabLi
     setResultText(order.resultSummary || '');
     setIsCriticalFlag(order.isCritical);
     setCallbackLog(order.criticalCallbackLog || '');
+  };
+
+  const handleConfirmCriticalReadback = async (e: React.FormEvent, order: CpoeOrderRecord) => {
+    e.preventDefault();
+    if (!readbackPhysician.trim() || !readbackValue.trim() || !readbackAction.trim()) {
+      onToast('Enter physician name, read-back value, and immediate clinical action.');
+      return;
+    }
+    setReadbackBusy(true);
+    try {
+      const res = await authFetch(`/api/v1/ward-ops/orders/${order.id}/critical-readback`, {
+        method: 'POST',
+        body: JSON.stringify({
+          clinicianName: readbackPhysician.trim(),
+          readBackValue: readbackValue.trim(),
+          actionTaken: readbackAction.trim(),
+        }),
+      });
+      if (res.ok) {
+        onToast(`Mandatory critical read-back confirmed by ${readbackPhysician.trim()}.`);
+        setReadbackOrderId(null);
+        setReadbackPhysician('');
+        setReadbackValue('');
+        setReadbackAction('');
+        await loadOrders();
+      } else {
+        const err = (await res.json().catch(() => ({}))) as {error?: string};
+        onToast(err.error || 'Unable to confirm critical read-back.');
+      }
+    } finally {
+      setReadbackBusy(false);
+    }
   };
 
   return (
@@ -440,25 +479,18 @@ export function LabLisView({onOpenMessaging, onOpenPatientChart, onToast}: LabLi
                       {order.resultSummary ? 'Edit Result' : 'Enter Result'}
                     </button>
                   )}
-                  {order.isCritical && order.status === 'RESULTED' && (
+                  {order.isCritical && order.status !== 'CRITICAL_ACK' && (
                     <button
                       type="button"
                       disabled={isBusy}
-                      onClick={() =>
-                        void patchOrder(
-                          order,
-                          {
-                            status: 'CRITICAL_ACK',
-                            criticalCallbackLog:
-                              order.criticalCallbackLog || `Read-back confirmed at ${new Date().toLocaleTimeString()}`,
-                          },
-                          'Critical value read-back confirmed.',
-                        )
-                      }
+                      onClick={() => {
+                        setReadbackOrderId(readbackOrderId === order.id ? null : order.id);
+                        setReadbackValue(order.resultSummary || '');
+                      }}
                       className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-red-700 hover:bg-red-800 rounded-md cursor-pointer disabled:opacity-50"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      Confirm Read-Back
+                      Mandatory Physician Read-Back
                     </button>
                   )}
                   <button
@@ -489,6 +521,59 @@ export function LabLisView({onOpenMessaging, onOpenPatientChart, onToast}: LabLi
                   )}
                 </div>
               </div>
+
+              {readbackOrderId === order.id && (
+                <form
+                  onSubmit={(e) => void handleConfirmCriticalReadback(e, order)}
+                  className="pt-3 border-t border-red-200 bg-red-50/60 rounded p-3 space-y-2.5"
+                >
+                  <div className="text-xs font-bold text-red-900">
+                    Mandatory Physician Critical Value Read-Back Confirmation
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={readbackPhysician}
+                      onChange={(e) => setReadbackPhysician(e.target.value)}
+                      placeholder="Ordering / Receiving Physician Name *"
+                      className="px-2.5 py-1.5 text-xs border border-red-300 rounded bg-white"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={readbackValue}
+                      onChange={(e) => setReadbackValue(e.target.value)}
+                      placeholder="Exact Critical Value Read Back *"
+                      className="px-2.5 py-1.5 text-xs border border-red-300 rounded bg-white font-mono"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={readbackAction}
+                      onChange={(e) => setReadbackAction(e.target.value)}
+                      placeholder="Immediate Clinical Action Taken *"
+                      className="px-2.5 py-1.5 text-xs border border-red-300 rounded bg-white"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReadbackOrderId(null)}
+                      className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={readbackBusy}
+                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-red-700 hover:bg-red-800 rounded cursor-pointer disabled:opacity-60"
+                    >
+                      {readbackBusy ? 'Sealing Read-Back…' : 'Sign & Seal Physician Read-Back'}
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {isEditing && (
                 <div className="pt-3 border-t border-slate-200 space-y-2.5">

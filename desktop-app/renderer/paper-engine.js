@@ -537,6 +537,18 @@
           {freq: 783.99, dur: 0.18, step: 0.12, vol: 0.13}, // G5
           {freq: 1046.5, dur: 0.3, step: 0.24, vol: 0.14}, // C6
         ]);
+      } else if (eventName === 'urgent_alert') {
+        playToneSequence([
+          {freq: 880.0, dur: 0.16, step: 0.14, vol: 0.18, type: 'triangle'},
+          {freq: 1174.66, dur: 0.16, step: 0.14, vol: 0.18, type: 'triangle'},
+          {freq: 880.0, dur: 0.16, step: 0.14, vol: 0.18, type: 'triangle'},
+          {freq: 1174.66, dur: 0.24, step: 0.22, vol: 0.2, type: 'triangle'},
+        ]);
+      } else if (eventName === 'chat_message') {
+        playToneSequence([
+          {freq: 698.46, dur: 0.1, step: 0.09, vol: 0.1}, // F5
+          {freq: 880.0, dur: 0.16, step: 0.14, vol: 0.11}, // A5
+        ]);
       } else {
         playToneSequence([
           {freq: 659.25, dur: 0.12, step: 0.1, vol: 0.1},

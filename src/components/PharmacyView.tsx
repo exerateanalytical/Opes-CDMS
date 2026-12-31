@@ -16,6 +16,7 @@ import {
 import {authFetch} from '../lib/firebase.ts';
 import type {ExpiryStatus} from '../shared/clinical-safety.ts';
 import {ThermalLabelModal} from './ThermalLabelModal.tsx';
+import {PharmacySupplyChainPanel} from './PharmacySupplyChainPanel.tsx';
 
 export interface MessagingPrefillPayload {
   patientName?: string;
@@ -80,7 +81,7 @@ interface PharmacyViewProps {
 }
 
 export function PharmacyView({onOpenMessaging, onOpenPatientChart, onToast}: PharmacyViewProps) {
-  const [tab, setTab] = useState<'queue' | 'inventory'>('queue');
+  const [tab, setTab] = useState<'queue' | 'inventory' | 'supply'>('queue');
   const [orders, setOrders] = useState<PharmacyEmarOrder[]>([]);
   const [inventory, setInventory] = useState<PharmacySkuItem[]>([]);
   const [lowStockCount, setLowStockCount] = useState(0);
@@ -397,6 +398,15 @@ export function PharmacyView({onOpenMessaging, onOpenPatientChart, onToast}: Pha
             }`}
           >
             Formulary Inventory ({inventory.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('supply')}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
+              tab === 'supply' ? 'bg-white text-navy shadow-xs' : 'text-slate-600 hover:text-navy'
+            }`}
+          >
+            Supply Chain &amp; FEFO
           </button>
         </div>
 
@@ -833,6 +843,10 @@ export function PharmacyView({onOpenMessaging, onOpenPatientChart, onToast}: Pha
             </tbody>
           </table>
         </div>
+      )}
+
+      {tab === 'supply' && (
+        <PharmacySupplyChainPanel onChanged={() => void loadData()} onToast={onToast} />
       )}
 
       {labelTarget && (

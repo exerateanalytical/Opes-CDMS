@@ -5,6 +5,7 @@
  * Renders department/type filters, pinned favorites, Suggest Form CTA,
  * live AJAX search, ResumeDraftsStrip, responsive cards, desktop table, and pagination.
  */
+import {useEffect, useRef, useState} from 'react';
 import {
   Building2,
   Check,
@@ -13,6 +14,7 @@ import {
   Copy,
   Download,
   Eye,
+  FilePenLine,
   Lightbulb,
   Link2,
   Loader2,
@@ -22,9 +24,10 @@ import {
   Star,
   X,
 } from 'lucide-react';
+import {authFetch} from '../../lib/firebase.ts';
 import {buildFormPath} from '../../lib/form-urls.ts';
 import {HighlightText} from '../../lib/search-utils.tsx';
-import {getDepartmentIcon, getDepartmentIconColor} from '../../shared/department-icons.ts';
+import {getDepartmentIcon} from '../../shared/department-icons.ts';
 import {
   isRtlLanguage,
   translateCategory,
@@ -42,7 +45,7 @@ import {
   type DocumentTemplate,
   type DocumentTypeCode,
 } from '../../shared/types.ts';
-import {AllTypesIcon, DocumentTypeIcon, getDocumentTypeIconColor} from '../DocumentTypeIcon.tsx';
+import {AllTypesIcon, DocumentTypeIcon} from '../DocumentTypeIcon.tsx';
 import {ResumeDraftsStrip} from './ResumeDraftsStrip.tsx';
 import type {SidebarFilterPanel} from './SidebarCatalogFilters.tsx';
 
@@ -141,6 +144,70 @@ export function CatalogDirectoryPanel({
   const activeDeptObj = selectedDept !== 'ALL' ? deptByCode.get(selectedDept) : undefined;
   const ActiveDeptIcon = selectedDept !== 'ALL' ? getDepartmentIcon(selectedDept) : Building2;
 
+  // Live AJAX instant-results dropdown state for the Forms Library search bar
+  const [ajaxHits, setAjaxHits] = useState<DocumentTemplate[]>([]);
+  const [ajaxTotal, setAjaxTotal] = useState(0);
+  const [ajaxLoading, setAjaxLoading] = useState(false);
+  const [ajaxOpen, setAjaxOpen] = useState(false);
+  const [ajaxActiveIdx, setAjaxActiveIdx] = useState(-1);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onPointerDown = (ev: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(ev.target as Node)) {
+        setAjaxOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, []);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 1) {
+      setAjaxHits([]);
+      setAjaxTotal(0);
+      setAjaxLoading(false);
+      setAjaxActiveIdx(-1);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setAjaxLoading(true);
+      try {
+        const params = new URLSearchParams({
+          scope: 'TEMPLATES',
+          q: trimmed,
+          limit: '10',
+        });
+        if (selectedDept !== 'ALL') params.set('department', selectedDept);
+        const res = await authFetch(`/api/v1/search?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          templates?: DocumentTemplate[];
+          counts?: {templates?: number};
+        };
+        if (controller.signal.aborted) return;
+        const list = Array.isArray(data.templates) ? data.templates : [];
+        setAjaxHits(list);
+        setAjaxTotal(data.counts?.templates ?? list.length);
+        setAjaxActiveIdx(list.length > 0 ? 0 : -1);
+      } catch (err) {
+        if ((err as {name?: string})?.name !== 'AbortError') {
+          setAjaxHits([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setAjaxLoading(false);
+      }
+    }, 160);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, selectedDept]);
+
   return (
     <div
       dir={rtl ? 'rtl' : 'ltr'}
@@ -178,7 +245,7 @@ export function CatalogDirectoryPanel({
               ) : (
                 <AllTypesIcon
                   className={`w-3.5 h-3.5 shrink-0 ${
-                    sidebarFilterPanel === 'types' ? 'text-white' : 'text-indigo-600'
+                    sidebarFilterPanel === 'types' ? 'text-white' : 'text-slate-600'
                   }`}
                 />
               )}
@@ -203,9 +270,7 @@ export function CatalogDirectoryPanel({
                 className={`w-3.5 h-3.5 shrink-0 ${
                   selectedDept !== 'ALL' || sidebarFilterPanel === 'departments'
                     ? 'text-white'
-                    : selectedDept !== 'ALL'
-                      ? getDepartmentIconColor(selectedDept)
-                      : 'text-teal-600'
+                    : 'text-slate-600'
                 }`}
               />
               <span className="max-w-[170px] truncate">
@@ -227,7 +292,7 @@ export function CatalogDirectoryPanel({
             >
               <Star
                 className={`w-3.5 h-3.5 shrink-0 ${
-                  favoritesOnly ? 'text-white fill-white' : 'text-amber-500'
+                  favoritesOnly ? 'text-white fill-white' : 'text-slate-600'
                 }`}
               />
               <span>{ui('Pinned')}</span>
@@ -241,36 +306,62 @@ export function CatalogDirectoryPanel({
             <button
               type="button"
               onClick={onOpenSuggestNewForm}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-teal-600/40 bg-white text-xs font-semibold text-navy hover:border-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:border-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
               title="Suggest a missing hospital form or new fields for an existing form"
             >
-              <Lightbulb className="w-3.5 h-3.5 text-slate-700 shrink-0" />
+              <Lightbulb className="w-3.5 h-3.5 text-slate-600 shrink-0" />
               <span>Suggest Form / Field</span>
             </button>
 
-            <div className="relative w-full sm:w-64 xl:w-72">
-              <Search className="w-4 h-4 text-navy absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div ref={searchBoxRef} className="relative w-full sm:w-72 xl:w-80">
+              <Search className="w-4 h-4 text-slate-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
+                onFocus={() => {
+                  if (searchQuery.trim()) setAjaxOpen(true);
+                }}
+                onChange={(e) => {
+                  onSearchChange(e.target.value);
+                  setAjaxOpen(Boolean(e.target.value.trim()));
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
-                    onClearSearch();
+                    setAjaxOpen(false);
+                    if (!ajaxOpen) onClearSearch();
+                  } else if (e.key === 'ArrowDown' && ajaxHits.length > 0) {
+                    e.preventDefault();
+                    setAjaxOpen(true);
+                    setAjaxActiveIdx((idx) => (idx + 1) % ajaxHits.length);
+                  } else if (e.key === 'ArrowUp' && ajaxHits.length > 0) {
+                    e.preventDefault();
+                    setAjaxOpen(true);
+                    setAjaxActiveIdx((idx) => (idx <= 0 ? ajaxHits.length - 1 : idx - 1));
+                  } else if (e.key === 'Enter' && ajaxOpen && ajaxActiveIdx >= 0 && ajaxHits[ajaxActiveIdx]) {
+                    e.preventDefault();
+                    const picked = ajaxHits[ajaxActiveIdx];
+                    setAjaxOpen(false);
+                    onOpenTemplate(picked, 'fill');
                   }
                 }}
-                placeholder={ui('Live search forms or codes…')}
+                placeholder={ui('AJAX live search forms, codes, categories…')}
+                aria-label="Live AJAX search clinical forms"
+                aria-autocomplete="list"
+                aria-expanded={ajaxOpen && Boolean(searchQuery.trim())}
                 autoComplete="off"
                 className="w-full rounded-md border border-slate-300 bg-white ps-9 pe-14 py-2 text-xs text-slate-900 focus:border-navy focus:outline-none"
               />
               <div className="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {loadingTemplates && (
+                {(loadingTemplates || ajaxLoading) && (
                   <Loader2 className="w-3.5 h-3.5 text-navy animate-spin" />
                 )}
                 {searchQuery && (
                   <button
                     type="button"
-                    onClick={onClearSearch}
+                    onClick={() => {
+                      setAjaxOpen(false);
+                      onClearSearch();
+                    }}
                     aria-label="Clear template search"
                     className="p-0.5 rounded-sm text-slate-500 hover:bg-slate-100 hover:text-navy cursor-pointer"
                   >
@@ -278,6 +369,109 @@ export function CatalogDirectoryPanel({
                   </button>
                 )}
               </div>
+
+              {/* Instant Live AJAX Search Results Dropdown */}
+              {ajaxOpen && searchQuery.trim().length > 0 && (
+                <div
+                  role="listbox"
+                  className="absolute end-0 top-full mt-1.5 z-40 w-full sm:w-[440px] max-w-[92vw] bg-white border border-slate-300 rounded-md overflow-hidden"
+                >
+                  <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                    <span>
+                      {ajaxLoading
+                        ? 'Searching forms…'
+                        : `${ajaxTotal.toLocaleString()} matching form${ajaxTotal === 1 ? '' : 's'}`}
+                    </span>
+                    <span className="font-mono text-slate-400">↑↓ Enter · Esc</span>
+                  </div>
+                  {ajaxHits.length === 0 && !ajaxLoading ? (
+                    <div className="px-4 py-5 text-center text-xs text-slate-500">
+                      No templates found for “{searchQuery}”.
+                    </div>
+                  ) : (
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                      {ajaxHits.map((hit, idx) => {
+                        const deptName = deptByCode.get(hit.departmentCode)?.name ?? hit.departmentCode;
+                        const active = idx === ajaxActiveIdx;
+                        return (
+                          <div
+                            key={hit.code}
+                            onMouseEnter={() => setAjaxActiveIdx(idx)}
+                            className={`px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                              active ? 'bg-slate-100' : 'bg-white'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAjaxOpen(false);
+                                onOpenTemplate(hit, 'fill');
+                              }}
+                              className="min-w-0 flex-1 text-start cursor-pointer"
+                            >
+                              <div className="text-xs font-semibold text-navy truncate">
+                                <HighlightText
+                                  text={translateFormTitle(hit.title, primaryLang)}
+                                  query={searchQuery}
+                                />
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-500">
+                                <span className="font-mono font-semibold text-slate-700">
+                                  <HighlightText text={hit.code} query={searchQuery} />
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="truncate">{translateDepartmentName(deptName, primaryLang)}</span>
+                                {hit.category && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="truncate">{translateCategory(hit.category, primaryLang)}</span>
+                                  </>
+                                )}
+                              </div>
+                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAjaxOpen(false);
+                                  onOpenTemplate(hit, 'fill');
+                                }}
+                                title="Fill form"
+                                className="h-7 px-2 rounded border border-navy bg-navy text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <FilePenLine className="w-3 h-3" />
+                                <span>Fill</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAjaxOpen(false);
+                                  onPreviewTemplate(hit);
+                                }}
+                                title="Preview template"
+                                className="h-7 w-7 rounded border border-slate-300 bg-white text-slate-700 hover:border-navy inline-flex items-center justify-center cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAjaxOpen(false);
+                                  onOpenTemplate(hit, 'blank');
+                                }}
+                                title="Blank print"
+                                className="h-7 w-7 rounded border border-slate-300 bg-white text-slate-700 hover:border-navy inline-flex items-center justify-center cursor-pointer"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -305,7 +499,7 @@ export function CatalogDirectoryPanel({
               >
                 <DocumentTypeIcon
                   type={selectedType}
-                  className={`w-3 h-3 ${getDocumentTypeIconColor(selectedType)}`}
+                  className="w-3 h-3 text-slate-600"
                 />
                 <span>{translateDocType(selectedType, primaryLang, DOCUMENT_TYPE_LABELS[selectedType as DocumentTypeCode] ?? selectedType)}</span>
                 <X className="w-3 h-3 text-slate-400" />
@@ -317,7 +511,7 @@ export function CatalogDirectoryPanel({
                 onClick={onClearDept}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-navy/20 bg-white text-navy font-semibold hover:border-navy cursor-pointer"
               >
-                <ActiveDeptIcon className={`w-3 h-3 ${getDepartmentIconColor(selectedDept)}`} />
+                <ActiveDeptIcon className="w-3 h-3 text-slate-600" />
                 <span>{translateDepartmentName(activeDeptObj?.name ?? selectedDept, primaryLang)}</span>
                 <X className="w-3 h-3 text-slate-400" />
               </button>
@@ -398,7 +592,7 @@ export function CatalogDirectoryPanel({
                       >
                         <DocumentTypeIcon
                           type={tpl.documentType}
-                          className={`w-4 h-4 shrink-0 mt-1 ${getDocumentTypeIconColor(tpl.documentType)}`}
+                          className="w-4 h-4 shrink-0 mt-1 text-slate-600"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-semibold text-slate-900 leading-snug break-words">
@@ -515,7 +709,7 @@ export function CatalogDirectoryPanel({
                             >
                               <DocumentTypeIcon
                                 type={tpl.documentType}
-                                className={`w-4 h-4 shrink-0 mt-0.5 ${getDocumentTypeIconColor(tpl.documentType)}`}
+                                className="w-4 h-4 shrink-0 mt-0.5 text-slate-600"
                               />
                               <div className="min-w-0">
                                 <div className="text-sm font-semibold text-slate-900 group-hover:text-navy group-hover:underline leading-snug">
@@ -537,7 +731,7 @@ export function CatalogDirectoryPanel({
                           </td>
                           <td className="hidden xl:table-cell py-3 px-3 text-xs text-navy font-medium whitespace-nowrap">
                             <span className="inline-flex items-center gap-1.5">
-                              <DocumentTypeIcon type={tpl.documentType} className={`w-3.5 h-3.5 shrink-0 ${getDocumentTypeIconColor(tpl.documentType)}`} />
+                              <DocumentTypeIcon type={tpl.documentType} className="w-3.5 h-3.5 shrink-0 text-slate-600" />
                               {translateDocType(tpl.documentType, primaryLang, DOCUMENT_TYPE_LABELS[tpl.documentType])}
                             </span>
                           </td>

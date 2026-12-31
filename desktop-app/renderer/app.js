@@ -542,8 +542,12 @@ function formatBytes(bytes) {
 
 const PANELS = [
   'dashboard',
+  'patients',
   'forms',
   'receipts',
+  'pharmacy',
+  'lab',
+  'lanchat',
   'editor',
   'drafts',
   'reports',
@@ -569,8 +573,21 @@ function switchPanel(name) {
   if (name === 'studio') {
     ensureStudioReady();
   }
-  if (name === 'receipts' && window.OpesV110) {
-    window.OpesV110.loadReceiptsHub().catch(() => {});
+  if (name === 'receipts') {
+    if (window.OpesV110) window.OpesV110.loadReceiptsHub().catch(() => {});
+    if (window.OpesV120) window.OpesV120.loadCashierShiftsPanel().catch(() => {});
+  }
+  if (name === 'patients' && window.OpesV120) {
+    window.OpesV120.loadPatientsPanel().catch(() => {});
+  }
+  if (name === 'pharmacy' && window.OpesV120) {
+    window.OpesV120.loadPharmacyPanel().catch(() => {});
+  }
+  if (name === 'lab' && window.OpesV120) {
+    window.OpesV120.loadLabPanel().catch(() => {});
+  }
+  if (name === 'lanchat' && window.OpesV120) {
+    window.OpesV120.loadLanChatPanel().catch(() => {});
   }
   if (name === 'branding' && window.OpesV110) {
     window.OpesV110.loadBrandingPanel().catch(() => {});
@@ -613,6 +630,10 @@ function enterWorkspace(initialPanel) {
   loadDepartments().catch(() => {});
   loadDashboard().catch(() => {});
   loadTemplates($('searchInput').value, $('deptFilter').value, false, $('docTypeFilter').value).catch(() => {});
+  if (window.OpesV120) {
+    window.OpesV120.applyRoleSidebarFocus();
+    window.OpesV120.loadLanChatPanel().catch(() => {});
+  }
   switchPanel(initialPanel || 'dashboard');
 }
 
@@ -1944,14 +1965,15 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
     const isReadOnlyShared = Boolean(
       existingDoc && Number(existingDoc.is_shared) === 1 && existingDoc.shared_permission === 'VIEW',
     );
+    const hasSavedUid = Boolean(existingDoc && existingDoc.uid);
     activeEditor = {
-      uid: existingDoc ? existingDoc.uid : null,
+      uid: hasSavedUid ? existingDoc.uid : null,
       template: tpl,
       formData,
       mode: initialMode === 'preview' ? 'preview' : isReadOnlyShared ? 'preview' : 'edit',
       isReadOnlyShared,
       qrDataUrl: '',
-      docMeta: existingDoc
+      docMeta: hasSavedUid
         ? {
             docSha256: existingDoc.doc_sha256 || '',
             docSignatureB64: existingDoc.doc_signature_b64 || '',
@@ -1992,7 +2014,7 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
       (tpl.document_type || 'FORM') +
       ' · v' +
       tpl.current_version +
-      (existingDoc ? ' · Saved Record ' + existingDoc.uid : ' · New Offline Document');
+      (hasSavedUid ? ' · Saved Record ' + existingDoc.uid : ' · New Offline Document');
 
     const govSchema = (tpl.schemaJson && typeof tpl.schemaJson === 'object' ? tpl.schemaJson : {}) || {};
     $('editorGovernanceMeta').textContent =
@@ -2011,7 +2033,7 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
     $('edPatientDob').value = existingDoc ? existingDoc.patient_dob || '' : '';
     $('edEncounter').value = existingDoc ? existingDoc.encounter_number || '' : '';
     $('edStatus').value = existingDoc ? existingDoc.status || 'DRAFT' : 'DRAFT';
-    $('editorSaveHint').textContent = existingDoc
+    $('editorSaveHint').textContent = hasSavedUid
       ? 'Editing saved record ' +
         existingDoc.uid +
         ' (v' +
@@ -3490,10 +3512,14 @@ function wireEventListeners() {
   $('sideLangEnBtn').addEventListener('click', () => handleSetLanguage('en'));
   $('sideLangFrBtn').addEventListener('click', () => handleSetLanguage('fr'));
 
-  // Sidebar navigation (all 13 panels)
+  // Sidebar navigation (all panels including v1.2.0 offline operations)
   $('tabDashboardBtn').addEventListener('click', () => switchPanel('dashboard'));
+  if ($('tabPatientsBtn')) $('tabPatientsBtn').addEventListener('click', () => switchPanel('patients'));
   $('tabFormsBtn').addEventListener('click', () => switchPanel('forms'));
   $('tabReceiptsBtn').addEventListener('click', () => switchPanel('receipts'));
+  if ($('tabPharmacyBtn')) $('tabPharmacyBtn').addEventListener('click', () => switchPanel('pharmacy'));
+  if ($('tabLabBtn')) $('tabLabBtn').addEventListener('click', () => switchPanel('lab'));
+  if ($('tabLanchatBtn')) $('tabLanchatBtn').addEventListener('click', () => switchPanel('lanchat'));
   $('tabDraftsBtn').addEventListener('click', () => switchPanel('drafts'));
   $('tabReportsBtn').addEventListener('click', () => switchPanel('reports'));
   $('tabStudioBtn').addEventListener('click', () => switchPanel('studio'));
@@ -4664,6 +4690,31 @@ async function boot() {
         notify: (msg, kind) => showNotice($('syncBanner'), msg, kind || 'ok'),
         showPanelNotice: (elId, msg, kind) => showNotice($(elId), msg, kind || 'ok'),
         gateNotice: (msg, kind) => showNotice($('gateNotice'), msg, kind || 'warn'),
+        toast: (title, body, kind) => showToast(title, body, kind || 'ok'),
+      });
+    }
+    if (window.OpesV120) {
+      window.OpesV120.init({
+        getBootState: () => bootState,
+        switchPanel: (name) => switchPanel(name),
+        openEditor: (code, doc, mode) => {
+          const prefill = !doc && window._opesPrefillPatient ? window._opesPrefillPatient : null;
+          if (prefill) {
+            window._opesPrefillPatient = null;
+            return openFormEditor(
+              code,
+              {
+                patient_name: prefill.fullName || '',
+                patient_mrn: prefill.mrn || '',
+                patient_dob: prefill.dateOfBirth || '',
+                formData: {},
+              },
+              mode,
+            );
+          }
+          return openFormEditor(code, doc, mode);
+        },
+        notify: (msg, kind) => showNotice($('syncBanner'), msg, kind || 'ok'),
         toast: (title, body, kind) => showToast(title, body, kind || 'ok'),
       });
     }

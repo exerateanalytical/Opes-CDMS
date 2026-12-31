@@ -37,6 +37,12 @@ import {
 } from '../patient-portal-rcm.ts';
 import {getHospitalBranding, upsertUser} from '../repository.ts';
 import {
+  closeCashierShift,
+  listCashierShiftsWithDailySummary,
+  openCashierShift,
+  recordCashierShiftTransaction,
+} from '../cashier-shifts.ts';
+import {
   exchangeOidcAuthorizationCode,
   issueSessionForSsoIdentity,
   listPublicSsoProviders,
@@ -531,7 +537,7 @@ export function createIndustryLeaderRouter(withSeed: express.RequestHandler): ex
         encounterNumber: z.string().max(64).optional(),
         departmentCode: z.string().max(32).optional(),
         documentId: z.number().int().positive().optional(),
-        payerType: z.enum(['CASH', 'CNPS', 'NHIS', 'MUTUELLE', 'PRIVATE_INSURANCE', 'MTN_MOMO']),
+        payerType: z.enum(['CASH', 'CNPS', 'NHIS', 'MUTUELLE', 'PRIVATE_INSURANCE', 'MTN_MOMO', 'ORANGE_MONEY']),
         payerName: z.string().max(120).optional(),
         currency: z.string().max(8).optional(),
         insuranceCoverageRatio: z.number().min(0).max(1).optional(),
@@ -639,6 +645,102 @@ export function createIndustryLeaderRouter(withSeed: express.RequestHandler): ex
       res.json({claim});
     } catch (err) {
       res.status(400).json({error: err instanceof Error ? err.message : 'Claim update failed.'});
+    }
+  });
+
+  // ── Automated Daily Cashier Shift Closeout, Mobile Money & Z-Report ───────
+  router.get('/api/v1/rcm/shifts', withSeed, requireAuth, async (req, res) => {
+    try {
+      const limit = Number(req.query['limit'] ?? 40);
+      const data = await listCashierShiftsWithDailySummary(Number.isFinite(limit) ? limit : 40);
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({error: err instanceof Error ? err.message : 'Unable to load cashier shifts.'});
+    }
+  });
+
+  router.post('/api/v1/rcm/shifts/open', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const parsed = z
+      .object({
+        shiftPeriod: z.enum(['MORNING', 'AFTERNOON', 'NIGHT', 'FULL_DAY']).default('MORNING'),
+        registerName: z.string().min(2).max(120).default('Main Cashier Desk'),
+        currency: z.string().max(8).default('XAF'),
+        openingFloat: z.number().min(0).max(100_000_000).default(0),
+        notes: z.string().max(500).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: 'Invalid shift open payload.'});
+      return;
+    }
+    try {
+      const actor = await resolveActor(req);
+      const shift = await openCashierShift({
+        ...parsed.data,
+        actorName: actor.name,
+        actorEmail: actor.email,
+      });
+      res.status(201).json({shift});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to open shift.'});
+    }
+  });
+
+  router.post('/api/v1/rcm/shifts/:id/transaction', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const id = Number(req.params['id']);
+    const parsed = z
+      .object({
+        channel: z.enum(['CASH', 'MTN_MOMO', 'ORANGE_MONEY', 'CARD_BANK', 'INSURANCE', 'REFUND']),
+        amount: z.number().positive().max(100_000_000),
+        reference: z.string().max(100).optional(),
+        patientName: z.string().max(140).optional(),
+        patientMrn: z.string().max(64).optional(),
+        receiptNumber: z.string().max(64).optional(),
+        note: z.string().max(240).optional(),
+      })
+      .safeParse(req.body);
+    if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+      res.status(400).json({error: 'Invalid shift transaction payload.'});
+      return;
+    }
+    try {
+      const actor = await resolveActor(req);
+      const shift = await recordCashierShiftTransaction({
+        shiftId: id,
+        ...parsed.data,
+        actorName: actor.name,
+        actorEmail: actor.email,
+      });
+      res.json({shift});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to record shift transaction.'});
+    }
+  });
+
+  router.post('/api/v1/rcm/shifts/:id/close', withSeed, requireAuth, async (req: AuthRequest, res) => {
+    const id = Number(req.params['id']);
+    const parsed = z
+      .object({
+        countedCash: z.number().min(0).max(500_000_000),
+        notes: z.string().max(600).optional(),
+      })
+      .safeParse(req.body);
+    if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+      res.status(400).json({error: 'Valid counted cash amount is required to close shift.'});
+      return;
+    }
+    try {
+      const actor = await resolveActor(req);
+      const shift = await closeCashierShift({
+        shiftId: id,
+        countedCash: parsed.data.countedCash,
+        notes: parsed.data.notes,
+        actorName: actor.name,
+        actorEmail: actor.email,
+      });
+      res.json({shift});
+    } catch (err) {
+      res.status(400).json({error: err instanceof Error ? err.message : 'Unable to close shift.'});
     }
   });
 

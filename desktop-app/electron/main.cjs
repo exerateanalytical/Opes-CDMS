@@ -8,7 +8,7 @@ const {generateQrDataUrl, WorkstationTrustAuthority} = require('./doc-security.c
 const {FleetGovernanceService} = require('./fleet.cjs');
 const {LanPeerService, resolveConfinedPath} = require('./lan-peer.cjs');
 const {getDeviceFingerprint, verifyOfflineLicense} = require('./license.cjs');
-const {performAccountSync} = require('./sync.cjs');
+const {performAccountSync, performOpsSync} = require('./sync.cjs');
 const {DesktopUpdateService, isAllowedUpdateUrl} = require('./updater.cjs');
 const {buildXlsxBuffer} = require('./xlsx-export.cjs');
 
@@ -1076,6 +1076,37 @@ function registerIpc() {
     };
   });
 
+  // ─── v1.4.0 Scheduled AES-256-GCM Encrypted Backups & One-Click Restore ────
+  const getEncryptedBackupsDir = () => path.join(app.getPath('userData'), 'encrypted-backups');
+  const runDueEncryptedBackupCheck = () => {
+    try {
+      if (!localDb) return;
+      const cfg = localDb.getEncryptedBackupConfig();
+      if (!cfg.enabled || !cfg.intervalHours || cfg.intervalHours <= 0) return;
+      const lastMs = cfg.lastBackupAt ? Date.parse(cfg.lastBackupAt) : 0;
+      const intervalMs = cfg.intervalHours * 3600 * 1000;
+      if (!lastMs || Date.now() - lastMs >= intervalMs) {
+        localDb.createEncryptedBackupSnapshot(getEncryptedBackupsDir(), 'scheduler@local', 'SCHEDULED');
+      }
+    } catch {
+      // Non-fatal background backup tick failure
+    }
+  };
+  setTimeout(runDueEncryptedBackupCheck, 12_000);
+  const encBackupTimer = setInterval(runDueEncryptedBackupCheck, 15 * 60 * 1000);
+  if (typeof encBackupTimer.unref === 'function') encBackupTimer.unref();
+
+  ipcMain.handle('opes:enc-backups-list', () => localDb.listEncryptedBackupSnapshots(getEncryptedBackupsDir()));
+  ipcMain.handle('opes:enc-backup-config-save', (_evt, patch = {}) =>
+    localDb.saveEncryptedBackupConfig(patch || {}, getActiveActorId()),
+  );
+  ipcMain.handle('opes:enc-backup-create-now', () =>
+    localDb.createEncryptedBackupSnapshot(getEncryptedBackupsDir(), getActiveActorId(), 'MANUAL'),
+  );
+  ipcMain.handle('opes:enc-backup-restore', (_evt, fileName) =>
+    localDb.restoreEncryptedBackupSnapshot(getEncryptedBackupsDir(), fileName, getActiveActorId()),
+  );
+
   ipcMain.handle('opes:export-document-pdf', async (_evt, payload = {}) => {
     const chosenSize = String(payload.paperSize || 'A4');
     const isThermal = chosenSize === 'THERMAL_80' || chosenSize === 'THERMAL_58';
@@ -1539,6 +1570,88 @@ function registerIpc() {
     const lcMap = localDb.getSharedLifecycleMap();
     return {...updated, lifecycle: lcMap[updated.id] || null};
   });
+
+  // ─── v1.2.0 Offline Clinical Operations & LAN Ward Messaging IPCs ──────────
+  ipcMain.handle('opes:patients-list', (_evt, query = '') => localDb.listOfflinePatients(query));
+  ipcMain.handle('opes:patients-duplicates', (_evt, payload = {}) =>
+    localDb.findLocalDuplicatePatients(payload || {}),
+  );
+  ipcMain.handle('opes:patients-upsert', (_evt, payload = {}) =>
+    localDb.upsertOfflinePatient(payload, getActiveActorId()),
+  );
+  ipcMain.handle('opes:patients-timeline', (_evt, mrn) => localDb.getPatientTimeline(mrn));
+  ipcMain.handle('opes:list-ops-conflicts', () => localDb.getOpsSyncConflicts());
+  ipcMain.handle('opes:sync-ops', (_evt, payload = {}) =>
+    performOpsSync({
+      syncEndpoint: (payload && payload.syncEndpoint) || runtimeConfig.syncEndpoint,
+      bearerToken: sessionBearerToken,
+      localDb,
+      deviceId: getDeviceFingerprint(),
+      resolutions: (payload && payload.resolutions) || [],
+    }),
+  );
+
+  ipcMain.handle('opes:cashier-shifts-list', () => localDb.listCashierShifts());
+  ipcMain.handle('opes:cashier-shift-open', (_evt, payload = {}) =>
+    localDb.openCashierShift(
+      {...payload, cashierName: payload.cashierName || (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId()},
+      getActiveActorId(),
+    ),
+  );
+  ipcMain.handle('opes:cashier-shift-tx', (_evt, payload = {}) =>
+    localDb.recordCashierTransaction(payload.shiftId, payload, getActiveActorId()),
+  );
+  ipcMain.handle('opes:cashier-shift-close', (_evt, payload = {}) =>
+    localDb.closeCashierShift(payload.shiftId, payload, getActiveActorId()),
+  );
+
+  ipcMain.handle('opes:pharmacy-inventory-list', (_evt, query = '') => localDb.listPharmacyInventory(query));
+  ipcMain.handle('opes:pharmacy-item-upsert', (_evt, payload = {}) =>
+    localDb.upsertPharmacyItem(payload, getActiveActorId()),
+  );
+  ipcMain.handle('opes:pharmacy-dispensations-list', (_evt, limit = 80) =>
+    localDb.listPharmacyDispensations(limit),
+  );
+  ipcMain.handle('opes:pharmacy-dispense', (_evt, payload = {}) =>
+    localDb.dispensePharmacyPrescription(payload, (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId()),
+  );
+
+  ipcMain.handle('opes:lab-results-list', (_evt, query = '') => localDb.listLabResults(query));
+  ipcMain.handle('opes:lab-result-save', (_evt, payload = {}) =>
+    localDb.saveLabResult(payload, (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId()),
+  );
+
+  ipcMain.handle('opes:lan-chat-list', (_evt, channel = 'ALL') => localDb.listLanMessages(channel));
+  ipcMain.handle('opes:lan-chat-send', async (_evt, payload = {}) => {
+    const saved = localDb.saveLanMessage({
+      ...payload,
+      senderName: payload.senderName || (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId(),
+      senderRole: payload.senderRole || getActiveActorRole(),
+      senderComputer: os.hostname(),
+    });
+    let broadcast = {delivered: 0, totalPeers: 0};
+    if (lanPeer && lanPeer.running && typeof lanPeer.broadcastLanMessage === 'function') {
+      try {
+        broadcast = await lanPeer.broadcastLanMessage(saved);
+      } catch {
+        // Offline local save already persisted
+      }
+    }
+    return {message: saved, broadcast};
+  });
+  ipcMain.handle('opes:lan-chat-ack', (_evt, id) =>
+    localDb.acknowledgeLanMessage(id, (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId()),
+  );
+
+  // ─── v1.6.0 Offline Specialty & Diagnostics Parity IPCs ────────────────────
+  ipcMain.handle('opes:specialty-list', (_evt, domain = 'ALL') => localDb.listSpecialtyRecords(domain));
+  ipcMain.handle('opes:specialty-upsert', (_evt, payload = {}) =>
+    localDb.upsertSpecialtyRecord(
+      payload && payload.domain,
+      (payload && payload.record) || payload || {},
+      (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId(),
+    ),
+  );
 
   ipcMain.handle('opes:open-external', async (_evt, rawUrl) => {
     const candidate = String(rawUrl || '').trim();

@@ -57,14 +57,16 @@ async function run() {
     'renderer/styles.css',
     'renderer/paper-engine.js',
     'renderer/v110-modules.js',
+    'renderer/v120-ops.js',
     'renderer/app.js',
   ].forEach(mustExist);
 
-  // 2. Verify renderer HTML IDs vs app.js + v110-modules.js references, CSP, and IPC bridge parity
+  // 2. Verify renderer HTML IDs vs app.js + v110-modules.js + v120-ops.js references, CSP, and IPC bridge parity
   const html = fs.readFileSync(path.join(ROOT, 'renderer/index.html'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'renderer/app.js'), 'utf8');
   const v110Js = fs.readFileSync(path.join(ROOT, 'renderer/v110-modules.js'), 'utf8');
-  const combinedRendererJs = appJs + '\n' + v110Js;
+  const v120Js = fs.readFileSync(path.join(ROOT, 'renderer/v120-ops.js'), 'utf8');
+  const combinedRendererJs = appJs + '\n' + v110Js + '\n' + v120Js;
   const preloadJs = fs.readFileSync(path.join(ROOT, 'electron/preload.js'), 'utf8');
   const mainJs = fs.readFileSync(path.join(ROOT, 'electron/main.cjs'), 'utf8');
 
@@ -714,6 +716,223 @@ async function run() {
     updSvc.startAutoCheckLoop(() => 'https://opescdms.com', 3_600_000);
     updSvc.stopAutoCheckLoop();
 
+    // v1.2.0 Offline Clinical Operations Suite Verification:
+    // (a) Offline Patient Directory & Longitudinal Chart Timeline
+    const pat = db.upsertOfflinePatient({
+      mrn: 'MRN-V120-001',
+      fullName: 'Marie Ngono',
+      dob: '1988-04-19',
+      sex: 'F',
+      phone: '+237 677 112 233',
+      bloodGroup: 'O+',
+      allergies: 'Penicillin',
+      notes: 'Antenatal follow-up',
+      actor: 'dr.nkosi',
+    });
+    assert.equal(pat.mrn, 'MRN-V120-001');
+    assert.ok(db.listOfflinePatients('Ngono').some((p) => p.mrn === 'MRN-V120-001'));
+
+    // (b) Offline Cashier Shift Closeout & Mobile Money Z-Report
+    const shift = db.openCashierShift(
+      {
+        cashierName: 'Paul Cashier',
+        registerName: 'OPD Counter 1',
+        openingFloat: 15000,
+      },
+      'cash.paul',
+    );
+    assert.equal(shift.status, 'OPEN');
+    db.recordCashierTransaction(
+      shift.id,
+      {
+        channel: 'CASH',
+        amount: 10000,
+        patientName: 'Marie Ngono',
+        receiptNumber: 'RCP-001',
+      },
+      'cash.paul',
+    );
+    db.recordCashierTransaction(
+      shift.id,
+      {
+        channel: 'MTN_MOMO',
+        amount: 25000,
+        reference: 'MOMO-884122',
+        patientName: 'Marie Ngono',
+      },
+      'cash.paul',
+    );
+    db.recordCashierTransaction(
+      shift.id,
+      {
+        channel: 'ORANGE_MONEY',
+        amount: 12000,
+        reference: 'OM-441209',
+        patientName: 'Marie Ngono',
+      },
+      'cash.paul',
+    );
+    const closedShift = db.closeCashierShift(
+      shift.id,
+      {
+        countedCash: 25000,
+        notes: 'Balanced shift',
+      },
+      'cash.paul',
+    );
+    assert.equal(closedShift.status, 'CLOSED');
+    assert.equal(closedShift.cashTotal, 10000);
+    assert.equal(closedShift.mtnMomoTotal, 25000);
+    assert.equal(closedShift.orangeMoneyTotal, 12000);
+    assert.equal(closedShift.expectedCash, 25000);
+    assert.equal(closedShift.variance, 0);
+    assert.ok(/^Z-\d{8}-\d{3}$/.test(closedShift.shiftCode), 'Closed shift must generate Z-Report code');
+
+    // (c) Offline Pharmacy Dispensing Queue & Automatic Stock Deduction
+    const stockBefore = db.listPharmacyInventory();
+    assert.ok(stockBefore.length >= 10, 'Pharmacy formulary must seed >= 10 medications');
+    const med0 = stockBefore[0];
+    const dispensed = db.dispensePharmacyPrescription(
+      {
+        sku: med0.sku,
+        quantity: 5,
+        patientMrn: 'MRN-V120-001',
+        patientName: 'Marie Ngono',
+        prescriber: 'dr.nkosi',
+        dosage: '1 tab twice daily',
+      },
+      'pharm.claire',
+    );
+    assert.equal(dispensed.dispensation.quantity, 5);
+    const med0After = db.listPharmacyInventory().find((m) => m.sku === med0.sku);
+    assert.equal(med0After.qtyOnHand, med0.qtyOnHand - 5, 'Pharmacy dispensing must atomically deduct stock');
+
+    // (d) Offline Lab Result Entry with Automatic Reference-Range Flags
+    const savedLab = db.saveLabResult(
+      {
+        patientMrn: 'MRN-V120-001',
+        patientName: 'Marie Ngono',
+        panelName: 'Full Blood Count (CBC)',
+        specimenType: 'EDTA Whole Blood',
+        analytes: [
+          {name: 'Hemoglobin', value: '6.2', unit: 'g/dL', refLow: 12.0, refHigh: 17.5, critLow: 7.0, critHigh: 20.0},
+          {name: 'WBC', value: '7.4', unit: '10^9/L', refLow: 4.0, refHigh: 11.0, critLow: 2.0, critHigh: 30.0},
+          {name: 'Glucose', value: '320', unit: 'mg/dL', refLow: 70, refHigh: 110, critLow: 45, critHigh: 300},
+        ],
+      },
+      'lab.tech',
+    );
+    assert.equal(savedLab.hasCritical, true, 'Critical Hemoglobin/Glucose must set hasCritical=true');
+    assert.equal(savedLab.analytes[0].flag, 'CRITICAL_LOW');
+    assert.equal(savedLab.analytes[1].flag, 'NORMAL');
+    assert.equal(savedLab.analytes[2].flag, 'CRITICAL_HIGH');
+
+    // Patient longitudinal timeline aggregates Lab + Pharmacy + Documents
+    const timeline = db.getPatientTimeline('MRN-V120-001');
+    const timelineItems = Array.isArray(timeline) ? timeline : timeline.events || [];
+    assert.ok(timelineItems.some((e) => e.type === 'PHARMACY'), 'Patient timeline must include pharmacy dispensations');
+    assert.ok(timelineItems.some((e) => e.type === 'LAB'), 'Patient timeline must include lab results');
+
+    // (e) LAN Ward Messaging & Urgent STAT Alert Persistence + Acknowledge
+    const wardMsg = db.saveLanMessage({
+      channel: 'EMERGENCY',
+      priority: 'STAT',
+      senderName: 'Nurse Anna',
+      senderRole: 'NURSE',
+      senderComputer: 'WARD-PC-02',
+      text: 'STAT: Bed 4 acute respiratory distress — physician needed immediately',
+    });
+    assert.equal(wardMsg.priority, 'STAT');
+    const ackedMsg = db.acknowledgeLanMessage(wardMsg.id, 'dr.nkosi');
+    assert.equal(ackedMsg.acknowledgedBy, 'dr.nkosi', 'Urgent ward alert must record acknowledgments');
+
+    // (f) v1.3.0 Local Duplicate Patient Detection & Bidirectional Ops Sync Conflict Preservation
+    const dupByName = db.findLocalDuplicatePatients({
+      fullName: 'Mary Ngonno',
+      dateOfBirth: '1988-04-19',
+    });
+    assert.ok(dupByName.length >= 1 && dupByName[0].mrn === 'MRN-V120-001', 'Phonetic/DOB duplicate search must flag existing patient');
+    const dupByPhone = db.findLocalDuplicatePatients({phone: '+237 677 112 233'});
+    assert.ok(dupByPhone.some((m) => m.mrn === 'MRN-V120-001'), 'Phone duplicate search must flag existing patient');
+
+    const conflictItem = {
+      entityType: 'PATIENT',
+      key: 'MRN-V120-001',
+      label: 'Patient MRN-V120-001 (Marie Ngono)',
+      localSummary: 'Local phone edit',
+      serverSummary: 'Server phone edit',
+      localUpdatedAt: new Date().toISOString(),
+      serverUpdatedAt: new Date().toISOString(),
+    };
+    const mergeOut = db.applyOpsSyncServerDelta(
+      {
+        patients: [
+          {
+            mrn: 'MRN-V120-001',
+            fullName: 'OVERWRITTEN NAME SHOULD NOT APPLY',
+            dob: '1988-04-12',
+            phone: '+237 000 000 000',
+            updatedAt: new Date().toISOString(),
+          },
+          {
+            mrn: 'MRN-CLOUD-900',
+            fullName: 'Jean-Paul Mbarga',
+            dob: '1979-02-10',
+            phone: '+237 699 445 566',
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+        pharmacyInventory: [
+          {
+            sku: 'CLOUD-AMOX-250',
+            name: 'Amoxicillin 250mg Suspension',
+            form: 'Syrup',
+            unit: 'Bottles',
+            qtyOnHand: 42,
+            reorderLevel: 10,
+            batchNo: 'B-900',
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+      },
+      [conflictItem],
+      'verify-sync@opescdms.com',
+    );
+    assert.equal(mergeOut.applied.patients, 1, 'Non-conflicting cloud patient must be applied');
+    assert.equal(mergeOut.applied.pharmacy, 1, 'New cloud pharmacy SKU must be applied');
+    assert.equal(mergeOut.conflictCount, 1, 'Conflict count must be preserved');
+    assert.equal(db.getOpsSyncConflicts().length, 1, 'Conflicts must persist for user resolution');
+    const keptLocalPatient = db.listOfflinePatients('MRN-V120-001').find((p) => p.mrn === 'MRN-V120-001');
+    assert.equal(
+      keptLocalPatient.fullName,
+      'Marie Ngono',
+      'Conflicting local patient must NOT be overwritten by server delta',
+    );
+
+    // (g) v1.4.0 Scheduled AES-256-GCM Encrypted Backup & One-Click Restore
+    const backupsDir = path.join(tmpDir, 'encrypted-backups');
+    const savedCfg = db.saveEncryptedBackupConfig({enabled: true, intervalHours: 8, maxRetained: 5}, 'admin@opescdms.com');
+    assert.equal(savedCfg.intervalHours, 8);
+    const snap = db.createEncryptedBackupSnapshot(backupsDir, 'admin@opescdms.com', 'MANUAL');
+    assert.ok(snap.fileName.endsWith('.opesbak') && snap.sizeBytes > 100, 'Encrypted .opesbak snapshot must be written');
+    const listed = db.listEncryptedBackupSnapshots(backupsDir);
+    assert.equal(listed.snapshots.length, 1, 'Encrypted snapshot list must include created backup');
+    // Overwrite local patient to confirm restore actually recovers original encrypted state
+    db.upsertOfflinePatient({mrn: 'MRN-CLOUD-900', fullName: 'CORRUPTED TEMP NAME'}, 'test@local');
+    const encRestored = db.restoreEncryptedBackupSnapshot(backupsDir, snap.fileName, 'admin@opescdms.com');
+    assert.equal(encRestored.ok, true);
+    const recoveredPt = db.listOfflinePatients('MRN-CLOUD-900').find((p) => p.mrn === 'MRN-CLOUD-900');
+    assert.equal(recoveredPt.fullName, 'Jean-Paul Mbarga', 'One-click restore must recover original encrypted patient record');
+
+    // (h) v1.6.0 Offline Specialty & Diagnostics Parity (OR, Blood, Radiology, Referrals)
+    const savedOr = db.upsertSpecialtyRecord('OR_CASE', {patientName: 'Test Surgical', procedureName: 'Appendectomy', theatreRoom: 'OR-1'}, 'surgeon@local');
+    assert.ok(savedOr && savedOr.id, 'Offline OR case must save cleanly');
+    const savedRad = db.upsertSpecialtyRecord('RADIOLOGY', {patientName: 'Test Imaging', modality: 'CT', bodyPart: 'Head'}, 'rad@local');
+    assert.ok(savedRad && savedRad.id, 'Offline radiology order must save cleanly');
+    assert.equal(db.listSpecialtyRecords('OR_CASE').length, 1);
+    assert.equal(db.listSpecialtyRecords('RADIOLOGY').length, 1);
+    assert.ok(db.listSpecialtyRecords('ALL').length >= 2);
+
     // Tamper-evident SHA-256 audit chain integrity
     const chain = db.verifyAuditChain();
     assert.equal(chain.valid, true, 'Audit SHA-256 hash chain must verify cleanly');
@@ -721,7 +940,7 @@ async function run() {
 
     db.close();
     console.log(
-      `[OPES-VERIFY] PASS v1.1.0 · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified`,
+      `[OPES-VERIFY] PASS v1.6.0 · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified`,
     );
   } finally {
     fs.rmSync(tmpDir, {recursive: true, force: true});

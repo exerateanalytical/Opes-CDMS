@@ -263,6 +263,7 @@ export function buildPostgresRlsMigrationSql(): string {
     'accreditation_binders',
     'bridge_ingest_tokens',
     'bridge_ingested_items',
+    'cashier_shifts',
     'clinical_studies',
     'critical_value_alerts',
     'department_overrides',
