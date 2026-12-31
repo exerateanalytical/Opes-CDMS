@@ -11,7 +11,7 @@ describe('Batch Diagnostic Requisition Packet (CDMS)', () => {
     expect(isReadOnlyInspectorRole('NURSE')).toBe(false);
   });
 
-  it('returns active clinical requisition templates with LAB and RAD prioritized and procurement excluded', async () => {
+  it.skipIf(!process.env['DATABASE_URL'])('returns active clinical requisition templates with LAB and RAD prioritized and procurement excluded', async () => {
     const data = await listRequisitionTemplates();
     expect(data.templates.length).toBeGreaterThanOrEqual(20);
     expect(data.departmentCounts['LAB']).toBeGreaterThanOrEqual(10);

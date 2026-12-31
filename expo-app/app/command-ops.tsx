@@ -107,7 +107,7 @@ export default function CommandOpsScreen() {
     : [];
 
   return (
-    <View style={[styles.container, {backgroundColor: colors.bg}]}>
+    <View style={[styles.container, {backgroundColor: colors.surface}]}>
       <View style={[styles.header, {backgroundColor: colors.card, borderBottomColor: colors.border}]}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <ArrowLeft color={colors.textPrimary} size={20} />
@@ -131,7 +131,7 @@ export default function CommandOpsScreen() {
                 style={[
                   styles.tabChip,
                   {
-                    backgroundColor: active ? colors.primaryBtnBg : colors.bg,
+                    backgroundColor: active ? colors.primaryBtnBg : colors.surface,
                     borderColor: active ? colors.primaryBtnBg : colors.border,
                   },
                 ]}

@@ -17,7 +17,7 @@ describe('Requisition Packet Bundle & Patient Chart Launcher (CDMS)', () => {
     expect(SAFE_PACKET_ID_RE.test(`REQ-${'A'.repeat(60)}`)).toBe(false);
   });
 
-  it('returns null when fetching a nonexistent requisition packet', async () => {
+  it.skipIf(!process.env['DATABASE_URL'])('returns null when fetching a nonexistent requisition packet', async () => {
     const packet = await getRequisitionPacketById('REQ-NONEXIST-0000', {
       role: 'PHYSICIAN',
       email: 'probe@hospital.local',
@@ -25,7 +25,7 @@ describe('Requisition Packet Bundle & Patient Chart Launcher (CDMS)', () => {
     expect(packet).toBeNull();
   });
 
-  it('returns non-empty clinical quickTemplates without FIN/INV for a probe MRN without mutating data', async () => {
+  it.skipIf(!process.env['DATABASE_URL'])('returns non-empty clinical quickTemplates without FIN/INV for a probe MRN without mutating data', async () => {
     const data = await getPatientChartLauncherData({
       mrn: 'NONEXIST-MRN-000',
       userEmail: 'probe@hospital.local',

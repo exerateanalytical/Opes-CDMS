@@ -298,8 +298,8 @@ export default function ScanToWardScreen() {
       quality: highResOcr ? 1 : 0.85,
       base64: true,
     });
-    if (result.canceled || !result.assets?.[0]?.base64) return;
-    const asset = result.assets[0];
+    const asset = result.assets?.[0];
+    if (result.canceled || !asset?.base64) return;
     addPage({
       id: `p-${Date.now()}`,
       fileName: asset.fileName || `ward-scan-${Date.now()}.jpg`,
@@ -322,8 +322,8 @@ export default function ScanToWardScreen() {
       quality: highResOcr ? 1 : 0.85,
       base64: true,
     });
-    if (result.canceled || !result.assets?.[0]?.base64) return;
-    const asset = result.assets[0];
+    const asset = result.assets?.[0];
+    if (result.canceled || !asset?.base64) return;
     addPage({
       id: `p-${Date.now()}`,
       fileName: asset.fileName || `health-photo-${Date.now()}.jpg`,

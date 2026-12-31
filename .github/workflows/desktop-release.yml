@@ -110,7 +110,7 @@ jobs:
 
       - name: Sign Windows installers with Microsoft Azure Trusted Signing (eliminates SmartScreen)
         if: matrix.platform == 'windows' && env.AZURE_TRUSTED_SIGNING_ENDPOINT != ''
-        uses: azure/trusted-signing-action@v0.5.12
+        uses: Azure/artifact-signing-action@v2.0.0
         env:
           AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
         with:
