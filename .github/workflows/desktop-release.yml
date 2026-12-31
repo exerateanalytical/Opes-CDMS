@@ -6,8 +6,6 @@ on:
     branches:
       - main
       - master
-    tags:
-      - 'desktop-v*'
     paths:
       - 'desktop-app/**'
       - '.github/workflows/desktop-release.yml'
@@ -105,11 +103,19 @@ jobs:
         shell: bash
         run: |
           ls -lh release/
-          for f in release/*.exe; do
-            test -s "$f"
-            head -c 2 "$f" | grep -q "MZ"
-            echo "Verified Windows PE executable: $f"
-          done
+          node -e "
+            const fs = require('fs');
+            const files = fs.readdirSync('release').filter(f => f.endsWith('.exe'));
+            if (files.length === 0) throw new Error('No .exe installers built');
+            for (const f of files) {
+              const fd = fs.openSync('release/' + f, 'r');
+              const buf = Buffer.alloc(2);
+              fs.readSync(fd, buf, 0, 2, 0);
+              fs.closeSync(fd);
+              if (buf.toString('ascii') !== 'MZ') throw new Error('Invalid PE header: ' + f);
+              console.log('Verified Windows PE executable:', f, fs.statSync('release/' + f).size, 'bytes');
+            }
+          "
           test -s release/latest.yml && echo "Verified electron-updater feed: release/latest.yml"
 
       - name: Upload installer artifacts

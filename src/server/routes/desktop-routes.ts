@@ -203,13 +203,18 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
       return;
     }
 
-    const localReleaseDir = path.resolve(process.cwd(), 'desktop-app', 'release');
-    const localCandidate = path.resolve(localReleaseDir, filename);
-    if (localCandidate.startsWith(localReleaseDir + path.sep) && fs.existsSync(localCandidate)) {
-      if (filename.endsWith('.yml')) res.setHeader('Content-Type', 'text/yaml; charset=utf-8');
-      else if (filename.endsWith('.txt')) res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.sendFile(localCandidate);
-      return;
+    const candidateDirs = [
+      path.resolve(process.cwd(), 'desktop-app', 'release'),
+      path.resolve(String(process.env['OPES_DESKTOP_LOCAL_RELEASE_DIR'] || '/tmp/opes-desktop-release')),
+    ];
+    for (const dir of candidateDirs) {
+      const localCandidate = path.resolve(dir, filename);
+      if (localCandidate.startsWith(dir + path.sep) && fs.existsSync(localCandidate)) {
+        if (filename.endsWith('.yml')) res.setHeader('Content-Type', 'text/yaml; charset=utf-8');
+        else if (filename.endsWith('.txt')) res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.sendFile(localCandidate);
+        return;
+      }
     }
 
     const externalBase = String(process.env['OPES_DESKTOP_RELEASES_URL'] || '')
