@@ -350,8 +350,14 @@ export function DesktopAppView({
         body: JSON.stringify({reason: 'Revoked from Desktop Hub'}),
       });
       await loadLicenses();
-    } catch {
-      // Quiet
+    } catch (err) {
+      setVerifyResult({
+        valid: false,
+        readOnlyAllowed: true,
+        status: 'REVOKE_ERROR',
+        daysRemaining: null,
+        message: err instanceof Error ? err.message : 'Unable to revoke desktop license.',
+      });
     }
   };
 
@@ -378,7 +384,17 @@ export function DesktopAppView({
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({certificate: parsed}),
       });
-      const data = (await res.json()) as VerifyVerdict;
+      const data = (await res.json().catch(() => null)) as (VerifyVerdict & {error?: string}) | null;
+      if (!res.ok || !data || typeof data.valid !== 'boolean') {
+        setVerifyResult({
+          valid: false,
+          readOnlyAllowed: true,
+          status: 'VERIFICATION_FAILED',
+          daysRemaining: null,
+          message: data?.error || data?.message || `Verification failed (HTTP ${res.status}).`,
+        });
+        return;
+      }
       setVerifyResult(data);
     } catch {
       setVerifyResult({

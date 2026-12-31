@@ -392,16 +392,19 @@ export function FormSuggestionModal({
   const handleUpvote = async (id: number) => {
     try {
       const res = await authFetch(`/api/v1/form-suggestions/${id}/upvote`, {method: 'POST'});
-      if (res.ok) {
-        const data = (await res.json()) as {suggestion?: FormSuggestionRecord};
-        if (data.suggestion) {
-          setSuggestions((prev) =>
-            prev.map((item) => (item.id === id ? data.suggestion! : item)),
-          );
-        }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as {error?: string};
+        onToast(d.error || 'Unable to upvote suggestion.');
+        return;
+      }
+      const data = (await res.json()) as {suggestion?: FormSuggestionRecord};
+      if (data.suggestion) {
+        setSuggestions((prev) =>
+          prev.map((item) => (item.id === id ? data.suggestion! : item)),
+        );
       }
     } catch {
-      // ignore
+      onToast('Network error while recording upvote.');
     }
   };
 
@@ -418,15 +421,20 @@ export function FormSuggestionModal({
           reviewNote: reviewNotes[id] ?? '',
         }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as {suggestion?: FormSuggestionRecord};
-        if (data.suggestion) {
-          setSuggestions((prev) =>
-            prev.map((item) => (item.id === id ? data.suggestion! : item)),
-          );
-          onToast(`Updated request status to ${status.replace('_', ' ')}.`);
-        }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as {error?: string};
+        onToast(d.error || 'Unable to update suggestion status.');
+        return;
       }
+      const data = (await res.json()) as {suggestion?: FormSuggestionRecord};
+      if (data.suggestion) {
+        setSuggestions((prev) =>
+          prev.map((item) => (item.id === id ? data.suggestion! : item)),
+        );
+        onToast(`Updated request status to ${status.replace('_', ' ')}.`);
+      }
+    } catch {
+      onToast('Network error while updating suggestion status.');
     } finally {
       setReviewingId(null);
     }

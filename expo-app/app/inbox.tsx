@@ -16,10 +16,11 @@ import {
   markNotificationsRead,
   type MobileNotificationItem,
 } from '../src/lib/api';
-import {COLORS} from '../src/theme';
+import {useMobileTheme} from '../src/theme';
 
 export default function InboxScreen() {
   const router = useRouter();
+  const {colors} = useMobileTheme();
   const [items, setItems] = useState<MobileNotificationItem[]>([]);
   const [readSet, setReadSet] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<'all' | 'action'>('action');
@@ -82,7 +83,7 @@ export default function InboxScreen() {
 
   return (
     <ScrollView
-      style={styles.screen}
+      style={[styles.screen, {backgroundColor: colors.surface}]}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}
     >
@@ -90,47 +91,55 @@ export default function InboxScreen() {
         <View style={styles.tabGroup}>
           <Pressable
             onPress={() => setFilter('action')}
-            style={[styles.tabBtn, filter === 'action' && styles.tabBtnActive]}
+            style={[
+              styles.tabBtn,
+              {borderColor: colors.borderStrong, backgroundColor: colors.card},
+              filter === 'action' && {backgroundColor: colors.primaryBtnBg, borderColor: colors.primaryBtnBg},
+            ]}
           >
-            <Text style={[styles.tabText, filter === 'action' && {color: COLORS.white}]}>
+            <Text style={[styles.tabText, {color: filter === 'action' ? colors.primaryBtnText : colors.textPrimary}]}>
               Co-Sign Queue ({items.filter((i) => i.actionRequired).length})
             </Text>
           </Pressable>
           <Pressable
             onPress={() => setFilter('all')}
-            style={[styles.tabBtn, filter === 'all' && styles.tabBtnActive]}
+            style={[
+              styles.tabBtn,
+              {borderColor: colors.borderStrong, backgroundColor: colors.card},
+              filter === 'all' && {backgroundColor: colors.primaryBtnBg, borderColor: colors.primaryBtnBg},
+            ]}
           >
-            <Text style={[styles.tabText, filter === 'all' && {color: COLORS.white}]}>
+            <Text style={[styles.tabText, {color: filter === 'all' ? colors.primaryBtnText : colors.textPrimary}]}>
               All ({items.length})
             </Text>
           </Pressable>
         </View>
         {unreadCount > 0 && (
           <Pressable
-            style={styles.markAllBtn}
+            style={[styles.markAllBtn, {borderColor: colors.borderStrong, backgroundColor: colors.card}]}
             onPress={() => void handleMarkRead(items.map((i) => i.id))}
           >
-            <CheckCheck color={COLORS.navy} size={14} />
-            <Text style={styles.markAllText}>Mark Read</Text>
+            <CheckCheck color={colors.textPrimary} size={14} />
+            <Text style={[styles.markAllText, {color: colors.textPrimary}]}>Mark Read</Text>
           </Pressable>
         )}
       </View>
 
       {notice && (
-        <View style={styles.noticeBox}>
-          <Text style={styles.noticeText}>{notice}</Text>
+        <View style={[styles.noticeBox, {backgroundColor: colors.card, borderColor: colors.primaryBtnBg}]}>
+          <Text style={[styles.noticeText, {color: colors.textPrimary}]}>{notice}</Text>
         </View>
       )}
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.navy} />
+          <ActivityIndicator color={colors.textPrimary} />
         </View>
       ) : visible.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Bell color={COLORS.textMuted} size={24} />
-          <Text style={styles.emptyTitle}>All Caught Up</Text>
-          <Text style={styles.emptySub}>
+        <View style={[styles.emptyCard, {backgroundColor: colors.card, borderColor: colors.border}]}>
+          <Bell color={colors.textMuted} size={24} />
+          <Text style={[styles.emptyTitle, {color: colors.textPrimary}]}>All Caught Up</Text>
+          <Text style={[styles.emptySub, {color: colors.textSecondary}]}>
             No pending co-signatures, critical alerts, or review requests.
           </Text>
         </View>
@@ -138,40 +147,46 @@ export default function InboxScreen() {
         visible.map((item) => {
           const isUnread = !readSet.has(item.id);
           return (
-            <View key={item.id} style={[styles.card, isUnread && styles.cardUnread]}>
+            <View
+              key={item.id}
+              style={[
+                styles.card,
+                {backgroundColor: colors.card, borderColor: isUnread ? colors.primaryBtnBg : colors.border},
+              ]}
+            >
               <View style={styles.rowBetween}>
-                <Text style={styles.kindLabel}>{item.kind.replace(/_/g, ' ')}</Text>
-                <Text style={styles.dateMono}>
+                <Text style={[styles.kindLabel, {color: colors.textPrimary}]}>{item.kind.replace(/_/g, ' ')}</Text>
+                <Text style={[styles.dateMono, {color: colors.textMuted}]}>
                   {new Date(item.createdAt).toLocaleDateString()}
                 </Text>
               </View>
-              <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.subtitle}>{item.subtitle}</Text>
+              <Text style={[styles.title, {color: colors.textPrimary}]}>{item.title}</Text>
+              <Text style={[styles.subtitle, {color: colors.textSecondary}]}>{item.subtitle}</Text>
               <View style={styles.actionRow}>
                 {item.documentId && (
                   <Pressable
-                    style={styles.outlineBtn}
+                    style={[styles.outlineBtn, {borderColor: colors.borderStrong}]}
                     onPress={() => {
                       void handleMarkRead([item.id]);
                       router.push(`/record/${item.documentId}`);
                     }}
                   >
-                    <FileText color={COLORS.navy} size={14} />
-                    <Text style={styles.outlineBtnText}>Open Chart</Text>
+                    <FileText color={colors.textPrimary} size={14} />
+                    <Text style={[styles.outlineBtnText, {color: colors.textPrimary}]}>Open Chart</Text>
                   </Pressable>
                 )}
                 {item.actionRequired && item.documentId && (
                   <Pressable
-                    style={styles.primaryBtn}
+                    style={[styles.primaryBtn, {backgroundColor: colors.primaryBtnBg}]}
                     disabled={busyDocId === item.documentId}
                     onPress={() => void handleQuickFinalize(item)}
                   >
                     {busyDocId === item.documentId ? (
-                      <ActivityIndicator color={COLORS.white} size="small" />
+                      <ActivityIndicator color={colors.primaryBtnText} size="small" />
                     ) : (
                       <>
-                        <CheckCircle2 color={COLORS.white} size={14} />
-                        <Text style={styles.primaryBtnText}>Co-Sign &amp; Finalize</Text>
+                        <CheckCircle2 color={colors.primaryBtnText} size={14} />
+                        <Text style={[styles.primaryBtnText, {color: colors.primaryBtnText}]}>Co-Sign &amp; Finalize</Text>
                       </>
                     )}
                   </Pressable>
@@ -186,7 +201,7 @@ export default function InboxScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {flex: 1, backgroundColor: COLORS.surface},
+  screen: {flex: 1},
   content: {padding: 16, gap: 10, paddingBottom: 32},
   headerRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8},
   tabGroup: {flexDirection: 'row', gap: 6},
@@ -195,11 +210,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    backgroundColor: COLORS.white,
   },
-  tabBtnActive: {backgroundColor: COLORS.navy, borderColor: COLORS.navy},
-  tabText: {fontSize: 12, fontWeight: '700', color: COLORS.navy},
+  tabText: {fontSize: 12, fontWeight: '700'},
   markAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -208,66 +220,55 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    backgroundColor: COLORS.white,
   },
-  markAllText: {fontSize: 11, fontWeight: '700', color: COLORS.navy},
+  markAllText: {fontSize: 11, fontWeight: '700'},
   noticeBox: {
-    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: COLORS.navy,
     borderRadius: 10,
     padding: 10,
   },
-  noticeText: {fontSize: 12, fontWeight: '600', color: COLORS.navy},
+  noticeText: {fontSize: 12, fontWeight: '600'},
   center: {padding: 36, alignItems: 'center'},
   emptyCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: 24,
     alignItems: 'center',
     gap: 8,
   },
-  emptyTitle: {fontSize: 15, fontWeight: '700', color: COLORS.navy},
-  emptySub: {fontSize: 12, color: COLORS.textSecondary, textAlign: 'center'},
+  emptyTitle: {fontSize: 15, fontWeight: '700'},
+  emptySub: {fontSize: 12, textAlign: 'center'},
   card: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: 14,
     gap: 6,
   },
-  cardUnread: {borderColor: COLORS.navy},
   rowBetween: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
-  kindLabel: {fontSize: 10, fontFamily: 'monospace', fontWeight: '700', color: COLORS.navy},
-  dateMono: {fontSize: 11, fontFamily: 'monospace', color: COLORS.textMuted},
-  title: {fontSize: 14, fontWeight: '700', color: COLORS.navy},
-  subtitle: {fontSize: 12, color: COLORS.textSecondary, lineHeight: 18},
+  kindLabel: {fontSize: 10, fontFamily: 'monospace', fontWeight: '700'},
+  dateMono: {fontSize: 11, fontFamily: 'monospace'},
+  title: {fontSize: 14, fontWeight: '700'},
+  subtitle: {fontSize: 12, lineHeight: 18},
   actionRow: {flexDirection: 'row', gap: 8, paddingTop: 6},
   outlineBtn: {
     flex: 1,
     height: 38,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  outlineBtnText: {fontSize: 12, fontWeight: '700', color: COLORS.navy},
+  outlineBtnText: {fontSize: 12, fontWeight: '700'},
   primaryBtn: {
     flex: 1,
     height: 38,
     borderRadius: 8,
-    backgroundColor: COLORS.navy,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  primaryBtnText: {fontSize: 12, fontWeight: '700', color: COLORS.white},
+  primaryBtnText: {fontSize: 12, fontWeight: '700'},
 });

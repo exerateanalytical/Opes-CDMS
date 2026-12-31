@@ -162,10 +162,13 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
 
   const removeVendor = async (id: number) => {
     const res = await authFetch(`/api/v1/vendors/${id}`, {method: 'DELETE'});
-    if (res.ok) {
-      await loadAll();
-      onToast('Vendor removed.');
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Unable to remove vendor.');
+      return;
     }
+    await loadAll();
+    onToast('Vendor removed.');
   };
 
   const saveContract = async (e: React.FormEvent) => {
@@ -192,10 +195,13 @@ export function VendorsContractsView({onOpenTemplateByCode, onToast}: VendorsCon
 
   const removeContract = async (id: number) => {
     const res = await authFetch(`/api/v1/contracts/${id}`, {method: 'DELETE'});
-    if (res.ok) {
-      await loadAll();
-      onToast('Contract deleted.');
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Unable to delete contract.');
+      return;
     }
+    await loadAll();
+    onToast('Contract deleted.');
   };
 
   return (

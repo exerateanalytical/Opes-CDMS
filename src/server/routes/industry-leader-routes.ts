@@ -249,7 +249,7 @@ export function createIndustryLeaderRouter(withSeed: express.RequestHandler): ex
     res.type('application/fhir+json').json(bundle);
   });
 
-  router.post('/api/v1/fhir/r4/Bundle', withSeed, requireAuth, async (req: AuthRequest, res) => {
+  router.post(['/api/v1/fhir/r4/Bundle', '/api/v1/fhir/bundle'], withSeed, requireAuth, async (req: AuthRequest, res) => {
     if (!req.body || typeof req.body !== 'object') {
       res.status(400).json({error: 'JSON FHIR Bundle required.'});
       return;

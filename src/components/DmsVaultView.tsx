@@ -711,13 +711,16 @@ export function DmsVaultView({
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({itemType: linkItemType, itemId: Number(linkItemId)}),
     });
-    if (res.ok) {
-      const data = (await res.json()) as {items: DmsBinderItem[]};
-      setBinderItems(data.items ?? []);
-      setLinkItemId('');
-      await loadBinders();
-      onToast('Linked item into binder.');
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Could not link item into binder.');
+      return;
     }
+    const data = (await res.json()) as {items: DmsBinderItem[]};
+    setBinderItems(data.items ?? []);
+    setLinkItemId('');
+    await loadBinders();
+    onToast('Linked item into binder.');
   };
 
   const handleRemoveBinderItem = async (linkId: number) => {
@@ -725,11 +728,14 @@ export function DmsVaultView({
     const res = await authFetch(`/api/v1/dms/binders/${activeBinderId}/items/${linkId}`, {
       method: 'DELETE',
     });
-    if (res.ok) {
-      const data = (await res.json()) as {items: DmsBinderItem[]};
-      setBinderItems(data.items ?? []);
-      await loadBinders();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Could not remove binder item.');
+      return;
     }
+    const data = (await res.json()) as {items: DmsBinderItem[]};
+    setBinderItems(data.items ?? []);
+    await loadBinders();
   };
 
   const handleAttestPolicy = async (policyId: number) => {

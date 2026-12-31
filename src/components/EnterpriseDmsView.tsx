@@ -830,11 +830,14 @@ export function EnterpriseDmsView({
   const handleRejectCaptureItem = useCallback(
     async (item: CaptureQueueItem) => {
       const res = await authFetch(`/api/v1/dms/capture/items/${item.id}/reject`, {method: 'POST'});
-      if (res.ok) {
-        onToast(`Rejected ${item.itemUid}.`);
-        advanceCaptureSelectionAfter(item.id);
-        await loadAll();
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as {error?: string};
+        onToast(d.error || 'Could not reject capture item.');
+        return;
       }
+      onToast(`Rejected ${item.itemUid}.`);
+      advanceCaptureSelectionAfter(item.id);
+      await loadAll();
     },
     [advanceCaptureSelectionAfter, loadAll, onToast],
   );
@@ -1061,10 +1064,13 @@ export function EnterpriseDmsView({
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({isActive: !rule.isActive}),
     });
-    if (res.ok) {
-      onToast(`Routing rule ${rule.code} ${rule.isActive ? 'paused' : 'activated'}.`);
-      await loadAll();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Could not update routing rule.');
+      return;
     }
+    onToast(`Routing rule ${rule.code} ${rule.isActive ? 'paused' : 'activated'}.`);
+    await loadAll();
   };
 
   const handleCompleteTask = async (taskId: number) => {
@@ -1073,10 +1079,13 @@ export function EnterpriseDmsView({
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({notes: `Completed by ${userName}`}),
     });
-    if (res.ok) {
-      onToast('Escalation task completed.');
-      await loadAll();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Could not complete escalation task.');
+      return;
     }
+    onToast('Escalation task completed.');
+    await loadAll();
   };
 
   // ---- Handlers: Pillar 7 (Saved Views, ACLs, Links) ----
@@ -1117,25 +1126,31 @@ export function EnterpriseDmsView({
         isShared: true,
       }),
     });
-    if (res.ok) {
-      setShowNewView(false);
-      setVwName('');
-      setVwDesc('');
-      setVwQuery('');
-      setVwTag('');
-      setVwExpiringDays('');
-      onToast('Dynamic metadata view saved.');
-      await loadAll();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Could not save dynamic view.');
+      return;
     }
+    setShowNewView(false);
+    setVwName('');
+    setVwDesc('');
+    setVwQuery('');
+    setVwTag('');
+    setVwExpiringDays('');
+    onToast('Dynamic metadata view saved.');
+    await loadAll();
   };
 
   const handleDeleteSavedView = async (id: number) => {
     const res = await authFetch(`/api/v1/dms/saved-views/${id}`, {method: 'DELETE'});
-    if (res.ok) {
-      if (activeViewResult?.view.id === id) setActiveViewResult(null);
-      onToast('Saved view deleted.');
-      await loadAll();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Could not delete saved view.');
+      return;
     }
+    if (activeViewResult?.view.id === id) setActiveViewResult(null);
+    onToast('Saved view deleted.');
+    await loadAll();
   };
 
   const handleGrantAcl = async (e: React.FormEvent) => {
@@ -1210,10 +1225,13 @@ export function EnterpriseDmsView({
 
   const handleDeleteLink = async (id: number) => {
     const res = await authFetch(`/api/v1/dms/links/${id}`, {method: 'DELETE'});
-    if (res.ok) {
-      onToast('Relationship removed.');
-      await loadAll();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || 'Could not remove link.');
+      return;
     }
+    onToast('Relationship removed.');
+    await loadAll();
   };
 
   // ---- Handlers: Pillar 8 (X.509 PKI) ----

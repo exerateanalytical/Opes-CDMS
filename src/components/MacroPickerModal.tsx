@@ -111,10 +111,13 @@ export function MacroPickerModal({
   const handleDelete = async (id: number) => {
     try {
       const res = await authFetch(`/api/v1/macros/${id}`, {method: 'DELETE'});
-      if (res.ok) {
-        onToast('Removed smart phrase.');
-        await loadMacros(query, category);
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as {error?: string};
+        onToast(d.error || 'Unable to remove smart phrase.');
+        return;
       }
+      onToast('Removed smart phrase.');
+      await loadMacros(query, category);
     } catch {
       onToast('Unable to remove smart phrase.');
     }

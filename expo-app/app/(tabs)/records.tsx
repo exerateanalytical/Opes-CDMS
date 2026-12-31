@@ -13,7 +13,7 @@ import {useRouter} from 'expo-router';
 import {ChevronRight, FileText, QrCode, ScanText} from 'lucide-react-native';
 import {apiRequest} from '../../src/lib/api';
 import {loadCachedRecords, saveCachedRecords} from '../../src/lib/offlineCache';
-import {COLORS} from '../../src/theme';
+import {useMobileTheme} from '../../src/theme';
 
 interface DocumentRow {
   id: number;
@@ -29,6 +29,7 @@ interface DocumentRow {
 
 export default function RecordsScreen() {
   const router = useRouter();
+  const {colors} = useMobileTheme();
   const [records, setRecords] = useState<DocumentRow[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -83,24 +84,30 @@ export default function RecordsScreen() {
 
   return (
     <ScrollView
-      style={styles.screen}
+      style={[styles.screen, {backgroundColor: colors.surface}]}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}
     >
       <View style={styles.actionRow}>
-        <Pressable style={styles.actionBtn} onPress={() => router.push('/(tabs)/scan')}>
-          <ScanText color={COLORS.white} size={16} />
-          <Text style={styles.actionBtnText}>Scan New to Ward</Text>
+        <Pressable
+          style={[styles.actionBtn, {backgroundColor: colors.primaryBtnBg}]}
+          onPress={() => router.push('/(tabs)/scan')}
+        >
+          <ScanText color={colors.primaryBtnText} size={16} />
+          <Text style={[styles.actionBtnText, {color: colors.primaryBtnText}]}>Scan New to Ward</Text>
         </Pressable>
-        <Pressable style={styles.outlineBtn} onPress={() => router.push('/verify')}>
-          <QrCode color={COLORS.navy} size={16} />
-          <Text style={styles.outlineBtnText}>Verify QR</Text>
+        <Pressable
+          style={[styles.outlineBtn, {backgroundColor: colors.card, borderColor: colors.borderStrong}]}
+          onPress={() => router.push('/verify')}
+        >
+          <QrCode color={colors.textPrimary} size={16} />
+          <Text style={[styles.outlineBtnText, {color: colors.textPrimary}]}>Verify QR</Text>
         </Pressable>
       </View>
 
       {offlineNote && (
-        <View style={[styles.card, {borderColor: COLORS.navy}]}>
-          <Text style={[styles.emptySub, {color: COLORS.navy, fontWeight: '600'}]}>
+        <View style={[styles.card, {backgroundColor: colors.card, borderColor: colors.primaryBtnBg}]}>
+          <Text style={[styles.emptySub, {color: colors.textPrimary, fontWeight: '600'}]}>
             {offlineNote}
           </Text>
         </View>
@@ -110,22 +117,32 @@ export default function RecordsScreen() {
         value={query}
         onChangeText={setQuery}
         placeholder="Search by patient, MRN, title, or UID..."
-        style={styles.searchInput}
+        placeholderTextColor={colors.textMuted}
+        style={[
+          styles.searchInput,
+          {backgroundColor: colors.white, borderColor: colors.borderStrong, color: colors.textPrimary},
+        ]}
       />
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.navy} />
+          <ActivityIndicator color={colors.textPrimary} />
         </View>
       ) : error ? (
-        <View style={styles.card}>
-          <Text style={styles.emptyTitle}>Sign In Required</Text>
-          <Text style={styles.emptySub}>{error}</Text>
+        <View style={[styles.card, {backgroundColor: colors.card, borderColor: colors.border}]}>
+          <Text style={[styles.emptyTitle, {color: colors.textPrimary}]}>Sign In Required</Text>
+          <Text style={[styles.emptySub, {color: colors.textSecondary}]}>{error}</Text>
+          <Pressable
+            style={[styles.actionBtn, {backgroundColor: colors.primaryBtnBg, marginTop: 4}]}
+            onPress={() => router.replace('/(tabs)')}
+          >
+            <Text style={[styles.actionBtnText, {color: colors.primaryBtnText}]}>Go to Staff Sign In</Text>
+          </Pressable>
         </View>
       ) : filtered.length === 0 ? (
-        <View style={styles.card}>
-          <Text style={styles.emptyTitle}>No Matching Ward Records</Text>
-          <Text style={styles.emptySub}>
+        <View style={[styles.card, {backgroundColor: colors.card, borderColor: colors.border}]}>
+          <Text style={[styles.emptyTitle, {color: colors.textPrimary}]}>No Matching Ward Records</Text>
+          <Text style={[styles.emptySub, {color: colors.textSecondary}]}>
             Scan a health result document on the Scan OCR tab to convert and save it directly into a ward.
           </Text>
         </View>
@@ -133,27 +150,29 @@ export default function RecordsScreen() {
         filtered.map((doc) => (
           <Pressable
             key={doc.id}
-            style={styles.card}
+            style={[styles.card, {backgroundColor: colors.card, borderColor: colors.border}]}
             onPress={() => router.push(`/record/${doc.id}`)}
           >
             <View style={styles.rowBetween}>
-              <View style={styles.iconWrap}>
-                <FileText color={COLORS.navy} size={18} />
+              <View style={[styles.iconWrap, {backgroundColor: colors.surface, borderColor: colors.border}]}>
+                <FileText color={colors.textPrimary} size={18} />
               </View>
               <View style={{flex: 1}}>
-                <Text style={styles.docTitle} numberOfLines={1}>
+                <Text style={[styles.docTitle, {color: colors.textPrimary}]} numberOfLines={1}>
                   {doc.title}
                 </Text>
-                <Text style={styles.docMeta} numberOfLines={1}>
+                <Text style={[styles.docMeta, {color: colors.textSecondary}]} numberOfLines={1}>
                   {doc.patientName || 'Unassigned'} · {doc.patientMrn || doc.uid}
                 </Text>
               </View>
-              <Text style={styles.statusCode}>{doc.status}</Text>
-              <ChevronRight color={COLORS.textMuted} size={16} />
+              <Text style={[styles.statusCode, {color: colors.textPrimary, borderColor: colors.borderStrong}]}>
+                {doc.status}
+              </Text>
+              <ChevronRight color={colors.textMuted} size={16} />
             </View>
-            <View style={styles.footerRow}>
-              <Text style={styles.mono}>{doc.uid}</Text>
-              <Text style={styles.mono}>QR: {doc.verificationCode}</Text>
+            <View style={[styles.footerRow, {borderTopColor: colors.border}]}>
+              <Text style={[styles.mono, {color: colors.textMuted}]}>{doc.uid}</Text>
+              <Text style={[styles.mono, {color: colors.textMuted}]}>QR: {doc.verificationCode}</Text>
             </View>
           </Pressable>
         ))
@@ -163,48 +182,40 @@ export default function RecordsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {flex: 1, backgroundColor: COLORS.surface},
+  screen: {flex: 1},
   content: {padding: 16, gap: 10, paddingBottom: 32},
   actionRow: {flexDirection: 'row', gap: 10, marginBottom: 2},
   actionBtn: {
     flex: 1,
     height: 46,
     borderRadius: 10,
-    backgroundColor: COLORS.navy,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  actionBtnText: {color: COLORS.white, fontWeight: '700', fontSize: 13},
+  actionBtnText: {fontWeight: '700', fontSize: 13},
   outlineBtn: {
     height: 46,
     paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    backgroundColor: COLORS.white,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  outlineBtnText: {color: COLORS.navy, fontWeight: '600', fontSize: 13},
+  outlineBtnText: {fontWeight: '600', fontSize: 13},
   searchInput: {
     height: 44,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    backgroundColor: COLORS.white,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: COLORS.navy,
   },
   center: {padding: 40, alignItems: 'center'},
   card: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: 14,
     gap: 8,
   },
@@ -213,21 +224,17 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 8,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  docTitle: {fontSize: 14, fontWeight: '700', color: COLORS.navy},
-  docMeta: {fontSize: 12, color: COLORS.textSecondary, marginTop: 1},
+  docTitle: {fontSize: 14, fontWeight: '700'},
+  docMeta: {fontSize: 12, marginTop: 1},
   statusCode: {
     fontSize: 10,
     fontFamily: 'monospace',
     fontWeight: '700',
-    color: COLORS.navy,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 6,
@@ -236,10 +243,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
     paddingTop: 8,
   },
-  mono: {fontSize: 11, fontFamily: 'monospace', color: COLORS.textMuted},
-  emptyTitle: {fontSize: 15, fontWeight: '700', color: COLORS.navy},
-  emptySub: {fontSize: 12, color: COLORS.textSecondary, lineHeight: 18},
+  mono: {fontSize: 11, fontFamily: 'monospace'},
+  emptyTitle: {fontSize: 15, fontWeight: '700'},
+  emptySub: {fontSize: 12, lineHeight: 18},
 });

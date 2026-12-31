@@ -647,6 +647,7 @@ export function PublicMobileDesignView({
             />
             <button
               type="button"
+              onClick={() => switchScreen('qr-verify-modal')}
               className="w-full h-11 rounded-lg bg-navy text-white text-[14px] font-semibold cursor-pointer"
             >
               Verify Authenticity

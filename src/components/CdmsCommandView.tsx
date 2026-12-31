@@ -550,7 +550,9 @@ export function CdmsCommandView({
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({documentIds: packetCheckIds}),
     });
-    if (res.ok) setPacketCheckResult(await res.json());
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { notify((data as {error?: string}).error || 'Packet validation failed.', 'err'); return; }
+    setPacketCheckResult(data);
   };
 
   return (
@@ -737,6 +739,7 @@ export function CdmsCommandView({
                     const res = await authFetch('/api/v1/leadership/retention/scan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dryRun: true})});
                     const d = await res.json().catch(() => ({}));
                     if (res.ok) { setRetentionResult(d); notify(`Dry-run: ${d.eligibleCount} eligible, ${d.protectedByLegalHoldCount} protected by legal hold.`); }
+                    else notify(d.error || 'Retention preview failed.', 'err');
                   }}
                   className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium"
                 >
@@ -878,7 +881,12 @@ export function CdmsCommandView({
                           checked={item.checked}
                           onChange={async () => {
                             const updated = r.redactionChecklistJson.map((i) => i.key === item.key ? {...i, checked: !i.checked} : i);
-                            await authFetch(`/api/v1/leadership/roi/${r.id}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({redactionChecklist: updated})});
+                            const res = await authFetch(`/api/v1/leadership/roi/${r.id}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({redactionChecklist: updated})});
+                            if (!res.ok) {
+                              const d = await res.json().catch(() => ({}));
+                              notify((d as {error?: string}).error || 'Could not update checklist.', 'err');
+                              return;
+                            }
                             setRoiList((prev) => prev.map((x) => x.id === r.id ? {...x, redactionChecklistJson: updated} : x));
                           }}
                         />
@@ -944,7 +952,9 @@ export function CdmsCommandView({
                     <button
                       onClick={async () => {
                         const res = await authFetch(`/api/v1/leadership/envelopes/${env.id}/certificate`);
-                        if (res.ok) setActiveCertificate(await res.json());
+                        const d = await res.json().catch(() => ({}));
+                        if (res.ok) setActiveCertificate(d);
+                        else notify((d as {error?: string}).error || 'Unable to load TSA certificate.', 'err');
                       }}
                       className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 hover:bg-slate-50"
                     >
@@ -1035,12 +1045,15 @@ export function CdmsCommandView({
               e.preventDefault();
               const res = await authFetch('/api/v1/leadership/routing-rules', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(ruleForm)});
               if (res.ok) { notify('Rule saved.'); setRuleForm({...ruleForm, name: ''}); void loadTab('routing'); }
+              else { const d = await res.json().catch(() => ({})); notify((d as {error?: string}).error || 'Failed to save routing rule.', 'err'); }
             }} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
               <div className="flex justify-between items-center">
                 <h2 className="text-sm font-semibold text-slate-900">Conditional SLA Rule (Auto-Cron Every 5 min)</h2>
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/leadership/routing-rules/scan-sla', {method: 'POST'});
-                  if (res.ok) { const d = await res.json(); setSlaScanResult(d.escalations ?? []); notify(`Scan complete: ${d.breachesFound} alert(s) dispatched to outbox.`); }
+                  const d = await res.json().catch(() => ({}));
+                  if (res.ok) { setSlaScanResult(d.escalations ?? []); notify(`Scan complete: ${d.breachesFound} alert(s) dispatched to outbox.`); }
+                  else notify((d as {error?: string}).error || 'SLA scan failed.', 'err');
                 }} className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded bg-amber-100 text-amber-800 font-medium"><ShieldAlert className="w-3 h-3" /> Scan Now</button>
               </div>
               <input required placeholder="Rule name" value={ruleForm.name} onChange={(e) => setRuleForm({...ruleForm, name: e.target.value})} className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300" />
@@ -1087,7 +1100,12 @@ export function CdmsCommandView({
               {rules.map((r) => (
                 <div key={r.id} className="p-3 flex justify-between text-xs">
                   <span><strong>{r.name}</strong> ({r.departmentCode} · {r.documentType} · {r.slaHours}h)</span>
-                  <button onClick={async () => { await authFetch(`/api/v1/leadership/routing-rules/${r.id}`, {method: 'DELETE'}); void loadTab('routing'); }}><Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-slate-700" /></button>
+                  <button aria-label="Delete routing rule" onClick={async () => {
+                    const res = await authFetch(`/api/v1/leadership/routing-rules/${r.id}`, {method: 'DELETE'});
+                    if (!res.ok) { notify('Failed to remove rule.', 'err'); return; }
+                    notify('Routing rule removed.');
+                    void loadTab('routing');
+                  }}><Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-slate-700" /></button>
                 </div>
               ))}
             </div>
@@ -1095,6 +1113,7 @@ export function CdmsCommandView({
               e.preventDefault();
               const res = await authFetch('/api/v1/leadership/delegations', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(delForm)});
               if (res.ok) { notify('Delegation saved.'); void loadTab('routing'); }
+              else { const d = await res.json().catch(() => ({})); notify((d as {error?: string}).error || 'Could not save delegation.', 'err'); }
             }} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
               <div className="font-semibold text-slate-800 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-slate-700" /> Shift-Handover Delegation ({delegations.filter((d) => d.isActive).length})</div>
               <div className="grid grid-cols-2 gap-2">
@@ -1125,7 +1144,8 @@ export function CdmsCommandView({
                 e.preventDefault();
                 const res = await authFetch('/api/v1/leadership/bridge/tokens', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(bridgeTokenForm)});
                 const d = await res.json().catch(() => ({}));
-                if (res.ok) { setRevealedToken(d.plainTextTokenOnce); void loadTab('bridge'); }
+                if (res.ok) { setRevealedToken(d.plainTextTokenOnce); notify('Bridge token created.'); void loadTab('bridge'); }
+                else notify((d as {error?: string}).error || 'Could not generate bridge token.', 'err');
               }} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
                 <div className="flex items-center gap-2 font-semibold text-sm text-slate-900"><KeyRound className="w-4 h-4 text-slate-700" /> Bridge Token & Callback</div>
                 <input required placeholder="Agent label" value={bridgeTokenForm.label} onChange={(e) => setBridgeTokenForm({...bridgeTokenForm, label: e.target.value})} className="w-full px-3 py-1.5 text-xs rounded border border-slate-300" />
@@ -1164,7 +1184,12 @@ export function CdmsCommandView({
                   </div>
                   <div className="flex gap-1.5 shrink-0">
                     {item.hasFile && <button onClick={() => void downloadAuthedFile(`/api/v1/leadership/bridge/items/${item.id}/download`, item.fileName)} className="px-2 py-1 rounded border border-slate-300">File</button>}
-                    <button onClick={async () => { await authFetch(`/api/v1/leadership/bridge/items/${item.id}/action`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'SEAL'})}); void loadTab('bridge'); }} className="px-2 py-1 rounded border border-teal-300 text-teal-800">Seal</button>
+                    <button onClick={async () => {
+                      const res = await authFetch(`/api/v1/leadership/bridge/items/${item.id}/action`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'SEAL'})});
+                      const d = await res.json().catch(() => ({}));
+                      if (!res.ok) notify((d as {error?: string}).error || 'Could not seal bridge item.', 'err');
+                      else { notify('Bridge item sealed.'); void loadTab('bridge'); }
+                    }} className="px-2 py-1 rounded border border-teal-300 text-teal-800">Seal</button>
                     <button
                       onClick={async () => {
                         const res = await authFetch(`/api/v1/leadership/bridge/items/${item.id}/action`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'PUSH_BACK', format: bridgeFormat})});
@@ -1172,6 +1197,8 @@ export function CdmsCommandView({
                         if (res.ok && d.dispatchedPayload) {
                           setDispatchedPreview({format: d.format || bridgeFormat, body: typeof d.dispatchedPayload === 'string' ? d.dispatchedPayload : JSON.stringify(d.dispatchedPayload, null, 2)});
                           notify(`Pushed back as ${d.format || bridgeFormat}.`);
+                        } else if (!res.ok) {
+                          notify((d as {error?: string}).error || 'Push back failed.', 'err');
                         }
                         void loadTab('bridge');
                       }}
@@ -1281,6 +1308,7 @@ export function CdmsCommandView({
                         const res = await authFetch(`/api/v1/leadership/template-packs/${encodeURIComponent(pack.packCode)}/install`, {method: 'POST'});
                         const d = await res.json().catch(() => ({}));
                         if (res.ok) { notify(`Synced ${d.provisioned?.insertedCount ?? 0} new / ${d.provisioned?.updatedCount ?? 0} updated live templates.`); void loadTab('packs'); }
+                        else notify((d as {error?: string}).error || 'Could not install template pack.', 'err');
                       }}
                       className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg ${pack.installedVersion === pack.latestVersion ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-teal-700 text-white'}`}
                     >
@@ -1333,7 +1361,9 @@ export function CdmsCommandView({
                 <button
                   onClick={async () => {
                     const res = await fetch(`/api/v1/leadership/tsa/verify/${encodeURIComponent(t.serialNumber)}`);
-                    if (res.ok) setTsaVerifyResult(await res.json());
+                    const d = await res.json().catch(() => ({}));
+                    if (res.ok) setTsaVerifyResult(d);
+                    else notify((d as {error?: string}).error || 'Unable to verify TSA token.', 'err');
                   }}
                   className="px-2.5 py-1 rounded border border-teal-300 text-teal-800 text-[11px] font-medium"
                 >

@@ -18,9 +18,10 @@ import {
   getAuthToken,
   type MobileVaultFile,
 } from '../src/lib/api';
-import {COLORS} from '../src/theme';
+import {useMobileTheme} from '../src/theme';
 
 export default function VaultScreen() {
+  const {colors} = useMobileTheme();
   const [files, setFiles] = useState<MobileVaultFile[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -80,7 +81,7 @@ export default function VaultScreen() {
 
   return (
     <ScrollView
-      style={styles.screen}
+      style={[styles.screen, {backgroundColor: colors.surface}]}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(query, true)} />}
     >
@@ -88,53 +89,57 @@ export default function VaultScreen() {
         value={query}
         onChangeText={setQuery}
         placeholder="Search vaulted PDFs, scans, consents, MRN..."
-        style={styles.searchInput}
+        placeholderTextColor={colors.textMuted}
+        style={[
+          styles.searchInput,
+          {backgroundColor: colors.white, borderColor: colors.borderStrong, color: colors.textPrimary},
+        ]}
       />
 
       {statusNote && (
-        <View style={styles.notice}>
-          <Text style={styles.noticeText}>{statusNote}</Text>
+        <View style={[styles.notice, {backgroundColor: colors.card, borderColor: colors.primaryBtnBg}]}>
+          <Text style={[styles.noticeText, {color: colors.textPrimary}]}>{statusNote}</Text>
         </View>
       )}
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.navy} />
+          <ActivityIndicator color={colors.textPrimary} />
         </View>
       ) : files.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <FileArchive color={COLORS.textMuted} size={24} />
-          <Text style={styles.emptyTitle}>No Vault Files Found</Text>
-          <Text style={styles.emptySub}>
+        <View style={[styles.emptyCard, {backgroundColor: colors.card, borderColor: colors.border}]}>
+          <FileArchive color={colors.textMuted} size={24} />
+          <Text style={[styles.emptyTitle, {color: colors.textPrimary}]}>No Vault Files Found</Text>
+          <Text style={[styles.emptySub, {color: colors.textSecondary}]}>
             Scanned paper reports archived from OCR and uploaded hospital PDFs appear here.
           </Text>
         </View>
       ) : (
         files.map((file) => (
-          <View key={file.id} style={styles.card}>
+          <View key={file.id} style={[styles.card, {backgroundColor: colors.card, borderColor: colors.border}]}>
             <View style={{flex: 1}}>
-              <Text style={styles.uid}>
+              <Text style={[styles.uid, {color: colors.textMuted}]}>
                 {file.uid} · {file.departmentCode}
                 {file.patientMrn ? ` · ${file.patientMrn}` : ''}
               </Text>
-              <Text style={styles.title} numberOfLines={2}>
+              <Text style={[styles.title, {color: colors.textPrimary}]} numberOfLines={2}>
                 {file.title}
               </Text>
-              <Text style={styles.meta}>
+              <Text style={[styles.meta, {color: colors.textSecondary}]}>
                 {file.fileName} · {new Date(file.createdAt).toLocaleDateString()}
               </Text>
             </View>
             <Pressable
-              style={styles.downloadBtn}
+              style={[styles.downloadBtn, {backgroundColor: colors.primaryBtnBg}]}
               disabled={downloadingId === file.id}
               onPress={() => void handleOpenVaultFile(file)}
             >
               {downloadingId === file.id ? (
-                <ActivityIndicator color={COLORS.white} size="small" />
+                <ActivityIndicator color={colors.primaryBtnText} size="small" />
               ) : (
                 <>
-                  <Download color={COLORS.white} size={14} />
-                  <Text style={styles.downloadText}>Open</Text>
+                  <Download color={colors.primaryBtnText} size={14} />
+                  <Text style={[styles.downloadText, {color: colors.primaryBtnText}]}>Open</Text>
                 </>
               )}
             </Pressable>
@@ -146,59 +151,49 @@ export default function VaultScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {flex: 1, backgroundColor: COLORS.surface},
+  screen: {flex: 1},
   content: {padding: 16, gap: 10, paddingBottom: 32},
   searchInput: {
     height: 44,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    backgroundColor: COLORS.white,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: COLORS.navy,
   },
   notice: {
-    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: COLORS.navy,
     borderRadius: 10,
     padding: 10,
   },
-  noticeText: {fontSize: 12, fontWeight: '600', color: COLORS.navy},
+  noticeText: {fontSize: 12, fontWeight: '600'},
   center: {padding: 36, alignItems: 'center'},
   emptyCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: 24,
     alignItems: 'center',
     gap: 8,
   },
-  emptyTitle: {fontSize: 15, fontWeight: '700', color: COLORS.navy},
-  emptySub: {fontSize: 12, color: COLORS.textSecondary, textAlign: 'center'},
+  emptyTitle: {fontSize: 15, fontWeight: '700'},
+  emptySub: {fontSize: 12, textAlign: 'center'},
   card: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  uid: {fontSize: 10, fontFamily: 'monospace', fontWeight: '700', color: COLORS.textMuted},
-  title: {fontSize: 14, fontWeight: '700', color: COLORS.navy, marginTop: 2},
-  meta: {fontSize: 11, color: COLORS.textSecondary, marginTop: 2},
+  uid: {fontSize: 10, fontFamily: 'monospace', fontWeight: '700'},
+  title: {fontSize: 14, fontWeight: '700', marginTop: 2},
+  meta: {fontSize: 11, marginTop: 2},
   downloadBtn: {
     height: 38,
     paddingHorizontal: 12,
     borderRadius: 8,
-    backgroundColor: COLORS.navy,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  downloadText: {color: COLORS.white, fontSize: 12, fontWeight: '700'},
+  downloadText: {fontSize: 12, fontWeight: '700'},
 });

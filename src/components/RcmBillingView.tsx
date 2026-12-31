@@ -135,10 +135,13 @@ export function RcmBillingView({onToast}: RcmBillingViewProps) {
       method: 'POST',
       body: JSON.stringify({amount: due}),
     });
-    if (res.ok) {
-      onToast(`Payment settled for ${inv.invoiceNumber}.`);
-      await loadAll();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || `Unable to settle payment for ${inv.invoiceNumber}.`);
+      return;
     }
+    onToast(`Payment settled for ${inv.invoiceNumber}.`);
+    await loadAll();
   };
 
   const handleSubmitClaim = async (inv: RcmInvoiceRow) => {
@@ -146,10 +149,13 @@ export function RcmBillingView({onToast}: RcmBillingViewProps) {
       method: 'POST',
       body: JSON.stringify({invoiceId: inv.id, icd10Codes: ['B50.9']}),
     });
-    if (res.ok) {
-      onToast(`Insurance claim submitted for ${inv.invoiceNumber}.`);
-      await loadAll();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || `Unable to submit claim for ${inv.invoiceNumber}.`);
+      return;
     }
+    onToast(`Insurance claim submitted for ${inv.invoiceNumber}.`);
+    await loadAll();
   };
 
   const handleApproveClaim = async (claim: RcmClaimRow) => {
@@ -157,10 +163,13 @@ export function RcmBillingView({onToast}: RcmBillingViewProps) {
       method: 'PATCH',
       body: JSON.stringify({status: 'SETTLED', approvedAmount: claim.claimedAmount}),
     });
-    if (res.ok) {
-      onToast(`Claim ${claim.claimNumber} marked SETTLED.`);
-      await loadAll();
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      onToast(d.error || `Unable to settle claim ${claim.claimNumber}.`);
+      return;
     }
+    onToast(`Claim ${claim.claimNumber} marked SETTLED.`);
+    await loadAll();
   };
 
   return (

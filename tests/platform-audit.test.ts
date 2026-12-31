@@ -256,4 +256,63 @@ describe('Full-Platform Audit Regression Suite', () => {
       });
     }
   });
+
+  it('verifies GitHub Actions workflows, FHIR bundle alias, Mobile dark theme parity, and zero dead buttons', () => {
+    const ciYml = fs.readFileSync(path.resolve('.github/workflows/ci.yml'), 'utf8');
+    expect(ciYml).not.toContain("cache: 'npm'");
+
+    const releaseYml = fs.readFileSync(path.resolve('.github/workflows/desktop-release.yml'), 'utf8');
+    expect(releaseYml).toContain('desktop-v*');
+
+    const industryRoutes = fs.readFileSync(path.resolve('src/server/routes/industry-leader-routes.ts'), 'utf8');
+    expect(industryRoutes).toContain("'/api/v1/fhir/r4/Bundle', '/api/v1/fhir/bundle'");
+
+    for (const mobileScreen of [
+      'expo-app/app/(tabs)/records.tsx',
+      'expo-app/app/inbox.tsx',
+      'expo-app/app/vault.tsx',
+      'expo-app/app/verify.tsx',
+    ]) {
+      const mobileSrc = fs.readFileSync(path.resolve(mobileScreen), 'utf8');
+      expect(mobileSrc, `Missing useMobileTheme in ${mobileScreen}`).toContain('useMobileTheme');
+    }
+
+    const uiFiles = [path.resolve('src/App.tsx'), ...walkSrc(path.resolve('src/components'))];
+    for (const file of uiFiles) {
+      const src = fs.readFileSync(file, 'utf8');
+      let i = 0;
+      while ((i = src.indexOf('<button', i)) !== -1) {
+        const nextChar = src[i + 7];
+        if (nextChar && !/[\s/>]/.test(nextChar)) {
+          i += 7;
+          continue;
+        }
+        let j = i + 7;
+        let braceDepth = 0;
+        let quote: string | null = null;
+        while (j < src.length) {
+          const ch = src[j];
+          if (quote) {
+            if (ch === '\\') {
+              j += 2;
+              continue;
+            }
+            if (ch === quote) quote = null;
+          } else {
+            if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+            else if (ch === '{') braceDepth += 1;
+            else if (ch === '}' && braceDepth > 0) braceDepth -= 1;
+            else if (ch === '>' && braceDepth === 0) break;
+          }
+          j += 1;
+        }
+        const tag = src.slice(i, j + 1);
+        const hasHandler = /\bonClick\s*=/.test(tag) || /\btype\s*=\s*["'{]\s*submit/.test(tag) || /\{\.\.\./.test(tag);
+        const rel = path.relative(process.cwd(), file).replace(/\\/g, '/');
+        expect(hasHandler, `Button without onClick or type="submit" in ${rel}: ${tag.slice(0, 120)}`).toBe(true);
+        i = j + 1;
+      }
+    }
+  });
 });
+

@@ -320,7 +320,7 @@ export function renderExtraScreenBody({
             <button type="button" onClick={() => switchScreen('verify')} className="h-9 rounded-md text-[12px] font-semibold text-slate-600 cursor-pointer">
               {t('ver.tabQr')}
             </button>
-            <button type="button" className="h-9 rounded-md bg-navy text-white text-[12px] font-semibold cursor-pointer">
+            <button type="button" onClick={() => switchScreen('verify-pki')} className="h-9 rounded-md bg-navy text-white text-[12px] font-semibold cursor-pointer">
               {t('ver.tabPki')}
             </button>
           </div>

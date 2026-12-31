@@ -2568,12 +2568,15 @@ export default function App() {
       method: 'POST',
       body: JSON.stringify(payload),
     });
-    if (res.ok) {
-      const data = (await res.json()) as {comment: DocumentComment};
-      setComments((prev) => (prev.some((c) => c.id === data.comment.id) ? prev : [data.comment, ...prev]));
-      if (payload.mentionedEmails?.length) {
-        showToast(`Notified ${payload.mentionedEmails.length} teammate(s) via @mention.`);
-      }
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      showToast(d.error || 'Unable to post comment.');
+      return;
+    }
+    const data = (await res.json()) as {comment: DocumentComment};
+    setComments((prev) => (prev.some((c) => c.id === data.comment.id) ? prev : [data.comment, ...prev]));
+    if (payload.mentionedEmails?.length) {
+      showToast(`Notified ${payload.mentionedEmails.length} teammate(s) via @mention.`);
     }
   };
 
@@ -2582,10 +2585,13 @@ export default function App() {
       method: 'PATCH',
       body: JSON.stringify({resolved}),
     });
-    if (res.ok) {
-      const data = (await res.json()) as {comment: DocumentComment};
-      setComments((prev) => prev.map((c) => (c.id === commentId ? data.comment : c)));
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      showToast(d.error || 'Unable to update comment status.');
+      return;
     }
+    const data = (await res.json()) as {comment: DocumentComment};
+    setComments((prev) => prev.map((c) => (c.id === commentId ? data.comment : c)));
   };
 
   const handleRestoreVersion = async (versionNumber: number) => {
@@ -2594,18 +2600,21 @@ export default function App() {
       `/api/v1/documents/${activeDocument.id}/versions/${versionNumber}/restore`,
       {method: 'POST'},
     );
-    if (res.ok) {
-      const data = (await res.json()) as {document: DocumentInstance};
-      setActiveDocument(data.document);
-      setFormData((data.document.formData as Record<string, unknown>) ?? {});
-      setIsDirty(false);
-      const verRes = await authFetch(`/api/v1/documents/${activeDocument.id}/versions`);
-      if (verRes.ok) {
-        const verData = (await verRes.json()) as {versions: DocumentVersion[]};
-        setVersions(verData.versions);
-      }
-      showToast(`Restored revision v${versionNumber} as v${data.document.versionNumber}.`);
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as {error?: string};
+      showToast(d.error || `Unable to restore version v${versionNumber}.`);
+      return;
     }
+    const data = (await res.json()) as {document: DocumentInstance};
+    setActiveDocument(data.document);
+    setFormData((data.document.formData as Record<string, unknown>) ?? {});
+    setIsDirty(false);
+    const verRes = await authFetch(`/api/v1/documents/${activeDocument.id}/versions`);
+    if (verRes.ok) {
+      const verData = (await verRes.json()) as {versions: DocumentVersion[]};
+      setVersions(verData.versions);
+    }
+    showToast(`Restored revision v${versionNumber} as v${data.document.versionNumber}.`);
   };
 
   const handleCosignDoc = async (targetDoc: DocumentInstance) => {

@@ -4,7 +4,7 @@ import {useRouter} from 'expo-router';
 import {CameraView, useCameraPermissions} from 'expo-camera';
 import {AlertTriangle, CheckCircle2, RefreshCw, ScanText, ShieldCheck, User} from 'lucide-react-native';
 import {API_BASE_URL} from '../src/lib/api';
-import {COLORS} from '../src/theme';
+import {useMobileTheme} from '../src/theme';
 
 interface ParsedVerifyResult {
   authentic: boolean;
@@ -35,6 +35,7 @@ function extractMrnFromWristband(raw: string): string {
 
 export default function VerifyQrScreen() {
   const router = useRouter();
+  const {colors} = useMobileTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [mode, setMode] = useState<ScanMode>('document');
   const [scannedCode, setScannedCode] = useState<string | null>(null);
@@ -131,24 +132,28 @@ export default function VerifyQrScreen() {
 
   if (!permission) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={COLORS.navy} />
+      <View style={[styles.center, {backgroundColor: colors.surface}]}>
+        <ActivityIndicator color={colors.textPrimary} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, {backgroundColor: colors.surface}]}>
       {/* Mode Switcher */}
-      <View style={styles.modeBar}>
+      <View style={[styles.modeBar, {backgroundColor: colors.card, borderBottomColor: colors.border}]}>
         <Pressable
           onPress={() => {
             setMode('document');
             resetScanner();
           }}
-          style={[styles.modeBtn, mode === 'document' && styles.modeBtnActive]}
+          style={[
+            styles.modeBtn,
+            {borderColor: colors.borderStrong, backgroundColor: colors.card},
+            mode === 'document' && {backgroundColor: colors.primaryBtnBg, borderColor: colors.primaryBtnBg},
+          ]}
         >
-          <Text style={[styles.modeText, mode === 'document' && {color: COLORS.white}]}>
+          <Text style={[styles.modeText, {color: mode === 'document' ? colors.primaryBtnText : colors.textPrimary}]}>
             Verify Document QR
           </Text>
         </Pressable>
@@ -157,9 +162,13 @@ export default function VerifyQrScreen() {
             setMode('wristband');
             resetScanner();
           }}
-          style={[styles.modeBtn, mode === 'wristband' && styles.modeBtnActive]}
+          style={[
+            styles.modeBtn,
+            {borderColor: colors.borderStrong, backgroundColor: colors.card},
+            mode === 'wristband' && {backgroundColor: colors.primaryBtnBg, borderColor: colors.primaryBtnBg},
+          ]}
         >
-          <Text style={[styles.modeText, mode === 'wristband' && {color: COLORS.white}]}>
+          <Text style={[styles.modeText, {color: mode === 'wristband' ? colors.primaryBtnText : colors.textPrimary}]}>
             Patient Wristband
           </Text>
         </Pressable>
@@ -192,50 +201,54 @@ export default function VerifyQrScreen() {
             </View>
           ) : (
             <View style={styles.center}>
-              <ShieldCheck color={COLORS.navy} size={38} />
-              <Text style={styles.title}>Camera Permission Needed</Text>
-              <Text style={styles.sub}>
+              <ShieldCheck color={colors.textPrimary} size={38} />
+              <Text style={[styles.title, {color: colors.textPrimary}]}>Camera Permission Needed</Text>
+              <Text style={[styles.sub, {color: colors.textSecondary}]}>
                 Grant camera access or enter a code / MRN manually below.
               </Text>
-              <Pressable style={styles.btn} onPress={() => void requestPermission()}>
-                <Text style={styles.btnText}>Grant Camera Access</Text>
+              <Pressable style={[styles.btn, {backgroundColor: colors.primaryBtnBg}]} onPress={() => void requestPermission()}>
+                <Text style={[styles.btnText, {color: colors.primaryBtnText}]}>Grant Camera Access</Text>
               </Pressable>
             </View>
           )}
 
-          <View style={styles.manualBar}>
+          <View style={[styles.manualBar, {backgroundColor: colors.card, borderTopColor: colors.border}]}>
             <TextInput
               value={manualCode}
               onChangeText={setManualCode}
               placeholder={mode === 'wristband' ? 'Enter Patient MRN (e.g. MRN-10042)' : 'Enter MCV-... / DOC-... code'}
+              placeholderTextColor={colors.textMuted}
               autoCapitalize="characters"
-              style={styles.manualInput}
+              style={[
+                styles.manualInput,
+                {borderColor: colors.borderStrong, color: colors.textPrimary, backgroundColor: colors.white},
+              ]}
             />
             <Pressable
-              style={styles.manualBtn}
+              style={[styles.manualBtn, {backgroundColor: colors.primaryBtnBg}]}
               onPress={() => {
                 if (manualCode.trim()) void verifyCode(manualCode.trim());
               }}
             >
-              <Text style={styles.btnText}>{mode === 'wristband' ? 'Lookup' : 'Verify'}</Text>
+              <Text style={[styles.btnText, {color: colors.primaryBtnText}]}>{mode === 'wristband' ? 'Lookup' : 'Verify'}</Text>
             </Pressable>
           </View>
         </View>
       ) : wristbandMrn ? (
         <View style={styles.resultWrap}>
-          <View style={styles.card}>
-            <User color={COLORS.navy} size={40} />
-            <Text style={styles.title}>Patient Wristband Identified</Text>
-            <Text style={styles.mono}>MRN: {wristbandMrn}</Text>
+          <View style={[styles.card, {backgroundColor: colors.card, borderColor: colors.border}]}>
+            <User color={colors.textPrimary} size={40} />
+            <Text style={[styles.title, {color: colors.textPrimary}]}>Patient Wristband Identified</Text>
+            <Text style={[styles.mono, {color: colors.textPrimary}]}>MRN: {wristbandMrn}</Text>
             <Pressable
-              style={[styles.btn, {width: '100%', justifyContent: 'center'}]}
+              style={[styles.btn, {backgroundColor: colors.primaryBtnBg, width: '100%', justifyContent: 'center'}]}
               onPress={() => router.push(`/patient/${encodeURIComponent(wristbandMrn)}`)}
             >
-              <User color={COLORS.white} size={16} />
-              <Text style={styles.btnText}>Open Patient Chart &amp; NEWS2</Text>
+              <User color={colors.primaryBtnText} size={16} />
+              <Text style={[styles.btnText, {color: colors.primaryBtnText}]}>Open Patient Chart &amp; NEWS2</Text>
             </Pressable>
             <Pressable
-              style={[styles.outlineBtn, {width: '100%', justifyContent: 'center'}]}
+              style={[styles.outlineBtn, {borderColor: colors.borderStrong, width: '100%', justifyContent: 'center'}]}
               onPress={() =>
                 router.push({
                   pathname: '/(tabs)/scan',
@@ -243,47 +256,47 @@ export default function VerifyQrScreen() {
                 })
               }
             >
-              <ScanText color={COLORS.navy} size={16} />
-              <Text style={styles.outlineBtnText}>Scan Lab / Result to Patient</Text>
+              <ScanText color={colors.textPrimary} size={16} />
+              <Text style={[styles.outlineBtnText, {color: colors.textPrimary}]}>Scan Lab / Result to Patient</Text>
             </Pressable>
             <Pressable style={styles.linkBtn} onPress={resetScanner}>
-              <Text style={styles.linkText}>Scan Another Wristband</Text>
+              <Text style={[styles.linkText, {color: colors.textSecondary}]}>Scan Another Wristband</Text>
             </Pressable>
           </View>
         </View>
       ) : (
         <View style={styles.resultWrap}>
           {verifying ? (
-            <ActivityIndicator size="large" color={COLORS.navy} />
+            <ActivityIndicator size="large" color={colors.textPrimary} />
           ) : (
-            <View style={styles.card}>
+            <View style={[styles.card, {backgroundColor: colors.card, borderColor: colors.border}]}>
               {result?.authentic ? (
-                <CheckCircle2 color={COLORS.navy} size={40} />
+                <CheckCircle2 color={colors.successText} size={40} />
               ) : (
-                <AlertTriangle color={COLORS.navy} size={40} />
+                <AlertTriangle color={colors.dangerText} size={40} />
               )}
-              <Text style={styles.title}>
+              <Text style={[styles.title, {color: colors.textPrimary}]}>
                 {result?.authentic
                   ? result.kind === 'CERTIFICATE_OF_DESTRUCTION'
                     ? 'Valid Certificate of Destruction'
                     : 'Authentic OPES CDMS Document'
                   : 'Verification Not Found'}
               </Text>
-              <Text style={styles.mono}>Code: {scannedCode}</Text>
-              {result?.title && <Text style={styles.sub}>{result.title}</Text>}
+              <Text style={[styles.mono, {color: colors.textPrimary}]}>Code: {scannedCode}</Text>
+              {result?.title && <Text style={[styles.sub, {color: colors.textSecondary}]}>{result.title}</Text>}
               {result?.uid && (
-                <Text style={styles.mono}>
+                <Text style={[styles.mono, {color: colors.textPrimary}]}>
                   UID: {result.uid} · {result.status}
                   {result.departmentCode ? ` · ${result.departmentCode}` : ''}
                 </Text>
               )}
               {result?.contentHash && (
-                <Text style={styles.hashText}>SHA-256: {result.contentHash.slice(0, 24)}…</Text>
+                <Text style={[styles.hashText, {color: colors.textMuted}]}>SHA-256: {result.contentHash.slice(0, 24)}…</Text>
               )}
-              {result?.message && <Text style={styles.sub}>{result.message}</Text>}
-              <Pressable style={styles.btn} onPress={resetScanner}>
-                <RefreshCw color={COLORS.white} size={16} />
-                <Text style={styles.btnText}>Verify Another Code</Text>
+              {result?.message && <Text style={[styles.sub, {color: colors.textSecondary}]}>{result.message}</Text>}
+              <Pressable style={[styles.btn, {backgroundColor: colors.primaryBtnBg}]} onPress={resetScanner}>
+                <RefreshCw color={colors.primaryBtnText} size={16} />
+                <Text style={[styles.btnText, {color: colors.primaryBtnText}]}>Verify Another Code</Text>
               </Pressable>
             </View>
           )}
@@ -294,40 +307,35 @@ export default function VerifyQrScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {flex: 1, backgroundColor: COLORS.surface},
+  container: {flex: 1},
   modeBar: {
     flexDirection: 'row',
     gap: 8,
     padding: 10,
-    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   modeBtn: {
     flex: 1,
     height: 38,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.white,
   },
-  modeBtnActive: {backgroundColor: COLORS.navy, borderColor: COLORS.navy},
-  modeText: {fontSize: 12, fontWeight: '700', color: COLORS.navy},
+  modeText: {fontSize: 12, fontWeight: '700'},
   center: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12},
   cameraWrap: {flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000'},
   reticle: {
     width: 230,
     height: 230,
     borderWidth: 2,
-    borderColor: COLORS.white,
+    borderColor: '#FFFFFF',
     borderRadius: 16,
   },
   hint: {
     position: 'absolute',
     bottom: 24,
-    color: COLORS.white,
+    color: '#FFFFFF',
     backgroundColor: 'rgba(15,41,66,0.85)',
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -339,46 +347,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     padding: 12,
-    backgroundColor: COLORS.white,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
   },
   manualInput: {
     flex: 1,
     height: 44,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     paddingHorizontal: 12,
     fontSize: 13,
     fontFamily: 'monospace',
-    color: COLORS.navy,
   },
   manualBtn: {
     height: 44,
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: COLORS.navy,
     alignItems: 'center',
     justifyContent: 'center',
   },
   resultWrap: {flex: 1, padding: 20, justifyContent: 'center'},
   card: {
-    backgroundColor: COLORS.white,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: 20,
     alignItems: 'center',
     gap: 10,
   },
-  title: {fontSize: 17, fontWeight: '800', color: COLORS.navy, textAlign: 'center'},
-  sub: {fontSize: 13, color: COLORS.textSecondary, textAlign: 'center'},
-  mono: {fontSize: 12, fontFamily: 'monospace', color: COLORS.navy},
-  hashText: {fontSize: 11, fontFamily: 'monospace', color: COLORS.textMuted},
+  title: {fontSize: 17, fontWeight: '800', textAlign: 'center'},
+  sub: {fontSize: 13, textAlign: 'center'},
+  mono: {fontSize: 12, fontFamily: 'monospace'},
+  hashText: {fontSize: 11, fontFamily: 'monospace'},
   btn: {
     marginTop: 4,
-    backgroundColor: COLORS.navy,
     height: 46,
     paddingHorizontal: 18,
     borderRadius: 10,
@@ -386,18 +386,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  btnText: {color: COLORS.white, fontWeight: '700', fontSize: 13},
+  btnText: {fontWeight: '700', fontSize: 13},
   outlineBtn: {
     height: 44,
     paddingHorizontal: 16,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  outlineBtnText: {color: COLORS.navy, fontWeight: '700', fontSize: 13},
+  outlineBtnText: {fontWeight: '700', fontSize: 13},
   linkBtn: {paddingVertical: 8},
-  linkText: {fontSize: 12, fontWeight: '600', color: COLORS.textSecondary},
+  linkText: {fontSize: 12, fontWeight: '600'},
 });

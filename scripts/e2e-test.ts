@@ -191,7 +191,7 @@ async function main() {
     assert.ok(sqlBody.includes('CREATE TABLE'), 'Migration SQL should contain CREATE TABLE statements');
   });
 
-  await runStep('2. Pure DMS PostgreSQL schema (34 tables) & catalog seeding (1,299+ templates, 29+ depts)', async () => {
+  await runStep('2. Pure DMS PostgreSQL schema (63 tables) & catalog seeding (1,560+ templates, 31 depts)', async () => {
     await ensureSeeded();
     await ensureEnterpriseDmsSeeded();
     const res = await pool.query<{table_name: string}>(
@@ -211,9 +211,9 @@ async function main() {
       getCatalogSummary(),
       listDepartmentsWithCounts(),
     ]);
-    assert.ok(summary.totalTemplates >= 1299, `Expected >= 1299 templates, got ${summary.totalTemplates}`);
+    assert.ok(summary.totalTemplates >= 1560, `Expected >= 1560 templates, got ${summary.totalTemplates}`);
     assert.ok(summary.byType.length >= 10, `Expected >= 10 document types, got ${summary.byType.length}`);
-    assert.ok(depts.length >= 29, `Expected >= 29 departments, got ${depts.length}`);
+    assert.ok(depts.length >= 31, `Expected >= 31 departments, got ${depts.length}`);
   });
 
   await runStep('3. RBAC permission matrix, sensitive department isolation & role landing routes', () => {
@@ -266,13 +266,13 @@ async function main() {
     const catalogRes = await fetchWithCheck('/api/v1/catalog/summary');
     assert.equal(catalogRes.status, 200);
     const catalogJson = (await catalogRes.json()) as {totalTemplates: number; byType: unknown[]};
-    assert.ok(catalogJson.totalTemplates >= 1299);
+    assert.ok(catalogJson.totalTemplates >= 1560);
     assert.ok(Array.isArray(catalogJson.byType) && catalogJson.byType.length >= 10);
 
     const deptRes = await fetchWithCheck('/api/v1/departments');
     assert.equal(deptRes.status, 200);
     const deptJson = (await deptRes.json()) as {departments?: unknown[]};
-    assert.ok(Array.isArray(deptJson.departments) && deptJson.departments.length >= 29);
+    assert.ok(Array.isArray(deptJson.departments) && deptJson.departments.length >= 31);
 
     const verifyRes = await fetchWithCheck('/api/v1/verify/MCV-RX7715F8A4');
     assert.equal(verifyRes.status, 200);

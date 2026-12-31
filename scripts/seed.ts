@@ -7,7 +7,7 @@ async function main() {
   console.log('[OPES CDMS] Running idempotent database seed...');
   await ensureSeeded();
   await ensurePlatformDefaultsSeeded();
-  console.log('[OPES CDMS] Seed completed cleanly (departments, 1,323 templates, branding, institutions, settings, starter blog posts).');
+  console.log('[OPES CDMS] Seed completed cleanly (31 departments, 1,560 templates, branding, institutions, settings, starter blog posts).');
   await pool.end();
 }
 

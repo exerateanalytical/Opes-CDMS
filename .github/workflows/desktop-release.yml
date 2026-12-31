@@ -6,6 +6,8 @@ on:
     branches:
       - main
       - master
+    tags:
+      - 'desktop-v*'
     paths:
       - 'desktop-app/**'
       - '.github/workflows/desktop-release.yml'

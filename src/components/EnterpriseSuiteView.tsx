@@ -382,7 +382,21 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     type="button"
                     onClick={async () => {
                       const res = await authFetch('/api/v1/enterprise/mfa/enroll', {method: 'POST'});
-                      if (res.ok) setMfaEnrollData(await res.json());
+                      const d = (await res.json().catch(() => ({}))) as {
+                        secret?: string;
+                        otpauthUri?: string;
+                        recoveryCodes?: string[];
+                        error?: string;
+                      };
+                      if (!res.ok || !d.secret || !d.otpauthUri) {
+                        onToast(d.error || 'Could not start MFA enrollment.');
+                        return;
+                      }
+                      setMfaEnrollData({
+                        secret: d.secret,
+                        otpauthUri: d.otpauthUri,
+                        recoveryCodes: Array.isArray(d.recoveryCodes) ? d.recoveryCodes : [],
+                      });
                     }}
                     className="px-3 py-2 rounded-md bg-navy text-white font-semibold cursor-pointer"
                   >
@@ -910,7 +924,8 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 <input value={chanEndpoint} onChange={(e) => setChanEndpoint(e.target.value)} placeholder="Mailbox / URL" className="flex-1 min-w-[140px] border border-slate-300 rounded-md px-2.5 py-1.5" />
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/enterprise/capture/channels', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: chanName, channelType: chanType, endpoint: chanEndpoint})});
-                  if (res.ok) { setChanName(''); setChanEndpoint(''); onToast('Capture channel saved.'); void loadTabData('workflows'); }
+                  if (!res.ok) { const d = (await res.json().catch(() => ({}))) as {error?: string}; onToast(d.error || 'Could not save capture channel.'); return; }
+                  setChanName(''); setChanEndpoint(''); onToast('Capture channel saved.'); void loadTabData('workflows');
                 }} className="px-3 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">Add</button>
               </div>
               <div className="divide-y divide-slate-100">
@@ -939,7 +954,8 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({name: zocrName, minConfidence: zocrMinConf, zones: [{fieldKey: 'mrn', label: 'Patient MRN', pageIndex: 0, xPct: 60, yPct: 5, widthPct: 30, heightPct: 8}]}),
                   });
-                  if (res.ok) { setZocrName(''); onToast('Zonal OCR template added.'); void loadTabData('workflows'); }
+                  if (!res.ok) { const d = (await res.json().catch(() => ({}))) as {error?: string}; onToast(d.error || 'Could not save zonal OCR template.'); return; }
+                  setZocrName(''); onToast('Zonal OCR template added.'); void loadTabData('workflows');
                 }} className="px-3 py-1.5 bg-navy text-white font-semibold rounded-md cursor-pointer">Add Zonal</button>
               </div>
               <div className="text-xs text-slate-500">Active Zonal Templates: {zonalTpls.map((z) => `${z.name} (>=${z.minConfidence}%)`).join(' · ') || 'None yet'}</div>
@@ -1031,7 +1047,8 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 <input type="number" value={retYears} onChange={(e) => setRetYears(Number(e.target.value))} className="w-16 border border-slate-300 rounded-md px-2 py-1.5 tabular-nums" />
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/enterprise/retention-events', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: retName, triggerEvent: retTrigger, yearsAfterEvent: retYears})});
-                  if (res.ok) { setRetName(''); onToast('Event-based retention rule saved.'); void loadTabData('legal'); }
+                  if (!res.ok) { const d = (await res.json().catch(() => ({}))) as {error?: string}; onToast(d.error || 'Could not save retention rule.'); return; }
+                  setRetName(''); onToast('Event-based retention rule saved.'); void loadTabData('legal');
                 }} className="bg-navy text-white font-semibold rounded-md px-3 py-1.5 cursor-pointer">Add Rule</button>
               </div>
             )}
@@ -1040,7 +1057,9 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
               <input type="date" value={calcDate} onChange={(e) => setCalcDate(e.target.value)} className="border border-slate-300 rounded-md px-2 py-1 bg-white" />
               <button type="button" onClick={async () => {
                 const res = await authFetch('/api/v1/enterprise/retention-events/calculate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({eventDate: calcDate, yearsAfterEvent: retYears})});
-                if (res.ok) setCalcResult(((await res.json()) as {calculation: typeof calcResult}).calculation);
+                const d = (await res.json().catch(() => ({}))) as {calculation?: typeof calcResult; error?: string};
+                if (!res.ok) { onToast(d.error || 'Retention calculation failed.'); return; }
+                setCalcResult(d.calculation ?? null);
               }} className="px-2.5 py-1 bg-navy text-white font-semibold rounded-md cursor-pointer">Compute +{retYears}y</button>
               {calcResult && <span className="font-mono font-bold text-teal-clinical">Eligible: {calcResult.eligibleForDispositionAt}</span>}
             </div>
@@ -1072,7 +1091,8 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                       {canGovern && (
                         <button type="button" onClick={async () => {
                           const res = await authFetch('/api/v1/enterprise/empi/merge', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({survivingMrn: c.primary.mrn, retiredMrn: c.duplicate.mrn})});
-                          if (res.ok) { onToast(`Merged ${c.duplicate.mrn} into ${c.primary.mrn}.`); void loadTabData('empi'); }
+                          if (!res.ok) { const d = (await res.json().catch(() => ({}))) as {error?: string}; onToast(d.error || 'Could not merge duplicate records.'); return; }
+                          onToast(`Merged ${c.duplicate.mrn} into ${c.primary.mrn}.`); void loadTabData('empi');
                         }} className="text-teal-clinical font-semibold cursor-pointer">Merge into {c.primary.mrn}</button>
                       )}
                     </div>
@@ -1113,7 +1133,8 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
             <textarea value={hl7Input} onChange={(e) => setHl7Input(e.target.value)} rows={4} className="w-full font-mono text-xs border border-slate-300 rounded-md p-2.5" />
             <button type="button" onClick={async () => {
               const res = await authFetch('/api/v1/enterprise/interop/hl7/ingest', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({rawHl7: hl7Input})});
-              if (res.ok) { onToast('HL7 v2 message parsed and acknowledged (MSA|AA).'); void loadTabData('empi'); }
+              if (!res.ok) { const d = (await res.json().catch(() => ({}))) as {error?: string}; onToast(d.error || 'Could not ingest HL7 v2 message.'); return; }
+              onToast('HL7 v2 message parsed and acknowledged (MSA|AA).'); void loadTabData('empi');
             }} className="px-3 py-1.5 rounded-md bg-navy text-white font-semibold cursor-pointer">Ingest HL7 Message</button>
             <div className="divide-y divide-slate-100 max-h-48 overflow-y-auto">
               {interopMsgs.map((m) => (
@@ -1149,10 +1170,13 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                   onClick={async () => {
                     const qs = dhis2Period.trim() ? `?period=${encodeURIComponent(dhis2Period.trim())}` : '';
                     const res = await authFetch(`/api/v1/idsr/dhis2-aggregate${qs}`);
-                    if (res.ok) {
-                      setDhis2Report((await res.json()) as typeof dhis2Report);
-                      onToast('Refreshed DHIS2 IDSR surveillance counts.');
+                    const d = (await res.json().catch(() => null)) as (typeof dhis2Report & {error?: string}) | null;
+                    if (!res.ok || !d) {
+                      onToast(d?.error || 'Could not refresh DHIS2 IDSR surveillance counts.');
+                      return;
                     }
+                    setDhis2Report(d);
+                    onToast('Refreshed DHIS2 IDSR surveillance counts.');
                   }}
                   className="px-3 py-1.5 rounded-md border border-slate-300 bg-white text-navy font-semibold hover:bg-slate-50 cursor-pointer"
                 >
@@ -1302,7 +1326,8 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 <input value={tenantName} onChange={(e) => setTenantName(e.target.value)} placeholder="Hospital / Campus Name" className="flex-1 min-w-[160px] border border-slate-300 rounded-md px-2.5 py-1.5" />
                 <button type="button" onClick={async () => {
                   const res = await authFetch('/api/v1/enterprise/tenants', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({slug: tenantSlug, name: tenantName})});
-                  if (res.ok) { setTenantSlug(''); setTenantName(''); onToast('Tenant provisioned.'); void loadTabData('portals'); }
+                  if (!res.ok) { const d = (await res.json().catch(() => ({}))) as {error?: string}; onToast(d.error || 'Could not provision tenant.'); return; }
+                  setTenantSlug(''); setTenantName(''); onToast('Tenant provisioned.'); void loadTabData('portals');
                 }} className="px-3 py-1.5 bg-teal-clinical text-white font-semibold rounded-md cursor-pointer">Provision Tenant</button>
               </div>
             )}
