@@ -1392,7 +1392,7 @@ if (gotSingleLock) {
       sharedFolderDir = path.join(userDataDir, 'shared-folder');
       fs.mkdirSync(sharedFolderDir, {recursive: true});
 
-      localDb = new LocalOpesDatabase(userDataDir, APP_ROOT);
+      localDb = new LocalOpesDatabase(userDataDir, APP_ROOT, {safeStorage});
       trustAuthority = new WorkstationTrustAuthority(userDataDir, safeStorage);
       buildAppMenu();
 

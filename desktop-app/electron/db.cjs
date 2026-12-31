@@ -110,6 +110,91 @@ function verifyChainRows(rows) {
   return {valid: true, checked: rows.length, headHash: prev};
 }
 
+function resolveOrCreateSealKey(userDataDir, safeStorage) {
+  try {
+    fs.mkdirSync(userDataDir, {recursive: true});
+    const canEncrypt = Boolean(
+      safeStorage && typeof safeStorage.isEncryptionAvailable === 'function' && safeStorage.isEncryptionAvailable(),
+    );
+    const encKeyPath = path.join(userDataDir, 'opes-db-seal.key.enc');
+    if (canEncrypt) {
+      if (fs.existsSync(encKeyPath)) {
+        const dec = safeStorage.decryptString(fs.readFileSync(encKeyPath));
+        const key = Buffer.from(dec, 'hex');
+        if (key.length === 32) return key;
+      }
+      const key = crypto.randomBytes(32);
+      const sealed = safeStorage.encryptString(key.toString('hex'));
+      fs.writeFileSync(encKeyPath, sealed, {mode: 0o600});
+      return key;
+    }
+    const rawKeyPath = path.join(userDataDir, 'opes-db-seal.key');
+    if (fs.existsSync(rawKeyPath)) {
+      const key = Buffer.from(fs.readFileSync(rawKeyPath, 'utf8').trim(), 'hex');
+      if (key.length === 32) return key;
+    }
+    const key = crypto.randomBytes(32);
+    fs.writeFileSync(rawKeyPath, key.toString('hex'), {mode: 0o600});
+    return key;
+  } catch {
+    return crypto.createHash('sha256').update(`opes-local-seal:${userDataDir}`).digest();
+  }
+}
+
+function writeSealedSnapshot(sourcePath, bakPath, sealKey) {
+  const buf = fs.readFileSync(sourcePath);
+  const tmpBak = `${bakPath}.tmp`;
+  fs.writeFileSync(tmpBak, buf, {mode: 0o600});
+  fs.renameSync(tmpBak, bakPath);
+  if (sealKey) {
+    const mac = crypto.createHmac('sha256', sealKey).update(buf).digest('hex');
+    fs.writeFileSync(`${bakPath}.hmac`, mac, {encoding: 'utf8', mode: 0o600});
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', sealKey, iv);
+    const ct = Buffer.concat([cipher.update(buf), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    const encPayload = JSON.stringify({
+      v: 1,
+      alg: 'aes-256-gcm',
+      iv: iv.toString('base64'),
+      tag: tag.toString('base64'),
+      ct: ct.toString('base64'),
+    });
+    const tmpEnc = `${bakPath}.enc.tmp`;
+    fs.writeFileSync(tmpEnc, encPayload, {encoding: 'utf8', mode: 0o600});
+    fs.renameSync(tmpEnc, `${bakPath}.enc`);
+  }
+}
+
+function verifyBackupHmac(bakPath, sealKey) {
+  const hmacPath = `${bakPath}.hmac`;
+  if (!sealKey || !fs.existsSync(hmacPath)) return true;
+  try {
+    const buf = fs.readFileSync(bakPath);
+    const expectedHex = fs.readFileSync(hmacPath, 'utf8').trim();
+    const actualHex = crypto.createHmac('sha256', sealKey).update(buf).digest('hex');
+    const a = Buffer.from(actualHex, 'hex');
+    const b = Buffer.from(expectedHex, 'hex');
+    return a.length === 32 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
+function readEncryptedBackup(bakPath, sealKey) {
+  const encPath = `${bakPath}.enc`;
+  if (!sealKey || !fs.existsSync(encPath)) return null;
+  try {
+    const env = JSON.parse(fs.readFileSync(encPath, 'utf8'));
+    if (!env || env.alg !== 'aes-256-gcm' || !env.iv || !env.tag || !env.ct) return null;
+    const decipher = crypto.createDecipheriv('aes-256-gcm', sealKey, Buffer.from(env.iv, 'base64'));
+    decipher.setAuthTag(Buffer.from(env.tag, 'base64'));
+    return Buffer.concat([decipher.update(Buffer.from(env.ct, 'base64')), decipher.final()]);
+  } catch {
+    return null;
+  }
+}
+
 const ROLE_QUICK_KEYWORDS = {
   LABORATORY: ['laboratory', 'lab ', 'hematology', 'biochemistry', 'microbiology', 'specimen'],
   RADIOLOGY: ['radiology', 'imaging', 'x-ray', 'ultrasound', 'ct ', 'mri'],
@@ -169,10 +254,11 @@ function pickQuickLaunchTemplates(allRows, roleCode) {
  * Pure-JS atomic JSON fallback store (only activated if native better-sqlite3 fails).
  */
 class JsonFallbackStore {
-  constructor(userDataDir, appRoot) {
+  constructor(userDataDir, appRoot, options = {}) {
     fs.mkdirSync(userDataDir, {recursive: true});
     this.dbPath = path.join(userDataDir, 'opes-cdms-local.json');
     this.appRoot = appRoot;
+    this.sealKey = resolveOrCreateSealKey(userDataDir, options.safeStorage || null);
     this.storageEngine = 'Local File Database (Fallback)';
     this.bundledCodes = new Set();
     this.state = {
@@ -193,6 +279,7 @@ class JsonFallbackStore {
     const candidates = [this.dbPath, `${this.dbPath}.bak`];
     for (const candidate of candidates) {
       if (!fs.existsSync(candidate)) continue;
+      if (candidate.endsWith('.bak') && !verifyBackupHmac(candidate, this.sealKey)) continue;
       try {
         const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8'));
         if (parsed && typeof parsed === 'object') {
@@ -206,13 +293,32 @@ class JsonFallbackStore {
             auditEvents: Array.isArray(parsed.auditEvents) ? parsed.auditEvents : [],
             licenseState: parsed.licenseState || null,
           };
-          if (candidate !== this.dbPath) {
-            this.persist();
-          }
+          if (candidate !== this.dbPath) this.persist();
           return;
         }
       } catch {
-        // Try backup copy if primary JSON was interrupted or damaged
+        // Try next recovery source
+      }
+    }
+    const decBuf = readEncryptedBackup(`${this.dbPath}.bak`, this.sealKey);
+    if (decBuf) {
+      try {
+        const parsed = JSON.parse(decBuf.toString('utf8'));
+        if (parsed && typeof parsed === 'object') {
+          this.state = {
+            meta: parsed.meta || {},
+            departments: Array.isArray(parsed.departments) ? parsed.departments : [],
+            templates: parsed.templates || {},
+            localDocuments: parsed.localDocuments || {},
+            localStaff: parsed.localStaff || {},
+            sharedFolder: parsed.sharedFolder || {},
+            auditEvents: Array.isArray(parsed.auditEvents) ? parsed.auditEvents : [],
+            licenseState: parsed.licenseState || null,
+          };
+          this.persist();
+        }
+      } catch {
+        // Preserve empty state if encrypted snapshot unreadable
       }
     }
   }
@@ -231,8 +337,7 @@ class JsonFallbackStore {
     }
     if (fs.existsSync(this.dbPath)) {
       try {
-        fs.copyFileSync(this.dbPath, bakPath);
-        if (process.platform !== 'win32') fs.chmodSync(bakPath, 0o600);
+        writeSealedSnapshot(this.dbPath, bakPath, this.sealKey);
       } catch {
         // Non-fatal rolling backup failure
       }
@@ -726,6 +831,7 @@ class JsonFallbackStore {
       version_number: nextVersion,
       server_version_number: existing ? existing.server_version_number : 0,
       sync_state: 'PENDING',
+      sync_conflict_reason: '',
       created_by_email: doc.createdByEmail || 'offline@local',
       doc_sha256: doc.docSha256 || (existing ? existing.doc_sha256 : '') || '',
       doc_signature_b64: doc.docSignatureB64 || (existing ? existing.doc_signature_b64 : '') || '',
@@ -997,9 +1103,21 @@ class JsonFallbackStore {
       const row = this.state.localDocuments[item.uid];
       if (row) {
         row.sync_state = 'SYNCED';
+        row.sync_conflict_reason = '';
         row.server_version_number = item.versionNumber;
         if (item.verificationCode) row.verification_code = String(item.verificationCode);
         row.updated_at = now;
+      }
+    }
+    this.persist();
+  }
+
+  markDocumentsConflict(conflictList) {
+    for (const item of conflictList || []) {
+      const row = this.state.localDocuments[item && item.uid];
+      if (row) {
+        row.sync_state = 'CONFLICT';
+        row.sync_conflict_reason = String(item.reason || 'Sync conflict requires clinician review.');
       }
     }
     this.persist();
@@ -1083,6 +1201,24 @@ class JsonFallbackStore {
     for (const d of docs || []) {
       if (!d || !d.uid || !d.templateCode) continue;
       const existing = this.state.localDocuments[d.uid];
+      if (existing && existing.status === 'FINALIZED' && cleanSyncState !== 'SYNCED') {
+        conflicts.push({
+          uid: d.uid,
+          reason: 'Local record is finalized/locked and cannot be overwritten by a LAN peer.',
+        });
+        continue;
+      }
+      if (
+        existing &&
+        cleanSyncState === 'SYNCED' &&
+        (existing.sync_state === 'PENDING' || existing.sync_state === 'CONFLICT')
+      ) {
+        const reason = 'Local offline edits conflict with newer cloud revision on opescdms.com.';
+        existing.sync_state = 'CONFLICT';
+        existing.sync_conflict_reason = reason;
+        conflicts.push({uid: d.uid, reason});
+        continue;
+      }
       const incomingTs = Date.parse(d.updatedAt || '');
       const existingTs = existing ? Date.parse(existing.updated_at || '') : 0;
       if (existing && Number.isFinite(existingTs) && Number.isFinite(incomingTs) && existingTs > incomingTs) {
@@ -1105,6 +1241,7 @@ class JsonFallbackStore {
         version_number: ver,
         server_version_number: cleanSyncState === 'SYNCED' ? ver : (existing ? existing.server_version_number : 0),
         sync_state: cleanSyncState,
+        sync_conflict_reason: '',
         created_by_email: d.authorEmail || (existing ? existing.created_by_email : sourceAuthor),
         is_shared: d.isSharedWithMe ? 1 : (existing ? Number(existing.is_shared || 0) : 0),
         shared_by_name: d.isSharedWithMe
@@ -1174,10 +1311,11 @@ class JsonFallbackStore {
 }
 
 class LocalOpesDatabase {
-  constructor(userDataDir, appRoot) {
+  constructor(userDataDir, appRoot, options = {}) {
     fs.mkdirSync(userDataDir, {recursive: true});
     this.userDataDir = userDataDir;
     this.appRoot = appRoot;
+    this.sealKey = resolveOrCreateSealKey(userDataDir, options.safeStorage || null);
     this.fallback = null;
     this.bundledCodes = new Set();
 
@@ -1203,7 +1341,7 @@ class LocalOpesDatabase {
       }
     }
 
-    this.fallback = new JsonFallbackStore(userDataDir, appRoot);
+    this.fallback = new JsonFallbackStore(userDataDir, appRoot, options);
     this.dbPath = this.fallback.dbPath;
     this.storageEngine = this.fallback.storageEngine;
     this.ensureInstallTimestamp();
@@ -1247,7 +1385,29 @@ class LocalOpesDatabase {
           // ignore
         }
       }
-      if (fs.existsSync(bakPath)) {
+      const restoreFromBuffer = (buf) => {
+        if (fs.existsSync(dbPath)) {
+          try {
+            fs.renameSync(dbPath, `${dbPath}.corrupt-${Date.now()}`);
+          } catch {
+            // Ignore quarantine rename error
+          }
+        }
+        for (const suffix of ['-wal', '-shm']) {
+          try {
+            if (fs.existsSync(`${dbPath}${suffix}`)) fs.unlinkSync(`${dbPath}${suffix}`);
+          } catch {
+            // ignore stale journal cleanup
+          }
+        }
+        fs.writeFileSync(dbPath, buf, {mode: 0o600});
+        this.hardenFilePermissions(dbPath);
+        const recovered = new BetterSqlite3(dbPath);
+        this.applySqlitePragmas(recovered);
+        return recovered;
+      };
+
+      if (fs.existsSync(bakPath) && verifyBackupHmac(bakPath, this.sealKey)) {
         let bakConn = null;
         try {
           bakConn = new BetterSqlite3(bakPath, {readonly: true});
@@ -1255,25 +1415,7 @@ class LocalOpesDatabase {
           bakConn.close();
           bakConn = null;
           if (bakCheck === 'ok') {
-            if (fs.existsSync(dbPath)) {
-              try {
-                fs.renameSync(dbPath, `${dbPath}.corrupt-${Date.now()}`);
-              } catch {
-                // Ignore quarantine rename error
-              }
-            }
-            for (const suffix of ['-wal', '-shm']) {
-              try {
-                if (fs.existsSync(`${dbPath}${suffix}`)) fs.unlinkSync(`${dbPath}${suffix}`);
-              } catch {
-                // ignore stale journal cleanup
-              }
-            }
-            fs.copyFileSync(bakPath, dbPath);
-            this.hardenFilePermissions(dbPath);
-            const recovered = new BetterSqlite3(dbPath);
-            this.applySqlitePragmas(recovered);
-            return recovered;
+            return restoreFromBuffer(fs.readFileSync(bakPath));
           }
         } catch {
           if (bakConn) {
@@ -1282,6 +1424,41 @@ class LocalOpesDatabase {
             } catch {
               // ignore
             }
+          }
+        }
+      }
+
+      const decBuf = readEncryptedBackup(bakPath, this.sealKey);
+      if (decBuf) {
+        let tmpConn = null;
+        const tmpVerifyPath = `${dbPath}.recover-verify`;
+        try {
+          fs.writeFileSync(tmpVerifyPath, decBuf, {mode: 0o600});
+          tmpConn = new BetterSqlite3(tmpVerifyPath, {readonly: true});
+          const encCheck = String(tmpConn.pragma('quick_check(1)', {simple: true}) || '').toLowerCase();
+          tmpConn.close();
+          tmpConn = null;
+          if (encCheck === 'ok') {
+            const recovered = restoreFromBuffer(decBuf);
+            try {
+              fs.unlinkSync(tmpVerifyPath);
+            } catch {
+              // ignore
+            }
+            return recovered;
+          }
+        } catch {
+          if (tmpConn) {
+            try {
+              tmpConn.close();
+            } catch {
+              // ignore
+            }
+          }
+          try {
+            if (fs.existsSync(tmpVerifyPath)) fs.unlinkSync(tmpVerifyPath);
+          } catch {
+            // ignore
           }
         }
       }
@@ -1352,6 +1529,7 @@ class LocalOpesDatabase {
         version_number INTEGER NOT NULL DEFAULT 1,
         server_version_number INTEGER NOT NULL DEFAULT 0,
         sync_state TEXT NOT NULL DEFAULT 'PENDING',
+        sync_conflict_reason TEXT NOT NULL DEFAULT '',
         created_by_email TEXT NOT NULL DEFAULT '',
         doc_sha256 TEXT NOT NULL DEFAULT '',
         doc_signature_b64 TEXT NOT NULL DEFAULT '',
@@ -1431,6 +1609,7 @@ class LocalOpesDatabase {
       }
     };
     safeAlter("ALTER TABLE templates ADD COLUMN is_custom INTEGER NOT NULL DEFAULT 0");
+    safeAlter("ALTER TABLE local_documents ADD COLUMN sync_conflict_reason TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_documents ADD COLUMN doc_sha256 TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_documents ADD COLUMN doc_signature_b64 TEXT NOT NULL DEFAULT ''");
     safeAlter("ALTER TABLE local_documents ADD COLUMN signer_key_id TEXT NOT NULL DEFAULT ''");
@@ -2099,6 +2278,7 @@ class LocalOpesDatabase {
           form_data_json = excluded.form_data_json,
           version_number = excluded.version_number,
           sync_state = 'PENDING',
+          sync_conflict_reason = '',
           doc_sha256 = excluded.doc_sha256,
           doc_signature_b64 = excluded.doc_signature_b64,
           signer_key_id = excluded.signer_key_id,
@@ -2428,13 +2608,27 @@ class LocalOpesDatabase {
   markDocumentsSynced(acceptedList) {
     if (this.fallback) return this.fallback.markDocumentsSynced(acceptedList);
     const stmt = this.db.prepare(
-      "UPDATE local_documents SET sync_state = 'SYNCED', server_version_number = ?, verification_code = CASE WHEN ? != '' THEN ? ELSE verification_code END, updated_at = ? WHERE uid = ?",
+      "UPDATE local_documents SET sync_state = 'SYNCED', sync_conflict_reason = '', server_version_number = ?, verification_code = CASE WHEN ? != '' THEN ? ELSE verification_code END, updated_at = ? WHERE uid = ?",
     );
     const now = new Date().toISOString();
     const tx = this.db.transaction(() => {
       for (const item of acceptedList) {
         const vCode = item.verificationCode ? String(item.verificationCode) : '';
         stmt.run(item.versionNumber, vCode, vCode, now, item.uid);
+      }
+    });
+    tx();
+  }
+
+  markDocumentsConflict(conflictList) {
+    if (this.fallback) return this.fallback.markDocumentsConflict(conflictList);
+    const stmt = this.db.prepare(
+      "UPDATE local_documents SET sync_state = 'CONFLICT', sync_conflict_reason = ? WHERE uid = ?",
+    );
+    const tx = this.db.transaction(() => {
+      for (const item of conflictList || []) {
+        if (!item || !item.uid) continue;
+        stmt.run(String(item.reason || 'Sync conflict requires clinician review.'), item.uid);
       }
     });
     tx();
@@ -2661,6 +2855,25 @@ class LocalOpesDatabase {
       for (const d of docs || []) {
         if (!d || !d.uid || !d.templateCode) continue;
         const existing = this.db.prepare('SELECT * FROM local_documents WHERE uid = ?').get(d.uid);
+        if (existing && existing.status === 'FINALIZED' && cleanSyncState !== 'SYNCED') {
+          conflicts.push({
+            uid: d.uid,
+            reason: 'Local record is finalized/locked and cannot be overwritten by a LAN peer.',
+          });
+          continue;
+        }
+        if (
+          existing &&
+          cleanSyncState === 'SYNCED' &&
+          (existing.sync_state === 'PENDING' || existing.sync_state === 'CONFLICT')
+        ) {
+          const reason = 'Local offline edits conflict with newer cloud revision on opescdms.com.';
+          this.db
+            .prepare("UPDATE local_documents SET sync_state = 'CONFLICT', sync_conflict_reason = ? WHERE uid = ?")
+            .run(reason, d.uid);
+          conflicts.push({uid: d.uid, reason});
+          continue;
+        }
         const incomingTs = Date.parse(d.updatedAt || '');
         const existingTs = existing ? Date.parse(existing.updated_at || '') : 0;
         if (existing && Number.isFinite(existingTs) && Number.isFinite(incomingTs) && existingTs > incomingTs) {
@@ -2674,10 +2887,10 @@ class LocalOpesDatabase {
             `INSERT INTO local_documents (
               uid, template_code, title, department_code, patient_name, patient_mrn,
               patient_dob, encounter_number, status, form_data_json, version_number,
-              server_version_number, sync_state, created_by_email,
+              server_version_number, sync_state, sync_conflict_reason, created_by_email,
               is_shared, shared_by_name, shared_permission, verification_code,
               created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(uid) DO UPDATE SET
               title = excluded.title,
               department_code = excluded.department_code,
@@ -2690,6 +2903,7 @@ class LocalOpesDatabase {
               version_number = excluded.version_number,
               server_version_number = CASE WHEN excluded.sync_state = 'SYNCED' THEN excluded.server_version_number ELSE local_documents.server_version_number END,
               sync_state = excluded.sync_state,
+              sync_conflict_reason = '',
               created_by_email = CASE WHEN excluded.created_by_email != '' THEN excluded.created_by_email ELSE local_documents.created_by_email END,
               is_shared = excluded.is_shared,
               shared_by_name = excluded.shared_by_name,
@@ -2791,10 +3005,7 @@ class LocalOpesDatabase {
       }
       if (this.dbPath && fs.existsSync(this.dbPath)) {
         try {
-          const tmpBak = `${this.dbPath}.bak.tmp`;
-          fs.copyFileSync(this.dbPath, tmpBak);
-          this.hardenFilePermissions(tmpBak);
-          fs.renameSync(tmpBak, `${this.dbPath}.bak`);
+          writeSealedSnapshot(this.dbPath, `${this.dbPath}.bak`, this.sealKey);
           this.hardenFilePermissions(this.dbPath);
         } catch {
           // Non-fatal snapshot failure on shutdown

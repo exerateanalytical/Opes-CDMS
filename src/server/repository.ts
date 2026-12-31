@@ -1821,42 +1821,66 @@ export async function finalizeDocument(input: {
   actorEmail: string;
 }) {
   try {
-    const current = await getDocumentById(input.id);
-    if (!current) return null;
+    const txResult = await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(documentInstances)
+        .where(eq(documentInstances.id, input.id))
+        .limit(1);
+      if (!current) return null;
+      if (current.lockedAt) {
+        return {document: current, alreadyLocked: true as const};
+      }
 
-    const nextVersion = current.versionNumber + 1;
-    const now = new Date();
-    const contentHash = computeDocumentHash({
-      templateCode: current.templateCode,
-      templateVersion: current.templateVersion,
-      patientName: current.patientName,
-      patientMrn: current.patientMrn,
-      patientDob: current.patientDob,
-      formData: current.formData as Record<string, unknown>,
-    });
+      const nextVersion = current.versionNumber + 1;
+      const now = new Date();
+      const contentHash = computeDocumentHash({
+        templateCode: current.templateCode,
+        templateVersion: current.templateVersion,
+        patientName: current.patientName,
+        patientMrn: current.patientMrn,
+        patientDob: current.patientDob,
+        formData: current.formData as Record<string, unknown>,
+      });
 
-    const [updated] = await db
-      .update(documentInstances)
-      .set({
-        status: 'FINALIZED',
+      const [updated] = await tx
+        .update(documentInstances)
+        .set({
+          status: 'FINALIZED',
+          versionNumber: nextVersion,
+          contentHash,
+          lockedAt: now,
+          updatedAt: now,
+        })
+        .where(and(eq(documentInstances.id, input.id), isNull(documentInstances.lockedAt)))
+        .returning();
+
+      if (!updated) {
+        const [fresh] = await tx
+          .select()
+          .from(documentInstances)
+          .where(eq(documentInstances.id, input.id))
+          .limit(1);
+        return fresh ? {document: fresh, alreadyLocked: true as const} : null;
+      }
+
+      await tx.insert(documentVersions).values({
+        documentId: updated.id,
         versionNumber: nextVersion,
+        summary: 'Finalized & cryptographically locked for print/archive',
+        status: 'FINALIZED',
+        formData: updated.formData,
         contentHash,
-        lockedAt: now,
-        updatedAt: now,
-      })
-      .where(eq(documentInstances.id, input.id))
-      .returning();
+        editedByUserId: input.actorUserId ?? null,
+        editedByName: input.actorName,
+      });
 
-    await db.insert(documentVersions).values({
-      documentId: updated.id,
-      versionNumber: nextVersion,
-      summary: 'Finalized & cryptographically locked for print/archive',
-      status: 'FINALIZED',
-      formData: updated.formData,
-      contentHash,
-      editedByUserId: input.actorUserId ?? null,
-      editedByName: input.actorName,
+      return {document: updated, nextVersion, contentHash, alreadyLocked: false as const};
     });
+
+    if (!txResult) return null;
+    if (txResult.alreadyLocked) return txResult.document;
+    const {document: updated, nextVersion, contentHash} = txResult;
 
     await appendChainedAuditEvent({
       documentId: updated.id,

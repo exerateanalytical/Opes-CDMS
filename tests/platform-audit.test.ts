@@ -320,10 +320,13 @@ describe('Full-Platform Audit Regression Suite', () => {
     expect(desktopRoutesSrc).toContain('eq(documentInstances.versionNumber, existing.versionNumber)');
     expect(desktopRoutesSrc).toContain('isNull(documentInstances.lockedAt)');
     expect(desktopRoutesSrc).toContain('tx.insert(documentVersions)');
+    expect(desktopRoutesSrc).toContain('opsSettings.restrictHrFinance');
+    expect(desktopRoutesSrc).toContain('canAccessSensitiveDept(');
 
     const repoSrc = fs.readFileSync(path.resolve('src/server/repository.ts'), 'utf8');
     expect(repoSrc).toContain('eq(documentInstances.versionNumber, current.versionNumber)');
     expect(repoSrc).toContain('isNull(documentInstances.lockedAt)');
+    expect(repoSrc).toContain('and(eq(documentInstances.id, input.id), isNull(documentInstances.lockedAt))');
 
     const seedSrc = fs.readFileSync(path.resolve('src/server/seed.ts'), 'utf8');
     expect(seedSrc).not.toContain('db.insert(auditEvents)');
@@ -340,10 +343,18 @@ describe('Full-Platform Audit Regression Suite', () => {
     expect(desktopDbSrc).toContain("busy_timeout = 5000");
     expect(desktopDbSrc).toContain("quick_check(1)");
     expect(desktopDbSrc).toContain("wal_checkpoint(TRUNCATE)");
+    expect(desktopDbSrc).toContain('writeSealedSnapshot');
+    expect(desktopDbSrc).toContain('verifyBackupHmac');
+    expect(desktopDbSrc).toContain('markDocumentsConflict');
+    expect(desktopDbSrc).toContain("existing.status === 'FINALIZED'");
+
+    const desktopSyncSrc = fs.readFileSync(path.resolve('desktop-app/electron/sync.cjs'), 'utf8');
+    expect(desktopSyncSrc).toContain('markDocumentsConflict');
 
     const desktopMainSrc = fs.readFileSync(path.resolve('desktop-app/electron/main.cjs'), 'utf8');
     expect(desktopMainSrc).toContain("app.on('before-quit'");
     expect(desktopMainSrc).toContain('shutdownDesktopServices()');
+    expect(desktopMainSrc).toContain('new LocalOpesDatabase(userDataDir, APP_ROOT, {safeStorage})');
   });
 });
 

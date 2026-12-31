@@ -37,6 +37,13 @@ async function performAccountSync({syncEndpoint, bearerToken, localDb, deviceId}
     if (Array.isArray(pushResult.accepted) && pushResult.accepted.length > 0) {
       localDb.markDocumentsSynced(pushResult.accepted);
     }
+    if (
+      Array.isArray(pushResult.conflicts) &&
+      pushResult.conflicts.length > 0 &&
+      typeof localDb.markDocumentsConflict === 'function'
+    ) {
+      localDb.markDocumentsConflict(pushResult.conflicts);
+    }
   }
 
   // 2. Pull remote updates since last sync cursor and persist into local SQLite

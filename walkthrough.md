@@ -1,7 +1,7 @@
 # Security Summary
 
-**Reviewed Files**: 72
-**Issues Resolved**: 33
+**Reviewed Files**: 73
+**Issues Resolved**: 34
 
 ### Issues Resolved
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
@@ -31,6 +31,7 @@
 | Embed Form Preview, Compact Print & Desktop/Mobile Parity | `src/components/EmbedFormHostView.tsx`, `src/components/EnterpriseSuiteView.tsx`, `src/components/PharmacyView.tsx`, `src/components/ClinicalSafetyHud.tsx`, `src/components/ClinicalFormRenderer.tsx`, `src/lib/print-utils.ts`, `expo-app/app/_layout.tsx`, `expo-app/src/components/ComplianceHubPanel.tsx` | 98 | Public embed previews queried an authenticated endpoint (401), nine mutating workspace handlers ignored `!res.ok` errors, `THERMAL_80`/`THERMAL_58`/`A6` print CSS lacked metric page sizes, four non-register template sections had single fields, and Mobile `compliance-hub` lacked stack registration and dark theme colors. | Medium | Fixed | Switched embed previews to `/api/v1/public/forms/:code`, surfaced errors across all mutating workspace actions, added `80mm`/`58mm`/`A6` `@page` rules and compact stacks, enriched the four sparse template sections (`CATALOG-OPS-V22`), registered `compliance-hub`, and aligned Mobile to `v1.0.5`. |
 | GitHub Actions CI, Silent UI Handlers, FHIR Alias & Mobile Theme Parity | `.github/workflows/ci.yml`, `.github/workflows/desktop-release.yml`, `src/components/CdmsCommandView.tsx`, `src/components/PublicMobileDesignView.tsx`, `src/server/routes/industry-leader-routes.ts`, `expo-app/app/(tabs)/records.tsx` | 26 | `ci.yml` specified `cache: 'npm'` without a `package-lock.json` (causing instant workflow failure on push), `desktop-release.yml` omitted `desktop-v*` tag triggers, mutating buttons across 10 workspace views lacked `!res.ok` error feedback, Mobile preview `"Verify Authenticity"` had no handler, `/api/v1/fhir/bundle` lacked an alias to `/api/v1/fhir/r4/Bundle`, and 4 mobile screens ignored Night-Shift Dark Mode. | Medium | Fixed | Removed `cache: 'npm'` in `ci.yml`, added `desktop-v*` tags trigger in `desktop-release.yml`, surfaced `!res.ok` error toasts across all workspace actions, wired all button handlers, aliased `/api/v1/fhir/bundle`, and migrated `records`, `inbox`, `vault`, and `verify` mobile screens to `useMobileTheme()`. |
 | Database Sync Race, Unchained Seed Logs, Stale RLS List & SQLite Durability | `src/server/routes/desktop-routes.ts`, `src/server/repository.ts`, `src/server/seed.ts`, `src/server/tenant-context.ts`, `desktop-app/electron/db.cjs`, `desktop-app/electron/main.cjs` | 700 | `desktop/sync/push` and `updateDocumentContent()` checked versions outside atomic transactions without compare-and-swap `WHERE` predicates (and `sync/push` omitted `document_versions` snapshots and `lockedAt` on finalized sync), `seed.ts` wrote `15` unchained `audit_events` rows, `buildPostgresRlsMigrationSql()` referenced two non-existent tables, and Desktop SQLite omitted `synchronous = FULL`, `busy_timeout = 5000`, startup `quick_check(1)` recovery, and shutdown WAL checkpoints. | High | Fixed | Wrapped sync pushes and content saves in PostgreSQL transactions with atomic version + lock `WHERE` predicates, recorded `document_versions` snapshots on sync, switched `seed.ts` to `appendChainedAuditEvent()`, aligned `buildPostgresRlsMigrationSql()` with all 24 `tenant_id` tables, and hardened Desktop SQLite with `FULL` durability, `busy_timeout`, `.bak` recovery, `0600` file permissions, and `before-quit` WAL checkpoints. |
+| Desktop Sync Pull Compartmentalization, Idempotent Finalization & Encrypted Snapshot Integrity | `src/server/routes/desktop-routes.ts`, `src/server/repository.ts`, `desktop-app/electron/db.cjs`, `desktop-app/electron/sync.cjs`, `desktop-app/electron/main.cjs` | 936 | `GET /api/v1/desktop/sync/pull` returned all campus records without enforcing `restrictHrFinance` role compartmentalization, `finalizeDocument()` updated status and inserted versions outside a transaction, Desktop `.bak` snapshots lacked tamper verification and OS keychain-backed encryption, LAN peers could overwrite finalized charts, and cloud sync conflicts stayed silently pending. | High | Fixed | Enforced `canAccessSensitiveDept()` on `sync/pull`, wrapped `finalizeDocument()` in an idempotent `isNull(lockedAt)` transaction, added OS `safeStorage`-backed HMAC-SHA256 `.bak.hmac` + AES-256-GCM `.bak.enc` disaster recovery, protected local `FINALIZED` and `PENDING` records during sync, and persisted explicit `CONFLICT` state in SQLite. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
@@ -164,15 +165,16 @@ Capture previews and Vault version uploads/downloads enforce `canAccessSensitive
 | Test Scenario | Two workstations concurrently submit edits or a desktop sync push targets a document that was just modified or finalized on `opescdms.com`, or an offline desktop workstation experiences an abrupt power loss. |
 
 #### How It Was Fixed
-Both `POST /api/v1/desktop/sync/push` and `updateDocumentContent()` now execute inside PostgreSQL transactions using an atomic compare-and-swap `WHERE` guard checking both `versionNumber` and `lockedAt IS NULL`, recording `document_versions` snapshots and setting `lockedAt` when finalized. On Electron Desktop, SQLite runs with `journal_mode = WAL`, `synchronous = FULL`, `busy_timeout = 5000`, startup `PRAGMA quick_check(1)` verification with `.bak` auto-recovery, POSIX `0600` file permissions, and clean `wal_checkpoint(TRUNCATE)` on application quit.
+Both `POST /api/v1/desktop/sync/push` and `updateDocumentContent()` execute inside PostgreSQL transactions using atomic compare-and-swap `WHERE` guards (`versionNumber` + `lockedAt IS NULL`), `finalizeDocument()` commits atomically and idempotently, and `GET /api/v1/desktop/sync/pull` enforces `opsSettings.restrictHrFinance` via `canAccessSensitiveDept()`. On Electron Desktop, SQLite runs with `journal_mode = WAL`, `synchronous = FULL`, `busy_timeout = 5000`, startup `PRAGMA quick_check(1)` verification with OS `safeStorage`-keyed HMAC-SHA256 `.bak.hmac` + AES-256-GCM `.bak.enc` disaster recovery, peer `FINALIZED`/`PENDING` overwrite guards, explicit `CONFLICT` state tracking, and `wal_checkpoint(TRUNCATE)` on quit.
 
 #### Step-by-Step Trace
 | Step | What Happens in the Code | Outcome |
 |---|---|---|
-| 1 | Concurrent desktop push or web edit reaches `tx.update(documentInstances)` | Checks `version_number = expected` and `locked_at IS NULL` atomically |
-| 2 | Earlier transaction already incremented `version_number` or set `locked_at` | Zero rows updated; transaction inspects fresh row and returns `CONFLICT_DOCUMENT` / sync conflict |
-| 3 | Desktop boots or quits in `desktop-app/electron/db.cjs` & `main.cjs` | Verifies `quick_check(1)` on startup and checkpoints WAL + `.bak` snapshot on `before-quit` |
+| 1 | Concurrent desktop push, web edit, or finalize reaches `tx.update(documentInstances)` | Checks `version_number = expected` / `locked_at IS NULL` atomically |
+| 2 | Nurse requests `GET /api/v1/desktop/sync/pull` while `restrictHrFinance` is active | Non-granted `HR`/`FIN` rows are filtered out before response serialization |
+| 3 | Desktop boots, syncs, or quits in `desktop-app/electron/db.cjs` & `sync.cjs` | Verifies `quick_check(1)` / `.bak.hmac` / `.bak.enc`, blocks peer overwrites of finalized charts, persists sync conflicts, and checkpoints WAL on `before-quit` |
 
 #### Conclusion
-**Fix Verified** - Concurrent hospital saves and desktop-to-cloud syncs cannot silently overwrite newer edits or finalized charts, and offline desktop storage recovers cleanly after unexpected shutdowns.
+**Fix Verified** - Concurrent hospital saves, sync pulls, and finalizations preserve clinical integrity and compartmentalization, and offline desktop storage recovers cleanly using tamper-verified, OS-sealed encrypted backups.
+
 

@@ -19,8 +19,10 @@ import {departments, documentAcls, documentInstances, documentTemplates, documen
 import {requireAuth, type AuthRequest} from '../../middleware/auth.ts';
 import {appendChainedAuditEvent} from '../audit-chain.ts';
 import {checkResourceAclAccess} from '../enterprise-dms-repository.ts';
+import {getOpsSettings} from '../ops-repository.ts';
 import {upsertUser} from '../repository.ts';
 import {getCurrentTenantId} from '../tenant-context.ts';
+import {canAccessSensitiveDept} from '../../shared/permissions.ts';
 import {
   DEFAULT_DESKTOP_SYNC_ENDPOINT,
   DESKTOP_APP_VERSION,
@@ -928,10 +930,12 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
         authorEmail: documentInstances.authorEmail,
         verificationCode: documentInstances.verificationCode,
         contentHash: documentInstances.contentHash,
+        lockedAt: documentInstances.lockedAt,
         updatedAt: documentInstances.updatedAt,
       };
 
-      const [tenantDocs, sharedDocs, updatedTemplates] = await Promise.all([
+      const [opsSettings, tenantDocs, sharedDocs, updatedTemplates] = await Promise.all([
+        getOpsSettings(),
         db
           .select(docSelect)
           .from(documentInstances)
@@ -971,9 +975,22 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
 
       const mergedMap = new Map<number, (typeof tenantDocs)[number]>();
       for (const d of tenantDocs) {
-        if (!deniedIds.has(d.id)) mergedMap.set(d.id, d);
+        if (deniedIds.has(d.id)) continue;
+        if (opsSettings.restrictHrFinance) {
+          const isAuthor = Boolean(d.authorEmail && d.authorEmail.trim().toLowerCase() === emailLower);
+          if (!canAccessSensitiveDept(viewer.role, d.departmentCode, isAuthor) && !grantByDocId.has(d.id)) {
+            continue;
+          }
+        }
+        mergedMap.set(d.id, d);
       }
       for (const d of sharedDocs) {
+        if (opsSettings.restrictHrFinance) {
+          const isAuthor = Boolean(d.authorEmail && d.authorEmail.trim().toLowerCase() === emailLower);
+          if (!canAccessSensitiveDept(viewer.role, d.departmentCode, isAuthor) && !grantByDocId.has(d.id)) {
+            continue;
+          }
+        }
         mergedMap.set(d.id, d);
       }
 
@@ -997,6 +1014,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
             authorEmail: d.authorEmail,
             verificationCode: d.verificationCode,
             contentHash: d.contentHash,
+            lockedAt: d.lockedAt ? d.lockedAt.toISOString() : null,
             isSharedWithMe: Boolean(grant),
             sharedByName: grant ? grant.grantedByName : '',
             sharedPermission: grant ? grant.permission : '',
