@@ -73,6 +73,77 @@ function verifyPinSecret(secret, salt, expectedHash) {
   return crypto.timingSafeEqual(computed, expected);
 }
 
+const VALID_HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/i;
+
+function sanitizeHexColor(val, fallback) {
+  const s = String(val || '').trim();
+  return VALID_HEX_COLOR_RE.test(s) ? s.toUpperCase() : fallback;
+}
+
+function validateSafeImageDataUrl(val, maxBytes = 2 * 1024 * 1024) {
+  if (val === undefined || val === null || val === '') return '';
+  const s = String(val).trim();
+  if (!s) return '';
+  if (!SAFE_IMAGE_DATA_URL_RE.test(s)) {
+    throw new Error('Image must be a valid PNG, JPEG, WebP, or SVG data URL.');
+  }
+  const approxBytes = Math.ceil((s.length * 3) / 4);
+  if (approxBytes > maxBytes) {
+    throw new Error(`Image exceeds the ${Math.round(maxBytes / 1024)} KB size limit.`);
+  }
+  return s;
+}
+
+const DEFAULT_HOSPITAL_BRANDING = {
+  hospitalName: 'OPES Medical Center',
+  hospitalTagline: 'Clinical Excellence · Accredited Health Facility',
+  addressLine1: '',
+  addressLine2: '',
+  cityCountry: '',
+  phonePrimary: '',
+  phoneEmergency: '',
+  email: '',
+  website: '',
+  mohLicenseNumber: '',
+  authorizationNumber: '',
+  regionalDelegation: '',
+  healthDistrict: '',
+  primaryColor: '#073656',
+  accentColor: '#0F8B9D',
+  headerLayout: 'CLASSIC',
+  logoDataUrl: '',
+  officialSealDataUrl: '',
+  watermarkDataUrl: '',
+  directorSignatureDataUrl: '',
+  directorName: '',
+  directorTitle: 'Hospital / Medical Director',
+  showWatermark: true,
+  watermarkOpacity: 0.08,
+  footerDisclaimer: 'CONFIDENTIAL CLINICAL RECORD — Property of the Hospital. Verify authenticity via the OPES CDMS QR seal.',
+  updatedAt: '',
+};
+
+const DEFAULT_FLEET_POLICY = {
+  allowedDepartments: [],
+  allowPrint: true,
+  allowPdfExport: true,
+  allowTemplateStudio: true,
+  allowLanCollab: true,
+  allowLocalSignUp: true,
+  offlineMaxDays: 7,
+};
+
+const DEFAULT_FLEET_STATE = {
+  approvalStatus: 'APPROVED',
+  statusReason: '',
+  policy: DEFAULT_FLEET_POLICY,
+  lastCommandAckNonce: '',
+  lastHeartbeatAt: '',
+  brandingVersionApplied: '',
+  managedByCloud: false,
+};
+
 function resolveSeedPath(appRoot) {
   const candidates = [
     process.resourcesPath ? path.join(process.resourcesPath, 'seed', 'templates-catalog.json') : '',
@@ -2249,74 +2320,98 @@ class LocalOpesDatabase {
   }
 
   saveLocalDocument(doc) {
-    if (this.fallback) return this.fallback.saveLocalDocument(doc);
-    const now = new Date().toISOString();
-    const uid = doc.uid || `DOC-${crypto.randomUUID()}`;
-    const existing = this.db.prepare('SELECT * FROM local_documents WHERE uid = ?').get(uid);
-    const nextVersion = existing ? existing.version_number + 1 : 1;
-    const sha = doc.docSha256 || (existing ? existing.doc_sha256 : '') || '';
-    const sig = doc.docSignatureB64 || (existing ? existing.doc_signature_b64 : '') || '';
-    const keyId = doc.signerKeyId || (existing ? existing.signer_key_id : '') || '';
-    const signedAt = doc.signedAt || (existing ? existing.signed_at : '') || '';
-    const verificationCode = doc.verificationCode || (existing ? existing.verification_code || '' : '');
+    let result;
+    if (this.fallback) {
+      result = this.fallback.saveLocalDocument(doc);
+    } else {
+      const now = new Date().toISOString();
+      const uid = doc.uid || `DOC-${crypto.randomUUID()}`;
+      const existing = this.db.prepare('SELECT * FROM local_documents WHERE uid = ?').get(uid);
+      const nextVersion = existing ? existing.version_number + 1 : 1;
+      const sha = doc.docSha256 || (existing ? existing.doc_sha256 : '') || '';
+      const sig = doc.docSignatureB64 || (existing ? existing.doc_signature_b64 : '') || '';
+      const keyId = doc.signerKeyId || (existing ? existing.signer_key_id : '') || '';
+      const signedAt = doc.signedAt || (existing ? existing.signed_at : '') || '';
+      const verificationCode = doc.verificationCode || (existing ? existing.verification_code || '' : '');
 
-    this.db
-      .prepare(
-        `INSERT INTO local_documents (
-          uid, template_code, title, department_code, patient_name, patient_mrn,
-          patient_dob, encounter_number, status, form_data_json, version_number,
-          server_version_number, sync_state, created_by_email,
-          doc_sha256, doc_signature_b64, signer_key_id, signed_at,
-          verification_code, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(uid) DO UPDATE SET
-          patient_name = excluded.patient_name,
-          patient_mrn = excluded.patient_mrn,
-          patient_dob = excluded.patient_dob,
-          encounter_number = excluded.encounter_number,
-          status = excluded.status,
-          form_data_json = excluded.form_data_json,
-          version_number = excluded.version_number,
-          sync_state = 'PENDING',
-          sync_conflict_reason = '',
-          doc_sha256 = excluded.doc_sha256,
-          doc_signature_b64 = excluded.doc_signature_b64,
-          signer_key_id = excluded.signer_key_id,
-          signed_at = excluded.signed_at,
-          verification_code = CASE WHEN excluded.verification_code != '' THEN excluded.verification_code ELSE local_documents.verification_code END,
-          updated_at = excluded.updated_at`,
-      )
-      .run(
+      this.db
+        .prepare(
+          `INSERT INTO local_documents (
+            uid, template_code, title, department_code, patient_name, patient_mrn,
+            patient_dob, encounter_number, status, form_data_json, version_number,
+            server_version_number, sync_state, created_by_email,
+            doc_sha256, doc_signature_b64, signer_key_id, signed_at,
+            verification_code, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(uid) DO UPDATE SET
+            patient_name = excluded.patient_name,
+            patient_mrn = excluded.patient_mrn,
+            patient_dob = excluded.patient_dob,
+            encounter_number = excluded.encounter_number,
+            status = excluded.status,
+            form_data_json = excluded.form_data_json,
+            version_number = excluded.version_number,
+            sync_state = 'PENDING',
+            sync_conflict_reason = '',
+            doc_sha256 = excluded.doc_sha256,
+            doc_signature_b64 = excluded.doc_signature_b64,
+            signer_key_id = excluded.signer_key_id,
+            signed_at = excluded.signed_at,
+            verification_code = CASE WHEN excluded.verification_code != '' THEN excluded.verification_code ELSE local_documents.verification_code END,
+            updated_at = excluded.updated_at`,
+        )
+        .run(
+          uid,
+          doc.templateCode,
+          doc.title || doc.templateCode,
+          doc.departmentCode || 'GEN',
+          doc.patientName || '',
+          doc.patientMrn || '',
+          doc.patientDob || '',
+          doc.encounterNumber || '',
+          doc.status || 'DRAFT',
+          JSON.stringify(doc.formData || {}),
+          nextVersion,
+          existing ? existing.server_version_number : 0,
+          doc.createdByEmail || 'offline@local',
+          sha,
+          sig,
+          keyId,
+          signedAt,
+          verificationCode,
+          existing ? existing.created_at : now,
+          now,
+        );
+
+      this.appendAudit('LOCAL_DOCUMENT_SAVED', doc.createdByEmail || 'offline@local', {
         uid,
-        doc.templateCode,
-        doc.title || doc.templateCode,
-        doc.departmentCode || 'GEN',
-        doc.patientName || '',
-        doc.patientMrn || '',
-        doc.patientDob || '',
-        doc.encounterNumber || '',
-        doc.status || 'DRAFT',
-        JSON.stringify(doc.formData || {}),
-        nextVersion,
-        existing ? existing.server_version_number : 0,
+        templateCode: doc.templateCode,
+        versionNumber: nextVersion,
+        sha256: sha ? sha.slice(0, 16) : '',
+      });
+
+      result = {uid, versionNumber: nextVersion, syncState: 'PENDING', updatedAt: now, docSha256: sha, signerKeyId: keyId};
+    }
+
+    try {
+      this.recordDocumentVersion(
+        result.uid,
+        {
+          versionNumber: result.versionNumber,
+          title: doc.title || doc.templateCode,
+          status: doc.status || 'DRAFT',
+          patientName: doc.patientName || '',
+          patientMrn: doc.patientMrn || '',
+          formData: doc.formData || {},
+          docSha256: result.docSha256 || '',
+        },
         doc.createdByEmail || 'offline@local',
-        sha,
-        sig,
-        keyId,
-        signedAt,
-        verificationCode,
-        existing ? existing.created_at : now,
-        now,
+        doc.versionNote || (result.versionNumber === 1 ? 'Initial clinical record created' : `Saved revision v${result.versionNumber}`),
       );
-
-    this.appendAudit('LOCAL_DOCUMENT_SAVED', doc.createdByEmail || 'offline@local', {
-      uid,
-      templateCode: doc.templateCode,
-      versionNumber: nextVersion,
-      sha256: sha ? sha.slice(0, 16) : '',
-    });
-
-    return {uid, versionNumber: nextVersion, syncState: 'PENDING', updatedAt: now, docSha256: sha, signerKeyId: keyId};
+    } catch {
+      // Non-fatal version history snapshot
+    }
+    return result;
   }
 
   deleteLocalDocument(uid, actorEmail = 'offline@local') {
@@ -2484,7 +2579,18 @@ class LocalOpesDatabase {
   }
 
   listSharedFolderItems(targetDesk = '', status = '', toUsername = '') {
-    if (this.fallback) return this.fallback.listSharedFolderItems(targetDesk, status, toUsername);
+    const lifecycleMap = this.getSharedLifecycleMap();
+    const attachLifecycle = (item) => ({
+      ...item,
+      lifecycle: lifecycleMap[item.id] || {
+        fromComputer: '',
+        lifecycleStage: item.status === 'RETURNED' || item.status === 'PRINTED_DELIVERED' ? 'TREATED' : item.status === 'APPROVED' ? 'DIRECTOR_SIGNED' : item.status === 'IN_REVIEW' ? 'IN_TREATMENT' : 'RECEIVED',
+        history: [],
+      },
+    });
+    if (this.fallback) {
+      return this.fallback.listSharedFolderItems(targetDesk, status, toUsername).map(attachLifecycle);
+    }
     const where = [];
     const params = [];
     if (targetDesk) {
@@ -2504,14 +2610,33 @@ class LocalOpesDatabase {
     return this.db
       .prepare(`SELECT * FROM shared_folder_items ${sqlWhere} ORDER BY updated_at DESC LIMIT 200`)
       .all(...params)
-      .map((r) => ({...r, comments: JSON.parse(r.comments_json || '[]')}));
+      .map((r) => attachLifecycle({...r, comments: JSON.parse(r.comments_json || '[]')}));
   }
 
   getSharedFolderItem(id) {
-    if (this.fallback) return this.fallback.getSharedFolderItem(id);
+    const lifecycleMap = this.getSharedLifecycleMap();
+    const attachLifecycle = (item) =>
+      item
+        ? {
+            ...item,
+            lifecycle: lifecycleMap[item.id] || {
+              fromComputer: '',
+              lifecycleStage:
+                item.status === 'RETURNED' || item.status === 'PRINTED_DELIVERED'
+                  ? 'TREATED'
+                  : item.status === 'APPROVED'
+                    ? 'DIRECTOR_SIGNED'
+                    : item.status === 'IN_REVIEW'
+                      ? 'IN_TREATMENT'
+                      : 'RECEIVED',
+              history: [],
+            },
+          }
+        : null;
+    if (this.fallback) return attachLifecycle(this.fallback.getSharedFolderItem(id));
     const row = this.db.prepare('SELECT * FROM shared_folder_items WHERE id = ?').get(String(id || ''));
     if (!row) return null;
-    return {...row, comments: JSON.parse(row.comments_json || '[]')};
+    return attachLifecycle({...row, comments: JSON.parse(row.comments_json || '[]')});
   }
 
   updateSharedFolderStatus(id, status, actor = 'offline@local') {
@@ -2987,6 +3112,580 @@ class LocalOpesDatabase {
     return {departments: deptCount, templates: tplCount};
   }
 
+  // ─── v1.1.0 Hospital Branding & Letterhead Studio ───────────────────────────
+  getHospitalBranding() {
+    const ob = this.getOnboardingState();
+    let stored = {};
+    try {
+      const raw = this.getMeta('hospital_branding_v1');
+      if (raw) stored = JSON.parse(raw);
+    } catch {
+      stored = {};
+    }
+    return {
+      ...DEFAULT_HOSPITAL_BRANDING,
+      hospitalName: stored.hospitalName || ob.hospitalName || DEFAULT_HOSPITAL_BRANDING.hospitalName,
+      ...stored,
+      primaryColor: sanitizeHexColor(stored.primaryColor, DEFAULT_HOSPITAL_BRANDING.primaryColor),
+      accentColor: sanitizeHexColor(stored.accentColor, DEFAULT_HOSPITAL_BRANDING.accentColor),
+      headerLayout: ['CLASSIC', 'CENTERED', 'MINIMAL'].includes(String(stored.headerLayout || '').toUpperCase())
+        ? String(stored.headerLayout).toUpperCase()
+        : 'CLASSIC',
+    };
+  }
+
+  saveHospitalBranding(patch = {}, actor = 'offline@local') {
+    const current = this.getHospitalBranding();
+    const next = {
+      ...current,
+      hospitalName: patch.hospitalName !== undefined ? String(patch.hospitalName || '').trim().slice(0, 180) || current.hospitalName : current.hospitalName,
+      hospitalTagline: patch.hospitalTagline !== undefined ? String(patch.hospitalTagline || '').trim().slice(0, 220) : current.hospitalTagline,
+      addressLine1: patch.addressLine1 !== undefined ? String(patch.addressLine1 || '').trim().slice(0, 200) : current.addressLine1,
+      addressLine2: patch.addressLine2 !== undefined ? String(patch.addressLine2 || '').trim().slice(0, 200) : current.addressLine2,
+      cityCountry: patch.cityCountry !== undefined ? String(patch.cityCountry || '').trim().slice(0, 140) : current.cityCountry,
+      phonePrimary: patch.phonePrimary !== undefined ? String(patch.phonePrimary || '').trim().slice(0, 60) : current.phonePrimary,
+      phoneEmergency: patch.phoneEmergency !== undefined ? String(patch.phoneEmergency || '').trim().slice(0, 60) : current.phoneEmergency,
+      email: patch.email !== undefined ? String(patch.email || '').trim().slice(0, 160) : current.email,
+      website: patch.website !== undefined ? String(patch.website || '').trim().slice(0, 180) : current.website,
+      mohLicenseNumber: patch.mohLicenseNumber !== undefined ? String(patch.mohLicenseNumber || '').trim().slice(0, 100) : current.mohLicenseNumber,
+      authorizationNumber: patch.authorizationNumber !== undefined ? String(patch.authorizationNumber || '').trim().slice(0, 100) : current.authorizationNumber,
+      regionalDelegation: patch.regionalDelegation !== undefined ? String(patch.regionalDelegation || '').trim().slice(0, 160) : current.regionalDelegation,
+      healthDistrict: patch.healthDistrict !== undefined ? String(patch.healthDistrict || '').trim().slice(0, 160) : current.healthDistrict,
+      primaryColor: patch.primaryColor !== undefined ? sanitizeHexColor(patch.primaryColor, current.primaryColor) : current.primaryColor,
+      accentColor: patch.accentColor !== undefined ? sanitizeHexColor(patch.accentColor, current.accentColor) : current.accentColor,
+      headerLayout:
+        patch.headerLayout !== undefined && ['CLASSIC', 'CENTERED', 'MINIMAL'].includes(String(patch.headerLayout).toUpperCase())
+          ? String(patch.headerLayout).toUpperCase()
+          : current.headerLayout,
+      logoDataUrl: patch.logoDataUrl !== undefined ? validateSafeImageDataUrl(patch.logoDataUrl, 2 * 1024 * 1024) : current.logoDataUrl,
+      officialSealDataUrl:
+        patch.officialSealDataUrl !== undefined
+          ? validateSafeImageDataUrl(patch.officialSealDataUrl, 2 * 1024 * 1024)
+          : current.officialSealDataUrl,
+      watermarkDataUrl:
+        patch.watermarkDataUrl !== undefined
+          ? validateSafeImageDataUrl(patch.watermarkDataUrl, 2 * 1024 * 1024)
+          : current.watermarkDataUrl,
+      directorSignatureDataUrl:
+        patch.directorSignatureDataUrl !== undefined
+          ? validateSafeImageDataUrl(patch.directorSignatureDataUrl, 1 * 1024 * 1024)
+          : current.directorSignatureDataUrl,
+      directorName: patch.directorName !== undefined ? String(patch.directorName || '').trim().slice(0, 140) : current.directorName,
+      directorTitle: patch.directorTitle !== undefined ? String(patch.directorTitle || '').trim().slice(0, 140) : current.directorTitle,
+      showWatermark: patch.showWatermark !== undefined ? Boolean(patch.showWatermark) : current.showWatermark,
+      watermarkOpacity:
+        patch.watermarkOpacity !== undefined
+          ? Math.min(0.25, Math.max(0.02, Number(patch.watermarkOpacity) || 0.08))
+          : current.watermarkOpacity,
+      footerDisclaimer:
+        patch.footerDisclaimer !== undefined
+          ? String(patch.footerDisclaimer || '').trim().slice(0, 400)
+          : current.footerDisclaimer,
+      updatedAt: patch.updatedAt || new Date().toISOString(),
+    };
+    this.setMeta('hospital_branding_v1', JSON.stringify(next));
+    if (next.hospitalName) {
+      const ob = this.getOnboardingState();
+      if (ob.hospitalName !== next.hospitalName) {
+        this.setMeta('hospital_name', next.hospitalName);
+      }
+    }
+    this.appendAudit('HOSPITAL_BRANDING_UPDATED', String(actor || 'offline@local'), {
+      hospitalName: next.hospitalName,
+      primaryColor: next.primaryColor,
+      accentColor: next.accentColor,
+      headerLayout: next.headerLayout,
+      hasLogo: Boolean(next.logoDataUrl),
+      hasSeal: Boolean(next.officialSealDataUrl),
+      hasDirectorSig: Boolean(next.directorSignatureDataUrl),
+    });
+    return next;
+  }
+
+  // ─── v1.1.0 Web Fleet Governance & Remote Wipe ─────────────────────────────
+  getFleetState() {
+    let stored = {};
+    try {
+      const raw = this.getMeta('fleet_governance_state_v1');
+      if (raw) stored = JSON.parse(raw);
+    } catch {
+      stored = {};
+    }
+    return {
+      ...DEFAULT_FLEET_STATE,
+      ...stored,
+      policy: {
+        ...DEFAULT_FLEET_POLICY,
+        ...(stored.policy && typeof stored.policy === 'object' ? stored.policy : {}),
+      },
+    };
+  }
+
+  saveFleetState(patch = {}) {
+    const cur = this.getFleetState();
+    const next = {
+      ...cur,
+      ...patch,
+      policy: {
+        ...cur.policy,
+        ...(patch.policy && typeof patch.policy === 'object' ? patch.policy : {}),
+      },
+    };
+    this.setMeta('fleet_governance_state_v1', JSON.stringify(next));
+    return next;
+  }
+
+  wipeAllLocalClinicalData(actor = 'cloud-fleet-admin') {
+    if (this.fallback) {
+      this.fallback.state.localDocuments = {};
+      this.fallback.state.sharedFolder = {};
+      this.fallback.persist();
+    } else if (this.db) {
+      this.db.prepare('DELETE FROM local_documents').run();
+      this.db.prepare('DELETE FROM shared_folder_items').run();
+    }
+    this.setMeta('doc_versions_map_v1', '{}');
+    this.setMeta('doc_comments_map_v1', '{}');
+    this.setMeta('shared_lifecycle_map_v1', '{}');
+    this.appendAudit('REMOTE_FLEET_WIPE_EXECUTED', String(actor || 'cloud-fleet-admin'), {
+      at: new Date().toISOString(),
+    });
+    return {wiped: true, at: new Date().toISOString()};
+  }
+
+  // ─── v1.1.0 Staff Sign-Up, Salted Password Auth & Per-User Signatures ──────
+  _getStaffProfilesMap() {
+    try {
+      const raw = this.getMeta('staff_auth_profiles_v1');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  _saveStaffProfilesMap(map) {
+    this.setMeta('staff_auth_profiles_v1', JSON.stringify(map || {}));
+  }
+
+  signUpLocalStaff({username, fullName, role, departmentCode, password, pin, signatureDataUrl, title}) {
+    const cleanUser = String(username || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^@+/, '')
+      .replace(/[^a-z0-9._-]/g, '');
+    if (!cleanUser || cleanUser.length < 3 || cleanUser.length > 48) {
+      throw new Error('Username must be 3–48 characters (letters, numbers, dots, underscores, or hyphens).');
+    }
+    const cleanName = String(fullName || '').trim();
+    if (cleanName.length < 2) {
+      throw new Error('Full Name is required.');
+    }
+    const validRoles = new Set(HOSPITAL_ROLES.map((r) => r.code));
+    const cleanRole = String(role || 'PHYSICIAN').trim().toUpperCase();
+    if (!validRoles.has(cleanRole)) {
+      throw new Error('Please choose a valid hospital role.');
+    }
+    const cleanPassword = String(password || '');
+    if (cleanPassword.length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+    const existingList = this.listLocalStaff();
+    if (
+      existingList.some(
+        (s) =>
+          String(s.staff_id || '').toLowerCase() === cleanUser ||
+          String(s.username || '').toLowerCase() === cleanUser,
+      )
+    ) {
+      throw new Error(`Username @${cleanUser} is already registered on this workstation.`);
+    }
+
+    const safeSig = signatureDataUrl ? validateSafeImageDataUrl(signatureDataUrl, 1 * 1024 * 1024) : '';
+    const cleanPin = String(pin || '').trim() || cleanPassword.slice(0, 8);
+    const created = this.upsertLocalStaff({
+      staffId: cleanUser,
+      username: cleanUser,
+      fullName: cleanName,
+      role: cleanRole,
+      pin: cleanPin.length >= 4 ? cleanPin : `${cleanPin}0000`.slice(0, 4),
+    });
+
+    const pwHashed = hashPinSecret(cleanPassword);
+    const profiles = this._getStaffProfilesMap();
+    profiles[cleanUser] = {
+      username: cleanUser,
+      fullName: cleanName,
+      role: cleanRole,
+      departmentCode: String(departmentCode || 'GEN').trim().toUpperCase().slice(0, 20),
+      title: String(title || '').trim().slice(0, 120),
+      passwordHash: pwHashed.hash,
+      passwordSalt: pwHashed.salt,
+      signatureDataUrl: safeSig,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this._saveStaffProfilesMap(profiles);
+    this.appendAudit('LOCAL_STAFF_SIGNED_UP', cleanUser, {
+      fullName: cleanName,
+      role: cleanRole,
+      departmentCode: profiles[cleanUser].departmentCode,
+      hasSignature: Boolean(safeSig),
+    });
+    return {
+      ...created,
+      departmentCode: profiles[cleanUser].departmentCode,
+      title: profiles[cleanUser].title,
+      signatureDataUrl: safeSig,
+    };
+  }
+
+  signInStaffPassword({username, password}) {
+    const ident = String(username || '').trim().toLowerCase().replace(/^@+/, '');
+    const secret = String(password || '');
+    if (!ident || !secret) throw new Error('Enter both your username and password.');
+    if (!this._pwFailures) this._pwFailures = new Map();
+    const fail = this._pwFailures.get(ident);
+    if (fail && fail.count >= 5 && Date.now() - fail.lastAt < 60_000) {
+      const waitSec = Math.max(1, Math.ceil((60_000 - (Date.now() - fail.lastAt)) / 1000));
+      throw new Error(`Too many failed sign-in attempts. Please wait ${waitSec}s.`);
+    }
+
+    const profiles = this._getStaffProfilesMap();
+    const prof = profiles[ident];
+    if (prof && prof.passwordHash && prof.passwordSalt) {
+      if (!verifyPinSecret(secret, prof.passwordSalt, prof.passwordHash)) {
+        const prev = fail && Date.now() - fail.lastAt < 60_000 ? fail.count : 0;
+        this._pwFailures.set(ident, {count: prev + 1, lastAt: Date.now()});
+        this.appendAudit('LOCAL_STAFF_PASSWORD_FAILED', ident, {attempts: prev + 1});
+        return null;
+      }
+      this._pwFailures.delete(ident);
+      const staffRow = this.listLocalStaff().find(
+        (s) => String(s.username || s.staff_id).toLowerCase() === ident,
+      );
+      this.appendAudit('LOCAL_STAFF_SIGNED_IN_PASSWORD', ident, {role: prof.role});
+      return {
+        staffId: staffRow ? staffRow.staff_id : ident,
+        username: ident,
+        fullName: (staffRow && staffRow.full_name) || prof.fullName || ident,
+        role: (staffRow && staffRow.role) || prof.role || 'PHYSICIAN',
+        departmentCode: prof.departmentCode || 'GEN',
+        title: prof.title || '',
+        signatureDataUrl: prof.signatureDataUrl || '',
+      };
+    }
+
+    // Fallback to PIN verification for legacy accounts created before v1.1.0
+    const pinVerified = this.verifyLocalStaffPin({staffId: ident, pin: secret});
+    if (!pinVerified) return null;
+    const extras = this.getStaffProfile(pinVerified.username || pinVerified.staffId);
+    return {
+      ...pinVerified,
+      departmentCode: extras.departmentCode || 'GEN',
+      title: extras.title || '',
+      signatureDataUrl: extras.signatureDataUrl || '',
+    };
+  }
+
+  getStaffProfile(username) {
+    const key = String(username || '').trim().toLowerCase().replace(/^@+/, '');
+    const profiles = this._getStaffProfilesMap();
+    const prof = profiles[key] || {};
+    const staffRow = this.listLocalStaff().find(
+      (s) => String(s.username || s.staff_id).toLowerCase() === key,
+    );
+    return {
+      username: key,
+      fullName: (staffRow && staffRow.full_name) || prof.fullName || key,
+      role: (staffRow && staffRow.role) || prof.role || 'STAFF',
+      departmentCode: prof.departmentCode || 'GEN',
+      title: prof.title || '',
+      signatureDataUrl: prof.signatureDataUrl || '',
+      hasPassword: Boolean(prof.passwordHash),
+      updatedAt: prof.updatedAt || '',
+    };
+  }
+
+  saveStaffSignature({username, signatureDataUrl, title, departmentCode, actor}) {
+    const key = String(username || '').trim().toLowerCase().replace(/^@+/, '');
+    if (!key) throw new Error('Username is required to save a signature.');
+    const safeSig = validateSafeImageDataUrl(signatureDataUrl, 1 * 1024 * 1024);
+    const profiles = this._getStaffProfilesMap();
+    const existing = profiles[key] || {username: key};
+    profiles[key] = {
+      ...existing,
+      username: key,
+      signatureDataUrl: safeSig,
+      title: title !== undefined ? String(title || '').trim().slice(0, 120) : existing.title || '',
+      departmentCode:
+        departmentCode !== undefined
+          ? String(departmentCode || 'GEN').trim().toUpperCase().slice(0, 20)
+          : existing.departmentCode || 'GEN',
+      updatedAt: new Date().toISOString(),
+    };
+    this._saveStaffProfilesMap(profiles);
+    this.appendAudit('STAFF_SIGNATURE_UPDATED', String(actor || key), {
+      username: key,
+      hasSignature: Boolean(safeSig),
+    });
+    return this.getStaffProfile(key);
+  }
+
+  // ─── v1.1.0 Document Version History, Comments & Director Sign-Off ─────────
+  recordDocumentVersion(uid, snapshot, actor = 'offline@local', note = '') {
+    if (!uid) return [];
+    let map = {};
+    try {
+      map = JSON.parse(this.getMeta('doc_versions_map_v1') || '{}') || {};
+    } catch {
+      map = {};
+    }
+    const list = Array.isArray(map[uid]) ? map[uid] : [];
+    list.unshift({
+      versionNumber: Number(snapshot.versionNumber) || list.length + 1,
+      title: String(snapshot.title || ''),
+      status: String(snapshot.status || 'DRAFT'),
+      patientName: String(snapshot.patientName || ''),
+      patientMrn: String(snapshot.patientMrn || ''),
+      docSha256: String(snapshot.docSha256 || ''),
+      actor: String(actor || 'offline@local'),
+      note: String(note || '').slice(0, 300),
+      at: new Date().toISOString(),
+      formData: snapshot.formData || {},
+    });
+    map[uid] = list.slice(0, 20);
+    const keys = Object.keys(map);
+    if (keys.length > 250) {
+      for (const k of keys.slice(0, keys.length - 250)) delete map[k];
+    }
+    this.setMeta('doc_versions_map_v1', JSON.stringify(map));
+    return map[uid];
+  }
+
+  listDocumentVersions(uid) {
+    try {
+      const map = JSON.parse(this.getMeta('doc_versions_map_v1') || '{}') || {};
+      return Array.isArray(map[String(uid || '')]) ? map[String(uid || '')] : [];
+    } catch {
+      return [];
+    }
+  }
+
+  listDocumentComments(uid) {
+    try {
+      const map = JSON.parse(this.getMeta('doc_comments_map_v1') || '{}') || {};
+      return Array.isArray(map[String(uid || '')]) ? map[String(uid || '')] : [];
+    } catch {
+      return [];
+    }
+  }
+
+  addDocumentComment(uid, {actor, role, text, kind = 'COMMENT'}) {
+    const cleanUid = String(uid || '').trim();
+    const cleanText = String(text || '').trim().slice(0, 800);
+    if (!cleanUid || !cleanText) throw new Error('Comment text is required.');
+    let map = {};
+    try {
+      map = JSON.parse(this.getMeta('doc_comments_map_v1') || '{}') || {};
+    } catch {
+      map = {};
+    }
+    const list = Array.isArray(map[cleanUid]) ? map[cleanUid] : [];
+    const entry = {
+      id: `CMT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+      actor: String(actor || 'offline@local'),
+      role: String(role || 'STAFF'),
+      kind: String(kind || 'COMMENT'),
+      text: cleanText,
+      at: new Date().toISOString(),
+    };
+    list.push(entry);
+    map[cleanUid] = list.slice(-100);
+    this.setMeta('doc_comments_map_v1', JSON.stringify(map));
+    this.appendAudit('DOCUMENT_COMMENT_ADDED', entry.actor, {uid: cleanUid, kind: entry.kind});
+    return map[cleanUid];
+  }
+
+  applyDirectorSignatureToDocument(
+    uid,
+    {actor, actorName, role, title, signatureDataUrl, includeSeal = true, note = '', finalize = true, trustAuthority = null},
+  ) {
+    const doc = this.getLocalDocument(uid);
+    if (!doc) throw new Error('Save the document first before applying Director signature.');
+    const branding = this.getHospitalBranding();
+    const prof = this.getStaffProfile(actor);
+    const sigImg = signatureDataUrl
+      ? validateSafeImageDataUrl(signatureDataUrl, 1 * 1024 * 1024)
+      : prof.signatureDataUrl || branding.directorSignatureDataUrl || '';
+    const now = new Date().toISOString();
+    const signoff = {
+      signedBy: String(actorName || prof.fullName || branding.directorName || actor || 'Medical Director'),
+      signedByUsername: String(actor || ''),
+      role: String(role || 'DIRECTOR'),
+      title: String(title || prof.title || branding.directorTitle || 'Hospital / Medical Director'),
+      signatureDataUrl: sigImg,
+      officialSealDataUrl: includeSeal ? branding.officialSealDataUrl || '' : '',
+      hospitalName: branding.hospitalName,
+      note: String(note || 'Approved & Officially Signed').slice(0, 300),
+      signedAt: now,
+    };
+    const nextFormData = {
+      ...(doc.formData || {}),
+      __directorSignoff: signoff,
+    };
+    const nextStatus = finalize ? 'FINALIZED' : doc.status || 'IN_REVIEW';
+    const candidate = {
+      uid: doc.uid,
+      templateCode: doc.template_code,
+      title: doc.title,
+      departmentCode: doc.department_code,
+      patientName: doc.patient_name,
+      patientMrn: doc.patient_mrn,
+      patientDob: doc.patient_dob,
+      encounterNumber: doc.encounter_number,
+      status: nextStatus,
+      formData: nextFormData,
+      createdByEmail: actor || doc.created_by_email,
+      versionNote: `Director signed by ${signoff.signedBy}${includeSeal && signoff.officialSealDataUrl ? ' + Official Seal' : ''}`,
+    };
+    const seal = trustAuthority ? trustAuthority.signDocument({...candidate, versionNumber: doc.version_number + 1}) : null;
+    const saved = this.saveLocalDocument({
+      ...candidate,
+      docSha256: seal ? seal.sha256 : doc.doc_sha256,
+      docSignatureB64: seal ? seal.signatureB64 : doc.doc_signature_b64,
+      signerKeyId: seal ? seal.keyId : doc.signer_key_id,
+      signedAt: seal ? seal.signedAt : now,
+    });
+    this.addDocumentComment(doc.uid, {
+      actor: actor || 'director',
+      role: signoff.role,
+      kind: 'DIRECTOR_SIGNED',
+      text: `Officially signed by ${signoff.signedBy} (${signoff.title})${note ? `: ${note}` : ''}`,
+    });
+    this.appendAudit('DIRECTOR_SIGNATURE_APPLIED', String(actor || 'director'), {
+      uid: doc.uid,
+      signedBy: signoff.signedBy,
+      includeSeal: Boolean(includeSeal),
+    });
+    return {saved, signoff, document: this.getLocalDocument(doc.uid)};
+  }
+
+  // ─── v1.1.0 Shared Document Receiving & Treatment Lifecycle ────────────────
+  getSharedLifecycleMap() {
+    try {
+      const raw = this.getMeta('shared_lifecycle_map_v1');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  setSharedOriginComputer(id, fromComputer) {
+    if (!id || !fromComputer) return;
+    const map = this.getSharedLifecycleMap();
+    const cur = map[id] || {lifecycleStage: 'RECEIVED', history: []};
+    if (!cur.fromComputer) {
+      cur.fromComputer = String(fromComputer).slice(0, 120);
+      map[id] = cur;
+      this.setMeta('shared_lifecycle_map_v1', JSON.stringify(map));
+    }
+  }
+
+  updateSharedLifecycle(id, {stage, actor, actorName, role, fromComputer, note, directorSigned = false}) {
+    const item = this.getSharedFolderItem(id);
+    if (!item) throw new Error('Shared document not found.');
+    const allowedStages = new Set([
+      'RECEIVED',
+      'ACKNOWLEDGED',
+      'IN_TREATMENT',
+      'DIRECTOR_SIGNED',
+      'TREATED',
+      'REVISION_REQUESTED',
+    ]);
+    const cleanStage = String(stage || 'ACKNOWLEDGED').toUpperCase();
+    if (!allowedStages.has(cleanStage)) {
+      throw new Error('Invalid document lifecycle stage.');
+    }
+    const now = new Date().toISOString();
+    const cleanActor = String(actor || 'offline@local');
+    const cleanName = String(actorName || cleanActor);
+    const cleanRole = String(role || 'STAFF');
+    const cleanNote = String(note || '').trim().slice(0, 400);
+
+    const map = this.getSharedLifecycleMap();
+    const cur = map[item.id] || {
+      fromComputer: String(fromComputer || '').slice(0, 120),
+      lifecycleStage: 'RECEIVED',
+      history: [],
+    };
+    if (fromComputer && !cur.fromComputer) cur.fromComputer = String(fromComputer).slice(0, 120);
+    cur.lifecycleStage = cleanStage;
+    cur.updatedAt = now;
+    if (cleanStage === 'ACKNOWLEDGED') {
+      cur.acknowledgedBy = cleanName;
+      cur.acknowledgedAt = now;
+    } else if (cleanStage === 'IN_TREATMENT') {
+      if (!cur.acknowledgedAt) {
+        cur.acknowledgedBy = cleanName;
+        cur.acknowledgedAt = now;
+      }
+      cur.treatingBy = cleanName;
+      cur.treatingAt = now;
+    } else if (cleanStage === 'DIRECTOR_SIGNED' || directorSigned) {
+      cur.directorSignedBy = cleanName;
+      cur.directorSignedAt = now;
+    } else if (cleanStage === 'TREATED') {
+      cur.treatedBy = cleanName;
+      cur.treatedAt = now;
+    } else if (cleanStage === 'REVISION_REQUESTED') {
+      cur.revisionRequestedBy = cleanName;
+      cur.revisionRequestedAt = now;
+    }
+    cur.history = Array.isArray(cur.history) ? cur.history : [];
+    cur.history.push({
+      stage: cleanStage,
+      actor: cleanActor,
+      actorName: cleanName,
+      role: cleanRole,
+      note: cleanNote,
+      at: now,
+    });
+    map[item.id] = cur;
+    this.setMeta('shared_lifecycle_map_v1', JSON.stringify(map));
+
+    const statusMap = {
+      RECEIVED: 'OPEN',
+      ACKNOWLEDGED: 'OPEN',
+      IN_TREATMENT: 'IN_REVIEW',
+      DIRECTOR_SIGNED: 'APPROVED',
+      TREATED: 'RETURNED',
+      REVISION_REQUESTED: 'IN_REVIEW',
+    };
+    const nextStatus = statusMap[cleanStage] || item.status;
+    this.updateSharedFolderStatus(item.id, nextStatus, cleanActor);
+    const labelMap = {
+      ACKNOWLEDGED: 'Acknowledged receipt of document',
+      IN_TREATMENT: 'Started treating / processing document',
+      DIRECTOR_SIGNED: 'Director signed & officially approved document',
+      TREATED: 'Marked document as Treated & Returned',
+      REVISION_REQUESTED: 'Requested revision on document',
+      RECEIVED: 'Document received on workstation',
+    };
+    this.addSharedFolderComment(item.id, {
+      actor: cleanActor,
+      role: cleanRole,
+      text: `[${labelMap[cleanStage] || cleanStage}]${cleanNote ? ' ' + cleanNote : ''}`,
+    });
+    this.appendAudit('SHARED_DOCUMENT_LIFECYCLE', cleanActor, {
+      id: item.id,
+      stage: cleanStage,
+      role: cleanRole,
+    });
+    return this.getSharedFolderItem(item.id);
+  }
+
   close() {
     if (this.fallback) {
       this.fallback.close();
@@ -3015,4 +3714,11 @@ class LocalOpesDatabase {
   }
 }
 
-module.exports = {LocalOpesDatabase, resolveSeedPath, HOSPITAL_ROLES, sanitizeStoredFilename};
+module.exports = {
+  LocalOpesDatabase,
+  resolveSeedPath,
+  HOSPITAL_ROLES,
+  sanitizeStoredFilename,
+  DEFAULT_HOSPITAL_BRANDING,
+  DEFAULT_FLEET_POLICY,
+};

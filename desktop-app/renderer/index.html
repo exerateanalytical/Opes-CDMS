@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';"
+      content="default-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';"
     />
     <title>OPES CDMS Desktop</title>
     <link rel="stylesheet" href="./styles.css" />
@@ -80,7 +80,28 @@
                 </div>
               </div>
             </div>
-            <div class="forms-track"><div class="forms-track-bar"></div></div>
+            <div class="forms-pulse-track" aria-hidden="true">
+              <svg class="forms-pulse-svg" viewBox="0 0 640 44" width="640" height="44" fill="none">
+                <path
+                  class="forms-pulse-base"
+                  d="M0 24 H182 L194 17 L204 24 H232 L241 33 L254 5 L267 41 L278 24 H312 L326 16 L340 24 H640"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  class="forms-pulse-runner"
+                  d="M0 24 H182 L194 17 L204 24 H232 L241 33 L254 5 L267 41 L278 24 H312 L326 16 L340 24 H640"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
             <div class="forms-stage-meta mono" id="gateCatalogMeta">
               1,560 Clinical Forms · 31 Departments · Ed25519 Signed · LAN &amp; QR Ready
             </div>
@@ -101,9 +122,12 @@
             All hospital roles supported — Physician, Nurse, Laboratory, Statistician, Stock, HR, Printing House, Director &amp; Secretary.
           </p>
 
-          <div class="gate-mode-switch" role="tablist" aria-label="Sign in mode">
+          <div class="gate-mode-switch gate-mode-switch-3" role="tablist" aria-label="Sign in mode">
             <button type="button" id="gateModePinBtn" class="gate-mode-btn active" role="tab" data-i18n="offlinePin">
-              Offline Username &amp; PIN
+              Sign In
+            </button>
+            <button type="button" id="gateModeSignUpBtn" class="gate-mode-btn" role="tab">
+              Sign Up Staff
             </button>
             <button type="button" id="gateModeOnlineBtn" class="gate-mode-btn" role="tab" data-i18n="onlineAccount">
               Online Account
@@ -141,6 +165,46 @@
             <button type="button" id="gateBackToPinBtn" class="gate-inline-link mt-6">
               Back to Username &amp; PIN sign-in
             </button>
+          </form>
+
+          <!-- In-App Staff Sign-Up (Role, Department, Username, Salted Password, Optional PIN & Signature) -->
+          <form id="gateSignUpForm" class="gate-form gate-signup-form hidden">
+            <label for="signUpFullName">Full Name *</label>
+            <input id="signUpFullName" required placeholder="e.g. Dr. Marie Ngo / Director Paul" autocomplete="name" />
+            <div class="signup-two-col">
+              <div>
+                <label for="signUpRole">Hospital Role *</label>
+                <select id="signUpRole" required></select>
+              </div>
+              <div>
+                <label for="signUpDept">Department *</label>
+                <select id="signUpDept" required></select>
+              </div>
+            </div>
+            <label for="signUpUsername">Username (@handle) *</label>
+            <input id="signUpUsername" required placeholder="e.g. dr.marie or dir.paul" autocomplete="username" />
+            <div class="signup-two-col">
+              <div>
+                <label for="signUpPassword">Password (6+ chars) *</label>
+                <input id="signUpPassword" type="password" required minlength="6" placeholder="Create password" autocomplete="new-password" />
+              </div>
+              <div>
+                <label for="signUpPasswordConfirm">Confirm Password *</label>
+                <input id="signUpPasswordConfirm" type="password" required minlength="6" placeholder="Repeat password" autocomplete="new-password" />
+              </div>
+            </div>
+            <label for="signUpPin">Quick Shift-Switch PIN (Optional, 4–6 digits)</label>
+            <input id="signUpPin" type="password" inputmode="numeric" maxlength="6" placeholder="Optional quick PIN" />
+            <div class="signup-sig-box">
+              <div class="flex-between mb-8">
+                <label for="signUpSigFile">Director / Clinician Signature (Optional)</label>
+                <button type="button" id="signUpSigClearBtn" class="gate-inline-link">Clear</button>
+              </div>
+              <input id="signUpSigFile" type="file" accept="image/png,image/jpeg,image/webp" />
+              <canvas id="signUpSigCanvas" class="sig-pad-canvas" width="360" height="84"></canvas>
+              <div id="signUpSigStatus" class="signup-sig-status">Upload a transparent PNG/JPG or draw your signature above</div>
+            </div>
+            <button type="submit" class="gate-primary-btn">Create Staff Account &amp; Sign In</button>
           </form>
 
           <!-- Online opescdms.com Sign-In -->
@@ -228,6 +292,13 @@
               <span class="nav-count mono" id="badgeDraftsCount">0</span>
             </button>
 
+            <button type="button" class="nav-btn" id="tabReceiptsBtn">
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2-3-2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+                <span>Receipts &amp; Proforma</span>
+              </span>
+            </button>
+
             <button type="button" class="nav-btn" id="tabReportsBtn">
               <span class="nav-btn-left">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
@@ -263,6 +334,13 @@
               <span class="nav-btn-left">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
                 <span data-i18n="localNetwork">Local Network (LAN)</span>
+              </span>
+            </button>
+
+            <button type="button" class="nav-btn" id="tabBrandingBtn">
+              <span class="nav-btn-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M8 16h8"/></svg>
+                <span>Branding &amp; Letterhead</span>
               </span>
             </button>
 
@@ -326,6 +404,22 @@
       </aside>
 
       <div class="main-col">
+        <!-- Global Top Presence Bar: Workstation Identity, Fleet Status, Connected LAN Computers & Audio Alerts -->
+        <div class="presence-bar no-print" role="region" aria-label="Workstation connection and sound controls">
+          <div class="presence-left">
+            <span class="presence-host mono" id="presenceHostName">Workstation LAN Hub</span>
+            <span class="status-tag mono" id="presenceFleetBadge">Fleet: APPROVED</span>
+          </div>
+          <div class="presence-right">
+            <button type="button" id="connectedPeersBtn" class="presence-peers-btn">
+              <span class="presence-dot" aria-hidden="true"></span>
+              <span id="connectedPeersLabel">0 Connected Computers</span>
+            </button>
+            <button type="button" id="soundToggleBtn" class="btn-sm">Sound: On</button>
+            <button type="button" id="soundTestBtn" class="btn-sm" title="Preview notification chime">Test Chime</button>
+          </div>
+        </div>
+
         <main class="main-scroll">
           <div id="updateNoticeBar" class="update-bar hidden no-print" role="status">
             <span id="updateNoticeText">A signed OPES CDMS Desktop update is ready.</span>
@@ -518,9 +612,19 @@
                 </div>
                 <button type="button" id="editorSaveBtn" class="btn-sm btn-sm-teal" data-i18n="saveAndSign">Save &amp; Sign</button>
                 <button type="button" id="editorMobileQrBtn" class="btn-sm btn-sm-primary" data-i18n="continueOnMobile">Continue on Mobile (QR)</button>
+                <button type="button" id="editorDirectorSignBtn" class="btn-sm btn-sm-primary">Director Sign &amp; Seal</button>
+                <button type="button" id="editorCollabToggleBtn" class="btn-sm">Comments &amp; History</button>
                 <button type="button" id="editorSendSharedBtn" class="btn-sm" data-i18n="sendToShared">Send to Shared Folder</button>
                 <button type="button" id="editorAiCheckBtn" class="btn-sm" data-i18n="aiCheck">AI Check</button>
                 <button type="button" id="editorVerifySealBtn" class="btn-sm" data-i18n="verifySeal">Verify Seal</button>
+                <select id="editorCopyStampSelect" class="type-select" aria-label="Document copy stamp">
+                  <option value="NONE">Copy Stamp: None</option>
+                  <option value="ORIGINAL">ORIGINAL</option>
+                  <option value="PATIENT COPY">PATIENT COPY</option>
+                  <option value="DUPLICATE">DUPLICATE</option>
+                  <option value="CONFIDENTIAL">CONFIDENTIAL</option>
+                  <option value="DRAFT">DRAFT COPY</option>
+                </select>
                 <select id="editorPaperSizeSelect" class="type-select" aria-label="Paper size">
                   <option value="A4">A4 (210 × 297 mm)</option>
                   <option value="A5">A5 Half-Page</option>
@@ -554,38 +658,81 @@
             </div>
             <div id="editorAiBanner" class="alert hidden no-print" role="status"></div>
 
-            <div id="editorEditPane" class="no-print">
-              <div class="editor-header-box">
-                <div class="editor-section-title" data-i18n="patientDocHeader">Patient &amp; Document Header</div>
-                <div class="grid-header">
-                  <div>
-                    <label for="edPatientName">Patient Full Name</label>
-                    <input id="edPatientName" placeholder="Surname, Given Name" />
-                  </div>
-                  <div>
-                    <label for="edPatientMrn">Medical Record No. (MRN)</label>
-                    <input id="edPatientMrn" placeholder="MRN-000000" />
-                  </div>
-                  <div>
-                    <label for="edPatientDob">Date of Birth</label>
-                    <input id="edPatientDob" type="date" />
-                  </div>
-                  <div>
-                    <label for="edEncounter">Encounter / Visit No.</label>
-                    <input id="edEncounter" placeholder="ENC-2026-001" />
-                  </div>
-                  <div>
-                    <label for="edStatus">Document Status</label>
-                    <select id="edStatus">
-                      <option value="DRAFT">Draft</option>
-                      <option value="IN_REVIEW">In Review</option>
-                      <option value="FINALIZED">Finalized</option>
-                    </select>
-                  </div>
+            <!-- Collapsible Document Collaboration, Version History & Audit Logs Box -->
+            <div id="editorCollabBox" class="surface-box editor-collab-box hidden no-print">
+              <div class="flex-between mb-12">
+                <div class="toolbar-controls" role="tablist" aria-label="Document collaboration tabs">
+                  <button type="button" id="collabTabCommentsBtn" class="btn-sm active" role="tab">Comments</button>
+                  <button type="button" id="collabTabVersionsBtn" class="btn-sm" role="tab">Version History</button>
+                  <button type="button" id="collabTabLogsBtn" class="btn-sm" role="tab">Audit Logs</button>
                 </div>
+                <button type="button" id="editorCollabCloseBtn" class="btn-sm">Hide Panel</button>
               </div>
+              <div id="collabCommentsPane">
+                <form id="editorCommentForm" class="shared-comment-form mb-12">
+                  <input id="editorCommentInput" placeholder="Add a clinical review note, handoff instruction, or Director comment…" />
+                  <button type="submit" class="btn-sm btn-sm-primary">Post Comment</button>
+                </form>
+                <div id="editorCommentsList" class="collab-list"></div>
+              </div>
+              <div id="collabVersionsPane" class="hidden">
+                <div id="editorVersionsList" class="collab-list"></div>
+              </div>
+              <div id="collabLogsPane" class="hidden">
+                <div id="editorLogsList" class="collab-list"></div>
+              </div>
+            </div>
 
-              <div id="editorFieldsRoot"></div>
+            <div id="editorEditPane" class="no-print">
+              <div id="editorColorLegend"></div>
+              <div class="paper-stage">
+                <article id="editorPaperSheet" class="paper-sheet">
+                  <div id="editorWatermarkMount"></div>
+                  <div id="editorLiveLetterhead"></div>
+                  <div class="paper-doc-banner">
+                    <span id="editorBannerTitle" class="paper-doc-banner-title">Clinical Document</span>
+                    <span id="editorBannerCode" class="paper-doc-banner-badge mono">—</span>
+                  </div>
+
+                  <div class="paper-section tone-neutral">
+                    <div class="paper-section-head">
+                      <span data-i18n="patientDocHeader">Patient &amp; Document Header</span>
+                    </div>
+                    <div class="paper-section-body">
+                      <div class="grid-header">
+                        <div>
+                          <label for="edPatientName">Patient Full Name</label>
+                          <input id="edPatientName" placeholder="Surname, Given Name" />
+                        </div>
+                        <div>
+                          <label for="edPatientMrn">Medical Record No. (MRN)</label>
+                          <input id="edPatientMrn" placeholder="MRN-000000" />
+                        </div>
+                        <div>
+                          <label for="edPatientDob">Date of Birth</label>
+                          <input id="edPatientDob" type="date" />
+                        </div>
+                        <div>
+                          <label for="edEncounter">Encounter / Visit No.</label>
+                          <input id="edEncounter" placeholder="ENC-2026-001" />
+                        </div>
+                        <div>
+                          <label for="edStatus">Document Status</label>
+                          <select id="edStatus">
+                            <option value="DRAFT">Draft</option>
+                            <option value="IN_REVIEW">In Review</option>
+                            <option value="FINALIZED">Finalized</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="editorFieldsRoot"></div>
+
+                  <div id="editorDirectorSignoffPreview"></div>
+                </article>
+              </div>
 
               <div class="editor-footer-bar">
                 <span class="row-sub" id="editorSaveHint">
@@ -600,6 +747,248 @@
 
             <div id="editorPreviewPane" class="preview-stage hidden">
               <article id="a4PreviewSheet" class="a4-sheet"></article>
+            </div>
+          </div>
+
+          <!-- Panel 3B: Receipts, Proforma Invoices & Quotations Hub -->
+          <div id="panelReceipts" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2>Receipts, Proforma Invoices &amp; Quotations</h2>
+                <div class="sub">
+                  Issue 80mm / 58mm thermal cash desk receipts, A6 vouchers, A4 proforma invoices, quotations, and patient billing statements offline
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <input id="receiptsSearchInput" class="search-box" type="search" placeholder="Search receipts, proforma, patient, UID…" />
+                <button type="button" id="receiptsRefreshBtn" class="btn-sm">Refresh Ledger</button>
+                <button type="button" id="receiptsOpenStudioBtn" class="btn-sm btn-sm-primary">Custom Receipt Studio</button>
+              </div>
+            </div>
+
+            <div class="surface-box">
+              <div class="section-heading mb-8">Quick-Issue Financial Documents</div>
+              <div class="row-sub mb-12">Select a document format to launch immediately with hospital letterhead, live totals, and QR receipt seal</div>
+              <div id="receiptLaunchGrid" class="receipt-launch-grid">
+                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-RCP-80MM-004" data-receipt-size="THERMAL_80">
+                  <span class="receipt-card-badge mono">80mm THERMAL</span>
+                  <strong class="receipt-card-title">POS Payment Receipt (80mm)</strong>
+                  <span class="row-sub">Standard hospital cashier thermal roll receipt with line items &amp; change math</span>
+                </button>
+                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-RCP-58MM-005" data-receipt-size="THERMAL_58">
+                  <span class="receipt-card-badge mono">58mm MINI</span>
+                  <strong class="receipt-card-title">Compact Thermal Receipt (58mm)</strong>
+                  <span class="row-sub">Narrow Bluetooth / portable POS receipt for pharmacy &amp; outpatient kiosks</span>
+                </button>
+                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-RCP-A6-003" data-receipt-size="A6">
+                  <span class="receipt-card-badge mono">A6 SLIP</span>
+                  <strong class="receipt-card-title">Cash Desk Receipt Slip (A6)</strong>
+                  <span class="row-sub">Quarter-page hospital cash voucher with official seal &amp; cashier sign-off</span>
+                </button>
+                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-PRO-001" data-receipt-size="A4">
+                  <span class="receipt-card-badge mono">A4 PROFORMA</span>
+                  <strong class="receipt-card-title">Official Proforma Invoice</strong>
+                  <span class="row-sub">Itemized pre-admission, surgery, or corporate insurance proforma billing</span>
+                </button>
+                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-QUO-001" data-receipt-size="A4">
+                  <span class="receipt-card-badge mono">A4 QUOTATION</span>
+                  <strong class="receipt-card-title">Medical Treatment Quotation</strong>
+                  <span class="row-sub">Formal cost estimate for diagnostics, procedures, and inpatient care</span>
+                </button>
+                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-INV-002" data-receipt-size="A4">
+                  <span class="receipt-card-badge mono">A4 INVOICE</span>
+                  <strong class="receipt-card-title">Patient Billing Statement</strong>
+                  <span class="row-sub">Full hospital tax invoice and itemized discharge account summary</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="surface-box">
+              <div class="section-heading mb-8">Issued Financial Ledger</div>
+              <div class="row-sub mb-12">Recent receipts, proforma invoices, quotations, and statements stored locally on this workstation</div>
+              <div id="receiptsLedgerWrap" class="table-scroll"></div>
+            </div>
+          </div>
+
+          <!-- Panel 6B: Hospital Branding, Colors, Official Seal & Letterhead Studio -->
+          <div id="panelBranding" class="hidden">
+            <div class="topbar">
+              <div>
+                <h2>Hospital Branding, Colors, Seal &amp; Letterhead Studio</h2>
+                <div class="sub">
+                  Configure your hospital colors, crest/logo, official round seal, background watermark, letterhead layout, and default Director signature — applied 1:1 across all forms, receipts, and Web sync
+                </div>
+              </div>
+              <div class="toolbar-controls">
+                <button type="button" id="brandingPullCloudBtn" class="btn-sm">Pull from Web Cloud</button>
+                <button type="button" id="brandingPushCloudBtn" class="btn-sm">Push to Web Cloud</button>
+                <button type="button" id="brandingSaveBtn" class="btn-sm btn-sm-primary">Save &amp; Apply Branding</button>
+              </div>
+            </div>
+
+            <div id="brandingNotice" class="alert hidden" role="status"></div>
+
+            <div class="branding-studio-grid">
+              <div class="branding-controls-col">
+                <div class="surface-box">
+                  <div class="section-heading mb-12">Colors, Letterhead Layout &amp; Watermark</div>
+                  <div class="branding-form-grid">
+                    <div>
+                      <label for="brHeaderLayout">Letterhead Layout</label>
+                      <select id="brHeaderLayout">
+                        <option value="CLASSIC">Classic (Logo Left · Document Meta Right)</option>
+                        <option value="CENTERED">Centered Crest (Formal Ministry / Hospital Banner)</option>
+                        <option value="MINIMAL">Minimal Clean Clinical Header</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="brPrimaryHex">Hospital Primary Color</label>
+                      <div class="color-pair-row">
+                        <input id="brPrimaryColor" type="color" value="#073656" aria-label="Primary color picker" />
+                        <input id="brPrimaryHex" class="mono" value="#073656" placeholder="#073656" />
+                      </div>
+                    </div>
+                    <div>
+                      <label for="brAccentHex">Hospital Accent Color</label>
+                      <div class="color-pair-row">
+                        <input id="brAccentColor" type="color" value="#0f8b9d" aria-label="Accent color picker" />
+                        <input id="brAccentHex" class="mono" value="#0f8b9d" placeholder="#0f8b9d" />
+                      </div>
+                    </div>
+                    <div>
+                      <label for="brWatermarkOpacity">Watermark Opacity (<span id="brWatermarkOpacityVal" class="mono">8%</span>)</label>
+                      <input id="brWatermarkOpacity" type="range" min="0.02" max="0.25" step="0.01" value="0.08" />
+                    </div>
+                  </div>
+                  <label class="check-row mt-6">
+                    <input id="brShowWatermark" type="checkbox" checked />
+                    <span>Show faint hospital watermark crest behind printed &amp; previewed documents</span>
+                  </label>
+                </div>
+
+                <div class="surface-box">
+                  <div class="section-heading mb-12">Hospital Letterhead &amp; Accreditation Details</div>
+                  <div class="branding-form-grid">
+                    <div>
+                      <label for="brHospitalName">Hospital / Facility Name</label>
+                      <input id="brHospitalName" placeholder="Saint Padre Pio Hospital" />
+                    </div>
+                    <div>
+                      <label for="brTagline">Tagline / Motto</label>
+                      <input id="brTagline" placeholder="Excellence in Compassionate Healthcare" />
+                    </div>
+                    <div>
+                      <label for="brAddress1">Address Line 1</label>
+                      <input id="brAddress1" placeholder="P.O. Box 123, Hospital Avenue" />
+                    </div>
+                    <div>
+                      <label for="brAddress2">Address Line 2 / Campus</label>
+                      <input id="brAddress2" placeholder="Main Clinical Wing" />
+                    </div>
+                    <div>
+                      <label for="brCityCountry">City &amp; Country</label>
+                      <input id="brCityCountry" placeholder="Douala, Cameroon" />
+                    </div>
+                    <div>
+                      <label for="brPhonePrimary">Primary Phone</label>
+                      <input id="brPhonePrimary" placeholder="+237 670 00 00 00" />
+                    </div>
+                    <div>
+                      <label for="brPhoneEmergency">Emergency Hotline</label>
+                      <input id="brPhoneEmergency" placeholder="+237 699 00 00 00" />
+                    </div>
+                    <div>
+                      <label for="brEmail">Official Email</label>
+                      <input id="brEmail" type="email" placeholder="info@hospital.org" />
+                    </div>
+                    <div>
+                      <label for="brWebsite">Website</label>
+                      <input id="brWebsite" placeholder="https://hospital.org" />
+                    </div>
+                    <div>
+                      <label for="brMohLicense">Ministry of Health License #</label>
+                      <input id="brMohLicense" placeholder="MOH-2026-0014" />
+                    </div>
+                    <div>
+                      <label for="brAuthNumber">Authorization / Accreditation #</label>
+                      <input id="brAuthNumber" placeholder="AUTH-9941" />
+                    </div>
+                    <div>
+                      <label for="brRegionalDel">Regional Delegation</label>
+                      <input id="brRegionalDel" placeholder="Regional Delegation of Public Health" />
+                    </div>
+                    <div>
+                      <label for="brHealthDistrict">Health District</label>
+                      <input id="brHealthDistrict" placeholder="Health District" />
+                    </div>
+                  </div>
+                  <div class="mt-8">
+                    <label for="brFooterDisclaimer">Document Footer Disclaimer</label>
+                    <input id="brFooterDisclaimer" placeholder="Confidential medical record — Verify authenticity via QR code." />
+                  </div>
+                </div>
+
+                <div class="surface-box">
+                  <div class="section-heading mb-12">Official Logo, Round Stamp/Seal &amp; Watermark Assets</div>
+                  <div class="branding-assets-grid">
+                    <div class="branding-asset-card">
+                      <div class="kv-label">Hospital Logo / Crest</div>
+                      <img id="brLogoPreview" class="branding-asset-preview" src="../assets/opes-seal.png" alt="Hospital logo preview" />
+                      <input id="brLogoFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                      <button type="button" id="brLogoClearBtn" class="btn-sm">Reset Default</button>
+                    </div>
+                    <div class="branding-asset-card">
+                      <div class="kv-label">Official Round Seal / Stamp</div>
+                      <img id="brSealPreview" class="branding-asset-preview hidden" alt="Official seal preview" />
+                      <input id="brSealFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                      <button type="button" id="brSealClearBtn" class="btn-sm">Remove Seal</button>
+                    </div>
+                    <div class="branding-asset-card">
+                      <div class="kv-label">Custom Watermark Image</div>
+                      <img id="brWatermarkPreview" class="branding-asset-preview hidden" alt="Watermark preview" />
+                      <input id="brWatermarkFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                      <button type="button" id="brWatermarkClearBtn" class="btn-sm">Remove Watermark</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="surface-box">
+                  <div class="section-heading mb-12">Default Hospital Director Signature</div>
+                  <div class="branding-form-grid mb-12">
+                    <div>
+                      <label for="brDirectorName">Director Full Name</label>
+                      <input id="brDirectorName" placeholder="Dr. Paul Director" />
+                    </div>
+                    <div>
+                      <label for="brDirectorTitle">Official Director Title</label>
+                      <input id="brDirectorTitle" placeholder="Hospital / Medical Director" />
+                    </div>
+                  </div>
+                  <div class="sig-pad-wrap">
+                    <div class="flex-between">
+                      <span class="kv-label">Upload PNG/JPG or Draw Institutional Director Signature</span>
+                      <div class="toolbar-controls">
+                        <button type="button" id="brandingDirSigUseBtn" class="btn-sm btn-sm-primary">Use Drawn Signature</button>
+                        <button type="button" id="brandingDirSigClearPadBtn" class="btn-sm">Clear Pad</button>
+                        <button type="button" id="brDirSigClearBtn" class="btn-sm">Remove Saved</button>
+                      </div>
+                    </div>
+                    <img id="brDirSigPreview" class="sig-preview-img hidden" alt="Saved director signature" />
+                    <input id="brDirSigFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                    <canvas id="brandingDirSigCanvas" class="sig-pad-canvas" width="420" height="110"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div class="branding-preview-col">
+                <div class="surface-box">
+                  <div class="section-heading mb-8">Live Branded Clinical Paper Preview</div>
+                  <div class="row-sub mb-12">Updates in real time as you change hospital colors, logo, seal, watermark, or letterhead</div>
+                  <div class="branding-preview-stage">
+                    <article id="brandingLivePreview" class="paper-sheet paper-sheet-compact"></article>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -964,6 +1353,16 @@
               </div>
             </div>
 
+            <div class="drafts-filter-bar mb-12">
+              <div class="toolbar-controls" role="tablist" aria-label="Shared folder direction">
+                <button type="button" id="sharedTabReceivedBtn" class="btn-sm" role="tab">Files Received</button>
+                <button type="button" id="sharedTabSentBtn" class="btn-sm" role="tab">Files Sent</button>
+                <button type="button" id="sharedTabDirectorBtn" class="btn-sm" role="tab">Pending Director</button>
+                <button type="button" id="sharedTabAllBtn" class="btn-sm active" role="tab">All Activity</button>
+              </div>
+              <span id="sharedDirectionSummary" class="row-sub mono">Showing all shared files</span>
+            </div>
+
             <div id="sharedList" class="doc-list"></div>
           </div>
 
@@ -1067,6 +1466,38 @@
                 <button type="submit" class="btn-sm btn-sm-teal" data-i18n="updateMyPinBtn">Update My PIN</button>
               </form>
             </div>
+
+            <div class="surface-box">
+              <div class="section-heading mb-8">My Personal / Director Digital Signature</div>
+              <p class="row-sub mb-12">
+                Upload a transparent PNG/JPG signature or draw below. Directors and clinicians can stamp their verified signature onto any clinical form, certificate, or proforma invoice in one click.
+              </p>
+              <form id="mySignatureForm">
+                <div class="grid-header mb-12">
+                  <div>
+                    <label for="mySigTitle">Official Title on Signed Documents</label>
+                    <input id="mySigTitle" placeholder="e.g. Medical Director / Attending Physician" />
+                  </div>
+                  <div>
+                    <label for="mySigDept">Department</label>
+                    <input id="mySigDept" placeholder="e.g. Directorate / Internal Medicine" />
+                  </div>
+                  <div>
+                    <label for="mySigFile">Upload Signature Image (PNG / JPG)</label>
+                    <input id="mySigFile" type="file" accept="image/png,image/jpeg,image/webp" />
+                  </div>
+                </div>
+                <div class="sig-pad-wrap mb-12">
+                  <div class="flex-between">
+                    <span class="kv-label">Draw Signature or Preview Uploaded Signature</span>
+                    <button type="button" id="mySigClearBtn" class="btn-sm">Clear Pad</button>
+                  </div>
+                  <img id="mySigPreview" class="sig-preview-img hidden" alt="My saved signature" />
+                  <canvas id="mySigCanvas" class="sig-pad-canvas" width="420" height="110"></canvas>
+                </div>
+                <button type="submit" class="btn-sm btn-sm-primary">Save My Digital Signature</button>
+              </form>
+            </div>
           </div>
 
           <!-- Panel 8: Local Network (LAN) Collaboration -->
@@ -1140,7 +1571,7 @@
               <div class="flex-between">
                 <div>
                   <div class="kv-label">Software &amp; Clinical Form Catalog Auto-Updates</div>
-                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.0.6</div>
+                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.1.0</div>
                   <div class="row-sub mt-6" id="updDesc">Signed with Ed25519 · Catalog deltas verified with SHA-256</div>
                 </div>
                 <div class="toolbar-controls">
@@ -1245,7 +1676,7 @@
                   <div>
                     <div class="brand-title-dark">Opes Health Systems · OPES CDMS</div>
                     <div class="brand-sub brand-sub-muted" id="aboutVersionLine">
-                      Version 1.0.6 · Clinical Document Management System
+                      Version 1.1.0 · Clinical Document Management System
                     </div>
                   </div>
                 </div>
@@ -1505,8 +1936,75 @@
       </div>
     </div>
 
+    <!-- 5. Connected Hospital Computers Slide-Over Drawer -->
+    <div id="peerDrawerBackdrop" class="drawer-backdrop hidden no-print" role="dialog" aria-modal="true" aria-label="Connected hospital computers">
+      <div class="drawer-panel">
+        <div class="flex-between mb-12">
+          <div>
+            <h3 class="section-heading">Connected Hospital Computers (LAN)</h3>
+            <div class="row-sub">Workstations live on the same hospital Wi-Fi or Ethernet network</div>
+          </div>
+          <button type="button" id="closePeerDrawerBtn" class="btn-sm">Close</button>
+        </div>
+        <div class="toolbar-controls mb-12">
+          <button type="button" id="peerDrawerScanBtn" class="btn-sm btn-sm-primary">Scan Network Now</button>
+          <button type="button" id="peerDrawerOpenLanBtn" class="btn-sm">Open Full LAN Hub</button>
+        </div>
+        <div id="peerDrawerList" class="peer-drawer-list"></div>
+      </div>
+    </div>
+
+    <!-- 6. Official Director Signature & Hospital Seal Modal -->
+    <div id="directorSignModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="directorSignTitle">
+      <form id="directorSignForm" class="modal-card">
+        <div class="flex-between mb-12">
+          <div>
+            <h3 id="directorSignTitle" class="section-heading">Apply Official Director Signature &amp; Seal</h3>
+            <div class="row-sub">Stamps verified Director signature + hospital round seal and finalizes with Ed25519</div>
+          </div>
+          <button type="button" id="closeDirectorSignBtn" class="btn-sm">Close</button>
+        </div>
+        <label for="dirSignName">Director / Signatory Full Name</label>
+        <input id="dirSignName" required placeholder="Dr. Paul Director" />
+        <label for="dirSignRoleTitle">Official Title</label>
+        <input id="dirSignRoleTitle" required placeholder="Hospital / Medical Director" />
+        <label for="dirSignNote">Approval Note (Optional)</label>
+        <input id="dirSignNote" placeholder="e.g. Approved for release &amp; official hospital seal applied" />
+        <div class="sig-pad-wrap mb-12">
+          <div class="kv-label">Signature Preview (or upload override image)</div>
+          <img id="dirSignPreviewImg" class="sig-preview-img hidden" alt="Director signature preview" />
+          <div id="dirSignMissingWarn" class="alert warn hidden">
+            No saved Director signature found yet. Upload a PNG/JPG below or configure one in Branding &amp; Letterhead.
+          </div>
+          <input id="dirSignUploadFile" type="file" accept="image/png,image/jpeg,image/webp" />
+        </div>
+        <label class="check-row">
+          <input id="dirSignIncludeSeal" type="checkbox" checked />
+          <span>Stamp official hospital round seal alongside Director signature</span>
+        </label>
+        <button type="submit" class="primary mt-8">Apply Official Director Signature &amp; Seal</button>
+      </form>
+    </div>
+
+    <!-- 7. Full-Screen Web Admin Fleet Governance Lock / Approval Gate -->
+    <div id="fleetLockGate" class="fleet-lock-gate hidden no-print" role="alertdialog" aria-modal="true" aria-labelledby="fleetLockTitle">
+      <div class="fleet-lock-card">
+        <span id="fleetLockBadge" class="status-tag mono">PENDING APPROVAL</span>
+        <h2 id="fleetLockTitle" class="fleet-lock-title">Web Admin Approval Required</h2>
+        <p id="fleetLockReason" class="fleet-lock-reason">
+          Your Hospital Web Administrator controls access to this desktop installation.
+        </p>
+        <div id="fleetLockWsId" class="fleet-lock-meta mono">Workstation ID: —</div>
+        <button type="button" id="fleetLockRefreshBtn" class="btn-sm btn-sm-primary mt-12">
+          Check Approval &amp; Access Status Now
+        </button>
+      </div>
+    </div>
+
     <div id="opesToastContainer" class="opes-toast-container" aria-live="polite"></div>
 
+    <script src="./paper-engine.js"></script>
+    <script src="./v110-modules.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

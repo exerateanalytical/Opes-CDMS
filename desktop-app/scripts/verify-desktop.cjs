@@ -49,17 +49,22 @@ async function run() {
     'electron/license.cjs',
     'electron/sync.cjs',
     'electron/lan-peer.cjs',
+    'electron/fleet.cjs',
     'electron/updater.cjs',
     'electron/xlsx-export.cjs',
     'electron/splash.html',
     'renderer/index.html',
     'renderer/styles.css',
+    'renderer/paper-engine.js',
+    'renderer/v110-modules.js',
     'renderer/app.js',
   ].forEach(mustExist);
 
-  // 2. Verify renderer HTML IDs vs app.js references, CSP, and IPC bridge parity
+  // 2. Verify renderer HTML IDs vs app.js + v110-modules.js references, CSP, and IPC bridge parity
   const html = fs.readFileSync(path.join(ROOT, 'renderer/index.html'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'renderer/app.js'), 'utf8');
+  const v110Js = fs.readFileSync(path.join(ROOT, 'renderer/v110-modules.js'), 'utf8');
+  const combinedRendererJs = appJs + '\n' + v110Js;
   const preloadJs = fs.readFileSync(path.join(ROOT, 'electron/preload.js'), 'utf8');
   const mainJs = fs.readFileSync(path.join(ROOT, 'electron/main.cjs'), 'utf8');
 
@@ -68,14 +73,14 @@ async function run() {
   assert.ok(mainJs.includes('preload.js'), 'main.cjs must reference electron/preload.js');
 
   const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
-  const jsIds = [...new Set([...appJs.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]))];
+  const jsIds = [...new Set([...combinedRendererJs.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]))];
   const missingIds = jsIds.filter((id) => !htmlIds.has(id));
-  assert.deepEqual(missingIds, [], `DOM IDs referenced in app.js missing from index.html: ${missingIds.join(', ')}`);
+  assert.deepEqual(missingIds, [], `DOM IDs referenced in renderer JS missing from index.html: ${missingIds.join(', ')}`);
 
   const preloadMethods = new Set([...preloadJs.matchAll(/^\s{2}([a-zA-Z0-9_]+):/gm)].map((m) => m[1]));
-  const appCalls = [...new Set([...appJs.matchAll(/window\.opesDesktop\.([a-zA-Z0-9_]+)/g)].map((m) => m[1]))];
+  const appCalls = [...new Set([...combinedRendererJs.matchAll(/window\.opesDesktop\.([a-zA-Z0-9_]+)/g)].map((m) => m[1]))];
   const missingMethods = appCalls.filter((m) => !preloadMethods.has(m));
-  assert.deepEqual(missingMethods, [], `app.js calls missing from preload.js: ${missingMethods.join(', ')}`);
+  assert.deepEqual(missingMethods, [], `Renderer calls missing from preload.js: ${missingMethods.join(', ')}`);
 
   const ipcHandlers = new Set([...mainJs.matchAll(/ipcMain\.handle\('([^']+)'/g)].map((m) => m[1]));
   const preloadInvokes = [...new Set([...preloadJs.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((m) => m[1]))];
@@ -611,15 +616,97 @@ async function run() {
     assert.equal(restored.accepted.length, 1);
     assert.equal(db.listLocalDocuments(20).length, 1);
 
+    // v1.1.0 Feature Verification: Hospital Branding, Staff Sign-Up + Password + Signature, Director Sign-Off, Versions/Comments, Shared Lifecycle & Fleet State
+    const savedBrand = db.saveHospitalBranding(
+      {
+        hospitalName: 'Saint Padre Pio Regional Hospital',
+        primaryColor: '#0A4D68',
+        accentColor: '#088395',
+        headerLayout: 'CENTERED',
+        mohLicenseNumber: 'MOH-CM-2026-991',
+        footerDisclaimer: 'Official Sealed Medical Document',
+      },
+      'dir.paul',
+    );
+    assert.equal(savedBrand.hospitalName, 'Saint Padre Pio Regional Hospital');
+    assert.equal(savedBrand.primaryColor, '#0A4D68');
+    assert.equal(db.getHospitalBranding().headerLayout, 'CENTERED');
+
+    const dummyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const signedUp = db.signUpLocalStaff({
+      fullName: 'Dr. Paul Director',
+      role: 'DIRECTOR',
+      department: 'Administration',
+      username: 'dir.paul.v110',
+      password: 'SecureHospitalPassword123',
+      pin: '5544',
+      signatureDataUrl: dummyPng,
+    });
+    assert.equal(signedUp.username, 'dir.paul.v110');
+    assert.equal(signedUp.role, 'DIRECTOR');
+    const pwdAuth = db.signInStaffPassword({username: 'dir.paul.v110', password: 'SecureHospitalPassword123'});
+    assert.ok(pwdAuth && pwdAuth.username === 'dir.paul.v110', 'Staff password sign-in must authenticate cleanly');
+    const prof = db.getStaffProfile('dir.paul.v110');
+    assert.equal(prof.signatureDataUrl, dummyPng, 'Director uploaded signature must persist in staff profile');
+
+    // Document Version History, Threaded Comments & Director Signature Stamping
+    db.addDocumentComment(savedV1.uid, {
+      actor: 'dir.paul.v110',
+      role: 'DIRECTOR',
+      text: 'Reviewed clinical findings — approved for release.',
+    });
+    assert.ok(db.listDocumentComments(savedV1.uid).length >= 1, 'Document comments must persist');
+    const dirSigned = db.applyDirectorSignatureToDocument(savedV1.uid, {
+      actor: 'dir.paul.v110',
+      actorName: 'Dr. Paul Director',
+      role: 'DIRECTOR',
+      title: 'Hospital Medical Director',
+      signatureDataUrl: dummyPng,
+      includeSeal: true,
+      note: 'Official Director endorsement',
+      finalize: true,
+      trustAuthority: trust,
+    });
+    assert.equal(dirSigned.document.status, 'FINALIZED');
+    assert.equal(dirSigned.document.formData.__directorSignoff.signatureDataUrl, dummyPng);
+    assert.ok(db.listDocumentVersions(savedV1.uid).length >= 1, 'Document version history must record snapshots');
+
+    // Shared Folder 5-Step Lifecycle Verification
+    db.addSharedFolderItem({
+      id: 'SHF-LC-01',
+      filename: 'Proforma-Surgery.pdf',
+      storedName: 'SHF-LC-01.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 1200,
+      sha256: 'd'.repeat(64),
+      fromActor: 'fin.cashier',
+      fromRole: 'FINANCE_BILLING',
+      targetDesk: 'DIRECTOR',
+      status: 'OPEN',
+    });
+    db.setSharedOriginComputer('SHF-LC-01', 'CASH-DESK-PC-01');
+    db.updateSharedLifecycle('SHF-LC-01', {stage: 'ACKNOWLEDGED', actor: 'dir.paul.v110', role: 'DIRECTOR'});
+    assert.equal(db.getSharedFolderItem('SHF-LC-01').lifecycle.lifecycleStage, 'ACKNOWLEDGED');
+    db.updateSharedLifecycle('SHF-LC-01', {stage: 'DIRECTOR_SIGNED', actor: 'dir.paul.v110', role: 'DIRECTOR', directorSigned: true});
+    assert.equal(db.getSharedFolderItem('SHF-LC-01').lifecycle.lifecycleStage, 'DIRECTOR_SIGNED');
+    db.updateSharedLifecycle('SHF-LC-01', {stage: 'TREATED', actor: 'dir.paul.v110', role: 'DIRECTOR'});
+    assert.equal(db.getSharedFolderItem('SHF-LC-01').lifecycle.lifecycleStage, 'TREATED');
+    db.deleteSharedFolderItem('SHF-LC-01', 'dir.paul.v110');
+
+    // Fleet Governance State Persistence
+    db.saveFleetState({approvalStatus: 'LOCKED', statusReason: 'Audit hold'});
+    assert.equal(db.getFleetState().approvalStatus, 'LOCKED');
+    db.saveFleetState({approvalStatus: 'APPROVED', statusReason: ''});
+
     // Auto-Updater Service verification (enabled by default, semver comparison, clean loop start/stop)
     const updSvc = new DesktopUpdateService({
-      app: {isPackaged: false, getVersion: () => '1.0.6'},
+      app: {isPackaged: false, getVersion: () => '1.1.0'},
       appRoot: ROOT,
       localDb: db,
-      getConfig: () => ({version: '1.0.6', syncEndpoint: 'https://opescdms.com'}),
+      getConfig: () => ({version: '1.1.0', syncEndpoint: 'https://opescdms.com'}),
     });
     assert.equal(updSvc.isAutoCheckEnabled(), true, 'Auto-updates must be enabled by default');
-    assert.equal(compareSemver('1.0.7', '1.0.6'), 1, 'Semver comparison must detect newer version');
+    assert.equal(compareSemver('1.1.1', '1.1.0'), 1, 'Semver comparison must detect newer version');
     updSvc.setAutoCheckEnabled(false);
     assert.equal(updSvc.isAutoCheckEnabled(), false);
     updSvc.setAutoCheckEnabled(true);
@@ -634,7 +721,7 @@ async function run() {
 
     db.close();
     console.log(
-      `[OPES-VERIFY] PASS v1.0.6 · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified`,
+      `[OPES-VERIFY] PASS v1.1.0 · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified`,
     );
   } finally {
     fs.rmSync(tmpDir, {recursive: true, force: true});

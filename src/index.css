@@ -1,29 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Manrope", system-ui, sans-serif;
-  --font-sans: "Public Sans", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, -apple-system, Arial, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   /* Canonical OPES CDMS Enterprise Palette (WCAG 2.1 AA+ on #FFFFFF / #F8FAFC) */
-  --color-navy: #0F2942;
-  --color-navy-hover: #173A5C;
+  --color-navy: #073656;
+  --color-navy-hover: #0B3F63;
   --color-teal-clinical: #0F6B66;
   --color-teal-clinical-hover: #0B524E;
   --color-canvas: #FFFFFF;
   --color-border-hairline: #DCE7F3;
-  /* Comfortable enterprise clinical type scale — default 19px body (zero eye strain) */
-  --text-xs: 0.90625rem;
+  /* Exact desktop type scale matching saintpadrepiohospital.com/login (Inter, 16px body / 14px helper / 20px section / 28px page title) */
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
-  --text-sm: 1.03125rem;
+  --text-sm: 0.875rem;
   --text-sm--line-height: 1.5;
-  --text-base: 1.1875rem;
+  --text-base: 1rem;
   --text-base--line-height: 1.55;
-  --text-lg: 1.3125rem;
-  --text-lg--line-height: 1.4;
-  --text-xl: 1.5rem;
-  --text-xl--line-height: 1.3;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.35;
   --text-2xl: 1.75rem;
-  --text-2xl--line-height: 1.25;
+  --text-2xl--line-height: 1.22;
 }
 
 @layer base {
@@ -36,27 +36,37 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* User-selectable reading sizes (persisted in localStorage; default is large = 19px) */
+  /* User-selectable reading sizes (persisted in localStorage; default standard = 16px body) */
   html[data-text-scale="standard"] {
     --text-xs: 0.8125rem;
-    --text-sm: 0.9375rem;
+    --text-sm: 0.875rem;
     --text-base: 1rem;
     --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.75rem;
+  }
+
+  html[data-text-scale="large"] {
+    --text-xs: 0.875rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1.0625rem;
+    --text-lg: 1.1875rem;
     --text-xl: 1.375rem;
-    --text-2xl: 1.625rem;
+    --text-2xl: 1.875rem;
   }
 
   html[data-text-scale="xlarge"] {
-    --text-xs: 0.96875rem;
-    --text-sm: 1.09375rem;
-    --text-base: 1.25rem;
-    --text-lg: 1.375rem;
-    --text-xl: 1.625rem;
-    --text-2xl: 1.875rem;
+    --text-xs: 0.9375rem;
+    --text-sm: 1rem;
+    --text-base: 1.125rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5rem;
+    --text-2xl: 2rem;
   }
 
   body {
     background-color: #FFFFFF;
+    font-family: var(--font-sans);
     font-size: var(--text-base);
     line-height: 1.55;
   }
@@ -396,6 +406,35 @@
   animation: splashProgressFill 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Crisp animating clinical ECG pulse line (zero glow, flat stroke) */
+@keyframes ecgPulseRun {
+  0% {
+    stroke-dashoffset: 180;
+  }
+  100% {
+    stroke-dashoffset: -1420;
+  }
+}
+
+.ecg-pulse-runner {
+  stroke-dasharray: 180 1420;
+  animation: ecgPulseRun 3.2s linear infinite;
+}
+
+.ecg-pulse-runner-compact {
+  stroke-dasharray: 76 524;
+  animation: ecgPulseRunCompact 2.1s linear infinite;
+}
+
+@keyframes ecgPulseRunCompact {
+  0% {
+    stroke-dashoffset: 76;
+  }
+  100% {
+    stroke-dashoffset: -524;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-slide-enter,
   .hero-image-enter,
@@ -407,7 +446,9 @@
   .mobile-sheet-enter,
   .mobile-drawer-enter,
   .splash-reveal,
-  .splash-progress-fill {
+  .splash-progress-fill,
+  .ecg-pulse-runner,
+  .ecg-pulse-runner-compact {
     animation: none !important;
     transition: none !important;
   }

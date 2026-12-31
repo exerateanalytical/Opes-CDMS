@@ -27,10 +27,10 @@ try {
   if (savedTextScale === 'standard' || savedTextScale === 'large' || savedTextScale === 'xlarge') {
     document.documentElement.dataset.textScale = savedTextScale;
   } else {
-    document.documentElement.dataset.textScale = 'large';
+    document.documentElement.dataset.textScale = 'standard';
   }
 } catch {
-  document.documentElement.dataset.textScale = 'large';
+  document.documentElement.dataset.textScale = 'standard';
 }
 
 createRoot(document.getElementById('root')!).render(

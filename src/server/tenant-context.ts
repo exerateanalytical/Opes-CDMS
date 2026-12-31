@@ -266,6 +266,8 @@ export function buildPostgresRlsMigrationSql(): string {
     'clinical_studies',
     'critical_value_alerts',
     'department_overrides',
+    'desktop_licenses',
+    'desktop_workstations',
     'developer_api_keys',
     'dicom_study_links',
     'document_instances',

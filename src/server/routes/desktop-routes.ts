@@ -15,13 +15,23 @@ import JSZip from 'jszip';
 import {and, desc, eq, gt, inArray, isNull, or} from 'drizzle-orm';
 import {z} from 'zod';
 import {db} from '../../db/index.ts';
-import {departments, documentAcls, documentInstances, documentTemplates, documentVersions} from '../../db/schema.ts';
+import {
+  DEFAULT_DESKTOP_WORKSTATION_POLICY,
+  departments,
+  desktopWorkstations,
+  documentAcls,
+  documentInstances,
+  documentTemplates,
+  documentVersions,
+  opsSettings,
+  type DesktopWorkstationPolicy,
+} from '../../db/schema.ts';
 import {requireAuth, type AuthRequest} from '../../middleware/auth.ts';
 import {appendChainedAuditEvent} from '../audit-chain.ts';
 import {checkResourceAclAccess} from '../enterprise-dms-repository.ts';
 import {getOpsSettings} from '../ops-repository.ts';
-import {upsertUser} from '../repository.ts';
-import {getCurrentTenantId} from '../tenant-context.ts';
+import {getHospitalBranding, updateHospitalBranding, upsertUser} from '../repository.ts';
+import {getCurrentTenantId, getCurrentTenantScope} from '../tenant-context.ts';
 import {canAccessSensitiveDept} from '../../shared/permissions.ts';
 import {
   DEFAULT_DESKTOP_SYNC_ENDPOINT,
@@ -1176,6 +1186,634 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
       nextCheckInDueAt: nextCheckInAt,
       message: 'Account verified and offline sync window reset for 7 days.',
     });
+  });
+
+  // ===========================================================================
+  // DESKTOP FLEET GOVERNANCE & REMOTE WORKSTATION ACCESS CONTROL
+  // ===========================================================================
+  const fleetHeartbeatSchema = z.object({
+    workstationId: z.string().trim().min(4).max(128),
+    hostname: z.string().trim().min(1).max(160).optional().default('Desktop Workstation'),
+    osPlatform: z.string().trim().max(40).optional().default('win32'),
+    osRelease: z.string().trim().max(80).optional().default(''),
+    appVersion: z.string().trim().max(32).optional().default(DESKTOP_APP_VERSION),
+    lastUserName: z.string().trim().max(120).optional().default(''),
+    lastUserRole: z.string().trim().max(64).optional().default(''),
+    lanHubActive: z.boolean().optional().default(false),
+    connectedPeersCount: z.number().int().min(0).max(500).optional().default(0),
+    brandingVersionApplied: z.string().trim().max(80).optional().default(''),
+    ackCommandNonce: z.string().trim().max(80).optional().default(''),
+  });
+
+  const fleetActionSchema = z.object({
+    action: z.enum([
+      'APPROVE',
+      'LOCK',
+      'SUSPEND',
+      'REVOKE',
+      'FORCE_LOGOUT',
+      'WIPE_LOCAL_DATA',
+      'PUSH_BRANDING',
+      'DELETE',
+    ]),
+    reason: z.string().trim().max(300).optional().default(''),
+  });
+
+  const fleetPolicySchema = z.object({
+    allowedDepartments: z.array(z.string().trim().min(1).max(24)).max(64).optional().default([]),
+    canPrint: z.boolean().optional().default(true),
+    canExportPdf: z.boolean().optional().default(true),
+    canUseStudio: z.boolean().optional().default(true),
+    canUseLan: z.boolean().optional().default(true),
+    canSignUpStaff: z.boolean().optional().default(true),
+    offlineMaxDays: z.number().int().min(1).max(365).optional().default(7),
+  });
+
+  const safeImageOrAssetUrl = z
+    .string()
+    .max(2_800_000)
+    .refine(
+      (v) =>
+        v === '' ||
+        v.startsWith('/assets/') ||
+        /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v),
+      'Image must be a valid PNG, JPEG, WebP, or SVG data URL.',
+    );
+
+  const desktopBrandingPatchSchema = z.object({
+    hospitalName: z.string().trim().min(2).max(160).optional(),
+    tagline: z.string().trim().max(200).optional(),
+    address: z.string().trim().max(300).optional(),
+    phone: z.string().trim().max(80).optional(),
+    emergencyPhone: z.string().trim().max(80).optional(),
+    email: z.string().trim().max(160).optional(),
+    website: z.string().trim().max(160).optional(),
+    licenseNumber: z.string().trim().max(120).optional(),
+    authorizationNumber: z.string().trim().max(120).optional(),
+    regionalDelegation: z.string().trim().max(160).optional(),
+    healthDistrict: z.string().trim().max(160).optional(),
+    healthArea: z.string().trim().max(160).optional(),
+    facilityCategory: z.string().trim().max(120).optional(),
+    facilityStatus: z.string().trim().max(120).optional(),
+    primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+    accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+    logoDataUrl: safeImageOrAssetUrl.optional(),
+    watermarkDataUrl: safeImageOrAssetUrl.optional(),
+    watermarkEnabled: z.boolean().optional(),
+    watermarkOpacity: z.number().int().min(1).max(25).optional(),
+    signatureDataUrl: safeImageOrAssetUrl.optional(),
+    signatureName: z.string().trim().max(140).optional(),
+    signatureTitle: z.string().trim().max(140).optional(),
+    stampDataUrl: safeImageOrAssetUrl.optional(),
+    certificateLogoDataUrl: safeImageOrAssetUrl.optional(),
+    headerLayout: z.enum(['CLASSIC', 'CENTERED', 'MINIMAL']).optional(),
+    defaultPaperSize: z.enum(['A4', 'A5', 'A6', 'THERMAL_80', 'THERMAL_58', 'LONG_3X', 'LONG_4X']).optional(),
+    footerDisclaimer: z.string().trim().max(400).optional(),
+  });
+
+  function canAdminAccessWorkstation(
+    rowTenantId: number | null,
+    callerTenantId: number | null,
+    isPrimaryTenant: boolean,
+  ): boolean {
+    if (callerTenantId === null) return true;
+    if (rowTenantId === null) return isPrimaryTenant;
+    return rowTenantId === callerTenantId;
+  }
+
+  // Workstation heartbeat: registers installed machine, acknowledges completed commands, returns live policy + hospital branding
+  router.post('/api/v1/desktop/fleet/heartbeat', requireAuth, desktopSyncLimiter, async (req: AuthRequest, res) => {
+    const parsed = fleetHeartbeatSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      res.status(400).json({error: parsed.error.issues[0]?.message || 'Invalid workstation heartbeat.'});
+      return;
+    }
+
+    try {
+      const actor = actorFromReq(req);
+      const tenantId = getCurrentTenantId();
+      const scope = getCurrentTenantScope();
+      const now = new Date();
+      const clientIp =
+        String(req.headers['x-forwarded-for'] || '')
+          .split(',')[0]
+          ?.trim() ||
+        req.socket.remoteAddress ||
+        '';
+
+      const [existing] = await db
+        .select()
+        .from(desktopWorkstations)
+        .where(eq(desktopWorkstations.workstationId, parsed.data.workstationId))
+        .limit(1);
+
+      let workstation = existing;
+      if (!workstation) {
+        const [opsRow] = await db.select().from(opsSettings).where(eq(opsSettings.slug, 'default')).limit(1);
+        const requireApproval = Boolean(opsRow?.requireDesktopApproval);
+        const initialStatus = requireApproval ? 'PENDING_APPROVAL' : 'APPROVED';
+        const [inserted] = await db
+          .insert(desktopWorkstations)
+          .values({
+            workstationId: parsed.data.workstationId,
+            tenantId,
+            hospitalSlug: tenantId ? `tenant-${tenantId}` : 'default',
+            hostname: parsed.data.hostname,
+            osPlatform: parsed.data.osPlatform,
+            osRelease: parsed.data.osRelease,
+            appVersion: parsed.data.appVersion,
+            lastUserEmail: actor.email,
+            lastUserName: parsed.data.lastUserName || actor.name,
+            lastUserRole: parsed.data.lastUserRole || String(req.user?.['role'] || ''),
+            lastIp: clientIp.slice(0, 64),
+            lanHubActive: parsed.data.lanHubActive,
+            connectedPeersCount: parsed.data.connectedPeersCount,
+            approvalStatus: initialStatus,
+            statusReason: requireApproval
+              ? 'New workstation awaiting hospital administrator approval on the Web console.'
+              : '',
+            policyJson: DEFAULT_DESKTOP_WORKSTATION_POLICY,
+            brandingVersionApplied: parsed.data.brandingVersionApplied,
+            lastHeartbeatAt: now,
+            approvedBy: requireApproval ? '' : 'auto-policy',
+            approvedAt: requireApproval ? null : now,
+            updatedAt: now,
+          })
+          .returning();
+        workstation = inserted;
+
+        await appendChainedAuditEvent({
+          action: 'DESKTOP_WORKSTATION_REGISTERED',
+          actorName: actor.name,
+          actorEmail: actor.email,
+          details: {
+            workstationId: workstation.workstationId,
+            hostname: workstation.hostname,
+            osPlatform: workstation.osPlatform,
+            appVersion: workstation.appVersion,
+            initialStatus,
+          },
+        }).catch(() => {});
+      } else {
+        if (!canAdminAccessWorkstation(workstation.tenantId, tenantId, Boolean(scope?.isPrimaryTenant ?? true))) {
+          res.status(403).json({error: 'Workstation belongs to another hospital tenant.'});
+          return;
+        }
+        const ackMatched =
+          Boolean(parsed.data.ackCommandNonce) &&
+          parsed.data.ackCommandNonce === workstation.commandNonce &&
+          workstation.pendingCommand !== 'NONE';
+
+        const [updated] = await db
+          .update(desktopWorkstations)
+          .set({
+            hostname: parsed.data.hostname,
+            osPlatform: parsed.data.osPlatform,
+            osRelease: parsed.data.osRelease,
+            appVersion: parsed.data.appVersion,
+            lastUserEmail: actor.email,
+            lastUserName: parsed.data.lastUserName || actor.name,
+            lastUserRole: parsed.data.lastUserRole || String(req.user?.['role'] || ''),
+            lastIp: clientIp.slice(0, 64),
+            lanHubActive: parsed.data.lanHubActive,
+            connectedPeersCount: parsed.data.connectedPeersCount,
+            brandingVersionApplied: parsed.data.brandingVersionApplied || workstation.brandingVersionApplied,
+            pendingCommand: ackMatched ? 'NONE' : workstation.pendingCommand,
+            lastCommandAckNonce: ackMatched ? parsed.data.ackCommandNonce : workstation.lastCommandAckNonce,
+            lastHeartbeatAt: now,
+            updatedAt: now,
+          })
+          .where(eq(desktopWorkstations.id, workstation.id))
+          .returning();
+        workstation = updated;
+
+        if (ackMatched) {
+          await appendChainedAuditEvent({
+            action: 'DESKTOP_WORKSTATION_COMMAND_ACK',
+            actorName: actor.name,
+            actorEmail: actor.email,
+            details: {
+              workstationId: workstation.workstationId,
+              hostname: workstation.hostname,
+              acknowledgedCommand: existing.pendingCommand,
+              nonce: parsed.data.ackCommandNonce,
+            },
+          }).catch(() => {});
+        }
+      }
+
+      const branding = await getHospitalBranding(tenantId);
+      res.json({
+        serverTime: now.toISOString(),
+        workstationId: workstation.workstationId,
+        approvalStatus: workstation.approvalStatus,
+        statusReason: workstation.statusReason,
+        policy: workstation.policyJson || DEFAULT_DESKTOP_WORKSTATION_POLICY,
+        pendingCommand: workstation.pendingCommand,
+        commandNonce: workstation.commandNonce,
+        branding,
+      });
+    } catch {
+      res.status(500).json({error: 'Unable to process desktop workstation heartbeat.'});
+    }
+  });
+
+  // Web Admin Fleet Console: list all installed desktop workstations for this hospital
+  router.get('/api/v1/desktop/fleet/workstations', requireAuth, async (req: AuthRequest, res) => {
+    if (!isAdminUser(req)) {
+      res.status(403).json({error: 'Administrator privileges required to view installed workstations.'});
+      return;
+    }
+    try {
+      const tenantId = getCurrentTenantId();
+      const scope = getCurrentTenantScope();
+      const isPrimary = Boolean(scope?.isPrimaryTenant ?? true);
+      const allRows = await db
+        .select()
+        .from(desktopWorkstations)
+        .orderBy(desc(desktopWorkstations.lastHeartbeatAt))
+        .limit(500);
+
+      const scopedRows = allRows.filter((row) => canAdminAccessWorkstation(row.tenantId, tenantId, isPrimary));
+      const [opsRow] = await db.select().from(opsSettings).where(eq(opsSettings.slug, 'default')).limit(1);
+      const nowMs = Date.now();
+
+      const workstations = scopedRows.map((w) => {
+        const lastMs = w.lastHeartbeatAt ? new Date(w.lastHeartbeatAt).getTime() : 0;
+        const isOnline = nowMs - lastMs <= 10 * 60_000;
+        return {
+          id: w.id,
+          workstationId: w.workstationId,
+          hostname: w.hostname,
+          osPlatform: w.osPlatform,
+          osRelease: w.osRelease,
+          appVersion: w.appVersion,
+          lastUserEmail: w.lastUserEmail,
+          lastUserName: w.lastUserName,
+          lastUserRole: w.lastUserRole,
+          lastIp: w.lastIp,
+          lanHubActive: w.lanHubActive,
+          connectedPeersCount: w.connectedPeersCount,
+          approvalStatus: w.approvalStatus,
+          statusReason: w.statusReason,
+          policy: w.policyJson || DEFAULT_DESKTOP_WORKSTATION_POLICY,
+          pendingCommand: w.pendingCommand,
+          brandingVersionApplied: w.brandingVersionApplied,
+          isOnline,
+          lastHeartbeatAt: w.lastHeartbeatAt,
+          approvedBy: w.approvedBy,
+          approvedAt: w.approvedAt,
+          createdAt: w.createdAt,
+        };
+      });
+
+      res.json({
+        requireDesktopApproval: Boolean(opsRow?.requireDesktopApproval),
+        summary: {
+          total: workstations.length,
+          online: workstations.filter((w) => w.isOnline).length,
+          approved: workstations.filter((w) => w.approvalStatus === 'APPROVED').length,
+          pendingApproval: workstations.filter((w) => w.approvalStatus === 'PENDING_APPROVAL').length,
+          restricted: workstations.filter((w) =>
+            ['LOCKED', 'SUSPENDED', 'REVOKED'].includes(w.approvalStatus),
+          ).length,
+        },
+        workstations,
+      });
+    } catch {
+      res.status(500).json({error: 'Unable to load installed desktop workstations.'});
+    }
+  });
+
+  // Web Admin Fleet Console: toggle global requirement for new-install approval
+  router.patch('/api/v1/desktop/fleet/settings', requireAuth, async (req: AuthRequest, res) => {
+    if (!isAdminUser(req)) {
+      res.status(403).json({error: 'Administrator privileges required.'});
+      return;
+    }
+    const parsed = z.object({requireDesktopApproval: z.boolean()}).safeParse(req.body || {});
+    if (!parsed.success) {
+      res.status(400).json({error: 'Invalid fleet settings payload.'});
+      return;
+    }
+    try {
+      const actor = actorFromReq(req);
+      const [row] = await db
+        .insert(opsSettings)
+        .values({
+          slug: 'default',
+          requireDesktopApproval: parsed.data.requireDesktopApproval,
+          updatedByEmail: actor.email,
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: opsSettings.slug,
+          set: {
+            requireDesktopApproval: parsed.data.requireDesktopApproval,
+            updatedByEmail: actor.email,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+
+      await appendChainedAuditEvent({
+        action: 'DESKTOP_FLEET_SETTINGS_UPDATED',
+        actorName: actor.name,
+        actorEmail: actor.email,
+        details: {requireDesktopApproval: row.requireDesktopApproval},
+      }).catch(() => {});
+
+      res.json({requireDesktopApproval: row.requireDesktopApproval});
+    } catch {
+      res.status(500).json({error: 'Unable to update desktop fleet approval settings.'});
+    }
+  });
+
+  // Web Admin Fleet Console: approve / lock / suspend / revoke / force-logout / remote-wipe / push-branding / delete
+  router.post(
+    '/api/v1/desktop/fleet/workstations/:workstationId/action',
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      if (!isAdminUser(req)) {
+        res.status(403).json({error: 'Administrator privileges required.'});
+        return;
+      }
+      const parsed = fleetActionSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        res.status(400).json({error: parsed.error.issues[0]?.message || 'Invalid workstation action.'});
+        return;
+      }
+      const workstationId = String(req.params['workstationId'] || '').trim();
+      if (!workstationId) {
+        res.status(400).json({error: 'Workstation ID is required.'});
+        return;
+      }
+
+      try {
+        const actor = actorFromReq(req);
+        const tenantId = getCurrentTenantId();
+        const scope = getCurrentTenantScope();
+        const [existing] = await db
+          .select()
+          .from(desktopWorkstations)
+          .where(eq(desktopWorkstations.workstationId, workstationId))
+          .limit(1);
+
+        if (!existing) {
+          res.status(404).json({error: 'Desktop workstation not found.'});
+          return;
+        }
+        if (!canAdminAccessWorkstation(existing.tenantId, tenantId, Boolean(scope?.isPrimaryTenant ?? true))) {
+          res.status(403).json({error: 'Cannot manage a workstation belonging to another hospital tenant.'});
+          return;
+        }
+
+        const now = new Date();
+        const nonce = crypto.randomBytes(12).toString('hex');
+        const {action, reason} = parsed.data;
+
+        if (action === 'DELETE') {
+          await db.delete(desktopWorkstations).where(eq(desktopWorkstations.id, existing.id));
+          await appendChainedAuditEvent({
+            action: 'DESKTOP_WORKSTATION_DELETED',
+            actorName: actor.name,
+            actorEmail: actor.email,
+            details: {workstationId: existing.workstationId, hostname: existing.hostname, reason},
+          }).catch(() => {});
+          res.json({deleted: true, workstationId: existing.workstationId});
+          return;
+        }
+
+        const patch: Partial<typeof desktopWorkstations.$inferInsert> = {
+          updatedAt: now,
+        };
+
+        if (action === 'APPROVE') {
+          patch.approvalStatus = 'APPROVED';
+          patch.statusReason = '';
+          patch.approvedBy = actor.email;
+          patch.approvedAt = now;
+          patch.pendingCommand = 'FORCE_SYNC_BRANDING';
+          patch.commandNonce = nonce;
+        } else if (action === 'LOCK') {
+          patch.approvalStatus = 'LOCKED';
+          patch.statusReason = reason || `Locked remotely by ${actor.name} (${actor.email}).`;
+          patch.pendingCommand = 'LOCK_NOW';
+          patch.commandNonce = nonce;
+        } else if (action === 'SUSPEND') {
+          patch.approvalStatus = 'SUSPENDED';
+          patch.statusReason = reason || `Suspended by ${actor.name} (${actor.email}).`;
+          patch.pendingCommand = 'LOCK_NOW';
+          patch.commandNonce = nonce;
+        } else if (action === 'REVOKE') {
+          patch.approvalStatus = 'REVOKED';
+          patch.statusReason = reason || `Access permanently revoked by ${actor.name} (${actor.email}).`;
+          patch.pendingCommand = 'FORCE_LOGOUT';
+          patch.commandNonce = nonce;
+        } else if (action === 'FORCE_LOGOUT') {
+          patch.pendingCommand = 'FORCE_LOGOUT';
+          patch.commandNonce = nonce;
+        } else if (action === 'WIPE_LOCAL_DATA') {
+          patch.approvalStatus = 'REVOKED';
+          patch.statusReason = reason || `Remote offline data wipe triggered by ${actor.name} (${actor.email}).`;
+          patch.pendingCommand = 'WIPE_LOCAL_DATA';
+          patch.commandNonce = nonce;
+        } else if (action === 'PUSH_BRANDING') {
+          patch.pendingCommand = 'FORCE_SYNC_BRANDING';
+          patch.commandNonce = nonce;
+        }
+
+        const [updated] = await db
+          .update(desktopWorkstations)
+          .set(patch)
+          .where(eq(desktopWorkstations.id, existing.id))
+          .returning();
+
+        await appendChainedAuditEvent({
+          action: `DESKTOP_WORKSTATION_${action}`,
+          actorName: actor.name,
+          actorEmail: actor.email,
+          details: {
+            workstationId: updated.workstationId,
+            hostname: updated.hostname,
+            approvalStatus: updated.approvalStatus,
+            pendingCommand: updated.pendingCommand,
+            reason,
+          },
+        }).catch(() => {});
+
+        res.json({
+          workstation: updated,
+          message: `Action ${action} queued for ${updated.hostname}.`,
+        });
+      } catch {
+        res.status(500).json({error: 'Unable to execute workstation control action.'});
+      }
+    },
+  );
+
+  // Web Admin Fleet Console: update per-workstation department, printing, export, Studio & LAN policy
+  router.put(
+    '/api/v1/desktop/fleet/workstations/:workstationId/policy',
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      if (!isAdminUser(req)) {
+        res.status(403).json({error: 'Administrator privileges required.'});
+        return;
+      }
+      const parsed = fleetPolicySchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        res.status(400).json({error: parsed.error.issues[0]?.message || 'Invalid workstation policy.'});
+        return;
+      }
+      const workstationId = String(req.params['workstationId'] || '').trim();
+      try {
+        const actor = actorFromReq(req);
+        const tenantId = getCurrentTenantId();
+        const scope = getCurrentTenantScope();
+        const [existing] = await db
+          .select()
+          .from(desktopWorkstations)
+          .where(eq(desktopWorkstations.workstationId, workstationId))
+          .limit(1);
+
+        if (!existing) {
+          res.status(404).json({error: 'Desktop workstation not found.'});
+          return;
+        }
+        if (!canAdminAccessWorkstation(existing.tenantId, tenantId, Boolean(scope?.isPrimaryTenant ?? true))) {
+          res.status(403).json({error: 'Cannot manage a workstation belonging to another hospital tenant.'});
+          return;
+        }
+
+        const nextPolicy: DesktopWorkstationPolicy = {
+          allowedDepartments: parsed.data.allowedDepartments.map((d) => d.toUpperCase()),
+          canPrint: parsed.data.canPrint,
+          canExportPdf: parsed.data.canExportPdf,
+          canUseStudio: parsed.data.canUseStudio,
+          canUseLan: parsed.data.canUseLan,
+          canSignUpStaff: parsed.data.canSignUpStaff,
+          offlineMaxDays: parsed.data.offlineMaxDays,
+        };
+        const nonce = crypto.randomBytes(12).toString('hex');
+
+        const [updated] = await db
+          .update(desktopWorkstations)
+          .set({
+            policyJson: nextPolicy,
+            pendingCommand: existing.pendingCommand === 'NONE' ? 'FORCE_SYNC_BRANDING' : existing.pendingCommand,
+            commandNonce: existing.pendingCommand === 'NONE' ? nonce : existing.commandNonce,
+            updatedAt: new Date(),
+          })
+          .where(eq(desktopWorkstations.id, existing.id))
+          .returning();
+
+        await appendChainedAuditEvent({
+          action: 'DESKTOP_WORKSTATION_POLICY_UPDATED',
+          actorName: actor.name,
+          actorEmail: actor.email,
+          details: {
+            workstationId: updated.workstationId,
+            hostname: updated.hostname,
+            policy: nextPolicy,
+          },
+        }).catch(() => {});
+
+        res.json({workstation: updated, policy: nextPolicy});
+      } catch {
+        res.status(500).json({error: 'Unable to save workstation policy.'});
+      }
+    },
+  );
+
+  // Web Admin Fleet Console: push latest hospital branding & policies to all approved workstations
+  router.post('/api/v1/desktop/fleet/push-branding-all', requireAuth, async (req: AuthRequest, res) => {
+    if (!isAdminUser(req)) {
+      res.status(403).json({error: 'Administrator privileges required.'});
+      return;
+    }
+    try {
+      const actor = actorFromReq(req);
+      const tenantId = getCurrentTenantId();
+      const scope = getCurrentTenantScope();
+      const isPrimary = Boolean(scope?.isPrimaryTenant ?? true);
+      const rows = await db.select().from(desktopWorkstations);
+      const targets = rows.filter(
+        (r) => canAdminAccessWorkstation(r.tenantId, tenantId, isPrimary) && r.approvalStatus === 'APPROVED',
+      );
+      const nonce = crypto.randomBytes(12).toString('hex');
+      const now = new Date();
+      for (const target of targets) {
+        if (target.pendingCommand === 'NONE' || target.pendingCommand === 'FORCE_SYNC_BRANDING') {
+          await db
+            .update(desktopWorkstations)
+            .set({pendingCommand: 'FORCE_SYNC_BRANDING', commandNonce: nonce, updatedAt: now})
+            .where(eq(desktopWorkstations.id, target.id));
+        }
+      }
+      await appendChainedAuditEvent({
+        action: 'DESKTOP_FLEET_BRANDING_PUSHED',
+        actorName: actor.name,
+        actorEmail: actor.email,
+        details: {targetCount: targets.length, nonce},
+      }).catch(() => {});
+
+      res.json({
+        pushedCount: targets.length,
+        nonce,
+        message: `Queued hospital branding and policy push to ${targets.length} active workstation(s).`,
+      });
+    } catch {
+      res.status(500).json({error: 'Unable to push branding across desktop fleet.'});
+    }
+  });
+
+  // Bidirectional Hospital Branding Sync for Desktop Branding Studio
+  router.get('/api/v1/desktop/branding', requireAuth, desktopSyncLimiter, async (_req: AuthRequest, res) => {
+    try {
+      const tenantId = getCurrentTenantId();
+      const branding = await getHospitalBranding(tenantId);
+      res.json({branding, syncedAt: new Date().toISOString()});
+    } catch {
+      res.status(500).json({error: 'Unable to load hospital branding.'});
+    }
+  });
+
+  router.put('/api/v1/desktop/branding', requireAuth, desktopSyncLimiter, async (req: AuthRequest, res) => {
+    const role = String(req.user?.['role'] || '').toUpperCase();
+    const canEdit = isAdminUser(req) || ['EXECUTIVE', 'DIRECTOR', 'MEDICAL_DIRECTOR', 'CMO'].includes(role);
+    if (!canEdit) {
+      res.status(403).json({error: 'Administrator or Director privileges required to update hospital branding.'});
+      return;
+    }
+    const parsed = desktopBrandingPatchSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      res.status(400).json({error: parsed.error.issues[0]?.message || 'Invalid hospital branding payload.'});
+      return;
+    }
+    try {
+      const actor = actorFromReq(req);
+      const tenantId = getCurrentTenantId();
+      const current = await getHospitalBranding(tenantId);
+      const merged = {...current, ...parsed.data};
+      const updated = await updateHospitalBranding(merged, tenantId);
+
+      await appendChainedAuditEvent({
+        action: 'DESKTOP_BRANDING_UPDATED',
+        actorName: actor.name,
+        actorEmail: actor.email,
+        details: {
+          hospitalName: updated.hospitalName,
+          primaryColor: updated.primaryColor,
+          accentColor: updated.accentColor,
+          headerLayout: updated.headerLayout,
+        },
+      }).catch(() => {});
+
+      res.json({branding: updated, syncedAt: new Date().toISOString()});
+    } catch {
+      res.status(500).json({error: 'Unable to save hospital branding.'});
+    }
   });
 
   return router;

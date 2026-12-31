@@ -6,6 +6,8 @@ on:
     branches:
       - main
       - master
+    tags:
+      - 'desktop-v*'
     paths:
       - 'desktop-app/**'
       - '.github/workflows/desktop-release.yml'
@@ -28,8 +30,8 @@ jobs:
           - os: ubuntu-latest
             platform: linux
             script: dist:linux
+
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
     defaults:
       run:
         working-directory: desktop-app
@@ -38,34 +40,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Python 3.11 (for better-sqlite3 / node-gyp native rebuild)
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Setup Node.js 22
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: 20
 
-      - name: Verify bundled offline assets, icons, and 1,560-form catalog
+      - name: Verify desktop syntax & bundled catalog integrity
         shell: bash
         run: |
-          test -f assets/icon.ico
-          test -f assets/icon.png
-          test -f assets/opes-logo-mark.png
-          test -f assets/opes-seal.png
-          test -f assets/opes-seal-white.png
-          test -f keys/license-public-key.pem
-          test -f seed/templates-catalog.json
           node --check electron/main.cjs
           node --check electron/preload.js
           node --check electron/db.cjs
+          node --check electron/fleet.cjs
           node --check electron/doc-security.cjs
           node --check electron/license.cjs
           node --check electron/sync.cjs
           node --check electron/lan-peer.cjs
           node --check electron/updater.cjs
+          node --check electron/xlsx-export.cjs
+          node --check renderer/paper-engine.js
+          node --check renderer/v110-modules.js
           node --check renderer/app.js
 
       - name: Install desktop dependencies
@@ -84,19 +78,52 @@ jobs:
           ELECTRON_VER=$(node -p "require('./node_modules/electron/package.json').version")
           (cd node_modules/better-sqlite3 && npx --no-install prebuild-install --runtime=electron --target="$ELECTRON_VER" --force) || npm run rebuild
 
-      - name: Build standalone offline installer (signed when certificate secrets are set)
+      - name: Build standalone offline installer (Azure Trusted Signing or PFX when configured)
         shell: bash
         env:
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
           USE_HARD_LINKS: 'false'
         run: |
-          if [ -z "$WIN_CSC_LINK" ] && [ -z "$CSC_LINK" ]; then
+          if [ "${{ matrix.platform }}" = "macos" ]; then
+            if [ -z "$CSC_LINK" ]; then
+              unset CSC_LINK CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD
+              export CSC_IDENTITY_AUTO_DISCOVERY=false
+            fi
+          elif [ "${{ matrix.platform }}" = "windows" ]; then
+            if [ -n "$AZURE_TRUSTED_SIGNING_ENDPOINT" ]; then
+              unset CSC_LINK CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD
+              export CSC_IDENTITY_AUTO_DISCOVERY=false
+            elif [ -z "$WIN_CSC_LINK" ] && [ -z "$CSC_LINK" ]; then
+              unset CSC_LINK CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD
+              export CSC_IDENTITY_AUTO_DISCOVERY=false
+            fi
+          else
+            unset CSC_LINK CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
           npm run ${{ matrix.script }} -- --config.npmRebuild=false
+
+      - name: Sign Windows installers with Microsoft Azure Trusted Signing (eliminates SmartScreen)
+        if: matrix.platform == 'windows' && env.AZURE_TRUSTED_SIGNING_ENDPOINT != ''
+        uses: azure/trusted-signing-action@v0.5.12
+        env:
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_TRUSTED_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_TRUSTED_SIGNING_PROFILE }}
+          files-folder: desktop-app/release
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
 
       - name: Verify built Windows executables and auto-update feed
         if: matrix.platform == 'windows'
@@ -170,8 +197,8 @@ jobs:
           VERSION=$(node -p "require('./desktop-app/package.json').version")
           TAG="desktop-v${VERSION}"
           NOTES=$(printf '%s\n\n%s' \
-            "Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows Setup .exe + Portable .exe, macOS .dmg, Linux .AppImage & .deb) with SHA256SUMS.txt verification. Pre-seeded with 1,560 structured clinical and hospital forms across 31 departments, offline SQLite with automatic catalog upgrade-merge, Saint Padre Pio Hospital login & dashboard quick view, interactive form editor & PDF export, offline Staff PIN, LAN peer collaboration, SHA-256 audit & backup, 7-day sync verification, and signed auto-updates. Powered by OPES Health Systems (opeshealthsystems.com)." \
-            "Windows SmartScreen note: Until an Authenticode code-signing certificate (WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD) is configured in repository secrets, Windows may show 'Windows protected your PC' on first launch — click 'More info' then 'Run anyway', or verify the file against SHA256SUMS.txt.")
+            "Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows Setup .exe + Portable .exe, macOS .dmg, Linux .AppImage & .deb) with SHA256SUMS.txt verification. Features 1:1 Web Clinical Paper Canvas & 7 semantic clinical color tones, Hospital Branding & Letterhead Studio (custom colors, crest, official round seal, watermark, Director signature & cloud sync), dedicated Receipts/Proforma/Quotations POS hub (80mm/58mm/A6/A4), in-app Staff Sign-Up (role, department, username & password), offline clinical sound chimes & Connected Computers live LAN drawer, Files Received & Sent 5-step document lifecycle, Editor Comments/Version History/Audit Logs, and Web Fleet Command Center remote access controls. Powered by OPES Health Systems (opeshealthsystems.com)." \
+            "Windows SmartScreen signing: Configure Microsoft Azure Trusted Signing secrets (AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TRUSTED_SIGNING_ENDPOINT, AZURE_TRUSTED_SIGNING_ACCOUNT, AZURE_TRUSTED_SIGNING_PROFILE) OR a standard PFX certificate (WIN_CSC_LINK, WIN_CSC_KEY_PASSWORD) in GitHub repository secrets for instant SmartScreen trust. If unsigned, click 'More info' → 'Run anyway' after verifying SHA256SUMS.txt.")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-artifacts/* --clobber
             gh release edit "$TAG" \

@@ -1,15 +1,15 @@
 /**
  * @module components/AppSplashScreen
  *
- * Serene, porcelain-white launch screen for OPES CDMS (Web, PWA & Desktop).
- * Lets the navy, gold, and teal shield emblem breathe cleanly without dark
- * boxes, divider rules, or fake loading stages. Fast (0.95s), click/Esc
- * dismissible, and respects prefers-reduced-motion.
+ * Clean, non-overlapping launch screen for OPES CDMS (Web, PWA & Desktop).
+ * Uses Inter typography, locked 1:1 emblem geometry (zero distortion or overlap),
+ * and an animating clinical ECG pulse line with zero glow. Click/Esc dismissible
+ * and respects prefers-reduced-motion.
  */
 import {useCallback, useEffect, useState} from 'react';
 import {OpesLogoMark} from './OpesBrandMark.tsx';
 
-const SPLASH_SESSION_KEY = 'opes_cdms_splash_seen_v3';
+const SPLASH_SESSION_KEY = 'opes_cdms_splash_seen_v4';
 
 interface AppSplashScreenProps {
   /** When true, displays immediately regardless of session history (for live preview/replay). */
@@ -23,7 +23,7 @@ interface AppSplashScreenProps {
 export function AppSplashScreen({
   forceVisible = false,
   onComplete,
-  subtitle = 'Clinical Documentation',
+  subtitle = 'Clinical Document Management System',
 }: AppSplashScreenProps) {
   const [visible, setVisible] = useState<boolean>(() => {
     if (forceVisible) return true;
@@ -60,11 +60,12 @@ export function AppSplashScreen({
       // Ignore restricted sessionStorage environments
     }
 
-    const fadeTimer = window.setTimeout(() => setFading(true), 780);
+    const displayMs = forceVisible ? 1800 : 1250;
+    const fadeTimer = window.setTimeout(() => setFading(true), displayMs);
     const hideTimer = window.setTimeout(() => {
       setVisible(false);
       onComplete?.();
-    }, 1020);
+    }, displayMs + 240);
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
@@ -79,7 +80,7 @@ export function AppSplashScreen({
       window.clearTimeout(hideTimer);
       window.removeEventListener('keydown', handleKey);
     };
-  }, [visible, onComplete, dismiss]);
+  }, [visible, forceVisible, onComplete, dismiss]);
 
   if (!visible) return null;
 
@@ -89,31 +90,57 @@ export function AppSplashScreen({
       aria-live="polite"
       aria-label="Launching OPES CDMS"
       onClick={dismiss}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-between bg-white text-navy px-6 py-9 safe-pt safe-pb select-none cursor-pointer transition-opacity duration-250 ${
+      className={`fixed inset-0 z-[9999] isolate grid grid-rows-[1fr_auto_1fr] items-center justify-items-center bg-white text-[#073656] px-6 py-8 overflow-hidden safe-pt safe-pb select-none cursor-pointer transition-opacity duration-200 ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      style={{
-        backgroundColor: '#ffffff',
-      }}
     >
-      <div aria-hidden="true" className="h-4" />
+      <div aria-hidden="true" />
 
-      <div className="flex flex-col items-center text-center splash-reveal">
-        <OpesLogoMark size={86} ariaLabel="OPES CDMS" />
-        <h1 className="mt-5 font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.02em] text-[#0B2239] leading-none">
-          OPES <span className="font-semibold text-slate-500">CDMS</span>
+      <div className="flex flex-col items-center justify-center text-center max-w-sm w-full splash-reveal">
+        <div className="w-24 h-24 shrink-0 flex items-center justify-center">
+          <OpesLogoMark size={96} className="w-24 h-24 aspect-square block shrink-0" ariaLabel="OPES CDMS" />
+        </div>
+
+        <h1 className="mt-5 font-sans text-[28px] font-extrabold tracking-[-0.02em] text-[#073656] leading-[1.15]">
+          OPES <span className="font-semibold text-[#526174]">CDMS</span>
         </h1>
-        <p className="mt-2 text-xs font-medium tracking-[0.06em] uppercase text-slate-400">
+
+        <p className="mt-2 font-sans text-[13px] font-medium text-[#526174] leading-snug">
           {subtitle}
         </p>
 
-        <div className="mt-7 w-28 h-[2px] rounded-full bg-slate-200/90 overflow-hidden">
-          <div className="h-full w-full bg-[#0D7A6E] splash-progress-fill" />
+        {/* Animating clinical ECG pulse line (replaces flat horizontal line, zero glow) */}
+        <div className="mt-6 w-64 max-w-full h-11 shrink-0 flex items-center justify-center" aria-hidden="true">
+          <svg
+            viewBox="0 0 320 44"
+            width="256"
+            height="44"
+            fill="none"
+            className="w-full h-11 block overflow-visible"
+          >
+            <path
+              d="M0 24 H92 L102 18 L110 24 H128 L135 31 L145 5 L155 39 L164 24 H186 L196 17 L206 24 H320"
+              stroke="#CBD5E1"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <path
+              className="ecg-pulse-runner-compact"
+              d="M0 24 H92 L102 18 L110 24 H128 L135 31 L145 5 L155 39 L164 24 H186 L196 17 L206 24 H320"
+              stroke="#073656"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </svg>
         </div>
       </div>
 
-      <p className="text-[11px] font-medium tracking-[0.02em] text-slate-400">
-        Powered by <span className="text-slate-600">OPES Health Systems</span>
+      <p className="self-end font-sans text-[12px] font-medium text-[#526174] leading-none">
+        Powered by <span className="font-semibold text-[#073656]">OPES Health Systems</span>
       </p>
     </div>
   );

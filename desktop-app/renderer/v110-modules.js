@@ -1,0 +1,1428 @@
+/**
+ * OPES CDMS Desktop v1.1.0 — Modular UI Controllers
+ *
+ * Implements:
+ * 1. Hospital Branding & Letterhead Studio (Logo, Official Seal, Watermark, Colors, 3 Layouts, Director Signature + Cloud Sync)
+ * 2. Dedicated Receipts, Proforma Invoices & Quotations Hub (6 one-click launchers + searchable Financial Ledger)
+ * 3. In-App Staff Sign-Up (Role, Department, Username, Password, Optional PIN & Signature) + My Personal/Director Signature Editor
+ * 4. Global Presence Strip, Connected Computers Slide-Over Drawer & Offline Clinical Sound Notifications
+ * 5. Editor Director Sign-Off Modal & Collapsible Collaboration Drawer (Threaded Comments, Version History & Audit Logs)
+ * 6. Shared Folder Files Received / Files Sent / Pending Director Tabs + "Received From" Provenance Banner & 5-Step Lifecycle Actions
+ * 7. Full-Screen Web Admin Fleet Lock Gate (PENDING_APPROVAL / LOCKED / SUSPENDED / REVOKED)
+ */
+'use strict';
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+
+  let hostApi = null;
+  let brandingDraft = null;
+  let signUpUploadedSig = '';
+  let myUploadedSig = '';
+  let dirModalOverrideSig = '';
+  let activeSharedDirectionTab = 'ALL';
+  let activeCollabTab = 'comments';
+  let lastConnectedPeers = [];
+
+  // ─── Safe Image File Reader (PNG / JPEG / WEBP, max 1.5MB) ─────────────────
+  function readImageFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve('');
+      if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+        return reject(new Error('Please select a PNG, JPG, or WEBP image file.'));
+      }
+      if (file.size > 1_500_000) {
+        return reject(new Error('Image must be 1.5 MB or smaller.'));
+      }
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Could not read selected image.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ─── Reusable Drawable Signature Canvas Binder ─────────────────────────────
+  function bindSignatureCanvas(canvasId) {
+    const canvas = $(canvasId);
+    if (!canvas) return {clear: () => {}, hasInk: () => false, toDataUrl: () => ''};
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let dirty = false;
+
+    const getPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / Math.max(1, rect.width);
+      const scaleY = canvas.height / Math.max(1, rect.height);
+      const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+      return {x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY};
+    };
+
+    const start = (e) => {
+      e.preventDefault();
+      drawing = true;
+      dirty = true;
+      const p = getPos(e);
+      ctx.strokeStyle = '#073656';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    };
+
+    const move = (e) => {
+      if (!drawing) return;
+      e.preventDefault();
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    };
+
+    const end = () => {
+      drawing = false;
+    };
+
+    canvas.addEventListener('pointerdown', start);
+    canvas.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+
+    return {
+      clear() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        dirty = false;
+      },
+      hasInk() {
+        return dirty;
+      },
+      toDataUrl() {
+        return dirty ? canvas.toDataURL('image/png') : '';
+      },
+    };
+  }
+
+  // ─── 1. Global Presence Strip, Sound Controls & Connected Computers Drawer ─
+  function updateSoundButtons() {
+    const muted = window.OpesSoundEngine ? window.OpesSoundEngine.isMuted() : false;
+    const btn = $('soundToggleBtn');
+    if (btn) btn.textContent = muted ? 'Sound: Muted' : 'Sound: On';
+  }
+
+  function renderConnectedPeersUI(peers, lanInfo) {
+    const list = Array.isArray(peers) ? peers : [];
+    lastConnectedPeers = list;
+    const btn = $('connectedPeersBtn');
+    const lbl = $('connectedPeersLabel');
+    if (lbl) {
+      lbl.textContent =
+        list.length === 1 ? '1 Connected Computer' : `${list.length} Connected Computers`;
+    }
+    if (btn) {
+      btn.classList.toggle('online', list.length > 0);
+    }
+    const hostEl = $('presenceHostName');
+    if (hostEl && lanInfo && lanInfo.deviceName) {
+      hostEl.textContent = `${lanInfo.deviceName}${lanInfo.ips && lanInfo.ips[0] ? ' · ' + lanInfo.ips[0] : ''}`;
+    }
+
+    const drawerList = $('peerDrawerList');
+    if (!drawerList) return;
+    drawerList.textContent = '';
+
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-box';
+      const strong = document.createElement('strong');
+      strong.textContent = 'No other hospital computers detected on this LAN yet';
+      const sub = document.createElement('span');
+      sub.textContent =
+        'Open OPES CDMS Desktop on another workstation connected to the same hospital Wi-Fi or Ethernet network and it will appear here automatically with a connection chime.';
+      empty.appendChild(strong);
+      empty.appendChild(sub);
+      drawerList.appendChild(empty);
+      return;
+    }
+
+    for (const p of list) {
+      const card = document.createElement('div');
+      card.className = 'peer-card';
+
+      const head = document.createElement('div');
+      head.className = 'flex-between';
+      const name = document.createElement('strong');
+      name.textContent = p.deviceName || 'Hospital Workstation';
+      const badge = document.createElement('span');
+      badge.className = 'status-tag ok mono';
+      badge.textContent = 'CONNECTED';
+      head.appendChild(name);
+      head.appendChild(badge);
+      card.appendChild(head);
+
+      const meta = document.createElement('div');
+      meta.className = 'row-sub mono mt-6';
+      meta.textContent = `${p.address}:${p.syncPort} · ${p.hospitalName || 'Hospital LAN'}`;
+      card.appendChild(meta);
+
+      const userLine = document.createElement('div');
+      userLine.className = 'row-sub mt-6';
+      userLine.textContent = p.activeUser
+        ? `Active Staff: ${p.activeUser}${p.activeRole ? ' (' + p.activeRole + ')' : ''}`
+        : 'Active Staff: Ready on workstation';
+      card.appendChild(userLine);
+
+      const acts = document.createElement('div');
+      acts.className = 'toolbar-controls mt-8';
+      const syncBtn = document.createElement('button');
+      syncBtn.type = 'button';
+      syncBtn.className = 'btn-sm btn-sm-primary';
+      syncBtn.textContent = 'Sync Documents Now';
+      syncBtn.addEventListener('click', async () => {
+        try {
+          if (hostApi && hostApi.openLanAndSelectPeer) {
+            $('peerDrawerBackdrop').classList.add('hidden');
+            hostApi.openLanAndSelectPeer(p);
+          }
+        } catch (err) {
+          if (hostApi) hostApi.notify(err.message || 'Peer sync failed.', 'warn');
+        }
+      });
+      acts.appendChild(syncBtn);
+      card.appendChild(acts);
+
+      drawerList.appendChild(card);
+    }
+  }
+
+  async function refreshConnectedPeers() {
+    try {
+      const lan = await window.opesDesktop.getLanStatus();
+      renderConnectedPeersUI((lan && lan.peers) || [], lan);
+    } catch {
+      // ignore if LAN unavailable
+    }
+  }
+
+  function handlePeerEvent(evt) {
+    if (!evt || !evt.type) return;
+    if (evt.type === 'peer_connected') {
+      if (window.OpesSoundEngine) window.OpesSoundEngine.play('peer_connected');
+      if (hostApi) {
+        hostApi.toast(
+          'Computer Connected on Hospital LAN',
+          `${evt.deviceName || 'Workstation'} (${evt.address || 'LAN'})${evt.activeUser ? ' · ' + evt.activeUser : ''} joined the network.`,
+          'ok',
+        );
+      }
+      refreshConnectedPeers();
+    } else if (evt.type === 'peer_disconnected') {
+      if (window.OpesSoundEngine) window.OpesSoundEngine.play('peer_disconnected');
+      if (hostApi) {
+        hostApi.toast(
+          'Computer Disconnected',
+          `${evt.deviceName || 'Workstation'} went offline from the hospital LAN.`,
+          'warn',
+        );
+      }
+      refreshConnectedPeers();
+    } else if (evt.type === 'document_received') {
+      if (window.OpesSoundEngine) window.OpesSoundEngine.play('doc_received');
+      if (hostApi) {
+        hostApi.toast(
+          'New Document Received',
+          `Received "${evt.filename || 'document'}" from @${evt.fromActor || 'colleague'}${evt.fromComputer ? ' (' + evt.fromComputer + ')' : ''}.`,
+          'ok',
+        );
+        hostApi.refreshSharedIfVisible();
+      }
+    } else if (evt.type === 'document_status_updated') {
+      if (window.OpesSoundEngine) window.OpesSoundEngine.play('status_update');
+      if (hostApi) {
+        hostApi.toast(
+          'Document Workflow Updated',
+          `${evt.filename || 'Document'} → ${String(evt.status || '').replace(/_/g, ' ')}`,
+          'ok',
+        );
+        hostApi.refreshSharedIfVisible();
+      }
+    }
+  }
+
+  // ─── 2. Fleet Governance Lock Gate & Status Badge ──────────────────────────
+  function applyFleetState(fleet) {
+    if (!fleet) return;
+    const badge = $('presenceFleetBadge');
+    const status = String(fleet.approvalStatus || fleet.accessStatus || 'APPROVED').toUpperCase();
+    if (badge) {
+      badge.textContent = `Fleet: ${status.replace(/_/g, ' ')}`;
+    }
+    const gate = $('fleetLockGate');
+    if (!gate) return;
+
+    const blocked = ['PENDING_APPROVAL', 'LOCKED', 'SUSPENDED', 'REVOKED'].includes(status);
+    gate.classList.toggle('hidden', !blocked);
+    if (!blocked) {
+      const policy = fleet.policy || {};
+      const printBtn = $('editorPrintBtn');
+      const pdfBtn = $('editorPdfBtn');
+      const studioTab = $('tabStudioBtn');
+      if (printBtn) printBtn.disabled = policy.allowPrint === false;
+      if (pdfBtn) pdfBtn.disabled = policy.allowPdfExport === false;
+      if (studioTab) studioTab.classList.toggle('hidden', policy.allowTemplateStudio === false);
+      return;
+    }
+
+    const lockBadge = $('fleetLockBadge');
+    const lockTitle = $('fleetLockTitle');
+    const lockReason = $('fleetLockReason');
+    const lockWsId = $('fleetLockWsId');
+
+    if (lockBadge) lockBadge.textContent = status.replace(/_/g, ' ');
+    if (lockTitle) {
+      lockTitle.textContent =
+        status === 'PENDING_APPROVAL'
+          ? 'Web Admin Approval Required'
+          : status === 'REVOKED'
+            ? 'Workstation Access Revoked'
+            : status === 'SUSPENDED'
+              ? 'Workstation Suspended by Web Admin'
+              : 'Workstation Locked by Web Admin';
+    }
+    if (lockReason) {
+      lockReason.textContent =
+        fleet.statusReason ||
+        fleet.lockReason ||
+        'Your Hospital Web Administrator controls access to this desktop installation. Please ask an administrator to approve or unlock this workstation in the OPES CDMS Web Fleet Console.';
+    }
+    if (lockWsId) {
+      lockWsId.textContent = `Workstation ID: ${fleet.workstationId || '—'}${fleet.lastHeartbeatAt ? ' · Last Check: ' + new Date(fleet.lastHeartbeatAt).toLocaleString() : ''}`;
+    }
+  }
+
+  // ─── 3. Hospital Branding & Letterhead Studio ──────────────────────────────
+  function readBrandingFromForm() {
+    const base = brandingDraft || {};
+    return {
+      ...base,
+      hospitalName: ($('brHospitalName') && $('brHospitalName').value.trim()) || 'OPES Medical Center',
+      hospitalTagline: ($('brTagline') && $('brTagline').value.trim()) || '',
+      addressLine1: ($('brAddress1') && $('brAddress1').value.trim()) || '',
+      addressLine2: ($('brAddress2') && $('brAddress2').value.trim()) || '',
+      cityCountry: ($('brCityCountry') && $('brCityCountry').value.trim()) || '',
+      phonePrimary: ($('brPhonePrimary') && $('brPhonePrimary').value.trim()) || '',
+      phoneEmergency: ($('brPhoneEmergency') && $('brPhoneEmergency').value.trim()) || '',
+      email: ($('brEmail') && $('brEmail').value.trim()) || '',
+      website: ($('brWebsite') && $('brWebsite').value.trim()) || '',
+      mohLicenseNumber: ($('brMohLicense') && $('brMohLicense').value.trim()) || '',
+      authorizationNumber: ($('brAuthNumber') && $('brAuthNumber').value.trim()) || '',
+      regionalDelegation: ($('brRegionalDel') && $('brRegionalDel').value.trim()) || '',
+      healthDistrict: ($('brHealthDistrict') && $('brHealthDistrict').value.trim()) || '',
+      headerLayout: ($('brHeaderLayout') && $('brHeaderLayout').value) || 'CLASSIC',
+      primaryColor: ($('brPrimaryHex') && $('brPrimaryHex').value.trim()) || '#073656',
+      accentColor: ($('brAccentHex') && $('brAccentHex').value.trim()) || '#0f8b9d',
+      showWatermark: Boolean($('brShowWatermark') && $('brShowWatermark').checked),
+      watermarkOpacity: Number(($('brWatermarkOpacity') && $('brWatermarkOpacity').value) || 0.08),
+      footerDisclaimer: ($('brFooterDisclaimer') && $('brFooterDisclaimer').value.trim()) || '',
+      directorName: ($('brDirectorName') && $('brDirectorName').value.trim()) || '',
+      directorTitle: ($('brDirectorTitle') && $('brDirectorTitle').value.trim()) || 'Hospital / Medical Director',
+    };
+  }
+
+  function populateBrandingForm(b) {
+    brandingDraft = Object.assign({}, b || {});
+    const setVal = (id, v) => {
+      const el = $(id);
+      if (el) el.value = v || '';
+    };
+    setVal('brHospitalName', brandingDraft.hospitalName);
+    setVal('brTagline', brandingDraft.hospitalTagline);
+    setVal('brAddress1', brandingDraft.addressLine1);
+    setVal('brAddress2', brandingDraft.addressLine2);
+    setVal('brCityCountry', brandingDraft.cityCountry);
+    setVal('brPhonePrimary', brandingDraft.phonePrimary);
+    setVal('brPhoneEmergency', brandingDraft.phoneEmergency);
+    setVal('brEmail', brandingDraft.email);
+    setVal('brWebsite', brandingDraft.website);
+    setVal('brMohLicense', brandingDraft.mohLicenseNumber);
+    setVal('brAuthNumber', brandingDraft.authorizationNumber);
+    setVal('brRegionalDel', brandingDraft.regionalDelegation);
+    setVal('brHealthDistrict', brandingDraft.healthDistrict);
+    setVal('brHeaderLayout', brandingDraft.headerLayout || 'CLASSIC');
+    const pri = /^#[0-9a-fA-F]{6}$/.test(brandingDraft.primaryColor || '') ? brandingDraft.primaryColor : '#073656';
+    const acc = /^#[0-9a-fA-F]{6}$/.test(brandingDraft.accentColor || '') ? brandingDraft.accentColor : '#0f8b9d';
+    setVal('brPrimaryColor', pri);
+    setVal('brPrimaryHex', pri);
+    setVal('brAccentColor', acc);
+    setVal('brAccentHex', acc);
+    if ($('brShowWatermark')) $('brShowWatermark').checked = brandingDraft.showWatermark !== false;
+    const op = Number(brandingDraft.watermarkOpacity) || 0.08;
+    if ($('brWatermarkOpacity')) $('brWatermarkOpacity').value = String(op);
+    if ($('brWatermarkOpacityVal')) $('brWatermarkOpacityVal').textContent = Math.round(op * 100) + '%';
+    setVal('brFooterDisclaimer', brandingDraft.footerDisclaimer);
+    setVal('brDirectorName', brandingDraft.directorName || brandingDraft.defaultDirectorName);
+    setVal('brDirectorTitle', brandingDraft.directorTitle || brandingDraft.defaultDirectorTitle);
+
+    const setImg = (id, src, fallback) => {
+      const img = $(id);
+      if (!img) return;
+      if (src) {
+        img.src = src;
+        img.classList.remove('hidden');
+      } else if (fallback) {
+        img.src = fallback;
+        img.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+      }
+    };
+    setImg('brLogoPreview', brandingDraft.logoDataUrl, '../assets/opes-seal.png');
+    setImg('brSealPreview', brandingDraft.officialSealDataUrl, '');
+    setImg('brWatermarkPreview', brandingDraft.watermarkDataUrl, '');
+    setImg('brDirSigPreview', brandingDraft.directorSignatureDataUrl, '');
+
+    renderBrandingLivePreview();
+  }
+
+  function renderBrandingLivePreview() {
+    const mount = $('brandingLivePreview');
+    if (!mount || !window.OpesPaperEngine) return;
+    const b = readBrandingFromForm();
+    mount.textContent = '';
+    window.OpesPaperEngine.applyBrandingTheme(mount, b);
+
+    const wm = window.OpesPaperEngine.buildWatermarkElement(b);
+    if (wm) mount.appendChild(wm);
+
+    const lh = window.OpesPaperEngine.buildBrandedLetterhead(b, {
+      templateCode: 'CLIN-ADM-001',
+      version: '2.0',
+      departmentCode: 'MED',
+      uid: 'DOC-2026-PREVIEW',
+      status: 'FINALIZED',
+      copyStamp: 'ORIGINAL',
+    });
+    mount.appendChild(lh);
+
+    const banner = document.createElement('div');
+    banner.className = 'paper-doc-banner';
+    const bTitle = document.createElement('span');
+    bTitle.className = 'paper-doc-banner-title';
+    bTitle.textContent = 'Sample Clinical Admission & Consent Form';
+    const bCode = document.createElement('span');
+    bCode.className = 'paper-doc-banner-badge mono';
+    bCode.textContent = 'A4 · OFFICIAL';
+    banner.appendChild(bTitle);
+    banner.appendChild(bCode);
+    mount.appendChild(banner);
+
+    const demoSections = [
+      {title: 'Allergies & Critical Red Flags', tone: 'critical', sample: 'Penicillin anaphylaxis — CRITICAL'},
+      {title: 'Triage Vital Signs', tone: 'vitals', sample: 'BP: 128/82 mmHg · HR: 78 bpm · SpO2: 99%'},
+      {title: 'Prescriptions & Treatment Plan', tone: 'medication', sample: 'Paracetamol 1g PO Q8H × 5 days'},
+    ];
+    for (const s of demoSections) {
+      const sec = document.createElement('div');
+      sec.className = `paper-section tone-${s.tone}`;
+      const hd = document.createElement('div');
+      hd.className = 'paper-section-head';
+      const st = document.createElement('span');
+      st.textContent = s.title;
+      const tg = document.createElement('span');
+      tg.className = 'paper-section-tag';
+      tg.textContent = window.OpesPaperEngine.TONE_META[s.tone].label;
+      hd.appendChild(st);
+      hd.appendChild(tg);
+      const bd = document.createElement('div');
+      bd.className = 'paper-section-body row-sub';
+      bd.textContent = s.sample;
+      sec.appendChild(hd);
+      sec.appendChild(bd);
+      mount.appendChild(sec);
+    }
+
+    if (b.directorSignatureDataUrl || b.officialSealDataUrl || b.directorName) {
+      const dirBlock = window.OpesPaperEngine.buildDirectorSignoffBlock(
+        {
+          signedBy: b.directorName || 'Hospital Medical Director',
+          title: b.directorTitle || 'Hospital / Medical Director',
+          signedAt: new Date().toISOString(),
+          signatureDataUrl: b.directorSignatureDataUrl || '',
+          officialSealDataUrl: b.officialSealDataUrl || '',
+          note: 'Approved & sealed with hospital crest',
+        },
+        b,
+      );
+      if (dirBlock) mount.appendChild(dirBlock);
+    }
+
+    if (b.footerDisclaimer) {
+      const ft = document.createElement('div');
+      ft.className = 'a4-footer';
+      const sp = document.createElement('span');
+      sp.textContent = b.footerDisclaimer;
+      ft.appendChild(sp);
+      mount.appendChild(ft);
+    }
+  }
+
+  async function loadBrandingPanel() {
+    const b = await window.opesDesktop.getHospitalBranding();
+    populateBrandingForm(b);
+  }
+
+  // ─── 4. Receipts, Proforma & Quotations Hub ────────────────────────────────
+  async function loadReceiptsHub() {
+    const wrap = $('receiptsLedgerWrap');
+    if (!wrap) return;
+    const docs = await window.opesDesktop.listLocalDocuments();
+    const q = ($('receiptsSearchInput') && $('receiptsSearchInput').value.trim().toLowerCase()) || '';
+
+    const financialDocs = (docs || []).filter((d) => {
+      const isFin =
+        String(d.department_code || '').toUpperCase() === 'FIN' ||
+        /^FIN-/i.test(String(d.template_code || '')) ||
+        /receipt|proforma|quotation|invoice|billing|voucher|cash/i.test(String(d.title || '') + ' ' + String(d.template_code || ''));
+      if (!isFin) return false;
+      if (!q) return true;
+      return `${d.title || ''} ${d.patient_name || ''} ${d.patient_mrn || ''} ${d.uid || ''} ${d.template_code || ''}`
+        .toLowerCase()
+        .includes(q);
+    });
+
+    wrap.textContent = '';
+    if (!financialDocs.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-box';
+      const strong = document.createElement('strong');
+      strong.textContent = 'No receipts, proforma invoices, or quotations issued yet';
+      const sub = document.createElement('span');
+      sub.textContent =
+        'Click any launcher card above (80mm Thermal POS, 58mm Mini Thermal, A6 Slip, Proforma Invoice, or Quotation) to issue your first official financial document.';
+      empty.appendChild(strong);
+      empty.appendChild(sub);
+      wrap.appendChild(empty);
+      return;
+    }
+
+    const tbl = document.createElement('table');
+    tbl.className = 'table-editor';
+    const thead = document.createElement('thead');
+    const htr = document.createElement('tr');
+    for (const h of ['Date', 'Type / Code', 'Client / Patient', 'Ref / UID', 'Status', 'Actions']) {
+      const th = document.createElement('th');
+      th.textContent = h;
+      htr.appendChild(th);
+    }
+    thead.appendChild(htr);
+    tbl.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (const d of financialDocs.slice(0, 60)) {
+      const tr = document.createElement('tr');
+      const cells = [
+        d.updated_at ? new Date(d.updated_at).toLocaleDateString() : '—',
+        `${d.title || d.template_code} (${d.template_code})`,
+        d.patient_name || 'Walk-in Client',
+        d.uid || '—',
+        d.status || 'DRAFT',
+      ];
+      for (const c of cells) {
+        const td = document.createElement('td');
+        td.textContent = c;
+        tr.appendChild(td);
+      }
+      const actTd = document.createElement('td');
+      const actRow = document.createElement('div');
+      actRow.className = 'toolbar-controls';
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'btn-sm btn-sm-primary';
+      openBtn.textContent = 'Open / Edit';
+      openBtn.addEventListener('click', async () => {
+        const full = await window.opesDesktop.getLocalDocument(d.uid);
+        if (full && hostApi) hostApi.openEditor(full.template_code, full, 'edit');
+      });
+
+      const printBtn = document.createElement('button');
+      printBtn.type = 'button';
+      printBtn.className = 'btn-sm';
+      printBtn.textContent = 'Print Preview';
+      printBtn.addEventListener('click', async () => {
+        const full = await window.opesDesktop.getLocalDocument(d.uid);
+        if (full && hostApi) hostApi.openEditor(full.template_code, full, 'preview');
+      });
+
+      actRow.appendChild(openBtn);
+      actRow.appendChild(printBtn);
+      actTd.appendChild(actRow);
+      tr.appendChild(actTd);
+      tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+  }
+
+  // ─── 5. Editor Collaboration Drawer (Comments, Versions, Logs) & Director Sign ─
+  async function loadEditorCollabData() {
+    const active = hostApi ? hostApi.getActiveEditor() : null;
+    const commentsList = $('editorCommentsList');
+    const versionsList = $('editorVersionsList');
+    const logsList = $('editorLogsList');
+    if (!commentsList || !versionsList || !logsList) return;
+
+    if (!active || !active.uid) {
+      for (const el of [commentsList, versionsList, logsList]) {
+        el.textContent = '';
+        const box = document.createElement('div');
+        box.className = 'row-sub';
+        box.textContent = 'Save this document first to enable threaded comments, version history snapshots, and document audit logs.';
+        el.appendChild(box);
+      }
+      return;
+    }
+
+    const [comments, versions, audit] = await Promise.all([
+      window.opesDesktop.listDocumentComments(active.uid).catch(() => []),
+      window.opesDesktop.listDocumentVersions(active.uid).catch(() => []),
+      window.opesDesktop.getAuditTrail().catch(() => ({events: []})),
+    ]);
+
+    commentsList.textContent = '';
+    if (!comments.length) {
+      const p = document.createElement('div');
+      p.className = 'row-sub';
+      p.textContent = 'No comments yet. Post a review note or clinical handoff comment above.';
+      commentsList.appendChild(p);
+    } else {
+      for (const c of comments) {
+        const row = document.createElement('div');
+        row.className = 'doc-row';
+        const main = document.createElement('div');
+        main.className = 'row-main';
+        const title = document.createElement('div');
+        title.className = 'row-title';
+        title.textContent = `${c.actorName || c.authorName || c.actor || 'Staff'} (${c.role || c.authorRole || 'STAFF'}) · ${c.createdAt ? new Date(c.createdAt).toLocaleString() : ''}`;
+        const body = document.createElement('div');
+        body.className = 'row-sub mt-6';
+        body.textContent = c.text;
+        main.appendChild(title);
+        main.appendChild(body);
+        row.appendChild(main);
+        commentsList.appendChild(row);
+      }
+    }
+
+    versionsList.textContent = '';
+    if (!versions.length) {
+      const p = document.createElement('div');
+      p.className = 'row-sub';
+      p.textContent = 'Version snapshots are recorded automatically every time you save or Director-sign this document.';
+      versionsList.appendChild(p);
+    } else {
+      for (const v of versions) {
+        const row = document.createElement('div');
+        row.className = 'doc-row';
+        const main = document.createElement('div');
+        main.className = 'row-main';
+        const title = document.createElement('div');
+        title.className = 'row-title mono';
+        title.textContent = `v${v.versionNumber} · ${v.status || 'DRAFT'} · ${v.note || 'Saved'}`;
+        const sub = document.createElement('div');
+        sub.className = 'row-sub';
+        sub.textContent = `By ${v.actor || 'Staff'} (${v.role || ''}) · ${v.savedAt ? new Date(v.savedAt).toLocaleString() : ''}${v.sha256 ? ' · SHA: ' + String(v.sha256).slice(0, 12) + '…' : ''}`;
+        main.appendChild(title);
+        main.appendChild(sub);
+        row.appendChild(main);
+        versionsList.appendChild(row);
+      }
+    }
+
+    logsList.textContent = '';
+    const events = Array.isArray(audit && audit.events) ? audit.events : [];
+    const docEvents = events.filter(
+      (ev) => String(ev.target_id || '') === active.uid || String(ev.detail || '').includes(active.uid),
+    );
+    if (!docEvents.length) {
+      const p = document.createElement('div');
+      p.className = 'row-sub';
+      p.textContent = 'No specific SHA-256 audit events recorded for this UID yet.';
+      logsList.appendChild(p);
+    } else {
+      for (const ev of docEvents.slice(0, 40)) {
+        const row = document.createElement('div');
+        row.className = 'doc-row';
+        const main = document.createElement('div');
+        main.className = 'row-main';
+        const title = document.createElement('div');
+        title.className = 'row-title mono';
+        title.textContent = `${ev.event_type} · ${ev.actor || 'System'}`;
+        const sub = document.createElement('div');
+        sub.className = 'row-sub';
+        sub.textContent = `${ev.created_at ? new Date(ev.created_at).toLocaleString() : ''} · ${ev.detail || ''}`;
+        main.appendChild(title);
+        main.appendChild(sub);
+        row.appendChild(main);
+        logsList.appendChild(row);
+      }
+    }
+  }
+
+  function setCollabTab(tab) {
+    activeCollabTab = tab;
+    const map = [
+      ['comments', 'collabTabCommentsBtn', 'collabCommentsPane'],
+      ['versions', 'collabTabVersionsBtn', 'collabVersionsPane'],
+      ['logs', 'collabTabLogsBtn', 'collabLogsPane'],
+    ];
+    for (const [k, btnId, paneId] of map) {
+      const btn = $(btnId);
+      const pane = $(paneId);
+      if (btn) btn.classList.toggle('active', k === tab);
+      if (pane) pane.classList.toggle('hidden', k !== tab);
+    }
+  }
+
+  async function openDirectorSignModal() {
+    const active = hostApi ? hostApi.getActiveEditor() : null;
+    if (!active) return;
+    if (!active.uid) {
+      const saved = await hostApi.saveActiveDocument();
+      if (!saved || !saved.uid) return;
+    }
+
+    dirModalOverrideSig = '';
+    const state = hostApi.getBootState();
+    const staff = (state && state.activeStaff) || {};
+    const branding = (state && state.branding) || (await window.opesDesktop.getHospitalBranding());
+    let profile = null;
+    if (staff.username || staff.staffId) {
+      profile = await window.opesDesktop.getStaffProfile(staff.username || staff.staffId).catch(() => null);
+    }
+
+    if ($('dirSignName')) {
+      $('dirSignName').value = staff.fullName || branding.directorName || '';
+    }
+    if ($('dirSignRoleTitle')) {
+      $('dirSignRoleTitle').value =
+        (profile && profile.title) || branding.directorTitle || 'Hospital / Medical Director';
+    }
+    if ($('dirSignNote')) $('dirSignNote').value = '';
+    if ($('dirSignUploadFile')) $('dirSignUploadFile').value = '';
+
+    const sig = (profile && profile.signatureDataUrl) || (branding && branding.directorSignatureDataUrl) || '';
+    const img = $('dirSignPreviewImg');
+    const warn = $('dirSignMissingWarn');
+    if (img && warn) {
+      if (sig) {
+        img.src = sig;
+        img.classList.remove('hidden');
+        warn.classList.add('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        warn.classList.remove('hidden');
+      }
+    }
+    $('directorSignModal').classList.remove('hidden');
+  }
+
+  // ─── 6. Shared Folder Received / Sent / Pending Director + Lifecycle UI ────
+  function setSharedDirectionTab(tab) {
+    activeSharedDirectionTab = tab;
+    const map = [
+      ['RECEIVED', 'sharedTabReceivedBtn'],
+      ['SENT', 'sharedTabSentBtn'],
+      ['PENDING_DIRECTOR', 'sharedTabDirectorBtn'],
+      ['ALL', 'sharedTabAllBtn'],
+    ];
+    for (const [k, id] of map) {
+      const btn = $(id);
+      if (btn) btn.classList.toggle('active', k === tab);
+    }
+    if (hostApi) hostApi.reloadSharedFolder();
+  }
+
+  function filterSharedItemsByTab(items, activeUsername, activeRole) {
+    const u = String(activeUsername || '').toLowerCase();
+    const list = Array.isArray(items) ? items : [];
+    const summaryEl = $('sharedDirectionSummary');
+
+    let filtered = list;
+    if (activeSharedDirectionTab === 'RECEIVED') {
+      filtered = list.filter((it) => {
+        const fromMe = u && String(it.from_actor || '').toLowerCase() === u;
+        const toMe = u && String(it.to_username || '').toLowerCase() === u;
+        const toMyRole =
+          activeRole &&
+          (String(it.target_desk || '').toUpperCase() === String(activeRole).toUpperCase() ||
+            String(it.target_desk || '').toUpperCase() === 'ALL_DEPARTMENTS');
+        return toMe || (!fromMe && (toMyRole || !u));
+      });
+    } else if (activeSharedDirectionTab === 'SENT') {
+      filtered = list.filter((it) => !u || String(it.from_actor || '').toLowerCase() === u);
+    } else if (activeSharedDirectionTab === 'PENDING_DIRECTOR') {
+      filtered = list.filter(
+        (it) =>
+          (String(it.target_desk || '').toUpperCase() === 'DIRECTOR' ||
+            String(it.instruction_type || '').toUpperCase() === 'SIGN_AND_RETURN') &&
+          !['TREATED', 'RETURNED', 'APPROVED', 'PRINTED_DELIVERED'].includes(String(it.status || '').toUpperCase()),
+      );
+    }
+
+    if (summaryEl) {
+      summaryEl.textContent = `Showing ${filtered.length} of ${list.length} shared file(s) · View: ${activeSharedDirectionTab.replace(/_/g, ' ')}`;
+    }
+    return filtered;
+  }
+
+  function decorateSharedCard(card, item, activeUsername) {
+    const lc = item.lifecycle || {};
+    const stage = String(lc.lifecycleStage || lc.stage || 'RECEIVED').toUpperCase();
+    const isMineSent = activeUsername && String(item.from_actor || '').toLowerCase() === String(activeUsername).toLowerCase();
+
+    // 1. Prominent "Received From" / "Sent To" Provenance Banner
+    const prov = document.createElement('div');
+    prov.className = 'received-from-banner';
+    const leftTxt = document.createElement('span');
+    leftTxt.textContent = isMineSent
+      ? `Sent by You (@${item.from_actor}) → ${item.to_username ? '@' + item.to_username : item.target_desk}`
+      : `Received from: @${item.from_actor || 'colleague'} (${item.from_role || 'STAFF'})${lc.fromComputer ? ' · Computer: ' + lc.fromComputer : ''}`;
+    const rightTxt = document.createElement('span');
+    rightTxt.className = 'mono';
+    rightTxt.textContent = lc.treatedAt
+      ? `Treated ${new Date(lc.treatedAt).toLocaleString()}`
+      : lc.acknowledgedAt
+        ? `Acknowledged by ${lc.acknowledgedBy || 'staff'}`
+        : 'Awaiting Receipt Acknowledgement';
+    prov.appendChild(leftTxt);
+    prov.appendChild(rightTxt);
+    card.insertBefore(prov, card.firstChild);
+
+    // 2. Visual 5-Step Lifecycle Stepper
+    const steps = [
+      {key: 'RECEIVED', label: '1. Received'},
+      {key: 'ACKNOWLEDGED', label: '2. Acknowledged'},
+      {key: 'IN_TREATMENT', label: '3. In Treatment'},
+      {key: 'DIRECTOR_SIGNED', label: '4. Director Signed'},
+      {key: 'TREATED', label: '5. Treated'},
+    ];
+    const order = steps.map((s) => s.key);
+    const curIdx = Math.max(0, order.indexOf(stage));
+
+    const stepper = document.createElement('div');
+    stepper.className = 'lifecycle-stepper';
+    steps.forEach((st, idx) => {
+      const sp = document.createElement('span');
+      sp.className =
+        idx < curIdx ? 'lifecycle-step done' : idx === curIdx ? 'lifecycle-step active' : 'lifecycle-step';
+      sp.textContent = st.label;
+      stepper.appendChild(sp);
+    });
+    card.appendChild(stepper);
+
+    // 3. One-Click Document Receiving & Treatment Lifecycle Buttons
+    const bar = document.createElement('div');
+    bar.className = 'toolbar-controls mt-8';
+
+    const makeActionBtn = (label, nextStage, cls) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls || 'btn-sm';
+      b.textContent = label;
+      b.addEventListener('click', async () => {
+        try {
+          await window.opesDesktop.updateSharedLifecycle({
+            id: item.id,
+            stage: nextStage,
+            directorSigned: nextStage === 'DIRECTOR_SIGNED',
+          });
+          if (window.OpesSoundEngine) {
+            window.OpesSoundEngine.play(nextStage === 'DIRECTOR_SIGNED' ? 'director_signed' : 'status_update');
+          }
+          if (hostApi) {
+            hostApi.notify(`Updated "${item.filename}" → ${label}.`, 'ok');
+            hostApi.reloadSharedFolder();
+          }
+        } catch (err) {
+          if (hostApi) hostApi.notify(err.message || 'Lifecycle update failed.', 'warn');
+        }
+      });
+      return b;
+    };
+
+    if (curIdx < 1) bar.appendChild(makeActionBtn('Acknowledge Receipt', 'ACKNOWLEDGED', 'btn-sm btn-sm-primary'));
+    if (curIdx < 2) bar.appendChild(makeActionBtn('Start Treating', 'IN_TREATMENT', 'btn-sm'));
+    if (curIdx < 3) bar.appendChild(makeActionBtn('Sign as Director', 'DIRECTOR_SIGNED', 'btn-sm btn-sm-primary'));
+    if (curIdx < 4) bar.appendChild(makeActionBtn('Mark Treated & Return', 'TREATED', 'btn-sm btn-sm-teal'));
+    if (stage !== 'REVISION_REQUESTED' && curIdx < 4) {
+      bar.appendChild(makeActionBtn('Request Revision', 'REVISION_REQUESTED', 'btn-sm'));
+    }
+
+    if (bar.childNodes.length) card.appendChild(bar);
+  }
+
+  // ─── 7. Staff Sign-Up + My Signature Profile Loader ────────────────────────
+  async function loadMySignatureForm() {
+    const state = hostApi ? hostApi.getBootState() : null;
+    const staff = (state && state.activeStaff) || {};
+    const uname = staff.username || staff.staffId;
+    if (!uname) return;
+    const prof = await window.opesDesktop.getStaffProfile(uname).catch(() => null);
+    if (!prof) return;
+    if ($('mySigTitle')) $('mySigTitle').value = prof.title || '';
+    if ($('mySigDept')) $('mySigDept').value = prof.departmentCode || prof.department || '';
+    myUploadedSig = prof.signatureDataUrl || '';
+    const img = $('mySigPreview');
+    if (img) {
+      if (myUploadedSig) {
+        img.src = myUploadedSig;
+        img.classList.remove('hidden');
+      } else {
+        img.classList.add('hidden');
+      }
+    }
+  }
+
+  // ─── Master Init ───────────────────────────────────────────────────────────
+  function init(api) {
+    hostApi = api;
+    updateSoundButtons();
+
+    // Populate Sign-Up Role & Dept dropdowns
+    const signUpRole = $('signUpRole');
+    const newStaffRole = $('newStaffRole');
+    if (signUpRole && newStaffRole && signUpRole.options.length === 0) {
+      for (const opt of Array.from(newStaffRole.options)) {
+        const clone = document.createElement('option');
+        clone.value = opt.value;
+        clone.textContent = opt.textContent;
+        signUpRole.appendChild(clone);
+      }
+    }
+    const signUpDept = $('signUpDept');
+    if (signUpDept && signUpDept.options.length === 0) {
+      const depts = [
+        'Administration / Directorate',
+        'Internal Medicine',
+        'Emergency & Triage',
+        'Nursing & Wards',
+        'Laboratory & Pathology',
+        'Pharmacy & Stores',
+        'Radiology & Imaging',
+        'Surgery & Theatre',
+        'Maternity & Pediatrics',
+        'Finance & Cash Desk',
+        'Health Records & Statistics',
+        'Human Resources',
+        'Printing House',
+      ];
+      for (const d of depts) {
+        const o = document.createElement('option');
+        o.value = d;
+        o.textContent = d;
+        signUpDept.appendChild(o);
+      }
+    }
+
+    // Bind Signature Canvases
+    const signUpPad = bindSignatureCanvas('signUpSigCanvas');
+    const mySigPad = bindSignatureCanvas('mySigCanvas');
+    const brandingDirPad = bindSignatureCanvas('brandingDirSigCanvas');
+
+    // Login Gate 3-Way Mode Switch (Sign In / Sign Up / Online)
+    const gateSignUpBtn = $('gateModeSignUpBtn');
+    if (gateSignUpBtn) {
+      gateSignUpBtn.addEventListener('click', () => {
+        gateSignUpBtn.classList.add('active');
+        if ($('gateModePinBtn')) $('gateModePinBtn').classList.remove('active');
+        if ($('gateModeOnlineBtn')) $('gateModeOnlineBtn').classList.remove('active');
+        if ($('gateSignUpForm')) $('gateSignUpForm').classList.remove('hidden');
+        if ($('gatePinForm')) $('gatePinForm').classList.add('hidden');
+        if ($('gateCreatePinForm')) $('gateCreatePinForm').classList.add('hidden');
+        if ($('gateOnlineForm')) $('gateOnlineForm').classList.add('hidden');
+        if ($('gateMfaForm')) $('gateMfaForm').classList.add('hidden');
+      });
+    }
+    if ($('gateModePinBtn')) {
+      $('gateModePinBtn').addEventListener('click', () => {
+        if (gateSignUpBtn) gateSignUpBtn.classList.remove('active');
+        if ($('gateSignUpForm')) $('gateSignUpForm').classList.add('hidden');
+      });
+    }
+    if ($('gateModeOnlineBtn')) {
+      $('gateModeOnlineBtn').addEventListener('click', () => {
+        if (gateSignUpBtn) gateSignUpBtn.classList.remove('active');
+        if ($('gateSignUpForm')) $('gateSignUpForm').classList.add('hidden');
+      });
+    }
+
+    if ($('signUpSigFile')) {
+      $('signUpSigFile').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          signUpUploadedSig = await readImageFileAsDataUrl(f);
+          if ($('signUpSigStatus')) $('signUpSigStatus').textContent = 'Signature image ready ✓';
+        } catch (err) {
+          hostApi.gateNotice(err.message, 'warn');
+        }
+      });
+    }
+    if ($('signUpSigClearBtn')) {
+      $('signUpSigClearBtn').addEventListener('click', () => {
+        signUpPad.clear();
+        signUpUploadedSig = '';
+        if ($('signUpSigFile')) $('signUpSigFile').value = '';
+        if ($('signUpSigStatus')) $('signUpSigStatus').textContent = 'Signature cleared';
+      });
+    }
+    if ($('gateSignUpForm')) {
+      $('gateSignUpForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pwd = $('signUpPassword').value;
+        const conf = $('signUpPasswordConfirm').value;
+        if (pwd !== conf) {
+          hostApi.gateNotice('Passwords do not match. Please re-enter.', 'warn');
+          return;
+        }
+        try {
+          const sigDataUrl = signUpUploadedSig || signUpPad.toDataUrl() || '';
+          await window.opesDesktop.signUpLocalStaff({
+            fullName: $('signUpFullName').value.trim(),
+            role: $('signUpRole').value,
+            department: $('signUpDept').value,
+            username: $('signUpUsername').value.trim(),
+            password: pwd,
+            pin: $('signUpPin').value.trim(),
+            signatureDataUrl: sigDataUrl,
+          });
+          $('signUpPassword').value = '';
+          $('signUpPasswordConfirm').value = '';
+          $('signUpPin').value = '';
+          signUpPad.clear();
+          signUpUploadedSig = '';
+          if (window.OpesSoundEngine) window.OpesSoundEngine.play('status_update');
+          await hostApi.afterStaffAuth('Account created and signed in securely.');
+        } catch (err) {
+          hostApi.gateNotice((err && err.message) || 'Could not complete sign-up.', 'warn');
+        }
+      });
+    }
+
+    // My Personal / Director Signature Form in Hospital Setup
+    if ($('mySigFile')) {
+      $('mySigFile').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          myUploadedSig = await readImageFileAsDataUrl(f);
+          const img = $('mySigPreview');
+          if (img) {
+            img.src = myUploadedSig;
+            img.classList.remove('hidden');
+          }
+        } catch (err) {
+          hostApi.notify(err.message, 'warn');
+        }
+      });
+    }
+    if ($('mySigClearBtn')) {
+      $('mySigClearBtn').addEventListener('click', () => mySigPad.clear());
+    }
+    if ($('mySignatureForm')) {
+      $('mySignatureForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const sig = mySigPad.hasInk() ? mySigPad.toDataUrl() : myUploadedSig;
+          if (!sig) {
+            hostApi.notify('Please upload a signature image or draw on the signature pad first.', 'warn');
+            return;
+          }
+          await window.opesDesktop.saveStaffSignature({
+            signatureDataUrl: sig,
+            title: $('mySigTitle').value.trim(),
+            departmentCode: $('mySigDept').value.trim(),
+          });
+          myUploadedSig = sig;
+          const img = $('mySigPreview');
+          if (img) {
+            img.src = sig;
+            img.classList.remove('hidden');
+          }
+          mySigPad.clear();
+          if (window.OpesSoundEngine) window.OpesSoundEngine.play('director_signed');
+          hostApi.notify('Personal / Director digital signature saved to your local profile.', 'ok');
+        } catch (err) {
+          hostApi.notify(err.message || 'Could not save signature.', 'warn');
+        }
+      });
+    }
+
+    // Top Presence Strip & Connected Computers Drawer
+    if ($('soundToggleBtn')) {
+      $('soundToggleBtn').addEventListener('click', () => {
+        if (window.OpesSoundEngine) {
+          const muted = window.OpesSoundEngine.toggleMute();
+          updateSoundButtons();
+          if (!muted) window.OpesSoundEngine.play('status_update', true);
+        }
+      });
+    }
+    if ($('soundTestBtn')) {
+      $('soundTestBtn').addEventListener('click', () => {
+        if (window.OpesSoundEngine) window.OpesSoundEngine.play('doc_received', true);
+      });
+    }
+    if ($('connectedPeersBtn')) {
+      $('connectedPeersBtn').addEventListener('click', async () => {
+        $('peerDrawerBackdrop').classList.remove('hidden');
+        await refreshConnectedPeers();
+      });
+    }
+    if ($('closePeerDrawerBtn')) {
+      $('closePeerDrawerBtn').addEventListener('click', () => $('peerDrawerBackdrop').classList.add('hidden'));
+    }
+    if ($('peerDrawerScanBtn')) {
+      $('peerDrawerScanBtn').addEventListener('click', () => refreshConnectedPeers());
+    }
+    if ($('peerDrawerOpenLanBtn')) {
+      $('peerDrawerOpenLanBtn').addEventListener('click', () => {
+        $('peerDrawerBackdrop').classList.add('hidden');
+        hostApi.switchPanel('lan');
+      });
+    }
+
+    // Receipts & Proforma Hub Launchers
+    const receiptGrid = $('receiptLaunchGrid');
+    if (receiptGrid) {
+      receiptGrid.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-launch-receipt]');
+        if (!btn) return;
+        const code = btn.getAttribute('data-launch-receipt');
+        const size = btn.getAttribute('data-receipt-size') || 'A4';
+        await hostApi.openEditor(code, null, 'edit');
+        if ($('editorPaperSizeSelect')) {
+          $('editorPaperSizeSelect').value = size;
+          $('editorPaperSizeSelect').dispatchEvent(new Event('change'));
+        }
+      });
+    }
+    if ($('receiptsRefreshBtn')) {
+      $('receiptsRefreshBtn').addEventListener('click', () => loadReceiptsHub());
+    }
+    if ($('receiptsSearchInput')) {
+      $('receiptsSearchInput').addEventListener('input', () => loadReceiptsHub());
+    }
+    if ($('receiptsOpenStudioBtn')) {
+      $('receiptsOpenStudioBtn').addEventListener('click', () => hostApi.switchPanel('studio'));
+    }
+
+    // Hospital Branding Studio Inputs + File Uploads + Cloud Sync
+    const liveIds = [
+      'brHospitalName',
+      'brTagline',
+      'brAddress1',
+      'brAddress2',
+      'brCityCountry',
+      'brPhonePrimary',
+      'brPhoneEmergency',
+      'brEmail',
+      'brWebsite',
+      'brMohLicense',
+      'brAuthNumber',
+      'brRegionalDel',
+      'brHealthDistrict',
+      'brHeaderLayout',
+      'brShowWatermark',
+      'brFooterDisclaimer',
+      'brDirectorName',
+      'brDirectorTitle',
+    ];
+    for (const id of liveIds) {
+      const el = $(id);
+      if (el) {
+        el.addEventListener('input', renderBrandingLivePreview);
+        el.addEventListener('change', renderBrandingLivePreview);
+      }
+    }
+    const syncColorPair = (pickerId, hexId) => {
+      const p = $(pickerId);
+      const h = $(hexId);
+      if (!p || !h) return;
+      p.addEventListener('input', () => {
+        h.value = p.value;
+        renderBrandingLivePreview();
+      });
+      h.addEventListener('input', () => {
+        if (/^#[0-9a-fA-F]{6}$/.test(h.value.trim())) {
+          p.value = h.value.trim();
+          renderBrandingLivePreview();
+        }
+      });
+    };
+    syncColorPair('brPrimaryColor', 'brPrimaryHex');
+    syncColorPair('brAccentColor', 'brAccentHex');
+
+    if ($('brWatermarkOpacity')) {
+      $('brWatermarkOpacity').addEventListener('input', () => {
+        if ($('brWatermarkOpacityVal')) {
+          $('brWatermarkOpacityVal').textContent = Math.round(Number($('brWatermarkOpacity').value) * 100) + '%';
+        }
+        renderBrandingLivePreview();
+      });
+    }
+
+    const bindAssetUpload = (inputId, fieldKey, previewId, clearBtnId, fallbackSrc) => {
+      const inp = $(inputId);
+      const prev = $(previewId);
+      if (inp) {
+        inp.addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          try {
+            const url = await readImageFileAsDataUrl(f);
+            brandingDraft = brandingDraft || {};
+            brandingDraft[fieldKey] = url;
+            if (prev) {
+              prev.src = url;
+              prev.classList.remove('hidden');
+            }
+            renderBrandingLivePreview();
+          } catch (err) {
+            hostApi.showPanelNotice('brandingNotice', err.message, 'warn');
+          }
+        });
+      }
+      const clr = $(clearBtnId);
+      if (clr) {
+        clr.addEventListener('click', () => {
+          brandingDraft = brandingDraft || {};
+          brandingDraft[fieldKey] = '';
+          if (inp) inp.value = '';
+          if (prev) {
+            if (fallbackSrc) {
+              prev.src = fallbackSrc;
+              prev.classList.remove('hidden');
+            } else {
+              prev.src = '';
+              prev.classList.add('hidden');
+            }
+          }
+          renderBrandingLivePreview();
+        });
+      }
+    };
+    bindAssetUpload('brLogoFile', 'logoDataUrl', 'brLogoPreview', 'brLogoClearBtn', '../assets/opes-seal.png');
+    bindAssetUpload('brSealFile', 'officialSealDataUrl', 'brSealPreview', 'brSealClearBtn', '');
+    bindAssetUpload('brWatermarkFile', 'watermarkDataUrl', 'brWatermarkPreview', 'brWatermarkClearBtn', '');
+    bindAssetUpload('brDirSigFile', 'directorSignatureDataUrl', 'brDirSigPreview', 'brDirSigClearBtn', '');
+
+    if ($('brandingDirSigUseBtn')) {
+      $('brandingDirSigUseBtn').addEventListener('click', () => {
+        const url = brandingDirPad.toDataUrl();
+        if (!url) return;
+        brandingDraft = brandingDraft || {};
+        brandingDraft.directorSignatureDataUrl = url;
+        const prev = $('brDirSigPreview');
+        if (prev) {
+          prev.src = url;
+          prev.classList.remove('hidden');
+        }
+        renderBrandingLivePreview();
+      });
+    }
+    if ($('brandingDirSigClearPadBtn')) {
+      $('brandingDirSigClearPadBtn').addEventListener('click', () => brandingDirPad.clear());
+    }
+
+    if ($('brandingSaveBtn')) {
+      $('brandingSaveBtn').addEventListener('click', async () => {
+        try {
+          const payload = readBrandingFromForm();
+          const saved = await window.opesDesktop.saveHospitalBranding(payload);
+          brandingDraft = saved;
+          hostApi.onBrandingApplied(saved);
+          hostApi.showPanelNotice('brandingNotice', 'Hospital branding, colors, letterhead & official seal saved and applied across all forms.', 'ok');
+        } catch (err) {
+          hostApi.showPanelNotice('brandingNotice', err.message || 'Could not save branding.', 'warn');
+        }
+      });
+    }
+    if ($('brandingPushCloudBtn')) {
+      $('brandingPushCloudBtn').addEventListener('click', async () => {
+        try {
+          const payload = readBrandingFromForm();
+          const saved = await window.opesDesktop.saveHospitalBranding(payload);
+          const synced = await window.opesDesktop.syncHospitalBranding({pushLocal: true});
+          if (synced && synced.hospitalName) {
+            brandingDraft = synced;
+            hostApi.onBrandingApplied(synced);
+          } else {
+            hostApi.onBrandingApplied(saved);
+          }
+          hostApi.showPanelNotice('brandingNotice', 'Branding pushed to OPES CDMS Web Cloud successfully.', 'ok');
+        } catch (err) {
+          hostApi.showPanelNotice('brandingNotice', err.message || 'Could not push branding to cloud (ensure you are signed in online).', 'warn');
+        }
+      });
+    }
+    if ($('brandingPullCloudBtn')) {
+      $('brandingPullCloudBtn').addEventListener('click', async () => {
+        try {
+          const synced = await window.opesDesktop.syncHospitalBranding({pushLocal: false});
+          if (synced && synced.hospitalName) {
+            populateBrandingForm(synced);
+            hostApi.onBrandingApplied(synced);
+            hostApi.showPanelNotice('brandingNotice', 'Pulled latest hospital branding, colors & seal from Web Cloud.', 'ok');
+          }
+        } catch (err) {
+          hostApi.showPanelNotice('brandingNotice', err.message || 'Could not pull branding from cloud.', 'warn');
+        }
+      });
+    }
+
+    // Editor Director Sign-Off & Collaboration Drawer Controls
+    if ($('editorDirectorSignBtn')) {
+      $('editorDirectorSignBtn').addEventListener('click', () => openDirectorSignModal());
+    }
+    if ($('closeDirectorSignBtn')) {
+      $('closeDirectorSignBtn').addEventListener('click', () => $('directorSignModal').classList.add('hidden'));
+    }
+    if ($('dirSignUploadFile')) {
+      $('dirSignUploadFile').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          dirModalOverrideSig = await readImageFileAsDataUrl(f);
+          const img = $('dirSignPreviewImg');
+          if (img) {
+            img.src = dirModalOverrideSig;
+            img.classList.remove('hidden');
+          }
+          if ($('dirSignMissingWarn')) $('dirSignMissingWarn').classList.add('hidden');
+        } catch (err) {
+          hostApi.notify(err.message, 'warn');
+        }
+      });
+    }
+    if ($('directorSignForm')) {
+      $('directorSignForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const active = hostApi.getActiveEditor();
+        if (!active || !active.uid) return;
+        try {
+          const res = await window.opesDesktop.applyDirectorSignature({
+            uid: active.uid,
+            actorName: $('dirSignName').value.trim(),
+            title: $('dirSignRoleTitle').value.trim(),
+            note: $('dirSignNote').value.trim(),
+            signatureDataUrl: dirModalOverrideSig || undefined,
+            includeSeal: Boolean($('dirSignIncludeSeal') && $('dirSignIncludeSeal').checked),
+            finalize: true,
+          });
+          $('directorSignModal').classList.add('hidden');
+          if (window.OpesSoundEngine) window.OpesSoundEngine.play('director_signed');
+          if (res && res.document) {
+            await hostApi.openEditor(res.document.template_code, res.document, active.mode);
+          }
+          hostApi.notify('Official Director Signature & Hospital Seal applied and Ed25519-sealed.', 'ok');
+        } catch (err) {
+          hostApi.notify((err && err.message) || 'Could not apply Director signature.', 'warn');
+        }
+      });
+    }
+
+    if ($('editorCollabToggleBtn')) {
+      $('editorCollabToggleBtn').addEventListener('click', async () => {
+        const box = $('editorCollabBox');
+        if (!box) return;
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) {
+          await loadEditorCollabData();
+        }
+      });
+    }
+    if ($('editorCollabCloseBtn')) {
+      $('editorCollabCloseBtn').addEventListener('click', () => $('editorCollabBox').classList.add('hidden'));
+    }
+    if ($('collabTabCommentsBtn')) $('collabTabCommentsBtn').addEventListener('click', () => setCollabTab('comments'));
+    if ($('collabTabVersionsBtn')) $('collabTabVersionsBtn').addEventListener('click', () => setCollabTab('versions'));
+    if ($('collabTabLogsBtn')) $('collabTabLogsBtn').addEventListener('click', () => setCollabTab('logs'));
+
+    if ($('editorCommentForm')) {
+      $('editorCommentForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const active = hostApi.getActiveEditor();
+        const text = $('editorCommentInput').value.trim();
+        if (!active || !active.uid || !text) {
+          hostApi.notify('Save the document first and enter a comment.', 'warn');
+          return;
+        }
+        try {
+          await window.opesDesktop.addDocumentComment({uid: active.uid, text});
+          $('editorCommentInput').value = '';
+          await loadEditorCollabData();
+        } catch (err) {
+          hostApi.notify(err.message || 'Could not post comment.', 'warn');
+        }
+      });
+    }
+
+    if ($('editorCopyStampSelect')) {
+      $('editorCopyStampSelect').addEventListener('change', () => {
+        hostApi.refreshActivePaperCanvas();
+      });
+    }
+
+    // Shared Folder Received / Sent / Pending Director / All Tabs
+    if ($('sharedTabReceivedBtn')) $('sharedTabReceivedBtn').addEventListener('click', () => setSharedDirectionTab('RECEIVED'));
+    if ($('sharedTabSentBtn')) $('sharedTabSentBtn').addEventListener('click', () => setSharedDirectionTab('SENT'));
+    if ($('sharedTabDirectorBtn')) $('sharedTabDirectorBtn').addEventListener('click', () => setSharedDirectionTab('PENDING_DIRECTOR'));
+    if ($('sharedTabAllBtn')) $('sharedTabAllBtn').addEventListener('click', () => setSharedDirectionTab('ALL'));
+
+    // Fleet Lock Gate Refresh Button
+    if ($('fleetLockRefreshBtn')) {
+      $('fleetLockRefreshBtn').addEventListener('click', async () => {
+        try {
+          const fleet = await window.opesDesktop.refreshFleetHeartbeat({});
+          applyFleetState(fleet);
+        } catch (err) {
+          if ($('fleetLockReason')) {
+            $('fleetLockReason').textContent = (err && err.message) || 'Could not reach Web Fleet server.';
+          }
+        }
+      });
+    }
+
+    // Subscribe to real-time Main-Process Push Events
+    if (typeof window.opesDesktop.onPeerEvent === 'function') {
+      window.opesDesktop.onPeerEvent((evt) => handlePeerEvent(evt));
+    }
+    if (typeof window.opesDesktop.onFleetState === 'function') {
+      window.opesDesktop.onFleetState((fleet) => applyFleetState(fleet));
+    }
+    if (typeof window.opesDesktop.onBrandingUpdated === 'function') {
+      window.opesDesktop.onBrandingUpdated((b) => {
+        populateBrandingForm(b);
+        hostApi.onBrandingApplied(b);
+      });
+    }
+
+    // Periodic LAN peer presence refresh (every 15s)
+    refreshConnectedPeers();
+    setInterval(refreshConnectedPeers, 15_000);
+  }
+
+  window.OpesV110 = {
+    init,
+    loadBrandingPanel,
+    loadReceiptsHub,
+    loadMySignatureForm,
+    loadEditorCollabData,
+    applyFleetState,
+    refreshConnectedPeers,
+    filterSharedItemsByTab,
+    decorateSharedCard,
+  };
+})();

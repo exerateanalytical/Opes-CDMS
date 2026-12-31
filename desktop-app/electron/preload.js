@@ -16,6 +16,20 @@ contextBridge.exposeInMainWorld('opesDesktop', {
   changeOwnStaffPin: (payload) => ipcRenderer.invoke('opes:change-own-pin', payload),
   deleteLocalStaff: (staffId) => ipcRenderer.invoke('opes:delete-staff', staffId),
   signInOfflinePin: (payload) => ipcRenderer.invoke('opes:verify-staff-pin', payload),
+  signUpLocalStaff: (payload) => ipcRenderer.invoke('opes:sign-up-staff', payload),
+  signInStaffPassword: (payload) => ipcRenderer.invoke('opes:sign-in-staff-password', payload),
+  getStaffProfile: (username) => ipcRenderer.invoke('opes:get-staff-profile', username),
+  saveStaffSignature: (payload) => ipcRenderer.invoke('opes:save-staff-signature', payload),
+  getHospitalBranding: () => ipcRenderer.invoke('opes:get-branding'),
+  saveHospitalBranding: (patch) => ipcRenderer.invoke('opes:save-branding', patch),
+  syncHospitalBranding: (payload) => ipcRenderer.invoke('opes:sync-branding', payload),
+  getFleetState: () => ipcRenderer.invoke('opes:get-fleet-state'),
+  refreshFleetHeartbeat: (payload) => ipcRenderer.invoke('opes:refresh-fleet-heartbeat', payload),
+  listDocumentVersions: (uid) => ipcRenderer.invoke('opes:list-document-versions', uid),
+  listDocumentComments: (uid) => ipcRenderer.invoke('opes:list-document-comments', uid),
+  addDocumentComment: (payload) => ipcRenderer.invoke('opes:add-document-comment', payload),
+  applyDirectorSignature: (payload) => ipcRenderer.invoke('opes:apply-director-signature', payload),
+  updateSharedLifecycle: (payload) => ipcRenderer.invoke('opes:shared-lifecycle', payload),
   lockWorkstation: () => ipcRenderer.invoke('opes:lock-workstation'),
   getLanStatus: () => ipcRenderer.invoke('opes:lan-status'),
   setLanAutoSync: (enabled) => ipcRenderer.invoke('opes:lan-set-autosync', enabled),
@@ -83,6 +97,21 @@ contextBridge.exposeInMainWorld('opesDesktop', {
     const listener = (_evt, summary) => cb(summary);
     ipcRenderer.on('opes:lan-auto-synced', listener);
     return () => ipcRenderer.removeListener('opes:lan-auto-synced', listener);
+  },
+  onPeerEvent: (cb) => {
+    const listener = (_evt, evt) => cb(evt);
+    ipcRenderer.on('opes:peer-event', listener);
+    return () => ipcRenderer.removeListener('opes:peer-event', listener);
+  },
+  onFleetState: (cb) => {
+    const listener = (_evt, state) => cb(state);
+    ipcRenderer.on('opes:fleet-state', listener);
+    return () => ipcRenderer.removeListener('opes:fleet-state', listener);
+  },
+  onBrandingUpdated: (cb) => {
+    const listener = (_evt, branding) => cb(branding);
+    ipcRenderer.on('opes:branding-updated', listener);
+    return () => ipcRenderer.removeListener('opes:branding-updated', listener);
   },
   onTriggerPrint: (cb) => {
     const listener = () => cb();

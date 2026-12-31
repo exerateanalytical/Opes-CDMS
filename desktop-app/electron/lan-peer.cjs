@@ -282,13 +282,15 @@ function renderMobileHandoffPage(session, hospitalName, savedBanner = '') {
 }
 
 class LanPeerService {
-  constructor({localDb, nodeId, getProfile, sharedFolderDir, onMobileDocumentSaved, onAutoSynced}) {
+  constructor({localDb, nodeId, getProfile, getActiveStaff, sharedFolderDir, onMobileDocumentSaved, onAutoSynced, onPeerEvent}) {
     this.localDb = localDb;
     this.nodeId = nodeId || `NODE-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     this.getProfile = getProfile;
+    this.getActiveStaff = typeof getActiveStaff === 'function' ? getActiveStaff : () => null;
     this.sharedFolderDir = sharedFolderDir || '';
     this.onMobileDocumentSaved = typeof onMobileDocumentSaved === 'function' ? onMobileDocumentSaved : null;
     this.onAutoSynced = typeof onAutoSynced === 'function' ? onAutoSynced : null;
+    this.onPeerEvent = typeof onPeerEvent === 'function' ? onPeerEvent : null;
     this.peers = new Map();
     this.seenNonces = new Map();
     this.pairFailures = new Map();
@@ -301,6 +303,16 @@ class LanPeerService {
     this.lastAutoSyncAt = null;
     this.running = false;
     this.lastError = null;
+  }
+
+  emitPeerEvent(evt) {
+    if (this.onPeerEvent) {
+      try {
+        this.onPeerEvent(evt);
+      } catch {
+        // Non-fatal UI notification error
+      }
+    }
   }
 
   getClusterSecret() {
@@ -458,6 +470,7 @@ class LanPeerService {
   broadcastBeacon() {
     if (!this.udpSocket) return;
     const profile = this.getProfile();
+    const staff = this.getActiveStaff ? this.getActiveStaff() : null;
     const packet = JSON.stringify({
       t: 'OPES-LAN-BEACON-V1',
       nodeId: this.nodeId,
@@ -465,6 +478,8 @@ class LanPeerService {
       hospitalName: profile.hospitalName || 'OPES Local Workstation',
       campusHash: this.getCampusHash(),
       role: 'desktop-hub',
+      activeUser: (staff && (staff.fullName || staff.username)) || '',
+      activeRole: (staff && staff.role) || '',
       syncPort: SYNC_PORT,
       ts: Date.now(),
     });
@@ -480,17 +495,26 @@ class LanPeerService {
     try {
       const data = JSON.parse(msg.toString('utf8'));
       if (data.t !== 'OPES-LAN-BEACON-V1' || !data.nodeId || data.nodeId === this.nodeId) return;
-      this.peers.set(data.nodeId, {
+      const existing = this.peers.get(data.nodeId);
+      const now = Date.now();
+      const peerRecord = {
         nodeId: data.nodeId,
         deviceName: String(data.deviceName || 'Peer Computer').slice(0, 80),
         hospitalName: String(data.hospitalName || 'Hospital Workstation').slice(0, 120),
         campusHash: String(data.campusHash || ''),
         sameHospitalHint: data.campusHash === this.getCampusHash(),
         role: String(data.role || 'desktop-hub'),
+        activeUser: String(data.activeUser || '').slice(0, 80),
+        activeRole: String(data.activeRole || '').slice(0, 40),
         address: rinfo.address,
         syncPort: Number(data.syncPort) || SYNC_PORT,
-        lastSeenAt: Date.now(),
-      });
+        connectedAt: existing ? existing.connectedAt : new Date(now).toISOString(),
+        lastSeenAt: now,
+      };
+      this.peers.set(data.nodeId, peerRecord);
+      if (!existing) {
+        this.emitPeerEvent({type: 'peer_connected', peer: peerRecord, totalPeers: this.peers.size});
+      }
     } catch {
       // Ignore malformed UDP packets
     }
@@ -500,7 +524,10 @@ class LanPeerService {
     const now = Date.now();
     const cutoff = now - PEER_TTL_MS;
     for (const [id, peer] of this.peers.entries()) {
-      if (peer.lastSeenAt < cutoff) this.peers.delete(id);
+      if (peer.lastSeenAt < cutoff) {
+        this.peers.delete(id);
+        this.emitPeerEvent({type: 'peer_disconnected', peer, totalPeers: this.peers.size});
+      }
     }
     const nonceCutoff = now - REPLAY_WINDOW_MS;
     for (const [nonce, ts] of this.seenNonces.entries()) {
@@ -866,10 +893,34 @@ class LanPeerService {
             completedAt: it.completedAt,
             createdAt: it.createdAt,
           };
+          const existingBefore = this.localDb.getSharedFolderItem(it.id);
           if (typeof this.localDb.mergeRemoteSharedFolderItem === 'function') {
             this.localDb.mergeRemoteSharedFolderItem(payload);
           } else {
             this.localDb.addSharedFolderItem({...payload, storedName: verifiedStoredName});
+          }
+          if (it.fromComputer && typeof this.localDb.setSharedOriginComputer === 'function') {
+            this.localDb.setSharedOriginComputer(it.id, it.fromComputer);
+          }
+          if (!existingBefore) {
+            this.emitPeerEvent({
+              type: 'document_received',
+              item: {
+                id: it.id,
+                filename: it.filename,
+                fromActor: it.fromActor || 'Staff',
+                fromRole: it.fromRole || 'STAFF',
+                fromComputer: it.fromComputer || body.deviceName || remoteIp,
+                toUsername: it.toUsername || '',
+                targetDesk: it.targetDesk || '',
+                priority: it.priority || 'NORMAL',
+              },
+            });
+          } else if (existingBefore.status !== it.status) {
+            this.emitPeerEvent({
+              type: 'document_status_updated',
+              item: {id: it.id, filename: it.filename, status: it.status, fromActor: it.fromActor || ''},
+            });
           }
           accepted++;
         }
@@ -906,6 +957,7 @@ class LanPeerService {
             sha256: row.sha256,
             fromActor: row.from_actor,
             fromRole: row.from_role,
+            fromComputer: (row.lifecycle && row.lifecycle.fromComputer) || os.hostname(),
             targetDesk: row.target_desk,
             toUsername: row.to_username || '',
             purpose: row.purpose,
@@ -1089,6 +1141,7 @@ class LanPeerService {
           sha256: row.sha256,
           fromActor: row.from_actor,
           fromRole: row.from_role,
+          fromComputer: (row.lifecycle && row.lifecycle.fromComputer) || os.hostname(),
           targetDesk: row.target_desk,
           toUsername: row.to_username || '',
           purpose: row.purpose,
@@ -1107,7 +1160,7 @@ class LanPeerService {
         };
       });
       if (localShared.length) {
-        const sp = await signedFetch('POST', '/lan/shared/push', {items: localShared});
+        const sp = await signedFetch('POST', '/lan/shared/push', {deviceName: os.hostname(), items: localShared});
         sharedPushed = Number(sp.accepted || 0);
       }
       const skipQuery = localHaveShas.length
@@ -1138,17 +1191,24 @@ class LanPeerService {
         } else {
           this.localDb.addSharedFolderItem({...it, storedName: verifiedStoredName});
         }
+        if (it.fromComputer && typeof this.localDb.setSharedOriginComputer === 'function') {
+          this.localDb.setSharedOriginComputer(it.id, it.fromComputer);
+        }
         if (wasNew) {
-          newSharedItems.push({
+          const receivedSummary = {
             id: it.id,
             filename: it.filename,
             toUsername: String(it.toUsername || '').toLowerCase(),
             returnToActor: String(it.returnToActor || '').toLowerCase(),
             fromActor: String(it.fromActor || ''),
+            fromRole: String(it.fromRole || 'STAFF'),
+            fromComputer: String(it.fromComputer || address),
             instructionType: it.instructionType || it.purpose || 'FOR_PRINTING',
             priority: it.priority || 'NORMAL',
             status: it.status || 'OPEN',
-          });
+          };
+          newSharedItems.push(receivedSummary);
+          this.emitPeerEvent({type: 'document_received', item: receivedSummary});
         }
         sharedPulled += 1;
       }

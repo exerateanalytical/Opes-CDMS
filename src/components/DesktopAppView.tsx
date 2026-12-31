@@ -36,9 +36,10 @@ import {
 import {usePWAInstall} from '../hooks/usePWAInstall.ts';
 import {apiFetch} from '../lib/api.ts';
 import {AppSplashScreen} from './AppSplashScreen.tsx';
+import {DesktopFleetControlPanel} from './DesktopFleetControlPanel.tsx';
 import {OpesBrandLockup} from './OpesBrandMark.tsx';
 
-type DesktopTab = 'overview' | 'onboarding' | 'layout' | 'lan' | 'licenses';
+type DesktopTab = 'overview' | 'fleet' | 'onboarding' | 'layout' | 'lan' | 'licenses';
 
 interface PublicKeyInfo {
   keyId: string;
@@ -130,6 +131,7 @@ const OPES_CONTACT = {
 
 const TABS: Array<{id: DesktopTab; label: string}> = [
   {id: 'overview', label: 'Overview & Download'},
+  {id: 'fleet', label: 'Installed Workstations & Access Control'},
   {id: 'onboarding', label: 'Onboarding & 7-Day Sync'},
   {id: 'layout', label: 'Layout & Native Features'},
   {id: 'lan', label: 'LAN Collaboration'},
@@ -226,13 +228,13 @@ export function DesktopAppView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.6'}.zip`;
+      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.1.0'}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
       setDownloadNote(
-        `Downloaded v${keyInfo?.desktopVersion || '1.0.6'} bundle with ${Number(tplCount).toLocaleString()} forms, offline onboarding wizard, LAN peer server, About & Contact page, and https://opescdms.com sync config.`,
+        `Downloaded v${keyInfo?.desktopVersion || '1.1.0'} bundle with ${Number(tplCount).toLocaleString()} forms, offline onboarding wizard, LAN peer server, About & Contact page, and https://opescdms.com sync config.`,
       );
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'Unable to download desktop package.');
@@ -457,7 +459,7 @@ export function DesktopAppView({
             <div className="text-xs font-medium text-slate-500">
               <span>OPES CDMS Desktop</span>
               <span aria-hidden="true" className="mx-2 text-slate-300">·</span>
-              <span className="font-mono tabular-nums">v{keyInfo?.desktopVersion || '1.0.6'}</span>
+              <span className="font-mono tabular-nums">v{keyInfo?.desktopVersion || '1.1.0'}</span>
               <span aria-hidden="true" className="mx-2 text-slate-300">·</span>
               <span>Powered by OPES Health Systems</span>
             </div>
@@ -642,7 +644,7 @@ export function DesktopAppView({
                 </div>
                 <a
                   href="/api/v1/desktop/download"
-                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.6'}.zip`}
+                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.1.0'}.zip`}
                   className="block truncate font-mono text-xs text-teal-clinical hover:underline pt-1"
                 >
                   {directDownloadUrl}
@@ -1196,6 +1198,15 @@ export function DesktopAppView({
               </div>
             </section>
           </div>
+        )}
+
+        {/* Tab: Installed Workstations & Remote Access Control */}
+        {activeTab === 'fleet' && (
+          <DesktopFleetControlPanel
+            isAdmin={isAdmin}
+            isAuthenticated={!standalone || isAdmin}
+            onSignIn={onOpenLogin}
+          />
         )}
       </main>
 

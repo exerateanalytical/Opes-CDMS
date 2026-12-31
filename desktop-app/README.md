@@ -1,4 +1,4 @@
-# OPES CDMS Desktop v1.0.6
+# OPES CDMS Desktop v1.1.0
 
 **Powered by OPES Health Systems** · [opeshealthsystems.com](https://opeshealthsystems.com) · Sync portal: [opescdms.com](https://opescdms.com)
 

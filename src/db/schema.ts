@@ -427,6 +427,7 @@ export const opsSettings = pgTable('ops_settings', {
   financeThresholdAmount: integer('finance_threshold_amount').notNull().default(500),
   defaultCurrency: text('default_currency').notNull().default('USD'),
   restrictHrFinance: boolean('restrict_hr_finance').notNull().default(true),
+  requireDesktopApproval: boolean('require_desktop_approval').notNull().default(false),
   updatedByEmail: text('updated_by_email').notNull().default(''),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -2786,3 +2787,64 @@ export const desktopLicenses = pgTable(
     index('idx_desktop_licenses_status').on(table.status),
   ],
 );
+
+export interface DesktopWorkstationPolicy {
+  allowedDepartments: string[]; // empty = all departments allowed
+  canPrint: boolean;
+  canExportPdf: boolean;
+  canUseStudio: boolean;
+  canUseLan: boolean;
+  canSignUpStaff: boolean;
+  offlineMaxDays: number;
+}
+
+export const DEFAULT_DESKTOP_WORKSTATION_POLICY: DesktopWorkstationPolicy = {
+  allowedDepartments: [],
+  canPrint: true,
+  canExportPdf: true,
+  canUseStudio: true,
+  canUseLan: true,
+  canSignUpStaff: true,
+  offlineMaxDays: 7,
+};
+
+export const desktopWorkstations = pgTable(
+  'desktop_workstations',
+  {
+    id: serial('id').primaryKey(),
+    workstationId: text('workstation_id').notNull().unique(),
+    tenantId: integer('tenant_id'),
+    hospitalSlug: text('hospital_slug').notNull().default('default'),
+    hostname: text('hostname').notNull().default('Unknown Workstation'),
+    osPlatform: text('os_platform').notNull().default('win32'),
+    osRelease: text('os_release').notNull().default(''),
+    appVersion: text('app_version').notNull().default('1.1.0'),
+    lastUserEmail: text('last_user_email').notNull().default(''),
+    lastUserName: text('last_user_name').notNull().default(''),
+    lastUserRole: text('last_user_role').notNull().default(''),
+    lastIp: text('last_ip').notNull().default(''),
+    lanHubActive: boolean('lan_hub_active').notNull().default(false),
+    connectedPeersCount: integer('connected_peers_count').notNull().default(0),
+    approvalStatus: text('approval_status').notNull().default('APPROVED'), // PENDING_APPROVAL | APPROVED | SUSPENDED | LOCKED | REVOKED
+    statusReason: text('status_reason').notNull().default(''),
+    policyJson: jsonb('policy_json')
+      .$type<DesktopWorkstationPolicy>()
+      .notNull()
+      .default(DEFAULT_DESKTOP_WORKSTATION_POLICY),
+    pendingCommand: text('pending_command').notNull().default('NONE'), // NONE | FORCE_LOGOUT | WIPE_LOCAL_DATA | FORCE_SYNC_BRANDING | LOCK_NOW
+    commandNonce: text('command_nonce').notNull().default(''),
+    lastCommandAckNonce: text('last_command_ack_nonce').notNull().default(''),
+    brandingVersionApplied: text('branding_version_applied').notNull().default(''),
+    lastHeartbeatAt: timestamp('last_heartbeat_at', {withTimezone: true}).defaultNow().notNull(),
+    approvedBy: text('approved_by').notNull().default(''),
+    approvedAt: timestamp('approved_at', {withTimezone: true}),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_desktop_workstations_tenant').on(table.tenantId),
+    index('idx_desktop_workstations_status').on(table.approvalStatus),
+    index('idx_desktop_workstations_heartbeat').on(table.lastHeartbeatAt),
+  ],
+);
+

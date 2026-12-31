@@ -103,7 +103,7 @@ export function useOtaUpdates(options?: {autoReloadOnLaunch?: boolean}): OtaUpda
     lastCheckedAt,
     error,
     channel: Updates.channel || 'production',
-    runtimeVersion: Updates.runtimeVersion || '1.0.6',
+    runtimeVersion: Updates.runtimeVersion || '1.1.0',
     updateId: Updates.updateId ?? null,
     isEmbeddedLaunch: Updates.isEmbeddedLaunch,
     checkAndApply,

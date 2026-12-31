@@ -1,9 +1,11 @@
 const {app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, session, shell} = require('electron');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const {LocalOpesDatabase, HOSPITAL_ROLES} = require('./db.cjs');
 const {generateQrDataUrl, WorkstationTrustAuthority} = require('./doc-security.cjs');
+const {FleetGovernanceService} = require('./fleet.cjs');
 const {LanPeerService, resolveConfinedPath} = require('./lan-peer.cjs');
 const {getDeviceFingerprint, verifyOfflineLicense} = require('./license.cjs');
 const {performAccountSync} = require('./sync.cjs');
@@ -21,17 +23,18 @@ let splashWindow = null;
 let mainWindow = null;
 let localDb = null;
 let trustAuthority = null;
+let fleetService = null;
 let lanPeer = null;
 let updater = null;
 let sharedFolderDir = '';
 let runtimeConfig = {
   syncEndpoint: 'https://opescdms.com',
-  version: '1.0.6',
+  version: '1.1.0',
 };
 let sessionBearerToken = '';
 let sessionUserEmail = '';
 let sessionUserRole = '';
-let activeLocalStaff = null; // { staffId, username, fullName, role }
+let activeLocalStaff = null; // { staffId, username, fullName, role, departmentCode, title, signatureDataUrl }
 let pendingMfaChallengeToken = '';
 
 if (process.platform === 'win32') {
@@ -185,7 +188,7 @@ function buildAppMenu() {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
               title: 'About OPES CDMS Desktop',
-              message: `OPES CDMS Desktop v${runtimeConfig.version || '1.0.6'}`,
+              message: `OPES CDMS Desktop v${runtimeConfig.version || '1.1.0'}`,
               detail:
                 'Powered by Opes Health Systems\n' +
                 'Lead Developer: Jude Nshome\n' +
@@ -206,8 +209,9 @@ function buildAppMenu() {
 
 function createSplashWindow() {
   splashWindow = new BrowserWindow({
-    width: 420,
-    height: 310,
+    width: 480,
+    height: 380,
+    useContentSize: true,
     frame: false,
     resizable: false,
     center: true,
@@ -319,13 +323,32 @@ function saveAndSignDocument(docInput) {
     createdByEmail: docInput.createdByEmail || getActiveActorId(),
   };
   const seal = trustAuthority ? trustAuthority.signDocument(candidate) : null;
-  return localDb.saveLocalDocument({
+  const saved = localDb.saveLocalDocument({
     ...candidate,
     docSha256: seal ? seal.sha256 : '',
     docSignatureB64: seal ? seal.signatureB64 : '',
     signerKeyId: seal ? seal.keyId : '',
     signedAt: seal ? seal.signedAt : '',
   });
+  try {
+    localDb.recordDocumentVersion(
+      uid,
+      {
+        versionNumber: nextVersion,
+        title: candidate.title,
+        status: candidate.status || 'DRAFT',
+        patientName: candidate.patientName || '',
+        patientMrn: candidate.patientMrn || '',
+        docSha256: seal ? seal.sha256 : '',
+        formData: candidate.formData || {},
+      },
+      candidate.createdByEmail,
+      docInput.versionNote || (existing ? `Updated v${nextVersion}` : 'Initial draft created'),
+    );
+  } catch {
+    // Non-fatal version snapshot write
+  }
+  return saved;
 }
 
 function guessMime(filename) {
@@ -379,7 +402,7 @@ function ingestSharedFileBuffer({
   const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
   const actor = getActiveActorId();
 
-  return localDb.addSharedFolderItem({
+  const created = localDb.addSharedFolderItem({
     id,
     filename: cleanName,
     storedName: safeName,
@@ -400,6 +423,8 @@ function ingestSharedFileBuffer({
     note: String(note || ''),
     linkedDocUid: String(linkedDocUid || ''),
   });
+  localDb.setSharedOriginComputer(created.id, os.hostname());
+  return created;
 }
 
 function registerIpc() {
@@ -409,6 +434,9 @@ function registerIpc() {
     roles: HOSPITAL_ROLES,
     trust: trustAuthority ? trustAuthority.getInfo() : null,
     onboarding: localDb.getOnboardingState(),
+    branding: localDb.getHospitalBranding(),
+    fleet: fleetService ? fleetService.getState() : localDb.getFleetState(),
+    hostname: os.hostname(),
     syncGrace: localDb.getSyncGraceStatus(),
     license: getLicenseSummary(),
     lan: lanPeer.getStatus(),
@@ -741,9 +769,29 @@ function registerIpc() {
   });
 
   // Shared Folder (Inter-Department Drop, Printing House & Instruction Collaboration Hub)
-  ipcMain.handle('opes:shared-list', (_evt, filter = {}) =>
-    localDb.listSharedFolderItems(filter.targetDesk || '', filter.status || '', filter.toUsername || ''),
-  );
+  ipcMain.handle('opes:shared-list', (_evt, filter = {}) => {
+    const items = localDb.listSharedFolderItems(
+      filter.targetDesk || '',
+      filter.status || '',
+      filter.toUsername || '',
+    );
+    const lcMap = localDb.getSharedLifecycleMap();
+    return items.map((item) => ({
+      ...item,
+      lifecycle: lcMap[item.id] || {
+        fromComputer: item.from_computer || '',
+        lifecycleStage:
+          item.status === 'RETURNED' || item.status === 'COMPLETED'
+            ? 'TREATED'
+            : item.status === 'APPROVED'
+              ? 'DIRECTOR_SIGNED'
+              : item.status === 'IN_REVIEW'
+                ? 'IN_TREATMENT'
+                : 'RECEIVED',
+        history: [],
+      },
+    }));
+  });
 
   ipcMain.handle('opes:shared-pick-file', async (_evt, meta = {}) => {
     const picked = await dialog.showOpenDialog(mainWindow, {
@@ -1347,6 +1395,151 @@ function registerIpc() {
     };
   });
 
+  // ─── v1.1.0 Staff Sign-Up, Password Sign-In, Profiles & Director Signatures ─
+  ipcMain.handle('opes:sign-up-staff', (_evt, payload = {}) => {
+    const fleet = fleetService ? fleetService.getState() : localDb.getFleetState();
+    if (fleet && fleet.policy && fleet.policy.allowStaffSignUp === false) {
+      throw new Error('In-app staff sign-up is disabled by your hospital administrator policy.');
+    }
+    const created = localDb.signUpLocalStaff(payload || {});
+    activeLocalStaff = {
+      staffId: created.staffId || created.username,
+      username: created.username || created.staffId,
+      fullName: created.fullName,
+      role: created.role,
+      departmentCode: created.departmentCode || 'GEN',
+      title: created.title || '',
+      signatureDataUrl: created.signatureDataUrl || '',
+    };
+    return {ok: true, staff: activeLocalStaff};
+  });
+
+  ipcMain.handle('opes:sign-in-staff-password', (_evt, payload = {}) => {
+    const verified = localDb.signInStaffPassword(payload || {});
+    if (!verified) {
+      return {ok: false, error: 'Invalid username or password / PIN.'};
+    }
+    activeLocalStaff = verified;
+    return {ok: true, staff: verified};
+  });
+
+  ipcMain.handle('opes:get-staff-profile', (_evt, username) => {
+    const target = username || (activeLocalStaff && (activeLocalStaff.username || activeLocalStaff.staffId)) || '';
+    return localDb.getStaffProfile(target);
+  });
+
+  ipcMain.handle('opes:save-staff-signature', (_evt, payload = {}) => {
+    const targetUser =
+      (payload && payload.username) ||
+      (activeLocalStaff && (activeLocalStaff.username || activeLocalStaff.staffId)) ||
+      getActiveActorId();
+    const updated = localDb.saveStaffSignature({
+      username: targetUser,
+      signatureDataUrl: payload && payload.signatureDataUrl !== undefined ? payload.signatureDataUrl : '',
+      title: payload && payload.title,
+      departmentCode: payload && payload.departmentCode,
+      actor: getActiveActorId(),
+    });
+    if (activeLocalStaff && String(activeLocalStaff.username || '').toLowerCase() === String(updated.username || '').toLowerCase()) {
+      activeLocalStaff = {
+        ...activeLocalStaff,
+        signatureDataUrl: updated.signatureDataUrl || '',
+        title: updated.title || activeLocalStaff.title || '',
+        departmentCode: updated.departmentCode || activeLocalStaff.departmentCode || 'GEN',
+      };
+    }
+    return updated;
+  });
+
+  // ─── v1.1.0 Hospital Branding & Letterhead Studio + Bidirectional Web Sync ─
+  ipcMain.handle('opes:get-branding', () => localDb.getHospitalBranding());
+
+  ipcMain.handle('opes:save-branding', (_evt, patch = {}) => {
+    const saved = localDb.saveHospitalBranding(patch || {}, getActiveActorId());
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('opes:branding-updated', saved);
+    }
+    return saved;
+  });
+
+  ipcMain.handle('opes:sync-branding', async (_evt, payload = {}) => {
+    if (!fleetService) throw new Error('Fleet sync service not initialized.');
+    const synced = await fleetService.syncBranding({
+      syncEndpoint: (payload && payload.syncEndpoint) || getEffectiveSyncEndpoint(),
+      bearerToken: sessionBearerToken,
+      pushLocal: Boolean(payload && payload.pushLocal),
+    });
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('opes:branding-updated', synced);
+    }
+    return synced;
+  });
+
+  // ─── v1.1.0 Web Fleet Command Center State & Heartbeat ─────────────────────
+  ipcMain.handle('opes:get-fleet-state', () =>
+    fleetService ? fleetService.getState() : localDb.getFleetState(),
+  );
+
+  ipcMain.handle('opes:refresh-fleet-heartbeat', async (_evt, payload = {}) => {
+    if (!fleetService) return localDb.getFleetState();
+    return fleetService.sendHeartbeat({
+      syncEndpoint: (payload && payload.syncEndpoint) || getEffectiveSyncEndpoint(),
+      bearerToken: sessionBearerToken,
+      activeStaff: activeLocalStaff,
+      signedInEmail: sessionUserEmail,
+      lanStatus: lanPeer ? lanPeer.getStatus() : null,
+    });
+  });
+
+  // ─── v1.1.0 Document Versions, Comments, Director Signature & Lifecycle ────
+  ipcMain.handle('opes:list-document-versions', (_evt, uid) =>
+    localDb.listDocumentVersions(uid),
+  );
+
+  ipcMain.handle('opes:list-document-comments', (_evt, uid) =>
+    localDb.listDocumentComments(uid),
+  );
+
+  ipcMain.handle('opes:add-document-comment', (_evt, payload = {}) =>
+    localDb.addDocumentComment(payload && payload.uid, {
+      actor: getActiveActorId(),
+      role: getActiveActorRole(),
+      text: payload && payload.text,
+      kind: (payload && payload.kind) || 'COMMENT',
+    }),
+  );
+
+  ipcMain.handle('opes:apply-director-signature', (_evt, payload = {}) =>
+    localDb.applyDirectorSignatureToDocument(payload && payload.uid, {
+      actor: getActiveActorId(),
+      actorName:
+        (payload && payload.actorName) ||
+        (activeLocalStaff && activeLocalStaff.fullName) ||
+        getActiveActorId(),
+      role: (payload && payload.role) || getActiveActorRole() || 'DIRECTOR',
+      title: payload && payload.title,
+      signatureDataUrl: payload && payload.signatureDataUrl,
+      includeSeal: payload && payload.includeSeal !== false,
+      note: (payload && payload.note) || '',
+      finalize: payload && payload.finalize !== false,
+      trustAuthority,
+    }),
+  );
+
+  ipcMain.handle('opes:shared-lifecycle', (_evt, payload = {}) => {
+    const updated = localDb.updateSharedLifecycle(payload && payload.id, {
+      stage: payload && payload.stage,
+      actor: getActiveActorId(),
+      actorName: (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId(),
+      role: getActiveActorRole(),
+      fromComputer: os.hostname(),
+      note: (payload && payload.note) || '',
+      directorSigned: Boolean(payload && payload.directorSigned),
+    });
+    const lcMap = localDb.getSharedLifecycleMap();
+    return {...updated, lifecycle: lcMap[updated.id] || null};
+  });
+
   ipcMain.handle('opes:open-external', async (_evt, rawUrl) => {
     const candidate = String(rawUrl || '').trim();
     if (!candidate) return {ok: false, error: 'Empty URL.'};
@@ -1381,7 +1574,7 @@ if (gotSingleLock) {
           responseHeaders: {
             ...details.responseHeaders,
             'Content-Security-Policy': [
-              "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';",
+              "default-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';",
             ],
           },
         });
@@ -1395,6 +1588,28 @@ if (gotSingleLock) {
       localDb = new LocalOpesDatabase(userDataDir, APP_ROOT, {safeStorage});
       trustAuthority = new WorkstationTrustAuthority(userDataDir, safeStorage);
       buildAppMenu();
+
+      fleetService = new FleetGovernanceService({
+        localDb,
+        deviceFingerprint: getDeviceFingerprint(),
+        appVersion: runtimeConfig.version || '1.1.0',
+        onFleetUpdate: (state) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('opes:fleet-state', state);
+            if (state.brandingApplied) {
+              mainWindow.webContents.send('opes:branding-updated', localDb.getHospitalBranding());
+            }
+          }
+        },
+        onRemoteCommand: (cmd) => {
+          if (cmd === 'FORCE_LOGOUT' || cmd === 'WIPE_LOCAL_DATA') {
+            sessionBearerToken = '';
+            sessionUserEmail = '';
+            sessionUserRole = '';
+            activeLocalStaff = null;
+          }
+        },
+      });
 
       lanPeer = new LanPeerService({
         localDb,
@@ -1411,6 +1626,11 @@ if (gotSingleLock) {
         onAutoSynced: (summary) => {
           if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send('opes:lan-auto-synced', summary);
+          }
+        },
+        onPeerEvent: (evt) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('opes:peer-event', evt);
           }
         },
       });
@@ -1430,6 +1650,13 @@ if (gotSingleLock) {
       createSplashWindow();
       createMainWindow();
 
+      fleetService.start(() => ({
+        syncEndpoint: getEffectiveSyncEndpoint(),
+        bearerToken: sessionBearerToken,
+        activeStaff: activeLocalStaff,
+        signedInEmail: sessionUserEmail,
+        lanStatus: lanPeer ? lanPeer.getStatus() : null,
+      }));
       updater.startAutoCheckLoop(() => getEffectiveSyncEndpoint());
     } catch (err) {
       dialog.showErrorBox(
@@ -1444,6 +1671,7 @@ if (gotSingleLock) {
   function shutdownDesktopServices() {
     if (desktopServicesClosed) return;
     desktopServicesClosed = true;
+    if (fleetService) fleetService.stop();
     if (updater) updater.stopAutoCheckLoop();
     if (lanPeer) lanPeer.stop();
     if (localDb) localDb.close();

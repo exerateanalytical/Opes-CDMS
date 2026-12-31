@@ -60,7 +60,7 @@ interface ComparisonRow {
   bestFor: string;
 }
 
-const DESKTOP_VERSION = '1.0.6';
+const DESKTOP_VERSION = '1.1.0';
 const GITHUB_RELEASES_URL = 'https://github.com/exerateanalytical/Opes-CDMS/releases';
 const GITHUB_WORKFLOW_URL =
   'https://github.com/exerateanalytical/Opes-CDMS/actions/workflows/desktop-release.yml';

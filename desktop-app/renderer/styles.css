@@ -1,5 +1,32 @@
-/* OPES CDMS Desktop Stylesheet v1.0.5 — Saint Padre Pio Hospital Palette (Zero Glow, Zero Color Collisions) */
+/* OPES CDMS Desktop Stylesheet — Inter Typography (saintpadrepiohospital.com/login scale), Zero Glow, Zero Filled Icons */
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/Inter-Variable-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/Inter-Variable-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
+  --font-ui: "Inter", system-ui, -apple-system, Arial, sans-serif;
+  --type-page-title: 1.75rem;
+  --type-page-title-mobile: 1.5rem;
+  --type-section-title: 1.25rem;
+  --type-card-title: 1rem;
+  --type-body: 1rem;
+  --type-helper: 0.875rem;
+  --type-small: 0.875rem;
+  --type-label: 0.875rem;
   --navy-deep: #073656;
   --navy-panel: #0b3f63;
   --navy-card: #104766;
@@ -49,7 +76,9 @@
 html,
 body {
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Public Sans", Roboto, Arial, sans-serif;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--ink);
   background: var(--canvas);
   overflow: hidden;
@@ -87,11 +116,22 @@ body {
   overflow: hidden;
 }
 
+.login-gate,
+.login-gate * {
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.login-gate svg {
+  fill: none;
+  filter: none;
+}
+
 .login-topbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--sidebar-muted);
   padding-bottom: 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
@@ -114,6 +154,7 @@ body {
 .login-crest {
   width: 64px;
   height: 64px;
+  aspect-ratio: 1 / 1;
   object-fit: contain;
   background: transparent;
   border-radius: 50%;
@@ -122,7 +163,7 @@ body {
 }
 
 .login-wordmark {
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #ffffff;
@@ -130,7 +171,7 @@ body {
 }
 
 .login-tagline {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--sidebar-muted);
   margin-top: 4px;
 }
@@ -253,31 +294,42 @@ body {
   border: 1px solid var(--border-strong);
 }
 
-.forms-track {
+.forms-pulse-track {
   width: 100%;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  height: 44px;
+  display: flex;
+  align-items: center;
   overflow: hidden;
 }
 
-.forms-track-bar {
-  width: 42%;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--gold);
-  will-change: transform;
-  animation: trackGlide 5.6s ease-in-out infinite;
+.forms-pulse-svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+  color: #ffffff;
+  overflow: visible;
 }
 
-@keyframes trackGlide {
-  0% { transform: translateX(-20%); }
-  50% { transform: translateX(145%); }
-  100% { transform: translateX(-20%); }
+.forms-pulse-base {
+  opacity: 0.24;
+}
+
+.forms-pulse-runner {
+  stroke-dasharray: 140 1200;
+  animation: desktopPulseRun 3s linear infinite;
+}
+
+@keyframes desktopPulseRun {
+  0% {
+    stroke-dashoffset: 140;
+  }
+  100% {
+    stroke-dashoffset: -1200;
+  }
 }
 
 .forms-stage-meta {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--sidebar-muted);
 }
 
@@ -286,7 +338,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--sidebar-muted);
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   padding-top: 12px;
@@ -314,6 +366,7 @@ body {
 .login-panel-crest {
   width: 52px;
   height: 52px;
+  aspect-ratio: 1 / 1;
   object-fit: contain;
   background: transparent;
   border-radius: 50%;
@@ -322,18 +375,19 @@ body {
 }
 
 .login-panel-inner h2 {
-  font-size: 26px;
+  font-size: var(--type-page-title);
   font-weight: 700;
   color: #ffffff;
   letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 .login-panel-sub {
-  font-size: 13px;
+  font-size: var(--type-helper);
   color: var(--sidebar-muted);
   line-height: 1.5;
   margin-top: 5px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .gate-mode-switch {
@@ -344,16 +398,17 @@ body {
   border-radius: 7px;
   background: var(--navy-deep);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .gate-mode-btn {
-  height: 35px;
+  height: 38px;
   border: 0;
   border-radius: 5px;
   background: transparent;
   color: var(--sidebar-muted);
-  font-size: 12.5px;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -366,7 +421,7 @@ body {
 .gate-notice {
   padding: 10px 12px;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   margin-bottom: 12px;
   background: var(--info-bg);
   border: 1px solid var(--info-border);
@@ -389,9 +444,9 @@ body {
 
 .gate-form label {
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .gate-form input,
@@ -399,9 +454,11 @@ body {
   background: #ffffff;
   color: var(--ink);
   border: 1px solid var(--border-strong);
-  height: 42px;
-  font-size: 13.5px;
-  margin-bottom: 10px;
+  height: 46px;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  margin-bottom: 12px;
+  box-shadow: none;
 }
 
 .gate-inline-link {
@@ -409,7 +466,8 @@ body {
   background: transparent;
   border: 0;
   color: var(--sidebar-muted);
-  font-size: 12.5px;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -423,12 +481,13 @@ body {
 
 .gate-primary-btn {
   width: 100%;
-  height: 42px;
+  height: 46px;
   border: 0;
   border-radius: 6px;
   background: #ffffff;
   color: var(--navy-deep);
-  font-size: 14px;
+  font-family: var(--font-ui);
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -439,13 +498,14 @@ body {
 
 .gate-secondary-btn {
   width: 100%;
-  height: 40px;
+  height: 44px;
   margin-top: 10px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.45);
   background: transparent;
   color: #ffffff;
-  font-size: 13.5px;
+  font-family: var(--font-ui);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -475,7 +535,8 @@ body {
   background: transparent;
   border: 0;
   color: var(--sidebar-muted);
-  font-size: 12.5px;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   padding: 4px 6px;
@@ -493,7 +554,7 @@ body {
 
 .gate-security-note {
   margin-top: 12px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--sidebar-muted);
   line-height: 1.5;
 }
@@ -509,7 +570,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .mini-form,
-  .forms-track-bar {
+  .forms-pulse-runner {
     animation: none !important;
   }
 }
@@ -2633,4 +2694,875 @@ button.secondary:hover {
 .opes-toast.warn {
   border-left-color: #334155;
 }
+
+/* =====================================================================
+   4. OPES CDMS DESKTOP v1.1.0 — SIGN-UP, PRESENCE BAR, 1:1 PAPER CANVAS,
+      BRANDING STUDIO, RECEIPTS HUB, LIFECYCLE STEPPER & FLEET LOCK GATE
+   ===================================================================== */
+
+/* 3-Way Sign-In / Sign-Up / Online Mode Switch */
+.gate-mode-switch-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gate-signup-form {
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.signup-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.signup-sig-box {
+  background: rgba(7, 54, 86, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 6px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.signup-sig-box input[type="file"] {
+  height: auto;
+  padding: 6px 8px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.signup-sig-status {
+  font-size: 12px;
+  color: var(--sidebar-muted);
+  margin-top: 6px;
+}
+
+/* Global Top Presence Bar (Connected Computers, Fleet Status, Audio Alerts) */
+.presence-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 26px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.presence-left,
+.presence-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.presence-host {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy-deep);
+}
+
+.presence-peers-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--navy-deep);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.presence-peers-btn:hover {
+  border-color: var(--navy-deep);
+  background: var(--surface-hover);
+}
+
+.presence-peers-btn.online {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-ink);
+}
+
+.presence-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.presence-peers-btn.online .presence-dot {
+  background: #16a34a;
+}
+
+/* Connected Computers Slide-Over Drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 54, 86, 0.45);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 60;
+}
+
+.drawer-panel {
+  width: 100%;
+  max-width: 440px;
+  height: 100vh;
+  background: var(--surface);
+  border-left: 1px solid var(--border-strong);
+  padding: 20px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.peer-drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.peer-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  background: var(--surface-subtle);
+}
+
+/* 1:1 Web-Grade Clinical Paper Canvas & 7 Semantic Clinical Tones */
+.paper-color-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.legend-lead {
+  font-weight: 700;
+  color: var(--navy-deep);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.legend-critical .legend-dot { background: #b91c1c; }
+.legend-warning .legend-dot { background: #b45309; }
+.legend-vitals .legend-dot { background: #0369a1; }
+.legend-lab .legend-dot { background: #0e7490; }
+.legend-medication .legend-dot { background: #047857; }
+.legend-consent .legend-dot { background: #6d28d9; }
+
+.paper-stage {
+  background: var(--paper-desk);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 20px 16px;
+  margin-bottom: 12px;
+}
+
+.paper-sheet {
+  --doc-primary: #073656;
+  --doc-accent: #0f8b9d;
+  --doc-watermark-opacity: 0.08;
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #17202a;
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--doc-primary);
+  padding: 26px 30px;
+  overflow: hidden;
+}
+
+.paper-sheet.size-a5 { max-width: 600px; padding: 20px 22px; }
+.paper-sheet.size-a6 { max-width: 440px; padding: 16px 18px; }
+.paper-sheet.size-letter { max-width: 910px; }
+.paper-sheet.size-thermal-80 { max-width: 340px; padding: 14px 12px; font-size: 12px; }
+.paper-sheet.size-thermal-58 { max-width: 260px; padding: 10px 8px; font-size: 11px; }
+.paper-sheet.paper-sheet-compact { max-width: 100%; padding: 18px 20px; }
+
+.paper-sheet.is-certificate {
+  border: 3px double var(--doc-primary);
+  outline: 1px solid var(--doc-accent);
+  outline-offset: -8px;
+  padding: 34px 36px;
+}
+
+.paper-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--doc-watermark-opacity, 0.08);
+}
+
+.paper-watermark img {
+  width: 52%;
+  max-width: 340px;
+  height: auto;
+  object-fit: contain;
+}
+
+.paper-sheet > *:not(.paper-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+/* 3 Branded Letterhead Layouts (CLASSIC, CENTERED, MINIMAL + Thermal) */
+.paper-letterhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 2px solid var(--doc-primary);
+}
+
+.paper-letterhead.layout-minimal {
+  border-bottom-width: 1px;
+  padding-bottom: 9px;
+}
+
+.paper-letterhead.layout-centered {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.paper-letterhead.is-thermal {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  border-bottom: 1px dashed var(--doc-primary);
+}
+
+.paper-letterhead.is-thermal .lh-brand-left,
+.paper-letterhead.is-thermal .lh-meta-right {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lh-brand-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lh-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.lh-centered-top {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.lh-logo-centered {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  margin: 4px 0;
+}
+
+.lh-centered-meta-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.lh-ministry-line {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--doc-accent);
+}
+
+.lh-hosp-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--doc-primary);
+  line-height: 1.2;
+}
+
+.lh-tagline {
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+.lh-contact-line {
+  font-size: 11px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.lh-license-line {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.lh-meta-right {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.lh-meta-lines {
+  text-align: right;
+  font-size: 11px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.a4-qr-compact {
+  width: 54px;
+  height: 54px;
+}
+
+.paper-copy-stamp {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border: 1.5px solid #b91c1c;
+  color: #b91c1c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 3px;
+}
+
+/* Document Title Banner */
+.paper-doc-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--doc-primary);
+  color: #ffffff;
+  padding: 9px 14px;
+  border-radius: 4px;
+  margin-bottom: 14px;
+}
+
+.paper-doc-banner-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.paper-doc-banner-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
+/* Semantic Clinical Paper Sections */
+.paper-section {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--doc-primary);
+  border-radius: 5px;
+  background: #ffffff;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.paper-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #f4f7fa;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--doc-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.paper-section-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  letter-spacing: 0.04em;
+}
+
+.paper-section-body {
+  padding: 12px 14px;
+}
+
+/* 7 Semantic Clinical Color Tones (Exact Parity with Web clinical-form-colors.ts) */
+.paper-section.tone-critical { border-left-color: #b91c1c; border-color: #fecaca; }
+.paper-section.tone-critical .paper-section-head { background: #fef2f2; color: #991b1b; border-bottom-color: #fecaca; }
+
+.paper-section.tone-warning { border-left-color: #b45309; border-color: #fde68a; }
+.paper-section.tone-warning .paper-section-head { background: #fffbeb; color: #92400e; border-bottom-color: #fde68a; }
+
+.paper-section.tone-vitals { border-left-color: #0369a1; border-color: #bae6fd; }
+.paper-section.tone-vitals .paper-section-head { background: #f0f9ff; color: #075985; border-bottom-color: #bae6fd; }
+
+.paper-section.tone-lab { border-left-color: #0e7490; border-color: #a5f3fc; }
+.paper-section.tone-lab .paper-section-head { background: #ecfeff; color: #155e75; border-bottom-color: #a5f3fc; }
+
+.paper-section.tone-medication { border-left-color: #047857; border-color: #a7f3d0; }
+.paper-section.tone-medication .paper-section-head { background: #ecfdf5; color: #065f46; border-bottom-color: #a7f3d0; }
+
+.paper-section.tone-consent { border-left-color: #6d28d9; border-color: #ddd6fe; }
+.paper-section.tone-consent .paper-section-head { background: #f5f3ff; color: #5b21b6; border-bottom-color: #ddd6fe; }
+
+/* A4 Print Preview Semantic Section Tones */
+.a4-sec.tone-critical .a4-sec-title { background: #991b1b; }
+.a4-sec.tone-warning .a4-sec-title { background: #92400e; }
+.a4-sec.tone-vitals .a4-sec-title { background: #075985; }
+.a4-sec.tone-lab .a4-sec-title { background: #155e75; }
+.a4-sec.tone-medication .a4-sec-title { background: #065f46; }
+.a4-sec.tone-consent .a4-sec-title { background: #5b21b6; }
+
+/* Responsive 1-4 Column Paper Field Grid */
+.paper-grid {
+  display: grid;
+  gap: 10px 14px;
+}
+.paper-grid.cols-1 { grid-template-columns: 1fr; }
+.paper-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.paper-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.paper-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.paper-span-1 { grid-column: span 1; }
+.paper-span-2 { grid-column: span 2; }
+.paper-span-3 { grid-column: span 3; }
+.paper-span-4 { grid-column: span 4; }
+
+@media (max-width: 960px) {
+  .paper-grid.cols-3,
+  .paper-grid.cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .paper-span-3,
+  .paper-span-4 {
+    grid-column: span 2;
+  }
+}
+
+.field-tone-critical > label { color: #991b1b; }
+.field-tone-warning > label { color: #92400e; }
+.field-tone-vitals > label { color: #075985; }
+.field-tone-lab > label { color: #155e75; }
+.field-tone-medication > label { color: #065f46; }
+.field-tone-consent > label { color: #5b21b6; }
+
+/* Live Clinical Vital & Lab Alert Highlights */
+input.flag-abnormal,
+select.flag-abnormal,
+td.flag-abnormal {
+  background: #fef2f2 !important;
+  border-color: #dc2626 !important;
+  color: #991b1b !important;
+  font-weight: 700;
+}
+
+input.flag-normal,
+select.flag-normal,
+td.flag-normal {
+  background: #ecfdf5 !important;
+  border-color: #059669 !important;
+  color: #065f46 !important;
+  font-weight: 600;
+}
+
+input.flag-pending,
+select.flag-pending,
+td.flag-pending {
+  background: #fffbeb !important;
+  border-color: #d97706 !important;
+  color: #92400e !important;
+  font-weight: 600;
+}
+
+/* Official Director Sign-Off & Hospital Round Seal Block */
+.director-signoff-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--doc-primary, #073656);
+  border-radius: 5px;
+  background: #f8fafc;
+}
+
+.director-signoff-heading {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--doc-primary, #073656);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.director-signoff-img {
+  max-height: 54px;
+  max-width: 240px;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.director-signoff-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.director-signoff-meta {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.director-signoff-note {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  font-style: italic;
+  margin-top: 4px;
+}
+
+.director-seal-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px dashed var(--doc-accent, #0f8b9d);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.director-seal-stamp img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.director-seal-stamp span {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--doc-primary, #073656);
+  letter-spacing: 0.06em;
+}
+
+/* Collapsible Editor Collaboration Box */
+.editor-collab-box {
+  border-left: 3px solid var(--navy-deep);
+}
+
+.collab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.doc-row {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-subtle);
+}
+
+/* Receipts, Proforma Invoices & Quotations Hub */
+.receipt-launch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1120px) {
+  .receipt-launch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.receipt-launch-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 6px;
+  padding: 14px 15px;
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--navy-deep);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.receipt-launch-card:hover {
+  background: var(--surface-subtle);
+  border-color: var(--navy-deep);
+}
+
+.receipt-card-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  color: var(--navy-deep);
+}
+
+.receipt-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy-deep);
+}
+
+/* Hospital Branding & Letterhead Studio */
+.branding-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .branding-studio-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.branding-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.color-pair-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-pair-row input[type="color"] {
+  width: 44px;
+  min-width: 44px;
+  height: 38px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.branding-assets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 980px) {
+  .branding-assets-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.branding-asset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-subtle);
+}
+
+.branding-asset-card input[type="file"] {
+  height: auto;
+  padding: 5px;
+  font-size: 11.5px;
+  margin-bottom: 0;
+}
+
+.branding-asset-preview {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px;
+}
+
+.branding-preview-stage {
+  background: var(--paper-desk);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+/* Shared Folder "Received From" Provenance Banner & 5-Step Lifecycle Stepper */
+.received-from-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  background: #f0f6fb;
+  border: 1px solid #cbd5e1;
+  border-left: 3px solid var(--navy-deep);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy-deep);
+}
+
+.lifecycle-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.lifecycle-step {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+}
+
+.lifecycle-step.done {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-ink);
+}
+
+.lifecycle-step.active {
+  background: var(--navy-deep);
+  border-color: var(--navy-deep);
+  color: #ffffff;
+}
+
+/* Full-Screen Web Admin Fleet Lock / Approval Gate */
+.fleet-lock-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(7, 54, 86, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.fleet-lock-card {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--navy-deep);
+  border-radius: 8px;
+  padding: 28px 30px;
+  text-align: center;
+}
+
+.fleet-lock-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--navy-deep);
+  margin: 12px 0 8px;
+}
+
+.fleet-lock-reason {
+  font-size: 14px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.fleet-lock-meta {
+  margin-top: 14px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .presence-bar,
+  .drawer-backdrop,
+  .fleet-lock-gate,
+  .editor-collab-box,
+  .paper-color-legend {
+    display: none !important;
+  }
+}
+
 
