@@ -1,7 +1,7 @@
 # Security Summary
 
-**Reviewed Files**: 36
-**Issues Resolved**: 21
+**Reviewed Files**: 48
+**Issues Resolved**: 31
 
 ### Issues Resolved
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
@@ -26,6 +26,9 @@
 | Live-Server Production Startup & Build Scripts | `package.json`, `server.ts` | 33 | `tsx` lived only in `devDependencies` (breaking `npm start` after `npm ci --omit=dev`), unknown `/api/*` paths fell through to `index.html` in production, and invalid JSON or `SIGTERM` had no dedicated JSON error or pool shutdown handlers. | Medium | Fixed | Moved `tsx` to runtime `dependencies`, added `"db:push"`, mounted an `/api` JSON 404 handler before the SPA fallback, added a global JSON error handler and DB-probed `/api/health` + `/healthz` endpoints, and implemented graceful `SIGTERM`/`SIGINT` HTTP/WS/PostgreSQL shutdown. |
 | Live Database Connection & SSL Flexibility | `src/db/index.ts`, `src/db/drizzle.config.ts`, `src/lib/firebase-admin.ts` | 1 | PostgreSQL configuration only checked Cloud SQL `SQL_*` variables without `DATABASE_URL`, standard `PG*` variables, or configurable TLS SSL; Firebase project override relied solely on bundled JSON. | Medium | Fixed | Added `DATABASE_URL`, `PG*`, `SQL_PORT`, `SQL_POOL_MAX`, and configurable SSL/TLS support in Drizzle and `pg`, plus `FIREBASE_PROJECT_ID` env override and full `.env.example` documentation. |
 | Third-Party Dependency Audit | `bun.lock` | 1 | Checked locked npm packages for known security advisories prior to live deployment. | Low | Fixed | Verified `bun audit` found zero production Express, PostgreSQL, Firebase Admin, or Gemini SDK vulnerabilities (remaining 4 moderate advisories are dev/build-time `esbuild`, `glob`, and `minimatch` helpers inside Drizzle Kit / Vite / PWA tooling). |
+| PKI Certificate History Authentication | `src/server/routes/capture-pki-routes.ts` | 1362 | `GET /api/v1/dms/pki/certificates` exposed the hospital's internal PKI CA rotation history without `requireAuth` authentication. | Medium | Fixed | Added `requireAuth` middleware to `GET /api/v1/dms/pki/certificates` while keeping only the single active public verification certificate on `/api/v1/dms/pki/certificate`. |
+| Outbound Webhook, OIDC & Timestamp URL Validation | `src/server/sso-runtime.ts`, `src/server/developer-forms-api.ts`, `src/server/services/opes-dispatch-service.ts`, `src/server/cpanel-ops-service.ts`, `src/server/health-network-service.ts`, `src/server/enterprise-suite-identity.ts` | 1 | Outbound URL checks did not uniformly strip IPv6 brackets, block carrier-grade NAT (`100.64.0.0/10`) and IPv4-mapped IPv6 (`::ffff:*`) addresses, validate `DMS_TSA_URL`, or reject HTTP redirects (`redirect: 'error'`) during outbound `fetch()` calls. | High | Fixed | Normalized bracketed IPv6 hosts, blocked loopback/private/link-local/CGNAT/IPv4-mapped ranges, validated `DMS_TSA_URL` before dispatch, and enforced `redirect: 'error'` across outbound webhook, OIDC, dispatch, and timestamp requests. |
+| Embed Form Preview, Compact Print & Desktop/Mobile Parity | `src/components/EmbedFormHostView.tsx`, `src/components/EnterpriseSuiteView.tsx`, `src/components/PharmacyView.tsx`, `src/components/ClinicalSafetyHud.tsx`, `src/components/ClinicalFormRenderer.tsx`, `src/lib/print-utils.ts`, `expo-app/app/_layout.tsx`, `expo-app/src/components/ComplianceHubPanel.tsx` | 98 | Public embed previews queried an authenticated endpoint (401), nine mutating workspace handlers ignored `!res.ok` errors, `THERMAL_80`/`THERMAL_58`/`A6` print CSS lacked metric page sizes, four non-register template sections had single fields, and Mobile `compliance-hub` lacked stack registration and dark theme colors. | Medium | Fixed | Switched embed previews to `/api/v1/public/forms/:code`, surfaced errors across all mutating workspace actions, added `80mm`/`58mm`/`A6` `@page` rules and compact stacks, enriched the four sparse template sections (`CATALOG-OPS-V22`), registered `compliance-hub`, and aligned Mobile to `v1.0.5`. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
@@ -33,6 +36,7 @@
 | Session Authentication | `src/middleware/auth.ts` | Verifies signed staff session tokens and Firebase ID tokens on all protected API routes before accessing clinical records. |
 | Role Escalation Prevention | `server.ts` | `PUT /api/v1/account` preserves the existing database role unless the caller passes `canManageRoles()` (`ADMIN`). |
 | Database Query Safety | `src/server/repository.ts` | Uses Drizzle ORM parameterized queries and escaped `LIKE` patterns (`escapeLikePattern`) across searches and CRUD operations. |
+| Outbound Request Safety | `src/server/sso-runtime.ts`, `src/server/developer-forms-api.ts` | Restricts outbound webhook, OIDC, health network, and TSA URLs to public HTTP(S) destinations and blocks HTTP redirects to internal addresses. |
 | Secrets Handling | `.env.example`, `src/server/gemini.ts` | Keeps `GEMINI_API_KEY`, `STAFF_SESSION_SECRET`, webhook secrets, and database credentials strictly on the server via `process.env`; no credentials appear in client bundles or `.env.example`. |
 | Legal Hold Compliance | `src/server/dms-repository.ts` | Blocks document and vault deletion/archival with HTTP `423 Locked` whenever an active `legalHold` flag is present. |
 
@@ -125,3 +129,25 @@ Capture previews and Vault version uploads/downloads enforce `canAccessSensitive
 
 #### Conclusion
 **Fix Verified** - Clinicians cannot subscribe to restricted `HR`/`FIN` live collaboration rooms or spoof elevated presence roles over WebSockets.
+
+### PKI CA History Authentication & Outbound Network Destination Filtering
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Unauthenticated Internal Route & Outbound Redirect / Private Address Bypass |
+| Impact | Medium |
+| Affected File | `src/server/routes/capture-pki-routes.ts:1362`, `src/server/sso-runtime.ts`, `src/server/developer-forms-api.ts` |
+| Test Scenario | (1) Unauthenticated caller requests `GET /api/v1/dms/pki/certificates`; (2) Integration webhook or OIDC configuration targets `[::ffff:127.0.0.1]`, `100.64.0.1`, or returns an HTTP `302` redirect toward an internal metadata address. |
+
+#### How It Was Fixed
+`GET /api/v1/dms/pki/certificates` now requires `requireAuth`, while `isSafeHttpUrl`, `isSafePublicWebhookUrl`, `validateSafeWebhookUrl`, and `isPrivateOrBlockedHost` strip IPv6 brackets, reject private/loopback/CGNAT/IPv4-mapped IPv6 addresses, validate `DMS_TSA_URL`, and configure `redirect: 'error'` on outbound `fetch()` calls.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Unauthenticated `GET /api/v1/dms/pki/certificates` hits `capture-pki-routes.ts:1362` | Enters `requireAuth` middleware before database query |
+| 2 | Missing bearer/session token fails authentication | Live server returns HTTP `401` (`PKI_UNAUTH=401` verified) |
+| 3 | Outbound URLs enter `isSafeHttpUrl` / `isSafePublicWebhookUrl` and `fetch(..., { redirect: 'error' })` | Internal IPs and HTTP redirects abort before connecting |
+
+#### Conclusion
+**Fix Verified** - PKI certificate rotation history is restricted to authenticated staff and outbound requests reject private targets and redirects.

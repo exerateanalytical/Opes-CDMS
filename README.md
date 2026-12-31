@@ -43,7 +43,7 @@ OPES CDMS ships as a unified monorepo powering three coordinated runtimes:
 | :--- | :--- | :--- | :--- |
 | **Web, API & PWA** | `src/`, `server.ts` | React 19, TypeScript, Vite, Tailwind CSS 4, Express, PostgreSQL + Drizzle ORM, Firebase Admin/Auth | Multi-tenant hospital workspace, public verification portals, Developer Forms API, cloud sync, admin & licensing authority |
 | **Desktop Edition (`v1.0.5`)** | `desktop-app/` | Electron 33, `better-sqlite3` (with JSON fallback), `electron-updater`, Ed25519 verifier | Offline-first hospital workstation app with Document & Receipt Studio, local staff PIN/RBAC, `@username` Shared Folder workflows, and AES-256-GCM LAN collaboration |
-| **Mobile Edition (`v1.0.0`)** | `expo-app/` | Expo SDK 52, React Native 0.76, Expo Router, `expo-camera`, `expo-secure-store`, `expo-updates` | Native iOS & Android bedside companion for inpatient care, vitals/NEWS2, camera OCR-to-Ward scanning, QR handoff, and shift-ready mobile workflows |
+| **Mobile Edition (`v1.0.5`)** | `expo-app/` | Expo SDK 52, React Native 0.76, Expo Router, `expo-camera`, `expo-secure-store`, `expo-updates` | Native iOS & Android bedside companion for inpatient care, vitals/NEWS2, camera OCR-to-Ward scanning, QR handoff, and shift-ready mobile workflows |
 
 ---
 

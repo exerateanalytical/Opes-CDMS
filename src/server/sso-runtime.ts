@@ -18,9 +18,35 @@ export function isSafeHttpUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
-    const host = parsed.hostname.toLowerCase();
-    // Block obvious link-local / cloud metadata SSRF targets
-    if (host === '169.254.169.254' || host === 'metadata.google.internal') return false;
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host) return false;
+    if (
+      host === 'localhost' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host === '0:0:0:0:0:0:0:1' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host.endsWith('.localhost') ||
+      host === 'metadata.google.internal' ||
+      host.startsWith('fe80:') ||
+      host.startsWith('fc') ||
+      host.startsWith('fd')
+    ) {
+      return false;
+    }
+    const v4 = host.startsWith('::ffff:') ? host.slice(7) : host;
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v4);
+    if (m) {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      if (a === 0 || a === 10 || a === 127) return false;
+      if (a === 169 && b === 254) return false;
+      if (a === 172 && b >= 16 && b <= 31) return false;
+      if (a === 192 && b === 168) return false;
+      if (a === 100 && b >= 64 && b <= 127) return false;
+    }
     return true;
   } catch {
     return false;
@@ -108,7 +134,7 @@ export async function startSsoAuthFlow(params: {
   if (isSafeHttpUrl(provider.issuerUrl)) {
     try {
       const discoveryUrl = `${provider.issuerUrl.replace(/\/+$/, '')}/.well-known/openid-configuration`;
-      const resp = await fetch(discoveryUrl, {signal: AbortSignal.timeout(3000)});
+      const resp = await fetch(discoveryUrl, {redirect: 'error', signal: AbortSignal.timeout(3000)});
       if (resp.ok) {
         const meta = (await resp.json()) as {authorization_endpoint?: string};
         if (meta.authorization_endpoint && isSafeHttpUrl(meta.authorization_endpoint)) {
@@ -341,6 +367,7 @@ export async function exchangeOidcAuthorizationCode(params: {
   if (isSafeHttpUrl(provider.issuerUrl)) {
     try {
       const discResp = await fetch(`${provider.issuerUrl.replace(/\/+$/, '')}/.well-known/openid-configuration`, {
+        redirect: 'error',
         signal: AbortSignal.timeout(4000),
       });
       if (discResp.ok) {
@@ -361,8 +388,12 @@ export async function exchangeOidcAuthorizationCode(params: {
     code_verifier: authState.codeVerifier,
   });
 
+  if (!isSafeHttpUrl(tokenEndpoint)) {
+    throw new Error('OIDC token endpoint failed safety validation.');
+  }
   const tokenResp = await fetch(tokenEndpoint, {
     method: 'POST',
+    redirect: 'error',
     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body: body.toString(),
     signal: AbortSignal.timeout(6000),
@@ -398,6 +429,7 @@ export async function exchangeOidcAuthorizationCode(params: {
 
   if (!email && tokens.access_token && isSafeHttpUrl(userinfoEndpoint)) {
     const uResp = await fetch(userinfoEndpoint, {
+      redirect: 'error',
       headers: {Authorization: `Bearer ${tokens.access_token}`},
       signal: AbortSignal.timeout(4000),
     });

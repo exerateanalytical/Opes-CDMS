@@ -1359,7 +1359,7 @@ router.get('/api/v1/dms/pki/certificate', withSeed, async (_req, res) => {
   }
 });
 
-router.get('/api/v1/dms/pki/certificates', withSeed, async (_req, res) => {
+router.get('/api/v1/dms/pki/certificates', withSeed, requireAuth, async (_req, res) => {
   try {
     const certificates = await listPkiCertificatesHistory();
     res.json({certificates});

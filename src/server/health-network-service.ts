@@ -42,11 +42,12 @@ export interface HealthNetworkActor {
 function isPrivateOrBlockedHost(hostname: string): boolean {
   const lower = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!lower) return true;
-  if (lower === 'localhost' || lower.endsWith('.localhost') || lower.endsWith('.local')) return true;
+  if (lower === 'localhost' || lower.endsWith('.localhost') || lower.endsWith('.local') || lower.endsWith('.internal')) return true;
   if (lower === '::1' || lower === '0:0:0:0:0:0:0:1' || lower.startsWith('fe80:') || lower.startsWith('fc') || lower.startsWith('fd')) {
     return true;
   }
-  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(lower);
+  const normalized = lower.startsWith('::ffff:') ? lower.slice(7) : lower;
+  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(normalized);
   if (ipv4Match) {
     const a = Number(ipv4Match[1]);
     const b = Number(ipv4Match[2]);
@@ -54,6 +55,7 @@ function isPrivateOrBlockedHost(hostname: string): boolean {
     if (a === 169 && b === 254) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
     if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
   }
   return false;
 }
@@ -257,6 +259,7 @@ export async function testHealthNetworkConnection(actor: HealthNetworkActor): Pr
 
     const response = await fetch(validated.fullUrl, {
       method: 'HEAD',
+      redirect: 'error',
       headers,
       signal: controller.signal,
     });
@@ -422,6 +425,7 @@ export async function dispatchSyncItem(syncId: number): Promise<{
   try {
     const res = await fetch(validated.fullUrl, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/fhir+json',
         Accept: 'application/json, application/fhir+json',

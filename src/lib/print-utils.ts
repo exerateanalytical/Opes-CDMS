@@ -10,6 +10,13 @@ export function buildCssPageRule(
   if (spec.forcedLandscape) {
     return `@page { size: ${spec.widthMm}mm ${spec.heightMm}mm; margin: 7mm 8mm 8mm 8mm; }`;
   }
+  if (paperSize === 'THERMAL_80' || paperSize === 'THERMAL_58') {
+    return `@page { size: ${spec.widthMm}mm ${spec.heightMm}mm; margin: 3mm 3mm 4mm 3mm; }`;
+  }
+  if (paperSize === 'A6') {
+    const orient = orientation === 'LANDSCAPE' ? 'landscape' : 'portrait';
+    return `@page { size: A6 ${orient}; margin: 5mm 5mm 6mm 5mm; }`;
+  }
   const margin =
     paperSize === 'A5'
       ? '6mm 6mm 7mm 6mm'

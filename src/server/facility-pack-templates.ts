@@ -495,6 +495,10 @@ export const FACILITY_PACK_TEMPLATES: SeedTemplate[] = [
           columns: 4,
           fields: [
             {key: 'vitals', label: 'Screening Vital Signs', type: 'vitals_grid', span: 4},
+            {key: 'exec_height_cm', label: 'Height', type: 'number', unit: 'cm'},
+            {key: 'exec_weight_kg', label: 'Weight', type: 'number', unit: 'kg'},
+            {key: 'exec_bmi', label: 'Body Mass Index (BMI)', type: 'number', unit: 'kg/m²'},
+            {key: 'exec_triage_acuity', label: 'Triage Acuity / Screening Note', type: 'text'},
           ],
         },
         {

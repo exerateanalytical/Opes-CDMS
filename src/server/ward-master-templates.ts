@@ -602,6 +602,9 @@ export const WARD_AND_MASTER_TEMPLATES: SeedTemplate[] = [
           title: '8. Procedures, Lines, Drains, Airways (LDA) & Implantable Devices',
           columns: 4,
           fields: [
+            f('consent_procedures_verified', 'Invasive Procedure Consent & Time-Out Verified', 'select', {options: ['Yes — Verified & Signed', 'Emergency Waiver / Implied Consent', 'No Active Invasive Procedures'], span: 2}),
+            f('implant_device_registry_id', 'Implantable Device / Prosthesis UDI / Registry Lot', 'text', {placeholder: 'None or UDI / pacemaker / stent serial'}),
+            f('lda_next_review_date', 'Daily Line/Catheter Necessity Review Date', 'date'),
             tbl(
               'master_lda_table',
               'Active Invasive Lines, Drains, Airways, Implants & Procedures',

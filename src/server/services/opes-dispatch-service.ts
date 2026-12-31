@@ -16,21 +16,23 @@ import {broadcastRealtimeAlert} from '../collab.ts';
 import {hashSharePasscode} from '../ops-repository.ts';
 
 function isPrivateOrBlockedHost(hostname: string): boolean {
-  const lower = hostname.trim().toLowerCase();
-  if (!lower || lower === 'localhost' || lower.endsWith('.local') || lower.endsWith('.internal')) {
+  const lower = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!lower || lower === 'localhost' || lower.endsWith('.localhost') || lower.endsWith('.local') || lower.endsWith('.internal')) {
     return true;
   }
-  const ipVersion = net.isIP(lower);
+  const normalized = lower.startsWith('::ffff:') ? lower.slice(7) : lower;
+  const ipVersion = net.isIP(normalized);
   if (ipVersion === 4) {
-    const parts = lower.split('.').map(Number);
+    const parts = normalized.split('.').map(Number);
     const [a = 0, b = 0] = parts;
     if (a === 10 || a === 127 || a === 0) return true;
     if (a === 169 && b === 254) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
     if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
   }
-  if (ipVersion === 6) {
-    if (lower === '::1' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80:')) {
+  if (ipVersion === 6 || lower.includes(':')) {
+    if (lower === '::1' || lower === '0:0:0:0:0:0:0:1' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80:')) {
       return true;
     }
   }
@@ -216,6 +218,7 @@ export async function sendSignedBridgeCallback(input: {
   try {
     const res = await fetch(parsed.toString(), {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': input.contentType || 'application/json',
         'X-OPES-Seal': `sha256=${sig}`,

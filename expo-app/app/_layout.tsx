@@ -192,6 +192,7 @@ function RootNavigatorShell() {
         <Stack.Screen name="(tabs)" options={{headerShown: false}} />
         <Stack.Screen name="rounds" options={{title: '1-Tap Bedside Rounds'}} />
         <Stack.Screen name="executive" options={{title: 'Hospital Executive KPIs'}} />
+        <Stack.Screen name="compliance-hub" options={{title: 'Clinical Compliance Hub'}} />
         <Stack.Screen name="pharmacy" options={{title: 'Pharmacy Queue & Stock'}} />
         <Stack.Screen name="lab-lis" options={{title: 'Lab Analyzer & LIS'}} />
         <Stack.Screen name="schedule" options={{title: 'Doctor Schedule & OPD'}} />

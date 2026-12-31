@@ -38,9 +38,14 @@ const HANDLED_PUBLIC_ROUTES = new Set([
   '/color-coding',
   '/contact',
   '/departments',
+  '/desktop',
+  '/desktop-and-mobile',
+  '/desktop-app',
   '/developers',
   '/directory',
   '/docs',
+  '/download',
+  '/downloads',
   '/edc',
   '/etmf',
   '/faq',
@@ -51,6 +56,9 @@ const HANDLED_PUBLIC_ROUTES = new Set([
   '/intake',
   '/lab-ranges',
   '/login',
+  '/mobile',
+  '/mobile-app-design',
+  '/mobile-design',
   '/onboarding',
   '/patient-portal',
   '/pricing',
@@ -205,12 +213,21 @@ describe('Full-Platform Audit Regression Suite', () => {
 
     const captureRoutesSrc = fs.readFileSync(path.resolve('src/server/routes/capture-pki-routes.ts'), 'utf8');
     expect(captureRoutesSrc).toContain('crypto.timingSafeEqual');
+    expect(captureRoutesSrc).toContain("'/api/v1/dms/pki/certificates', withSeed, requireAuth");
+
+    const ssoRuntimeSrc = fs.readFileSync(path.resolve('src/server/sso-runtime.ts'), 'utf8');
+    expect(ssoRuntimeSrc).toContain("redirect: 'error'");
+    expect(ssoRuntimeSrc).toContain('::ffff:');
 
     const devRoutesSrc = fs.readFileSync(path.resolve('src/server/routes/developer-api-routes.ts'), 'utf8');
     expect(devRoutesSrc).not.toContain('el.innerHTML');
 
     const devFormsSrc = fs.readFileSync(path.resolve('src/server/developer-forms-api.ts'), 'utf8');
     expect(devFormsSrc).not.toContain('opes-webhook-signer');
+    expect(devFormsSrc).toContain("redirect: 'error'");
+
+    const expoLayoutSrc = fs.readFileSync(path.resolve('expo-app/app/_layout.tsx'), 'utf8');
+    expect(expoLayoutSrc).toContain('name="compliance-hub"');
 
     for (const viewPath of [
       'src/components/PublicBlogView.tsx',

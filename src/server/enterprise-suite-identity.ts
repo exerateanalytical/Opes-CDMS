@@ -8,6 +8,7 @@ import {
   users,
 } from '../db/schema.ts';
 import {appendChainedAuditEvent} from './audit-chain.ts';
+import {isSafeHttpUrl} from './sso-runtime.ts';
 
 function makeCode(prefix: string): string {
   return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -515,11 +516,12 @@ export async function generateRfc3161TimestampProof(documentSha256Hex: string) {
   let tsaSubmissionStatus: 'EXTERNAL_TSA_SIGNED' | 'EXTERNAL_TSA_FALLBACK_LOCAL' | 'LOCAL_CA' = 'LOCAL_CA';
   let tsaResponseTokenB64: string | null = null;
 
-  if (tsaUrl) {
+  if (tsaUrl && isSafeHttpUrl(tsaUrl)) {
     try {
       const tsReqDer = buildRfc3161TimeStampReqDer(normalizedHash, nonce);
       const tsaResp = await fetch(tsaUrl, {
         method: 'POST',
+        redirect: 'error',
         headers: {'Content-Type': 'application/timestamp-query'},
         body: new Uint8Array(tsReqDer),
         signal: AbortSignal.timeout(4000),

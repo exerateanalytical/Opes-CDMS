@@ -361,7 +361,12 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 <button
                   type="button"
                   onClick={async () => {
-                    await authFetch('/api/v1/enterprise/mfa/disable', {method: 'POST'});
+                    const res = await authFetch('/api/v1/enterprise/mfa/disable', {method: 'POST'});
+                    const d = (await res.json().catch(() => ({}))) as {error?: string};
+                    if (!res.ok) {
+                      onToast(d.error || 'Unable to disable TOTP MFA.');
+                      return;
+                    }
                     onToast('TOTP MFA disabled.');
                     void loadTabData('identity');
                   }}
@@ -471,7 +476,12 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     <button
                       type="button"
                       onClick={async () => {
-                        await authFetch(`/api/v1/enterprise/break-the-glass/${g.id}/revoke`, {method: 'POST'});
+                        const res = await authFetch(`/api/v1/enterprise/break-the-glass/${g.id}/revoke`, {method: 'POST'});
+                        const d = (await res.json().catch(() => ({}))) as {error?: string};
+                        if (!res.ok) {
+                          onToast(d.error || 'Unable to revoke emergency override.');
+                          return;
+                        }
                         onToast(`Revoked ${g.grantCode}.`);
                         void loadTabData('identity');
                       }}
@@ -720,11 +730,16 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                       type="button"
                       onClick={async () => {
                         const action = r.status === 'CHECKED_OUT' ? 'CHECK_IN' : 'CHECK_OUT';
-                        await authFetch(`/api/v1/enterprise/physical/records/${r.id}/custody`, {
+                        const res = await authFetch(`/api/v1/enterprise/physical/records/${r.id}/custody`, {
                           method: 'POST',
                           headers: {'Content-Type': 'application/json'},
                           body: JSON.stringify({action}),
                         });
+                        const d = (await res.json().catch(() => ({}))) as {error?: string};
+                        if (!res.ok) {
+                          onToast(d.error || 'Unable to update physical record custody.');
+                          return;
+                        }
                         onToast(`${r.barcode} ${action === 'CHECK_OUT' ? 'checked out' : 'returned'}.`);
                         void loadTabData('physical');
                       }}
@@ -735,11 +750,17 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     <button
                       type="button"
                       onClick={async () => {
-                        await authFetch(`/api/v1/enterprise/physical/records/${r.id}/custody`, {
+                        const res = await authFetch(`/api/v1/enterprise/physical/records/${r.id}/custody`, {
                           method: 'POST',
                           headers: {'Content-Type': 'application/json'},
                           body: JSON.stringify({action: 'TOGGLE_HOLD'}),
                         });
+                        const d = (await res.json().catch(() => ({}))) as {error?: string};
+                        if (!res.ok) {
+                          onToast(d.error || 'Unable to toggle legal hold.');
+                          return;
+                        }
+                        onToast(`Updated legal hold for ${r.barcode}.`);
                         void loadTabData('physical');
                       }}
                       className="px-2 py-1 rounded-md border border-amber-300 text-xs font-semibold text-amber-800 cursor-pointer"
@@ -829,7 +850,12 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     <button
                       type="button"
                       onClick={async () => {
-                        await authFetch(`/api/v1/enterprise/workflows/${w.id}/run`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({targetLabel: w.name})});
+                        const res = await authFetch(`/api/v1/enterprise/workflows/${w.id}/run`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({targetLabel: w.name})});
+                        const d = (await res.json().catch(() => ({}))) as {error?: string};
+                        if (!res.ok) {
+                          onToast(d.error || 'Unable to run workflow.');
+                          return;
+                        }
                         onToast(`Started workflow ${w.code}.`);
                         void loadTabData('workflows');
                       }}
@@ -849,7 +875,13 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                       <button
                         type="button"
                         onClick={async () => {
-                          await authFetch(`/api/v1/enterprise/workflows/instances/${i.id}/advance`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({note: 'Approved'})});
+                          const res = await authFetch(`/api/v1/enterprise/workflows/instances/${i.id}/advance`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({note: 'Approved'})});
+                          const d = (await res.json().catch(() => ({}))) as {error?: string};
+                          if (!res.ok) {
+                            onToast(d.error || 'Unable to advance workflow.');
+                            return;
+                          }
+                          onToast(`Advanced ${i.instanceCode}.`);
                           void loadTabData('workflows');
                         }}
                         className="px-2.5 py-1 rounded-md border border-navy text-navy font-semibold cursor-pointer"
@@ -885,7 +917,16 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                 {channels.map((c) => (
                   <div key={c.id} className="py-1.5 flex justify-between items-center gap-2">
                     <span className="min-w-0 truncate"><strong className="font-mono">{c.code}</strong> · {c.name} ({c.channelType})</span>
-                    <button type="button" onClick={async () => { await authFetch(`/api/v1/enterprise/capture/channels/${c.id}/test`, {method: 'POST'}); onToast('Channel verified.'); void loadTabData('workflows'); }} className="text-teal-clinical font-semibold cursor-pointer shrink-0">Test</button>
+                    <button type="button" onClick={async () => {
+                      const res = await authFetch(`/api/v1/enterprise/capture/channels/${c.id}/test`, {method: 'POST'});
+                      const d = (await res.json().catch(() => ({}))) as {error?: string};
+                      if (!res.ok) {
+                        onToast(d.error || 'Channel verification failed.');
+                        return;
+                      }
+                      onToast('Channel verified.');
+                      void loadTabData('workflows');
+                    }} className="text-teal-clinical font-semibold cursor-pointer shrink-0">Test</button>
                   </div>
                 ))}
               </div>
@@ -1048,7 +1089,12 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     <span className="font-mono break-all">{m.mergeCode}: {m.retiredMrn} → {m.survivingMrn} ({m.status})</span>
                     {m.status === 'MERGED' && canGovern && (
                       <button type="button" onClick={async () => {
-                        await authFetch(`/api/v1/enterprise/empi/merges/${m.id}/unmerge`, {method: 'POST'});
+                        const res = await authFetch(`/api/v1/enterprise/empi/merges/${m.id}/unmerge`, {method: 'POST'});
+                        const d = (await res.json().catch(() => ({}))) as {error?: string};
+                        if (!res.ok) {
+                          onToast(d.error || 'Unable to unmerge EMPI record.');
+                          return;
+                        }
                         onToast(`Unmerged ${m.mergeCode}.`);
                         void loadTabData('empi');
                       }} className="inline-flex items-center gap-1 text-amber-800 font-semibold cursor-pointer shrink-0"><Undo2 className="w-3 h-3" />Unmerge</button>
@@ -1213,7 +1259,12 @@ export function EnterpriseSuiteView({currentUser, onToast}: EnterpriseSuiteViewP
                     </div>
                     {r.status !== 'APPROVED_READY' && (
                       <button type="button" onClick={async () => {
-                        await authFetch(`/api/v1/enterprise/roi-requests/${r.id}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status: 'APPROVED_READY', fulfilledReleaseCode: `ROI-${Date.now().toString().slice(-5)}`})});
+                        const res = await authFetch(`/api/v1/enterprise/roi-requests/${r.id}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status: 'APPROVED_READY', fulfilledReleaseCode: `ROI-${Date.now().toString().slice(-5)}`})});
+                        const d = (await res.json().catch(() => ({}))) as {error?: string};
+                        if (!res.ok) {
+                          onToast(d.error || 'Unable to approve ROI request.');
+                          return;
+                        }
                         onToast(`Approved ${r.requestCode}.`);
                         void loadTabData('portals');
                       }} className="px-2.5 py-1 rounded-md bg-teal-clinical text-white font-semibold cursor-pointer">Mark Ready</button>

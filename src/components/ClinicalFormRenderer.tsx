@@ -121,8 +121,11 @@ const DEFAULT_LAB_ROWS: LabResultRow[] = Array.from({length: 6}, () => ({
   flag: '',
 }));
 
-function getColSpanClass(span?: number, isA5 = false, cols = 4): string {
-  if (isA5) {
+function getColSpanClass(span?: number, compactMode: 'none' | 'two' | 'one' = 'none', cols = 4): string {
+  if (compactMode === 'one') {
+    return 'col-span-1';
+  }
+  if (compactMode === 'two') {
     if (span && span >= 2) return '@sm:col-span-2 print:col-span-2';
     return '@sm:col-span-1 print:col-span-1';
   }
@@ -142,8 +145,11 @@ function getColSpanClass(span?: number, isA5 = false, cols = 4): string {
   return 'col-span-1';
 }
 
-function getGridColsClass(cols: number, isA5 = false): string {
-  if (isA5) {
+function getGridColsClass(cols: number, compactMode: 'none' | 'two' | 'one' = 'none'): string {
+  if (compactMode === 'one') {
+    return 'grid-cols-1';
+  }
+  if (compactMode === 'two') {
     return cols >= 2 ? 'grid-cols-1 @sm:grid-cols-2 print:grid-cols-2' : 'grid-cols-1';
   }
   if (cols === 4) return 'grid-cols-1 @md:grid-cols-4 print:grid-cols-4';
@@ -243,7 +249,10 @@ export function ClinicalFormRenderer({
   const isBlank = mode === 'blank';
   const showAsDocument = !isBlank && (readOnly || presentation === 'document');
   const activePaper: PaperSize = paperSize ?? branding.defaultPaperSize ?? 'A4';
-  const isA5 = activePaper === 'A5';
+  const isThermal = activePaper === 'THERMAL_80' || activePaper === 'THERMAL_58';
+  const isA6 = activePaper === 'A6';
+  const isA5 = activePaper === 'A5' || isA6 || isThermal;
+  const compactGridMode: 'none' | 'two' | 'one' = isThermal ? 'one' : isA5 ? 'two' : 'none';
   const isCertificate = template.documentType === 'CERTIFICATE';
   const primaryColor = branding.primaryColor || '#0F2942';
   const accentColor = branding.accentColor || '#0D8A72';
@@ -1395,15 +1404,23 @@ export function ClinicalFormRenderer({
     : template.orientation;
   const sheetMaxWidth = isLongPaper
     ? 'max-w-full'
-    : isA5
-      ? effectiveOrientation === 'LANDSCAPE'
-        ? 'max-w-[740px]'
-        : 'max-w-[560px]'
-      : effectiveOrientation === 'LANDSCAPE'
-        ? hasWideRegister
-          ? 'max-w-full'
-          : 'max-w-[1060px]'
-        : 'max-w-[820px]';
+    : activePaper === 'THERMAL_58'
+      ? 'max-w-[280px]'
+      : activePaper === 'THERMAL_80'
+        ? 'max-w-[360px]'
+        : isA6
+          ? effectiveOrientation === 'LANDSCAPE'
+            ? 'max-w-[540px]'
+            : 'max-w-[420px]'
+          : isA5
+            ? effectiveOrientation === 'LANDSCAPE'
+              ? 'max-w-[740px]'
+              : 'max-w-[560px]'
+            : effectiveOrientation === 'LANDSCAPE'
+              ? hasWideRegister
+                ? 'max-w-full'
+                : 'max-w-[1060px]'
+              : 'max-w-[820px]';
 
   const resolvedCertBorderId = resolveCertificateBorderId(
     template.code,
@@ -1420,13 +1437,15 @@ export function ClinicalFormRenderer({
       data-paper-size={activePaper}
       data-orientation={template.orientation}
       className={`print-sheet ${isCertificate ? 'print-sheet-cert' : ''} @container relative overflow-hidden print:overflow-visible mx-auto w-full bg-white border border-slate-200 text-slate-900 ${sheetMaxWidth} ${
-        isCertificate
-          ? isA5
-            ? 'p-5 sm:p-7 text-[12px]'
-            : 'p-5 sm:p-8 lg:p-10'
-          : isA5
-            ? 'p-4 sm:p-6 text-[12px]'
-            : 'p-4 sm:p-7 lg:p-8'
+        isThermal
+          ? 'p-3 text-[11px]'
+          : isCertificate
+            ? isA5
+              ? 'p-5 sm:p-7 text-[12px]'
+              : 'p-5 sm:p-8 lg:p-10'
+            : isA5
+              ? 'p-4 sm:p-6 text-[12px]'
+              : 'p-4 sm:p-7 lg:p-8'
       }`}
     >
       {/* Multi-layered Certificate Security Waves, 24 Bespoke ISO 216 Borders, Rosettes & Microprint */}
@@ -1833,7 +1852,7 @@ export function ClinicalFormRenderer({
                     secondaryLang={activeSecondaryLang}
                   />
                 ) : (
-                <div className={`grid ${isA5 ? 'gap-x-3 gap-y-2.5' : 'gap-x-4 gap-y-3.5'} ${getGridColsClass(section.columns, isA5)}`}>
+                <div className={`grid ${isA5 ? 'gap-x-3 gap-y-2.5' : 'gap-x-4 gap-y-3.5'} ${getGridColsClass(section.columns, compactGridMode)}`}>
                   {combinedFields.map((field) => {
                     const focusMember = remoteFocusByField.get(field.key);
                     const hideStandaloneLabel =
@@ -1845,7 +1864,7 @@ export function ClinicalFormRenderer({
                       : null;
 
                     return (
-                      <div key={field.key} className={`${getColSpanClass(field.span, isA5, section.columns)} min-w-0`}>
+                      <div key={field.key} className={`${getColSpanClass(field.span, compactGridMode, section.columns)} min-w-0`}>
                         {!hideStandaloneLabel && (
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <label className={`font-semibold leading-tight flex flex-wrap items-center gap-1.5 ${isA5 ? 'text-[10px]' : 'text-[11px]'} ${fResultFlag === 'abnormal' ? 'text-red-800' : fTone === 'critical' ? 'text-red-900' : fStyle.fieldLabelClass}`}>
@@ -2085,11 +2104,11 @@ export function ClinicalFormRenderer({
             >
               {tui('form.additionalClinicalFields')}
             </h2>
-            <div className={`grid ${isA5 ? 'gap-x-3 gap-y-2.5' : 'gap-x-4 gap-y-3.5'} ${getGridColsClass(4, isA5)}`}>
+            <div className={`grid ${isA5 ? 'gap-x-3 gap-y-2.5' : 'gap-x-4 gap-y-3.5'} ${getGridColsClass(4, compactGridMode)}`}>
               {customFields
                 .filter((cf) => !template.schemaJson.sections.some((s) => s.id === cf.sectionId))
                 .map((field) => (
-                  <div key={field.key} className={`${getColSpanClass(field.span, isA5, 4)} min-w-0`}>
+                  <div key={field.key} className={`${getColSpanClass(field.span, compactGridMode, 4)} min-w-0`}>
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <label className={`font-semibold text-slate-700 leading-tight ${isA5 ? 'text-[10px]' : 'text-[11px]'}`}>
                         {renderBilingual(field.label)}

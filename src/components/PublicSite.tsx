@@ -1038,6 +1038,7 @@ export function PublicSite({
                       <img
                         src={activeHero.image}
                         alt={activeHero.imageAlt}
+                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover object-top"
                       />
                     </div>
@@ -1421,6 +1422,7 @@ export function PublicSite({
                   <img
                     src={doctorFormsDeskImg}
                     alt={t('copy.builtTitle')}
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
@@ -1498,6 +1500,7 @@ export function PublicSite({
                 <img
                   src={JUDE_PORTRAIT_URL}
                   alt="Jude Nshome"
+                  referrerPolicy="no-referrer"
                   className="w-16 h-16 rounded-md object-cover object-top border border-slate-200 shrink-0"
                 />
                 <div className="min-w-0 space-y-0.5">
@@ -2638,6 +2641,7 @@ export function PublicSite({
                 <img
                   src={aboutDoctorsTeamImg}
                   alt={t('copy.aboutHeroTitle')}
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover object-top"
                 />
               </div>
@@ -2819,6 +2823,7 @@ export function PublicSite({
                   <img
                     src={JUDE_PORTRAIT_URL}
                     alt="Jude Nshome"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
@@ -2843,6 +2848,7 @@ export function PublicSite({
                   <img
                     src={FIELD_TEAM_PHOTO_URL}
                     alt={t('copy.deployTitle')}
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center"
                   />
                 </div>
@@ -3406,6 +3412,7 @@ export function PublicSite({
                 <img
                   src={FIELD_TEAM_PHOTO_URL}
                   alt={t('copy.deployTitle')}
+                  referrerPolicy="no-referrer"
                   className="w-full h-44 object-cover object-center"
                 />
                 <div className="p-4 flex items-center justify-between gap-2 text-xs">

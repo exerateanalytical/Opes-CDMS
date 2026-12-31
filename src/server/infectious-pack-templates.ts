@@ -647,7 +647,10 @@ export const INFECTIOUS_PACK_TEMPLATES: SeedTemplate[] = [
           title: 'Medical Contraindication / Precaution Waiver (If Vaccine Not Given)',
           columns: 4,
           fields: [
-            {key: 'contraindication_status', label: 'Contraindication Exemption Applies', type: 'select', options: ['No — Full Vaccination Administered', 'YES — Medical Exemption (Age <9m, Egg Allergy, Thymus/Immunosuppression, Pregnancy)'], span: 4},
+            {key: 'contraindication_status', label: 'Contraindication Exemption Applies', type: 'select', options: ['No — Full Vaccination Administered', 'YES — Medical Exemption (Age <9m, Egg Allergy, Thymus/Immunosuppression, Pregnancy)'], span: 2},
+            {key: 'exemption_valid_until', label: 'Exemption Waiver Valid Until', type: 'date', span: 2},
+            {key: 'exemption_medical_reason', label: 'Specific Clinical Contraindication & Risk Justification', type: 'textarea', rows: 2, span: 2},
+            {key: 'alternative_prophylaxis', label: 'Alternative Vector/Travel Prophylaxis Counseling Given', type: 'textarea', rows: 2, span: 2},
           ],
         },
         {

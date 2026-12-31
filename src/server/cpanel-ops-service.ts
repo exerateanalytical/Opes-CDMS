@@ -744,11 +744,12 @@ export async function validateSafeWebhookUrl(rawUrl: string): Promise<{ok: boole
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     return {ok: false, error: 'Webhook URL must use https:// or http:// scheme.'};
   }
-  const hostname = parsed.hostname.toLowerCase();
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (
     hostname === 'localhost' ||
     hostname.endsWith('.local') ||
     hostname.endsWith('.internal') ||
+    hostname.endsWith('.localhost') ||
     hostname === 'metadata.google.internal'
   ) {
     return {ok: false, error: 'Local and internal hostnames are blocked for outbound webhooks.'};

@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {API_BASE_URL} from '../lib/api';
+import {useMobileTheme} from '../theme';
 
 interface MobileComplianceKpis {
   kpis: {
@@ -18,6 +19,7 @@ interface MobileComplianceKpis {
 }
 
 export function ComplianceHubPanel({token}: {token: string}) {
+  const {colors} = useMobileTheme();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MobileComplianceKpis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function ComplianceHubPanel({token}: {token: string}) {
   if (loading && !data) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color="#0f766e" />
+        <ActivityIndicator color={colors.teal} />
       </View>
     );
   }
@@ -57,15 +59,15 @@ export function ComplianceHubPanel({token}: {token: string}) {
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.headerRow}>
         <View>
-          <Text style={styles.kicker}>PURE CDMS GOVERNANCE</Text>
-          <Text style={styles.title}>Compliance & Portability</Text>
+          <Text style={[styles.kicker, {color: colors.teal}]}>PURE CDMS GOVERNANCE</Text>
+          <Text style={[styles.title, {color: colors.textPrimary}]}>Compliance & Portability</Text>
         </View>
-        <Pressable onPress={() => void load()} style={styles.refreshBtn}>
-          <Text style={styles.refreshText}>Refresh</Text>
+        <Pressable onPress={() => void load()} style={[styles.refreshBtn, {backgroundColor: colors.card, borderColor: colors.border}]}>
+          <Text style={[styles.refreshText, {color: colors.textPrimary}]}>Refresh</Text>
         </Pressable>
       </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <Text style={[styles.errorText, {color: colors.dangerText}]}>{error}</Text> : null}
 
       {data ? (
         <View style={styles.grid}>
@@ -84,10 +86,11 @@ export function ComplianceHubPanel({token}: {token: string}) {
 }
 
 function MetricCard({label, value}: {label: string; value: string}) {
+  const {colors} = useMobileTheme();
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardLabel}>{label}</Text>
-      <Text style={styles.cardValue}>{value}</Text>
+    <View style={[styles.card, {backgroundColor: colors.card, borderColor: colors.border}]}>
+      <Text style={[styles.cardLabel, {color: colors.textMuted}]}>{label}</Text>
+      <Text style={[styles.cardValue, {color: colors.textPrimary}]}>{value}</Text>
     </View>
   );
 }
@@ -96,13 +99,13 @@ const styles = StyleSheet.create({
   container: {padding: 16, gap: 12},
   center: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32},
   headerRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
-  kicker: {fontSize: 10, fontWeight: '700', color: '#0f766e', letterSpacing: 0.6},
-  title: {fontSize: 18, fontWeight: '700', color: '#0f172a'},
-  refreshBtn: {paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: '#f1f5f9'},
-  refreshText: {fontSize: 12, fontWeight: '600', color: '#334155'},
-  errorText: {fontSize: 12, color: '#be123c'},
+  kicker: {fontSize: 10, fontWeight: '700', letterSpacing: 0.6},
+  title: {fontSize: 18, fontWeight: '700'},
+  refreshBtn: {paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1},
+  refreshText: {fontSize: 12, fontWeight: '600'},
+  errorText: {fontSize: 12},
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 10},
-  card: {width: '47%', backgroundColor: '#ffffff', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#e2e8f0'},
-  cardLabel: {fontSize: 11, color: '#64748b'},
-  cardValue: {fontSize: 20, fontWeight: '700', color: '#0f172a', marginTop: 4},
+  card: {width: '47%', borderRadius: 12, padding: 12, borderWidth: 1},
+  cardLabel: {fontSize: 11},
+  cardValue: {fontSize: 20, fontWeight: '700', marginTop: 4},
 });

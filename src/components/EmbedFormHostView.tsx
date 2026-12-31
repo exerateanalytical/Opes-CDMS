@@ -95,7 +95,7 @@ export function EmbedFormHostView({sessionToken}: EmbedFormHostViewProps) {
 
     if (isPreview) {
       const code = queryParams.get('code') || 'ER-TRI-001';
-      fetch(`/api/v1/templates/${encodeURIComponent(code)}`)
+      fetch(`/api/v1/public/forms/${encodeURIComponent(code)}`)
         .then(async (r) => {
           const data = await r.json();
           if (!r.ok) throw new Error(data.error || 'Template not found.');
@@ -103,7 +103,7 @@ export function EmbedFormHostView({sessionToken}: EmbedFormHostViewProps) {
         })
         .then((data) => {
           if (!active) return;
-          const tpl = (data.template ?? data) as DocumentTemplate;
+          const tpl = (data.form ?? data.template ?? data) as DocumentTemplate;
           setTemplate(tpl);
           const customPrimary = queryParams.get('primary');
           const customAccent = queryParams.get('accent');

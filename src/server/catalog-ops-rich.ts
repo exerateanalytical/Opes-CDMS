@@ -471,14 +471,18 @@ export const RICH_OPS_TEMPLATES: SeedTemplate[] = [
         {
           id: 'cap-bids',
           title: 'Competitive Bid / Cost Breakdown',
-          columns: 1,
+          columns: 4,
           fields: [
+            {key: 'bid_evaluation_method', label: 'Procurement & Bid Method', type: 'select', options: ['3+ Competitive Sealed Bids', 'Open National Tender', 'Sole Source (Technical Justification Attached)', 'Framework / GPO Contract'], span: 2},
+            {key: 'bids_received_count', label: 'Qualified Bids Evaluated', type: 'number', span: 2},
             {
               key: 'capex_items',
               label: 'Equipment / Vendor Bid Lines',
               type: 'items_table',
+              span: 4,
               tableHeaders: ['Vendor / Item', 'Specification & Warranty', 'Qty', 'Unit Price', 'Line Total'],
             },
+            {key: 'award_selection_rationale', label: 'Committee Bid Selection & Lifecycle Cost Rationale', type: 'textarea', rows: 2, span: 4},
           ],
         },
         approvalChainSection(true),

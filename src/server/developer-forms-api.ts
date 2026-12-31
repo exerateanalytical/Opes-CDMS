@@ -85,18 +85,27 @@ function isSafePublicWebhookUrl(rawUrl: string): boolean {
   if (!isSafeHttpUrl(rawUrl)) return false;
   try {
     const parsed = new URL(rawUrl);
-    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (parsed.username || parsed.password) return false;
+    const rawHost = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    const host = rawHost.startsWith('::ffff:') ? rawHost.slice(7) : rawHost;
     if (
       host === 'localhost' ||
       host === '0.0.0.0' ||
       host === '::1' ||
+      host === '0:0:0:0:0:0:0:1' ||
       host.endsWith('.local') ||
       host.endsWith('.internal') ||
+      host.endsWith('.localhost') ||
+      host.startsWith('fe80:') ||
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
       /^127\./.test(host) ||
+      /^0\./.test(host) ||
       /^10\./.test(host) ||
       /^192\.168\./.test(host) ||
       /^169\.254\./.test(host) ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host)
     ) {
       return false;
     }
@@ -1099,6 +1108,7 @@ async function dispatchSubmissionWebhook(webhookUrl: string, payload: Record<str
       .digest('hex');
     await fetch(webhookUrl, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'X-OPES-Event': 'clinical_document.submitted',

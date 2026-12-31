@@ -207,10 +207,15 @@ export function PharmacyView({onOpenMessaging, onOpenPatientChart, onToast}: Pha
               (i.genericName && order.medication.toLowerCase().includes(i.genericName.toLowerCase()))),
         );
         if (match && medToken.length >= 4) {
-          await authFetch(`/api/v1/pharmacy/inventory/${match.id}/adjust`, {
+          const adjRes = await authFetch(`/api/v1/pharmacy/inventory/${match.id}/adjust`, {
             method: 'PATCH',
             body: JSON.stringify({delta: -1, reason: `Dispensed for ${order.patientMrn}`}),
           });
+          if (!adjRes.ok) {
+            onToast(`${label}: ${order.medication}, but formulary stock could not be auto-adjusted.`);
+            await loadData();
+            return;
+          }
         }
       }
       onToast(`${label}: ${order.medication} (${order.patientName}).`);

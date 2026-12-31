@@ -485,8 +485,15 @@
     padding: 11mm 12mm !important;
   }
 
-  .print-sheet-cert[data-paper-size="A5"] {
+  .print-sheet-cert[data-paper-size="A5"],
+  .print-sheet-cert[data-paper-size="A6"] {
     padding: 8.5mm 9.5mm !important;
+  }
+
+  .print-sheet[data-paper-size="THERMAL_80"],
+  .print-sheet[data-paper-size="THERMAL_58"] {
+    padding: 2.5mm !important;
+    font-size: 10px !important;
   }
 
   .print-section {

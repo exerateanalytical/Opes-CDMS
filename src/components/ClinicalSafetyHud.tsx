@@ -78,20 +78,30 @@ export function ClinicalSafetyHud({
           formData,
         }),
       });
-      if (scanRes.ok) {
-        const listRes = await authFetch('/api/v1/cds/critical-alerts?status=OPEN');
-        if (listRes.ok) {
-          const listData = (await listRes.json()) as {alerts?: Array<{id: number; documentUid: string}>};
-          const matching = (listData.alerts ?? []).filter((a) => a.documentUid === documentUid);
-          for (const a of matching) {
-            await authFetch(`/api/v1/cds/critical-alerts/${a.id}/acknowledge`, {
-              method: 'POST',
-              body: JSON.stringify({readBackNote, actionTaken}),
-            });
-          }
-          setAckMessage(`Read-back acknowledged and sealed for ${matching.length || cds.criticalValues.length} critical alert(s).`);
-          setAckPanelOpen(false);
-        }
+      if (!scanRes.ok) {
+        setAckMessage('Unable to scan critical alerts for acknowledgment.');
+        return;
+      }
+      const listRes = await authFetch('/api/v1/cds/critical-alerts?status=OPEN');
+      if (!listRes.ok) {
+        setAckMessage('Unable to retrieve open critical alerts.');
+        return;
+      }
+      const listData = (await listRes.json()) as {alerts?: Array<{id: number; documentUid: string}>};
+      const matching = (listData.alerts ?? []).filter((a) => a.documentUid === documentUid);
+      let failedCount = 0;
+      for (const a of matching) {
+        const ackRes = await authFetch(`/api/v1/cds/critical-alerts/${a.id}/acknowledge`, {
+          method: 'POST',
+          body: JSON.stringify({readBackNote, actionTaken}),
+        });
+        if (!ackRes.ok) failedCount += 1;
+      }
+      if (failedCount > 0) {
+        setAckMessage(`${failedCount} critical alert(s) could not be sealed. Please retry.`);
+      } else {
+        setAckMessage(`Read-back acknowledged and sealed for ${matching.length || cds.criticalValues.length} critical alert(s).`);
+        setAckPanelOpen(false);
       }
     } catch {
       setAckMessage('Unable to record critical read-back.');
