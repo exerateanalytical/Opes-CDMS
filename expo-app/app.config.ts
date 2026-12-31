@@ -3,7 +3,9 @@ import type {ConfigContext, ExpoConfig} from 'expo/config';
 declare const process: {env: Record<string, string | undefined>};
 
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://opescdms.com').replace(/\/+$/, '');
-const EAS_PROJECT_ID = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || 'opes-cdms-production';
+const EAS_PROJECT_ID = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || '';
+const HAS_VALID_EAS_PROJECT_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(EAS_PROJECT_ID);
 
 export default ({config}: ConfigContext): ExpoConfig => ({
   ...config,
@@ -25,10 +27,10 @@ export default ({config}: ConfigContext): ExpoConfig => ({
     policy: 'appVersion',
   },
   updates: {
-    enabled: true,
+    enabled: HAS_VALID_EAS_PROJECT_ID,
     checkAutomatically: 'ON_LOAD',
     fallbackToCacheTimeout: 0,
-    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    ...(HAS_VALID_EAS_PROJECT_ID ? {url: `https://u.expo.dev/${EAS_PROJECT_ID}`} : {}),
   },
   ios: {
     supportsTablet: true,
@@ -123,8 +125,6 @@ export default ({config}: ConfigContext): ExpoConfig => ({
   extra: {
     apiBaseUrl: API_BASE_URL,
     otaChannel: process.env.EAS_BUILD_PROFILE || 'production',
-    eas: {
-      projectId: EAS_PROJECT_ID,
-    },
+    ...(HAS_VALID_EAS_PROJECT_ID ? {eas: {projectId: EAS_PROJECT_ID}} : {}),
   },
 });

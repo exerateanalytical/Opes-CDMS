@@ -50,24 +50,32 @@ jobs:
 
       - name: Generate native Android project (expo prebuild)
         env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
           EXPO_PUBLIC_API_URL: https://opescdms.com
-        run: npx expo prebuild --platform android --non-interactive --clean
+        run: npx expo prebuild --platform android --clean
 
       - name: Compile installable Android APK (Release / Preview Debug-Signed)
         working-directory: expo-app/android
         env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
           EXPO_PUBLIC_API_URL: https://opescdms.com
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon -x lint
+          ./gradlew assembleRelease --no-daemon -x lint --stacktrace -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
       - name: Copy & checksum APK artifact
         working-directory: expo-app
         run: |
+          VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist-android
           cp android/app/build/outputs/apk/release/*.apk dist-android/OPES-CDMS-Android.apk
+          cp android/app/build/outputs/apk/release/*.apk "dist-android/OPES-CDMS-${VERSION}-Android.apk"
           ls -lh dist-android/
-          (cd dist-android && sha256sum OPES-CDMS-Android.apk > SHA256SUMS-android.txt)
+          (cd dist-android && sha256sum OPES-CDMS-Android.apk "OPES-CDMS-${VERSION}-Android.apk" > SHA256SUMS-android.txt)
+          echo "APP_VERSION=${VERSION}" >> "$GITHUB_ENV"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -75,5 +83,26 @@ jobs:
           name: opes-cdms-android-apk
           path: |
             expo-app/dist-android/OPES-CDMS-Android.apk
+            expo-app/dist-android/OPES-CDMS-*.apk
             expo-app/dist-android/SHA256SUMS-android.txt
           if-no-files-found: error
+
+      - name: Publish Android APK to GitHub Release
+        working-directory: expo-app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-v${APP_VERSION}"
+          ASSETS=(
+            "dist-android/OPES-CDMS-Android.apk"
+            "dist-android/OPES-CDMS-${APP_VERSION}-Android.apk"
+            "dist-android/SHA256SUMS-android.txt"
+          )
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ASSETS[@]}" --clobber
+          else
+            gh release create "${TAG}" "${ASSETS[@]}" \
+              --title "OPES CDMS Android v${APP_VERSION}" \
+              --notes "Installable Android APK (arm64-v8a + armeabi-v7a, debug-signed preview release) built from commit ${GITHUB_SHA::7}." \
+              --latest=false
+          fi
