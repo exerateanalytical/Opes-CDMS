@@ -1440,10 +1440,27 @@ if (gotSingleLock) {
     }
   });
 
-  app.on('window-all-closed', () => {
+  let desktopServicesClosed = false;
+  function shutdownDesktopServices() {
+    if (desktopServicesClosed) return;
+    desktopServicesClosed = true;
     if (updater) updater.stopAutoCheckLoop();
     if (lanPeer) lanPeer.stop();
     if (localDb) localDb.close();
-    if (process.platform !== 'darwin') app.quit();
+  }
+
+  app.on('before-quit', () => {
+    shutdownDesktopServices();
+  });
+
+  app.on('will-quit', () => {
+    shutdownDesktopServices();
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      shutdownDesktopServices();
+      app.quit();
+    }
   });
 }

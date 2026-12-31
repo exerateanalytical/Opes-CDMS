@@ -190,29 +190,53 @@ class JsonFallbackStore {
   }
 
   load() {
-    if (!fs.existsSync(this.dbPath)) return;
-    try {
-      const parsed = JSON.parse(fs.readFileSync(this.dbPath, 'utf8'));
-      if (parsed && typeof parsed === 'object') {
-        this.state = {
-          meta: parsed.meta || {},
-          departments: Array.isArray(parsed.departments) ? parsed.departments : [],
-          templates: parsed.templates || {},
-          localDocuments: parsed.localDocuments || {},
-          localStaff: parsed.localStaff || {},
-          sharedFolder: parsed.sharedFolder || {},
-          auditEvents: Array.isArray(parsed.auditEvents) ? parsed.auditEvents : [],
-          licenseState: parsed.licenseState || null,
-        };
+    const candidates = [this.dbPath, `${this.dbPath}.bak`];
+    for (const candidate of candidates) {
+      if (!fs.existsSync(candidate)) continue;
+      try {
+        const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+        if (parsed && typeof parsed === 'object') {
+          this.state = {
+            meta: parsed.meta || {},
+            departments: Array.isArray(parsed.departments) ? parsed.departments : [],
+            templates: parsed.templates || {},
+            localDocuments: parsed.localDocuments || {},
+            localStaff: parsed.localStaff || {},
+            sharedFolder: parsed.sharedFolder || {},
+            auditEvents: Array.isArray(parsed.auditEvents) ? parsed.auditEvents : [],
+            licenseState: parsed.licenseState || null,
+          };
+          if (candidate !== this.dbPath) {
+            this.persist();
+          }
+          return;
+        }
+      } catch {
+        // Try backup copy if primary JSON was interrupted or damaged
       }
-    } catch {
-      // Preserve fresh state
     }
   }
 
   persist() {
     const tmpPath = `${this.dbPath}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(this.state), 'utf8');
+    const bakPath = `${this.dbPath}.bak`;
+    const payload = JSON.stringify(this.state);
+    fs.writeFileSync(tmpPath, payload, 'utf8');
+    if (process.platform !== 'win32') {
+      try {
+        fs.chmodSync(tmpPath, 0o600);
+      } catch {
+        // Ignore on filesystems without POSIX mode bits
+      }
+    }
+    if (fs.existsSync(this.dbPath)) {
+      try {
+        fs.copyFileSync(this.dbPath, bakPath);
+        if (process.platform !== 'win32') fs.chmodSync(bakPath, 0o600);
+      } catch {
+        // Non-fatal rolling backup failure
+      }
+    }
     fs.renameSync(tmpPath, this.dbPath);
   }
 
@@ -1160,9 +1184,7 @@ class LocalOpesDatabase {
     if (BetterSqlite3) {
       try {
         this.dbPath = path.join(userDataDir, 'opes-cdms-local.db');
-        this.db = new BetterSqlite3(this.dbPath);
-        this.db.pragma('journal_mode = WAL');
-        this.db.pragma('foreign_keys = ON');
+        this.db = this.openVerifiedSqlite(this.dbPath);
         this.storageEngine = 'SQLite (WAL)';
         this.initSchema();
         this.seedIfEmpty(false);
@@ -1170,7 +1192,14 @@ class LocalOpesDatabase {
         return;
       } catch (err) {
         sqliteLoadError = err && err.message ? err.message : String(err);
-        this.db = null;
+        if (this.db) {
+          try {
+            this.db.close();
+          } catch {
+            // ignore cleanup errors
+          }
+          this.db = null;
+        }
       }
     }
 
@@ -1178,6 +1207,86 @@ class LocalOpesDatabase {
     this.dbPath = this.fallback.dbPath;
     this.storageEngine = this.fallback.storageEngine;
     this.ensureInstallTimestamp();
+  }
+
+  applySqlitePragmas(conn) {
+    conn.pragma('journal_mode = WAL');
+    conn.pragma('synchronous = FULL');
+    conn.pragma('busy_timeout = 5000');
+    conn.pragma('foreign_keys = ON');
+  }
+
+  hardenFilePermissions(filePath) {
+    if (process.platform === 'win32' || !filePath || !fs.existsSync(filePath)) return;
+    try {
+      fs.chmodSync(filePath, 0o600);
+    } catch {
+      // Ignore on filesystems without POSIX permissions
+    }
+  }
+
+  openVerifiedSqlite(dbPath) {
+    const bakPath = `${dbPath}.bak`;
+    let conn = null;
+    try {
+      conn = new BetterSqlite3(dbPath);
+      this.applySqlitePragmas(conn);
+      const check = String(conn.pragma('quick_check(1)', {simple: true}) || '').toLowerCase();
+      if (check === 'ok') {
+        this.hardenFilePermissions(dbPath);
+        return conn;
+      }
+      conn.close();
+      conn = null;
+      throw new Error(`SQLite quick_check returned: ${check || 'empty'}`);
+    } catch (primaryErr) {
+      if (conn) {
+        try {
+          conn.close();
+        } catch {
+          // ignore
+        }
+      }
+      if (fs.existsSync(bakPath)) {
+        let bakConn = null;
+        try {
+          bakConn = new BetterSqlite3(bakPath, {readonly: true});
+          const bakCheck = String(bakConn.pragma('quick_check(1)', {simple: true}) || '').toLowerCase();
+          bakConn.close();
+          bakConn = null;
+          if (bakCheck === 'ok') {
+            if (fs.existsSync(dbPath)) {
+              try {
+                fs.renameSync(dbPath, `${dbPath}.corrupt-${Date.now()}`);
+              } catch {
+                // Ignore quarantine rename error
+              }
+            }
+            for (const suffix of ['-wal', '-shm']) {
+              try {
+                if (fs.existsSync(`${dbPath}${suffix}`)) fs.unlinkSync(`${dbPath}${suffix}`);
+              } catch {
+                // ignore stale journal cleanup
+              }
+            }
+            fs.copyFileSync(bakPath, dbPath);
+            this.hardenFilePermissions(dbPath);
+            const recovered = new BetterSqlite3(dbPath);
+            this.applySqlitePragmas(recovered);
+            return recovered;
+          }
+        } catch {
+          if (bakConn) {
+            try {
+              bakConn.close();
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+      throw primaryErr;
+    }
   }
 
   ensureInstallTimestamp() {
@@ -2670,7 +2779,27 @@ class LocalOpesDatabase {
       return;
     }
     if (this.db) {
-      this.db.close();
+      try {
+        this.db.pragma('wal_checkpoint(TRUNCATE)');
+      } catch {
+        // Ignore checkpoint errors if already closing
+      }
+      try {
+        this.db.close();
+      } finally {
+        this.db = null;
+      }
+      if (this.dbPath && fs.existsSync(this.dbPath)) {
+        try {
+          const tmpBak = `${this.dbPath}.bak.tmp`;
+          fs.copyFileSync(this.dbPath, tmpBak);
+          this.hardenFilePermissions(tmpBak);
+          fs.renameSync(tmpBak, `${this.dbPath}.bak`);
+          this.hardenFilePermissions(this.dbPath);
+        } catch {
+          // Non-fatal snapshot failure on shutdown
+        }
+      }
     }
   }
 }

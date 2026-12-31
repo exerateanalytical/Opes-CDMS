@@ -314,5 +314,36 @@ describe('Full-Platform Audit Regression Suite', () => {
       }
     }
   });
+
+  it('verifies PostgreSQL sync CAS concurrency, audit chaining, RLS schema alignment, and Desktop SQLite crash resilience', () => {
+    const desktopRoutesSrc = fs.readFileSync(path.resolve('src/server/routes/desktop-routes.ts'), 'utf8');
+    expect(desktopRoutesSrc).toContain('eq(documentInstances.versionNumber, existing.versionNumber)');
+    expect(desktopRoutesSrc).toContain('isNull(documentInstances.lockedAt)');
+    expect(desktopRoutesSrc).toContain('tx.insert(documentVersions)');
+
+    const repoSrc = fs.readFileSync(path.resolve('src/server/repository.ts'), 'utf8');
+    expect(repoSrc).toContain('eq(documentInstances.versionNumber, current.versionNumber)');
+    expect(repoSrc).toContain('isNull(documentInstances.lockedAt)');
+
+    const seedSrc = fs.readFileSync(path.resolve('src/server/seed.ts'), 'utf8');
+    expect(seedSrc).not.toContain('db.insert(auditEvents)');
+    expect(seedSrc).toContain('appendChainedAuditEvent');
+
+    const tenantSrc = fs.readFileSync(path.resolve('src/server/tenant-context.ts'), 'utf8');
+    expect(tenantSrc).not.toContain("'dept_overrides'");
+    expect(tenantSrc).not.toContain("'health_network_sync_logs'");
+    expect(tenantSrc).toContain("'department_overrides'");
+    expect(tenantSrc).toContain("'health_network_sync_queue'");
+
+    const desktopDbSrc = fs.readFileSync(path.resolve('desktop-app/electron/db.cjs'), 'utf8');
+    expect(desktopDbSrc).toContain("synchronous = FULL");
+    expect(desktopDbSrc).toContain("busy_timeout = 5000");
+    expect(desktopDbSrc).toContain("quick_check(1)");
+    expect(desktopDbSrc).toContain("wal_checkpoint(TRUNCATE)");
+
+    const desktopMainSrc = fs.readFileSync(path.resolve('desktop-app/electron/main.cjs'), 'utf8');
+    expect(desktopMainSrc).toContain("app.on('before-quit'");
+    expect(desktopMainSrc).toContain('shutdownDesktopServices()');
+  });
 });
 

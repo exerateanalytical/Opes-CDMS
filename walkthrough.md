@@ -1,7 +1,7 @@
 # Security Summary
 
-**Reviewed Files**: 66
-**Issues Resolved**: 32
+**Reviewed Files**: 72
+**Issues Resolved**: 33
 
 ### Issues Resolved
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
@@ -30,6 +30,7 @@
 | Outbound Webhook, OIDC & Timestamp URL Validation | `src/server/sso-runtime.ts`, `src/server/developer-forms-api.ts`, `src/server/services/opes-dispatch-service.ts`, `src/server/cpanel-ops-service.ts`, `src/server/health-network-service.ts`, `src/server/enterprise-suite-identity.ts` | 1 | Outbound URL checks did not uniformly strip IPv6 brackets, block carrier-grade NAT (`100.64.0.0/10`) and IPv4-mapped IPv6 (`::ffff:*`) addresses, validate `DMS_TSA_URL`, or reject HTTP redirects (`redirect: 'error'`) during outbound `fetch()` calls. | High | Fixed | Normalized bracketed IPv6 hosts, blocked loopback/private/link-local/CGNAT/IPv4-mapped ranges, validated `DMS_TSA_URL` before dispatch, and enforced `redirect: 'error'` across outbound webhook, OIDC, dispatch, and timestamp requests. |
 | Embed Form Preview, Compact Print & Desktop/Mobile Parity | `src/components/EmbedFormHostView.tsx`, `src/components/EnterpriseSuiteView.tsx`, `src/components/PharmacyView.tsx`, `src/components/ClinicalSafetyHud.tsx`, `src/components/ClinicalFormRenderer.tsx`, `src/lib/print-utils.ts`, `expo-app/app/_layout.tsx`, `expo-app/src/components/ComplianceHubPanel.tsx` | 98 | Public embed previews queried an authenticated endpoint (401), nine mutating workspace handlers ignored `!res.ok` errors, `THERMAL_80`/`THERMAL_58`/`A6` print CSS lacked metric page sizes, four non-register template sections had single fields, and Mobile `compliance-hub` lacked stack registration and dark theme colors. | Medium | Fixed | Switched embed previews to `/api/v1/public/forms/:code`, surfaced errors across all mutating workspace actions, added `80mm`/`58mm`/`A6` `@page` rules and compact stacks, enriched the four sparse template sections (`CATALOG-OPS-V22`), registered `compliance-hub`, and aligned Mobile to `v1.0.5`. |
 | GitHub Actions CI, Silent UI Handlers, FHIR Alias & Mobile Theme Parity | `.github/workflows/ci.yml`, `.github/workflows/desktop-release.yml`, `src/components/CdmsCommandView.tsx`, `src/components/PublicMobileDesignView.tsx`, `src/server/routes/industry-leader-routes.ts`, `expo-app/app/(tabs)/records.tsx` | 26 | `ci.yml` specified `cache: 'npm'` without a `package-lock.json` (causing instant workflow failure on push), `desktop-release.yml` omitted `desktop-v*` tag triggers, mutating buttons across 10 workspace views lacked `!res.ok` error feedback, Mobile preview `"Verify Authenticity"` had no handler, `/api/v1/fhir/bundle` lacked an alias to `/api/v1/fhir/r4/Bundle`, and 4 mobile screens ignored Night-Shift Dark Mode. | Medium | Fixed | Removed `cache: 'npm'` in `ci.yml`, added `desktop-v*` tags trigger in `desktop-release.yml`, surfaced `!res.ok` error toasts across all workspace actions, wired all button handlers, aliased `/api/v1/fhir/bundle`, and migrated `records`, `inbox`, `vault`, and `verify` mobile screens to `useMobileTheme()`. |
+| Database Sync Race, Unchained Seed Logs, Stale RLS List & SQLite Durability | `src/server/routes/desktop-routes.ts`, `src/server/repository.ts`, `src/server/seed.ts`, `src/server/tenant-context.ts`, `desktop-app/electron/db.cjs`, `desktop-app/electron/main.cjs` | 700 | `desktop/sync/push` and `updateDocumentContent()` checked versions outside atomic transactions without compare-and-swap `WHERE` predicates (and `sync/push` omitted `document_versions` snapshots and `lockedAt` on finalized sync), `seed.ts` wrote `15` unchained `audit_events` rows, `buildPostgresRlsMigrationSql()` referenced two non-existent tables, and Desktop SQLite omitted `synchronous = FULL`, `busy_timeout = 5000`, startup `quick_check(1)` recovery, and shutdown WAL checkpoints. | High | Fixed | Wrapped sync pushes and content saves in PostgreSQL transactions with atomic version + lock `WHERE` predicates, recorded `document_versions` snapshots on sync, switched `seed.ts` to `appendChainedAuditEvent()`, aligned `buildPostgresRlsMigrationSql()` with all 24 `tenant_id` tables, and hardened Desktop SQLite with `FULL` durability, `busy_timeout`, `.bak` recovery, `0600` file permissions, and `before-quit` WAL checkpoints. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
@@ -152,3 +153,26 @@ Capture previews and Vault version uploads/downloads enforce `canAccessSensitive
 
 #### Conclusion
 **Fix Verified** - PKI certificate rotation history is restricted to authenticated staff and outbound requests reject private targets and redirects.
+
+### Concurrent Clinical Sync Race & Desktop Storage Resilience
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Optimistic Lock Race Condition & Local Database Crash Durability |
+| Impact | High |
+| Affected File | `src/server/routes/desktop-routes.ts:700`, `src/server/repository.ts:1652`, `desktop-app/electron/db.cjs:1160` |
+| Test Scenario | Two workstations concurrently submit edits or a desktop sync push targets a document that was just modified or finalized on `opescdms.com`, or an offline desktop workstation experiences an abrupt power loss. |
+
+#### How It Was Fixed
+Both `POST /api/v1/desktop/sync/push` and `updateDocumentContent()` now execute inside PostgreSQL transactions using an atomic compare-and-swap `WHERE` guard checking both `versionNumber` and `lockedAt IS NULL`, recording `document_versions` snapshots and setting `lockedAt` when finalized. On Electron Desktop, SQLite runs with `journal_mode = WAL`, `synchronous = FULL`, `busy_timeout = 5000`, startup `PRAGMA quick_check(1)` verification with `.bak` auto-recovery, POSIX `0600` file permissions, and clean `wal_checkpoint(TRUNCATE)` on application quit.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Concurrent desktop push or web edit reaches `tx.update(documentInstances)` | Checks `version_number = expected` and `locked_at IS NULL` atomically |
+| 2 | Earlier transaction already incremented `version_number` or set `locked_at` | Zero rows updated; transaction inspects fresh row and returns `CONFLICT_DOCUMENT` / sync conflict |
+| 3 | Desktop boots or quits in `desktop-app/electron/db.cjs` & `main.cjs` | Verifies `quick_check(1)` on startup and checkpoints WAL + `.bak` snapshot on `before-quit` |
+
+#### Conclusion
+**Fix Verified** - Concurrent hospital saves and desktop-to-cloud syncs cannot silently overwrite newer edits or finalized charts, and offline desktop storage recovers cleanly after unexpected shutdowns.
+

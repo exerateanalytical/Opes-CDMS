@@ -1649,66 +1649,99 @@ export async function updateDocumentContent(input: {
   editorEmail: string;
 }) {
   try {
-    const current = await getDocumentById(input.id);
-    if (!current) return null;
-    if (current.lockedAt) {
-      throw new Error('LOCKED_DOCUMENT');
-    }
-    if (input.expectedUpdatedAt) {
-      const clientTs = new Date(input.expectedUpdatedAt).getTime();
-      const serverTs = current.updatedAt.getTime();
-      if (Number.isFinite(clientTs) && serverTs - clientTs > 2000) {
-        const err = new Error('CONFLICT_DOCUMENT') as Error & {serverDocument?: typeof current};
-        err.serverDocument = current;
-        throw err;
+    const txResult = await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(documentInstances)
+        .where(eq(documentInstances.id, input.id))
+        .limit(1);
+      if (!current) return null;
+      if (current.lockedAt) {
+        throw new Error('LOCKED_DOCUMENT');
       }
-    }
+      if (input.expectedUpdatedAt) {
+        const clientTs = new Date(input.expectedUpdatedAt).getTime();
+        const serverTs = current.updatedAt.getTime();
+        if (Number.isFinite(clientTs) && serverTs - clientTs > 2000) {
+          const err = new Error('CONFLICT_DOCUMENT') as Error & {serverDocument?: typeof current};
+          err.serverDocument = current;
+          throw err;
+        }
+      }
 
-    const patientName = input.patientName ?? (String(input.formData['patient_name'] ?? current.patientName));
-    const patientMrn = input.patientMrn ?? (String(input.formData['patient_mrn'] ?? current.patientMrn));
-    const patientDob = input.patientDob ?? (String(input.formData['patient_dob'] ?? current.patientDob));
-    const encounterNumber =
-      input.encounterNumber ?? (String(input.formData['encounter_no'] ?? current.encounterNumber));
-    const nextStatus = input.status ?? current.status;
-    const nextVersion = input.createVersionSnapshot ? current.versionNumber + 1 : current.versionNumber;
+      const patientName = input.patientName ?? (String(input.formData['patient_name'] ?? current.patientName));
+      const patientMrn = input.patientMrn ?? (String(input.formData['patient_mrn'] ?? current.patientMrn));
+      const patientDob = input.patientDob ?? (String(input.formData['patient_dob'] ?? current.patientDob));
+      const encounterNumber =
+        input.encounterNumber ?? (String(input.formData['encounter_no'] ?? current.encounterNumber));
+      const nextStatus = input.status ?? current.status;
+      const nextVersion = input.createVersionSnapshot ? current.versionNumber + 1 : current.versionNumber;
 
-    const contentHash = computeDocumentHash({
-      templateCode: current.templateCode,
-      templateVersion: current.templateVersion,
-      patientName,
-      patientMrn,
-      patientDob,
-      formData: input.formData,
-    });
-
-    const [updated] = await db
-      .update(documentInstances)
-      .set({
+      const contentHash = computeDocumentHash({
+        templateCode: current.templateCode,
+        templateVersion: current.templateVersion,
         patientName,
         patientMrn,
         patientDob,
-        encounterNumber,
-        status: nextStatus,
-        versionNumber: nextVersion,
         formData: input.formData,
-        contentHash,
-        updatedAt: new Date(),
-      })
-      .where(eq(documentInstances.id, input.id))
-      .returning();
-
-    if (input.createVersionSnapshot) {
-      await db.insert(documentVersions).values({
-        documentId: updated.id,
-        versionNumber: nextVersion,
-        summary: input.summary?.trim() || `Saved revision v${nextVersion}`,
-        status: nextStatus,
-        formData: input.formData,
-        contentHash,
-        editedByUserId: input.editorUserId ?? null,
-        editedByName: input.editorName,
       });
 
+      const [updated] = await tx
+        .update(documentInstances)
+        .set({
+          patientName,
+          patientMrn,
+          patientDob,
+          encounterNumber,
+          status: nextStatus,
+          versionNumber: nextVersion,
+          formData: input.formData,
+          contentHash,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(documentInstances.id, input.id),
+            eq(documentInstances.versionNumber, current.versionNumber),
+            isNull(documentInstances.lockedAt),
+          ),
+        )
+        .returning();
+
+      if (!updated) {
+        const [fresh] = await tx
+          .select()
+          .from(documentInstances)
+          .where(eq(documentInstances.id, input.id))
+          .limit(1);
+        if (fresh?.lockedAt) {
+          throw new Error('LOCKED_DOCUMENT');
+        }
+        const err = new Error('CONFLICT_DOCUMENT') as Error & {serverDocument?: typeof current};
+        err.serverDocument = fresh ?? current;
+        throw err;
+      }
+
+      if (input.createVersionSnapshot) {
+        await tx.insert(documentVersions).values({
+          documentId: updated.id,
+          versionNumber: nextVersion,
+          summary: input.summary?.trim() || `Saved revision v${nextVersion}`,
+          status: nextStatus,
+          formData: input.formData,
+          contentHash,
+          editedByUserId: input.editorUserId ?? null,
+          editedByName: input.editorName,
+        });
+      }
+
+      return {updated, nextVersion};
+    });
+
+    if (!txResult) return null;
+    const {updated, nextVersion} = txResult;
+
+    if (input.createVersionSnapshot) {
       await appendChainedAuditEvent({
         documentId: updated.id,
         templateCode: updated.templateCode,

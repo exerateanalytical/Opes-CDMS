@@ -12,10 +12,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import JSZip from 'jszip';
-import {and, desc, eq, gt, inArray, or} from 'drizzle-orm';
+import {and, desc, eq, gt, inArray, isNull, or} from 'drizzle-orm';
 import {z} from 'zod';
 import {db} from '../../db/index.ts';
-import {departments, documentAcls, documentInstances, documentTemplates} from '../../db/schema.ts';
+import {departments, documentAcls, documentInstances, documentTemplates, documentVersions} from '../../db/schema.ts';
 import {requireAuth, type AuthRequest} from '../../middleware/auth.ts';
 import {appendChainedAuditEvent} from '../audit-chain.ts';
 import {checkResourceAclAccess} from '../enterprise-dms-repository.ts';
@@ -696,21 +696,71 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
             .createHash('sha256')
             .update(JSON.stringify(docItem.formData))
             .digest('hex');
+          const finalizedLockAt = docItem.status === 'FINALIZED' ? new Date() : null;
 
-          await db
-            .update(documentInstances)
-            .set({
-              patientName: docItem.patientName || existing.patientName,
-              patientMrn: docItem.patientMrn || existing.patientMrn,
-              patientDob: docItem.patientDob || existing.patientDob,
-              encounterNumber: docItem.encounterNumber || existing.encounterNumber,
+          const syncUpdateResult = await db.transaction(async (tx) => {
+            const [updated] = await tx
+              .update(documentInstances)
+              .set({
+                patientName: docItem.patientName || existing.patientName,
+                patientMrn: docItem.patientMrn || existing.patientMrn,
+                patientDob: docItem.patientDob || existing.patientDob,
+                encounterNumber: docItem.encounterNumber || existing.encounterNumber,
+                status: docItem.status,
+                workflowStage: docItem.status,
+                formData: docItem.formData,
+                contentHash,
+                versionNumber: nextVersion,
+                ...(finalizedLockAt ? {lockedAt: finalizedLockAt} : {}),
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(documentInstances.id, existing.id),
+                  eq(documentInstances.versionNumber, existing.versionNumber),
+                  isNull(documentInstances.lockedAt),
+                ),
+              )
+              .returning();
+
+            if (!updated) {
+              const [fresh] = await tx
+                .select({
+                  versionNumber: documentInstances.versionNumber,
+                  updatedAt: documentInstances.updatedAt,
+                  lockedAt: documentInstances.lockedAt,
+                })
+                .from(documentInstances)
+                .where(eq(documentInstances.id, existing.id))
+                .limit(1);
+              return {conflict: true as const, fresh};
+            }
+
+            await tx.insert(documentVersions).values({
+              documentId: updated.id,
+              versionNumber: nextVersion,
+              summary: 'Synced from OPES CDMS Desktop',
               status: docItem.status,
               formData: docItem.formData,
               contentHash,
-              versionNumber: nextVersion,
-              updatedAt: new Date(),
-            })
-            .where(eq(documentInstances.id, existing.id));
+              editedByName: actor.name,
+            });
+
+            return {conflict: false as const, updated};
+          });
+
+          if (syncUpdateResult.conflict) {
+            const locked = Boolean(syncUpdateResult.fresh?.lockedAt);
+            conflicts.push({
+              uid: docItem.uid,
+              reason: locked
+                ? 'Document was finalized/locked on opescdms.com during sync.'
+                : 'Concurrent update detected on opescdms.com. Review before overwriting.',
+              serverVersionNumber: syncUpdateResult.fresh?.versionNumber ?? existing.versionNumber,
+              serverUpdatedAt: (syncUpdateResult.fresh?.updatedAt ?? existing.updatedAt).toISOString(),
+            });
+            continue;
+          }
 
           accepted.push({
             uid: docItem.uid,
@@ -726,27 +776,43 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
             .update(JSON.stringify(docItem.formData))
             .digest('hex');
 
-          await db.insert(documentInstances).values({
-            uid: docItem.uid,
-            templateId: template.id,
-            templateCode: template.code,
-            templateVersion: template.currentVersion,
-            title: docItem.title || template.title,
-            departmentCode: template.departmentCode,
-            documentType: template.documentType,
-            patientName: docItem.patientName,
-            patientMrn: docItem.patientMrn,
-            patientDob: docItem.patientDob,
-            encounterNumber: docItem.encounterNumber,
-            status: docItem.status,
-            workflowStage: docItem.status,
-            versionNumber: 1,
-            formData: docItem.formData,
-            verificationCode,
-            contentHash,
-            authorName: actor.name,
-            authorEmail: actor.email,
-            tenantId,
+          await db.transaction(async (tx) => {
+            const [created] = await tx
+              .insert(documentInstances)
+              .values({
+                uid: docItem.uid,
+                templateId: template.id,
+                templateCode: template.code,
+                templateVersion: template.currentVersion,
+                title: docItem.title || template.title,
+                departmentCode: template.departmentCode,
+                documentType: template.documentType,
+                patientName: docItem.patientName,
+                patientMrn: docItem.patientMrn,
+                patientDob: docItem.patientDob,
+                encounterNumber: docItem.encounterNumber,
+                status: docItem.status,
+                workflowStage: docItem.status,
+                versionNumber: 1,
+                formData: docItem.formData,
+                verificationCode,
+                contentHash,
+                authorName: actor.name,
+                authorEmail: actor.email,
+                lockedAt: docItem.status === 'FINALIZED' ? new Date() : null,
+                tenantId,
+              })
+              .returning();
+
+            await tx.insert(documentVersions).values({
+              documentId: created.id,
+              versionNumber: 1,
+              summary: 'Initial record synced from OPES CDMS Desktop',
+              status: docItem.status,
+              formData: docItem.formData,
+              contentHash,
+              editedByName: actor.name,
+            });
           });
 
           accepted.push({uid: docItem.uid, versionNumber: 1, action: 'CREATED', verificationCode, contentHash});

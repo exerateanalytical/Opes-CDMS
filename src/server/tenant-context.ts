@@ -260,15 +260,30 @@ export function createTenantContextMiddleware(
  */
 export function buildPostgresRlsMigrationSql(): string {
   const tenantTables = [
-    'patients',
+    'accreditation_binders',
+    'bridge_ingest_tokens',
+    'bridge_ingested_items',
+    'clinical_studies',
+    'critical_value_alerts',
+    'department_overrides',
+    'developer_api_keys',
+    'dicom_study_links',
     'document_instances',
-    'vault_files',
+    'form_suggestions',
+    'health_network_configs',
+    'health_network_sync_queue',
+    'installed_template_packs',
     'intake_sessions',
     'intake_submissions',
+    'patients',
     'payment_transactions',
-    'dept_overrides',
-    'health_network_configs',
-    'health_network_sync_logs',
+    'rcm_claims',
+    'rcm_invoices',
+    'referral_packets',
+    'routing_escalation_rules',
+    'signer_delegations',
+    'tenant_encryption_keys',
+    'vault_files',
   ];
 
   const blocks = tenantTables.map((table) => {

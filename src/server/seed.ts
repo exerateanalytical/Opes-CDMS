@@ -11,6 +11,7 @@ import {
 } from '../db/schema.ts';
 import {DEFAULT_BRANDING} from '../shared/types.ts';
 import {SEED_DEPARTMENTS, SEED_TEMPLATES} from './catalog-data.ts';
+import {appendChainedAuditEvent} from './audit-chain.ts';
 import {computeDocumentHash, generateVerificationCode} from './hash.ts';
 import {seedDemoStaffAccounts} from './staff-repository.ts';
 
@@ -109,7 +110,7 @@ async function runSeed(): Promise<void> {
     }
 
     if (needsCompletenessUpgrade) {
-      await db.insert(auditEvents).values({
+      await appendChainedAuditEvent({
         templateCode: 'CATALOG-OPS-V22-EXHAUSTIVE-AUDIT-1560',
         action: 'CATALOG_MIGRATION',
         actorName: 'System Catalog Sync',
@@ -354,7 +355,7 @@ async function runSeed(): Promise<void> {
       });
     }
 
-    await db.insert(auditEvents).values({
+    await appendChainedAuditEvent({
       documentId: created.id,
       templateCode: tpl.code,
       action: sample.status === 'FINALIZED' ? 'FINALIZED' : 'CREATED',
