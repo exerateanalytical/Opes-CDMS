@@ -350,6 +350,58 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
+      {/* Specialty Operations Shortcut (v1.7.0 Mobile Parity) */}
+      <Pressable
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: 12,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+        }}
+        onPress={() => router.push('/specialty-ops' as never)}
+      >
+        <View style={{flex: 1, paddingRight: 8}}>
+          <Text style={{fontSize: 14, fontWeight: '700', color: colors.textPrimary}}>
+            Radiology, OR, Blood Bank &amp; Referrals
+          </Text>
+          <Text style={{fontSize: 12, color: colors.textMuted, marginTop: 2}}>
+            Live imaging queue, WHO surgical checklist, blood units &amp; transfers
+          </Text>
+        </View>
+        <ArrowRight color={colors.teal} size={18} />
+      </Pressable>
+
+      {/* Command Wallboard, Incidents & Housekeeping Shortcut (v1.9.0 Mobile Parity) */}
+      <Pressable
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: 12,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+        }}
+        onPress={() => router.push('/command-ops' as never)}
+      >
+        <View style={{flex: 1, paddingRight: 8}}>
+          <Text style={{fontSize: 14, fontWeight: '700', color: colors.textPrimary}}>
+            Wallboard, Incidents &amp; Housekeeping
+          </Text>
+          <Text style={{fontSize: 12, color: colors.textMuted, marginTop: 2}}>
+            Live command KPIs, safety reports &amp; 1-tap bed clean verification
+          </Text>
+        </View>
+        <ArrowRight color={colors.teal} size={18} />
+      </Pressable>
+
       {/* Automatic Offline Sync Status Strip */}
       {sync.totalPending > 0 && (
         <View style={[styles.offlineBanner, {backgroundColor: colors.warningBg, borderColor: colors.warningBorder}]}>

@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   Ambulance,
+  Download,
   Loader2,
   Plus,
   Printer,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
+import {exportRowsToCsv} from '../lib/csv-export.ts';
 import {trV160, type V160Lang} from '../shared/i18n-v160.ts';
 import type {PatientRecord} from '../shared/types.ts';
 
@@ -425,8 +427,35 @@ export function DiagnosticsCriticalPanel({patients, onToast}: DiagnosticsCritica
           </button>
           <button
             type="button"
+            onClick={() => {
+              if (subTab === 'radiology') {
+                exportRowsToCsv('radiology-queue', ['Accession', 'MRN', 'Patient', 'Modality', 'Body Part', 'Priority', 'Status', 'Critical', 'Impression'], radOrders.map((r) => [r.accessionNumber, r.patientMrn, r.patientName, r.modality, r.bodyPart, r.priority, r.status, r.criticalFlag ? 'YES' : 'NO', r.impression]));
+              } else if (subTab === 'icu') {
+                exportRowsToCsv('icu-bundles', ['MRN', 'Patient', 'Bed', 'Vent Mode', 'FiO2 %', 'PEEP', 'SpO2 %', 'RASS', 'CL Day', 'Foley Day', 'VAP', 'CLABSI'], icuLogs.map((l) => [l.patientMrn, l.patientName, l.bedLabel, l.ventilatorMode, l.fio2Pct, l.peepCmH2o, l.spo2Pct, l.rassScore, l.centralLineDay, l.foleyCatheterDay, l.vapBundleDone ? 'YES' : 'NO', l.clabsiBundleDone ? 'YES' : 'NO']));
+              } else if (subTab === 'ambulance') {
+                exportRowsToCsv('ambulance-referrals', ['Code', 'Direction', 'Patient', 'From', 'Destination', 'Urgency', 'Unit', 'Status', 'GPS'], referrals.map((r) => [r.transferCode, r.direction, r.patientName, r.originatingUnit, r.destinationFacility, r.urgency, r.ambulanceUnit, r.status, r.gpsCoords]));
+              } else if (subTab === 'ipc') {
+                exportRowsToCsv('infection-control-audits', ['Type', 'Category', 'Ward', 'Patient', 'Check/Pathogen', 'Score %', 'Isolated', 'Auditor'], ipcAudits.map((a) => [a.recordType, a.category, a.wardUnit, a.patientName, a.pathogenOrCheck, a.complianceScorePct, a.isolatedFlag ? 'YES' : 'NO', a.auditorName]));
+              } else {
+                exportRowsToCsv('mortuary-bays', ['Bay', 'Status', 'Temp C', 'Deceased', 'MRN', 'Date of Death', 'Next of Kin', 'Release Ref'], mortuaryBays.map((b) => [b.bayCode, b.status, b.tempCelsius, b.deceasedName, b.patientMrn, b.dateOfDeath, b.nextOfKinName, b.releaseAuthRef]));
+              }
+              onToast(`Exported ${subTab} CSV.`);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 print:hidden">
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 print:hidden">
+            <Printer className="h-3.5 w-3.5" />
+            Print / PDF
+          </button>
+          <button
+            type="button"
             onClick={() => void loadData(subTab)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 print:hidden">
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
             {trV160('refresh', lang)}
           </button>

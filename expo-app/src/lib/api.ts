@@ -1112,3 +1112,133 @@ export function updateAccountProfile(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+// ── Specialty Operations (v1.5–v1.7: Radiology, OR, Blood Bank, Referrals) ──
+export interface MobileRadiologyOrder {
+  id: number;
+  accessionNumber: string;
+  patientMrn: string;
+  patientName: string;
+  modality: string;
+  bodyPart: string;
+  priority: string;
+  status: string;
+  impression?: string;
+  criticalFlag?: boolean;
+}
+
+export interface MobileSurgicalCase {
+  id: number;
+  caseNumber: string;
+  patientMrn: string;
+  patientName: string;
+  procedureName: string;
+  theatreRoom: string;
+  surgeonName: string;
+  scheduledAt: string;
+  status: string;
+  whoSignInDone: boolean;
+  whoTimeOutDone: boolean;
+  whoSignOutDone: boolean;
+}
+
+export interface MobileBloodUnit {
+  id: number;
+  unitCode: string;
+  bloodGroup: string;
+  component: string;
+  volumeMl: number;
+  expiryDate: string;
+  status: string;
+  reservedForName?: string;
+  reactionFlag?: boolean;
+}
+
+export interface MobileAmbulanceReferral {
+  id: number;
+  transferCode: string;
+  direction: string;
+  patientName: string;
+  originatingUnit: string;
+  destinationFacility: string;
+  urgency: string;
+  ambulanceUnit?: string;
+  status: string;
+}
+
+export function fetchRadiologyOrders(): Promise<{orders: MobileRadiologyOrder[]}> {
+  return apiRequest('/api/v1/radiology/orders');
+}
+
+export function fetchSurgicalCases(): Promise<{cases: MobileSurgicalCase[]}> {
+  return apiRequest('/api/v1/specialty/or-cases');
+}
+
+export function fetchBloodBankUnits(): Promise<{units: MobileBloodUnit[]}> {
+  return apiRequest('/api/v1/specialty/blood-bank');
+}
+
+export function fetchAmbulanceReferrals(): Promise<{referrals: MobileAmbulanceReferral[]}> {
+  return apiRequest('/api/v1/clinical/ambulance-referrals');
+}
+
+// ── Command Wallboard, Safety Incidents & Housekeeping (v1.9.0 Mobile Parity) ──
+export interface MobileWallboardSummary {
+  generatedAt: string;
+  orActive: number;
+  orTotal: number;
+  whoCompliancePct: number;
+  bloodAvailable: number;
+  bloodReactions: number;
+  radPending: number;
+  radCritical: number;
+  icuTracked: number;
+  ambulancesEnRoute: number;
+  ipcCompliancePct: number;
+  haiActiveCases: number;
+  pendingBookings: number;
+  backupsCount: number;
+  netSurplusXaf: number;
+}
+
+export interface MobileSafetyIncident {
+  id: number;
+  incidentCode: string;
+  category: string;
+  severity: string;
+  wardUnit: string;
+  patientName?: string;
+  description: string;
+  correctiveAction?: string;
+  status: string;
+}
+
+export interface MobileHousekeepingTask {
+  id: number;
+  wardUnit: string;
+  bedLabel: string;
+  taskType: string;
+  checklistSummary: string;
+  chlorinePpm: number;
+  status: string;
+  assignedTo?: string;
+}
+
+export function fetchWallboardSummary(): Promise<MobileWallboardSummary> {
+  return apiRequest('/api/v1/wallboard/summary');
+}
+
+export function fetchSafetyIncidents(): Promise<{incidents: MobileSafetyIncident[]}> {
+  return apiRequest('/api/v1/quality/incidents');
+}
+
+export function fetchHousekeepingTasks(): Promise<{tasks: MobileHousekeepingTask[]}> {
+  return apiRequest('/api/v1/facility/housekeeping');
+}
+
+export function verifyHousekeepingClean(id: number): Promise<{task: MobileHousekeepingTask}> {
+  return apiRequest(`/api/v1/facility/housekeeping/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({status: 'VERIFIED_CLEAN'}),
+  });
+}

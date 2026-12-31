@@ -60,6 +60,7 @@ jobs:
           node --check electron/xlsx-export.cjs
           node --check renderer/paper-engine.js
           node --check renderer/v110-modules.js
+          node --check renderer/v120-ops.js
           node --check renderer/app.js
 
       - name: Install desktop dependencies

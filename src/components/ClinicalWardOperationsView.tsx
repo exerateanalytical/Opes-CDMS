@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowRightLeft,
+  BarChart3,
   BedDouble,
   CalendarClock,
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
   Loader2,
   LogOut,
   MonitorPlay,
+  Moon,
   Pill,
   Plus,
   RefreshCw,
@@ -19,8 +21,10 @@ import {
   ScanText,
   Scissors,
   ShieldCheck,
+  SmilePlus,
   Sparkles,
   Stethoscope,
+  Sun,
   Users,
 } from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
@@ -31,6 +35,11 @@ import {DischargeRecallHubPanel} from './DischargeRecallHubPanel.tsx';
 import {SpecialtyClinicalSuitePanel} from './SpecialtyClinicalSuitePanel.tsx';
 import {WorkforceGovernancePanel} from './WorkforceGovernancePanel.tsx';
 import {DiagnosticsCriticalPanel} from './DiagnosticsCriticalPanel.tsx';
+import {CommandWallboardSecurityPanel} from './CommandWallboardSecurityPanel.tsx';
+import {SpecialtyClinicsPanel} from './SpecialtyClinicsPanel.tsx';
+import {QualityFacilityPanel} from './QualityFacilityPanel.tsx';
+import {ExtendedSpecialtyClinicsPanel} from './ExtendedSpecialtyClinicsPanel.tsx';
+import {ExecutiveLogisticsPanel} from './ExecutiveLogisticsPanel.tsx';
 import type {
   AppointmentTriageStatus,
   BedStatusCode,
@@ -45,7 +54,22 @@ import type {
 } from '../shared/clinical-ops-types.ts';
 import type {PatientRecord} from '../shared/types.ts';
 
-type CareHubTab = 'beds' | 'sbar' | 'emar' | 'flowsheet' | 'triage' | 'cpoe' | 'continuity' | 'specialty' | 'diagnostics' | 'workforce';
+type CareHubTab =
+  | 'beds'
+  | 'sbar'
+  | 'emar'
+  | 'flowsheet'
+  | 'triage'
+  | 'cpoe'
+  | 'continuity'
+  | 'specialty'
+  | 'diagnostics'
+  | 'clinics'
+  | 'ext_clinics'
+  | 'quality'
+  | 'wallboard'
+  | 'executive'
+  | 'workforce';
 
 interface ClinicalWardOperationsViewProps {
   patients: PatientRecord[];
@@ -96,6 +120,21 @@ export function ClinicalWardOperationsView({
   const [tab, setTab] = useState<CareHubTab>('beds');
   const [wardFilter, setWardFilter] = useState<string>('ALL');
   const [loading, setLoading] = useState(false);
+  const [nightShift, setNightShift] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('opes_cdms_night_shift_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('opes_cdms_night_shift_v1', nightShift ? '1' : '0');
+    } catch {
+      // Ignore storage failures
+    }
+  }, [nightShift]);
 
   // Domain state
   const [beds, setBeds] = useState<WardBedRecord[]>([]);
@@ -281,6 +320,35 @@ export function ClinicalWardOperationsView({
   useEffect(() => {
     void loadActiveTab(tab);
   }, [tab, loadActiveTab]);
+
+  // Desk keyboard shortcuts (Alt+1..6) for rapid switching at busy nursing/front desks
+  useEffect(() => {
+    const shortcutMap: Record<string, CareHubTab> = {
+      '1': 'beds',
+      '2': 'triage',
+      '3': 'specialty',
+      '4': 'diagnostics',
+      '5': 'clinics',
+      '6': 'wallboard',
+      '7': 'quality',
+      '8': 'ext_clinics',
+      '9': 'executive',
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const target = ev.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+      const nextTab = shortcutMap[ev.key];
+      if (nextTab) {
+        ev.preventDefault();
+        setTab(nextTab);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // ── Bed Board derived stats ───────────────────────────────────────────────
   const wardNames = useMemo(() => {
@@ -541,7 +609,13 @@ export function ClinicalWardOperationsView({
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5">
+    <div
+      className={`w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 space-y-5 transition-[filter,background-color] duration-200 ${
+        nightShift
+          ? 'bg-slate-50 rounded-md [filter:invert(0.93)_hue-rotate(180deg)] print:bg-white print:[filter:none]'
+          : ''
+      }`}
+    >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
@@ -550,7 +624,15 @@ export function ClinicalWardOperationsView({
             Live bed turnover, SBAR shift handovers, bedside eMAR &amp; pharmacy queue, ED triage, and CPOE order tracking.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={() => setNightShift((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {nightShift ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            {nightShift ? 'Day Mode' : 'Night Shift'}
+          </button>
           {onOpenOcrScanner && (
             <button
               type="button"
@@ -572,8 +654,33 @@ export function ClinicalWardOperationsView({
         </div>
       </div>
 
+      {/* Compact Quick-Action Desk Shortcut Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 print:hidden">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-navy">Quick Desk Keys:</span>
+          {[
+            ['Alt+1', 'Beds'],
+            ['Alt+2', 'Triage'],
+            ['Alt+3', 'OR/Blood'],
+            ['Alt+4', 'RIS/ICU'],
+            ['Alt+5', 'Clinics'],
+            ['Alt+6', 'Wallboard'],
+            ['Alt+7', 'Quality/CSSD'],
+            ['Alt+8', 'Onco/Eye/HD'],
+            ['Alt+9', 'Board/O2/AMS'],
+          ].map(([key, label]) => (
+            <span key={key} className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-navy">
+                {key}
+              </kbd>
+              <span>{label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* Primary Workspace Tabs */}
-      <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto">
+      <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto print:hidden">
         {(
           [
             {id: 'beds', label: 'Live Bed Board', icon: BedDouble},
@@ -585,6 +692,11 @@ export function ClinicalWardOperationsView({
             {id: 'continuity', label: 'Discharge & Recalls', icon: Users},
             {id: 'specialty', label: 'Specialty Units', icon: Scissors},
             {id: 'diagnostics', label: 'Diagnostics & Critical', icon: Scan},
+            {id: 'clinics', label: 'Dental, Physio & Cohorts', icon: SmilePlus},
+            {id: 'ext_clinics', label: 'Onco, Eye & Dialysis', icon: Stethoscope},
+            {id: 'quality', label: 'Quality & Facility', icon: AlertTriangle},
+            {id: 'wallboard', label: 'Wallboard & Security', icon: Activity},
+            {id: 'executive', label: 'Board Pack & Logistics', icon: BarChart3},
             {id: 'workforce', label: 'Workforce & Registry', icon: ShieldCheck},
           ] as const
         ).map((item) => {
@@ -1664,6 +1776,16 @@ export function ClinicalWardOperationsView({
       {tab === 'specialty' && <SpecialtyClinicalSuitePanel patients={patients} onToast={onToast} />}
 
       {tab === 'diagnostics' && <DiagnosticsCriticalPanel patients={patients} onToast={onToast} />}
+
+      {tab === 'clinics' && <SpecialtyClinicsPanel patients={patients} onToast={onToast} />}
+
+      {tab === 'ext_clinics' && <ExtendedSpecialtyClinicsPanel patients={patients} onToast={onToast} />}
+
+      {tab === 'quality' && <QualityFacilityPanel patients={patients} onToast={onToast} />}
+
+      {tab === 'wallboard' && <CommandWallboardSecurityPanel onToast={onToast} />}
+
+      {tab === 'executive' && <ExecutiveLogisticsPanel patients={patients} onToast={onToast} />}
 
       {tab === 'workforce' && <WorkforceGovernancePanel onToast={onToast} />}
 

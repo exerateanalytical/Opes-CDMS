@@ -1,14 +1,17 @@
 import {useCallback, useEffect, useState} from 'react';
 import {
   BookText,
+  Download,
   FileCheck2,
   Loader2,
   Plus,
+  Printer,
   Receipt,
   RefreshCw,
   Users,
 } from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
+import {exportRowsToCsv} from '../lib/csv-export.ts';
 import {trV160, type V160Lang} from '../shared/i18n-v160.ts';
 
 type ErpSubTab = 'ledger' | 'payroll' | 'batches' | 'supplier';
@@ -326,8 +329,33 @@ export function FinanceErpPanel({onToast}: FinanceErpPanelProps) {
           </button>
           <button
             type="button"
+            onClick={() => {
+              if (subTab === 'ledger') {
+                exportRowsToCsv('finance-ledger', ['Voucher', 'Type', 'Category', 'Department', 'Description', 'Amount XAF', 'Method', 'Status'], ledger.map((l) => [l.voucherNo, l.entryType, l.category, l.department, l.description, l.amountXaf, l.paymentMethod, l.status]));
+              } else if (subTab === 'payroll') {
+                exportRowsToCsv('finance-payroll', ['Month', 'Staff', 'Role', 'Dept', 'Base XAF', 'OT XAF', 'Deductions XAF', 'Net Pay XAF', 'Status'], payroll.map((p) => [p.periodMonth, p.staffName, p.staffRole, p.department, p.baseSalaryXaf, p.overtimePayXaf, p.deductionsXaf, p.netPayXaf, p.status]));
+              } else if (subTab === 'batches') {
+                exportRowsToCsv('insurance-claim-batches', ['Batch', 'Insurer', 'Claims', 'Claimed XAF', 'Approved XAF', 'Denied XAF', 'Status'], batches.map((b) => [b.batchNumber, b.insurerName, b.claimCount, b.totalClaimedXaf, b.approvedAmountXaf, b.deniedAmountXaf, b.status]));
+              } else {
+                exportRowsToCsv('supplier-invoices', ['Invoice', 'PO', 'Supplier', 'SKU', 'GRN Qty', 'Billed Qty', 'Total XAF', 'Match Status'], supInvoices.map((s) => [s.invoiceNumber, s.poNumber, s.supplierName, s.sku, s.grnReceivedQty, s.billedQty, s.totalAmountXaf, s.matchStatus]));
+              }
+              onToast(`Exported ${subTab} CSV.`);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 print:hidden">
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 print:hidden">
+            <Printer className="h-3.5 w-3.5" />
+            Print / PDF
+          </button>
+          <button
+            type="button"
             onClick={() => void loadData(subTab)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 print:hidden">
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
             {trV160('refresh', lang)}
           </button>

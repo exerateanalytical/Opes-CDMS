@@ -1,0 +1,79 @@
+name: Build OPES CDMS Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'android-v*'
+    paths:
+      - 'expo-app/**'
+      - '.github/workflows/android-release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build Installable Android APK (Expo Prebuild + Gradle)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: expo-app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Expo mobile dependencies
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: Typecheck Expo mobile app
+        run: npm run typecheck
+
+      - name: Generate native Android project (expo prebuild)
+        env:
+          EXPO_PUBLIC_API_URL: https://opescdms.com
+        run: npx expo prebuild --platform android --non-interactive --clean
+
+      - name: Compile installable Android APK (Release / Preview Debug-Signed)
+        working-directory: expo-app/android
+        env:
+          EXPO_PUBLIC_API_URL: https://opescdms.com
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -x lint
+
+      - name: Copy & checksum APK artifact
+        working-directory: expo-app
+        run: |
+          mkdir -p dist-android
+          cp android/app/build/outputs/apk/release/*.apk dist-android/OPES-CDMS-Android.apk
+          ls -lh dist-android/
+          (cd dist-android && sha256sum OPES-CDMS-Android.apk > SHA256SUMS-android.txt)
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opes-cdms-android-apk
+          path: |
+            expo-app/dist-android/OPES-CDMS-Android.apk
+            expo-app/dist-android/SHA256SUMS-android.txt
+          if-no-files-found: error

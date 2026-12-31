@@ -111,6 +111,7 @@ const ResearchSuiteView = lazy(() =>
   import('./components/ResearchSuiteView.tsx').then((m) => ({default: m.ResearchSuiteView})),
 );
 const PublicRoiPortalView = lazy(() => import('./components/PublicPortals.tsx').then((m) => ({default: m.PublicRoiPortalView})));
+const PublicBookingPage = lazy(() => import('./components/PublicBookingPage.tsx').then((m) => ({default: m.PublicBookingPage})));
 const PublicSignEnvelopeView = lazy(() => import('./components/PublicPortals.tsx').then((m) => ({default: m.PublicSignEnvelopeView})));
 const RcmBillingView = lazy(() => import('./components/RcmBillingView.tsx').then((m) => ({default: m.RcmBillingView})));
 import {DocumentTypeIcon} from './components/DocumentTypeIcon.tsx';
@@ -3045,6 +3046,15 @@ export default function App() {
     return (
       <Suspense fallback={viewFallback}>
         <PublicSignEnvelopeView token={publicSignToken} />
+      </Suspense>
+    );
+  }
+
+  // No-login Public QR Appointment Booking & Confirmation lookup (/book)
+  if (publicPath === '/book' || publicPath === '/book/') {
+    return (
+      <Suspense fallback={viewFallback}>
+        <PublicBookingPage onBackHome={() => navigatePublic('/')} />
       </Suspense>
     );
   }

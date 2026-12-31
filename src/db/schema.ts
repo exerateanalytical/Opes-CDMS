@@ -3423,3 +3423,374 @@ export const scheduledReportConfigs = pgTable(
   },
   (table) => [index('idx_sched_rep_active').on(table.active)],
 );
+
+// ── v1.7.0 Wallboard, Security Backups, Outpatient Specialty Clinics & Bookings ─
+
+export const dentalChartRecords = pgTable(
+  'dental_chart_records',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    toothNumber: text('tooth_number').notNull(), // FDI notation 11-48
+    condition: text('condition').notNull().default('CARIES'), // HEALTHY | CARIES | FILLED | CROWN | MISSING | ROOT_CANAL | EXTRACTION_NEEDED
+    procedurePlan: text('procedure_plan').notNull().default(''),
+    estimatedCostXaf: integer('estimated_cost_xaf').notNull().default(0),
+    status: text('status').notNull().default('PLANNED'), // PLANNED | IN_PROGRESS | COMPLETED
+    notes: text('notes').notNull().default(''),
+    dentistName: text('dentist_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_dental_mrn').on(table.patientMrn)],
+);
+
+export const physioRehabSessions = pgTable(
+  'physio_rehab_sessions',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    diagnosis: text('diagnosis').notNull().default(''),
+    rehabGoal: text('rehab_goal').notNull(),
+    sessionNumber: integer('session_number').notNull().default(1),
+    painScoreBefore: integer('pain_score_before').notNull().default(5),
+    painScoreAfter: integer('pain_score_after').notNull().default(3),
+    exercisesDone: text('exercises_done').notNull().default(''),
+    mobilityNotes: text('mobility_notes').notNull().default(''),
+    status: text('status').notNull().default('COMPLETED'), // SCHEDULED | COMPLETED | MISSED
+    therapistName: text('therapist_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_physio_mrn').on(table.patientMrn)],
+);
+
+export const chronicCohortEnrollments = pgTable(
+  'chronic_cohort_enrollments',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    program: text('program').notNull().default('DIABETES'), // HIV | TB | DIABETES | HYPERTENSION | NUTRITION
+    regNumber: text('reg_number').notNull().default(''),
+    regimenOrPlan: text('regimen_or_plan').notNull().default(''),
+    enrollmentDate: text('enrollment_date').notNull(),
+    lastVisitDate: text('last_visit_date').notNull().default(''),
+    nextVisitDate: text('next_visit_date').notNull().default(''),
+    keyMetricLabel: text('key_metric_label').notNull().default(''),
+    keyMetricValue: text('key_metric_value').notNull().default(''),
+    adherenceStatus: text('adherence_status').notNull().default('GOOD'), // GOOD | AT_RISK | LTFU
+    notes: text('notes').notNull().default(''),
+    clinicianName: text('clinician_name').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_cohort_program').on(table.program)],
+);
+
+export const securityBackupSnapshots = pgTable(
+  'security_backup_snapshots',
+  {
+    id: serial('id').primaryKey(),
+    snapshotCode: text('snapshot_code').notNull().unique(),
+    scope: text('scope').notNull().default('FULL_SCHEMA'), // FULL_SCHEMA | CLINICAL_OPS | AUDIT_CHAIN
+    checksumSha256: text('checksum_sha256').notNull(),
+    recordCount: integer('record_count').notNull().default(0),
+    encryptedFlag: boolean('encrypted_flag').notNull().default(true),
+    status: text('status').notNull().default('COMPLETED'), // COMPLETED | VERIFIED | FAILED
+    retentionDays: integer('retention_days').notNull().default(90),
+    notes: text('notes').notNull().default(''),
+    createdBy: text('created_by').notNull().default(''),
+    verifiedAt: timestamp('verified_at', {withTimezone: true}),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_sec_backup_status').on(table.status)],
+);
+
+export const publicAppointmentRequests = pgTable(
+  'public_appointment_requests',
+  {
+    id: serial('id').primaryKey(),
+    requestCode: text('request_code').notNull().unique(),
+    patientName: text('patient_name').notNull(),
+    phone: text('phone').notNull().default(''),
+    department: text('department').notNull().default('General Medicine'),
+    preferredDate: text('preferred_date').notNull(),
+    preferredTime: text('preferred_time').notNull().default('09:00'),
+    reason: text('reason').notNull().default(''),
+    status: text('status').notNull().default('PENDING'), // PENDING | CONFIRMED | CANCELLED
+    assignedClinician: text('assigned_clinician').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_pub_appt_status').on(table.status)],
+);
+
+// ── v1.8.0 Clinical Quality, Facility Support & Extended Specialty Clinics ───
+
+export const safetyIncidentReports = pgTable(
+  'safety_incident_reports',
+  {
+    id: serial('id').primaryKey(),
+    incidentCode: text('incident_code').notNull().unique(),
+    category: text('category').notNull().default('MEDICATION_ERROR'), // MEDICATION_ERROR | NEAR_MISS | FALL | EQUIPMENT | SURGICAL | INFECTION | OTHER
+    severity: text('severity').notNull().default('LOW'), // LOW | MODERATE | SEVERE | SENTINEL
+    wardUnit: text('ward_unit').notNull().default('General Medicine'),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull().default(''),
+    description: text('description').notNull(),
+    rootCause: text('root_cause').notNull().default(''),
+    correctiveAction: text('corrective_action').notNull().default(''),
+    status: text('status').notNull().default('OPEN'), // OPEN | INVESTIGATING | CLOSED
+    reportedBy: text('reported_by').notNull().default(''),
+    reviewedBy: text('reviewed_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_safety_inc_status').on(table.status)],
+);
+
+export const mmCaseReviews = pgTable(
+  'mm_case_reviews',
+  {
+    id: serial('id').primaryKey(),
+    caseRef: text('case_ref').notNull().unique(),
+    specialty: text('specialty').notNull().default('Internal Medicine'),
+    outcomeType: text('outcome_type').notNull().default('MORBIDITY'), // MORBIDITY | MORTALITY | NEAR_MISS
+    patientMrn: text('patient_mrn').notNull().default(''),
+    summary: text('summary').notNull(),
+    systemFactors: text('system_factors').notNull().default(''),
+    actionItems: text('action_items').notNull().default(''),
+    ownerName: text('owner_name').notNull().default(''),
+    reviewDate: text('review_date').notNull(),
+    status: text('status').notNull().default('ACTION_OPEN'), // DRAFT | ACTION_OPEN | CLOSED
+    presenterName: text('presenter_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_mm_status').on(table.status)],
+);
+
+export const cssdSterileLoads = pgTable(
+  'cssd_sterile_loads',
+  {
+    id: serial('id').primaryKey(),
+    loadCode: text('load_code').notNull().unique(),
+    trayCode: text('tray_code').notNull(),
+    trayName: text('tray_name').notNull(),
+    autoclaveUnit: text('autoclave_unit').notNull().default('AUTOCLAVE-1'),
+    tempCelsius: integer('temp_celsius').notNull().default(134),
+    pressureBar: text('pressure_bar').notNull().default('2.1'),
+    durationMin: integer('duration_min').notNull().default(18),
+    chemicalIndicator: text('chemical_indicator').notNull().default('PASS'), // PASS | FAIL
+    bioIndicator: text('bio_indicator').notNull().default('PENDING'), // PENDING | PASS | FAIL
+    expiryDate: text('expiry_date').notNull().default(''),
+    status: text('status').notNull().default('STERILIZED'), // STERILIZED | RELEASED | QUARANTINED
+    operatorName: text('operator_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_cssd_status').on(table.status)],
+);
+
+export const dietaryMealOrders = pgTable(
+  'dietary_meal_orders',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    wardUnit: text('ward_unit').notNull().default('General Medicine'),
+    bedLabel: text('bed_label').notNull().default(''),
+    dietType: text('diet_type').notNull().default('REGULAR'), // REGULAR | DIABETIC | LOW_SODIUM | SOFT | LIQUID | RENAL | NPO
+    mealSlot: text('meal_slot').notNull().default('LUNCH'), // BREAKFAST | LUNCH | DINNER | SNACK
+    allergies: text('allergies').notNull().default(''),
+    specialInstructions: text('special_instructions').notNull().default(''),
+    npoHoldFlag: boolean('npo_hold_flag').notNull().default(false),
+    status: text('status').notNull().default('ORDERED'), // ORDERED | PREPARED | DELIVERED | HELD
+    orderedBy: text('ordered_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_diet_status').on(table.status)],
+);
+
+export const housekeepingTasks = pgTable(
+  'housekeeping_tasks',
+  {
+    id: serial('id').primaryKey(),
+    wardUnit: text('ward_unit').notNull().default('General Medicine'),
+    bedLabel: text('bed_label').notNull(),
+    taskType: text('task_type').notNull().default('TERMINAL_CLEAN'), // TERMINAL_CLEAN | ROUTINE_CLEAN | ISOLATION_DISINFECTION | SPILL
+    checklistSummary: text('checklist_summary').notNull().default('High-touch surfaces, rails, mattress, floor, bathroom'),
+    chlorinePpm: integer('chlorine_ppm').notNull().default(1000),
+    status: text('status').notNull().default('PENDING'), // PENDING | IN_PROGRESS | VERIFIED_CLEAN
+    assignedTo: text('assigned_to').notNull().default(''),
+    verifiedBy: text('verified_by').notNull().default(''),
+    verifiedAt: timestamp('verified_at', {withTimezone: true}),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_hk_status').on(table.status)],
+);
+
+export const ophthalmologyExams = pgTable(
+  'ophthalmology_exams',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    vaRight: text('va_right').notNull().default('6/6'),
+    vaLeft: text('va_left').notNull().default('6/6'),
+    iopRightMmhg: integer('iop_right_mmhg').notNull().default(14),
+    iopLeftMmhg: integer('iop_left_mmhg').notNull().default(14),
+    refractionOd: text('refraction_od').notNull().default(''),
+    refractionOs: text('refraction_os').notNull().default(''),
+    slitLampFindings: text('slit_lamp_findings').notNull().default(''),
+    diagnosis: text('diagnosis').notNull().default(''),
+    plan: text('plan').notNull().default(''),
+    examinerName: text('examiner_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_ophtho_mrn').on(table.patientMrn)],
+);
+
+export const hemodialysisRuns = pgTable(
+  'hemodialysis_runs',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    sessionNumber: integer('session_number').notNull().default(1),
+    vascularAccess: text('vascular_access').notNull().default('AV_FISTULA'), // AV_FISTULA | AV_GRAFT | CATHETER
+    preWeightKg: text('pre_weight_kg').notNull().default('70.0'),
+    postWeightKg: text('post_weight_kg').notNull().default(''),
+    targetUfMl: integer('target_uf_ml').notNull().default(2000),
+    achievedUfMl: integer('achieved_uf_ml').notNull().default(0),
+    durationMin: integer('duration_min').notNull().default(240),
+    preBp: text('pre_bp').notNull().default(''),
+    postBp: text('post_bp').notNull().default(''),
+    complications: text('complications').notNull().default(''),
+    status: text('status').notNull().default('IN_PROGRESS'), // IN_PROGRESS | COMPLETED | ABORTED
+    nurseName: text('nurse_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_dialysis_mrn').on(table.patientMrn)],
+);
+
+export const oncologyChemoCycles = pgTable(
+  'oncology_chemo_cycles',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    diagnosis: text('diagnosis').notNull().default(''),
+    regimenName: text('regimen_name').notNull(),
+    cycleNumber: integer('cycle_number').notNull().default(1),
+    totalCycles: integer('total_cycles').notNull().default(6),
+    plannedDate: text('planned_date').notNull(),
+    bsaM2: text('bsa_m2').notNull().default('1.75'),
+    preMedsChecked: boolean('pre_meds_checked').notNull().default(false),
+    consentVerified: boolean('consent_verified').notNull().default(false),
+    labsVerified: boolean('labs_verified').notNull().default(false),
+    infusionStatus: text('infusion_status').notNull().default('PLANNED'), // PLANNED | CLEARED | INFUSING | COMPLETED | HELD
+    toxicityNotes: text('toxicity_notes').notNull().default(''),
+    oncologistName: text('oncologist_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_onco_mrn').on(table.patientMrn)],
+);
+
+// ── v1.9.0 Executive Rollup, Oxygen/Fleet Logistics, AMS, Cardiology & Derm ─
+
+export const oxygenSupplyLogs = pgTable(
+  'oxygen_supply_logs',
+  {
+    id: serial('id').primaryKey(),
+    unitCode: text('unit_code').notNull(),
+    location: text('location').notNull().default('Main Manifold'),
+    gasType: text('gas_type').notNull().default('OXYGEN_CYLINDER'), // OXYGEN_CYLINDER | MANIFOLD | CONCENTRATOR | NITROUS_OXIDE
+    sizeLiters: integer('size_liters').notNull().default(40),
+    pressureBar: integer('pressure_bar').notNull().default(150),
+    fillPct: integer('fill_pct').notNull().default(100),
+    status: text('status').notNull().default('FULL'), // FULL | IN_USE | LOW | EMPTY | MAINTENANCE
+    notes: text('notes').notNull().default(''),
+    checkedBy: text('checked_by').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_o2_status').on(table.status)],
+);
+
+export const ambulanceFleetLogs = pgTable(
+  'ambulance_fleet_logs',
+  {
+    id: serial('id').primaryKey(),
+    vehicleCode: text('vehicle_code').notNull(),
+    plateNumber: text('plate_number').notNull().default(''),
+    odometerKm: integer('odometer_km').notNull().default(0),
+    fuelLevelPct: integer('fuel_level_pct').notNull().default(100),
+    oxygenReady: boolean('oxygen_ready').notNull().default(true),
+    defibrillatorReady: boolean('defibrillator_ready').notNull().default(true),
+    medsKitReady: boolean('meds_kit_ready').notNull().default(true),
+    nextServiceDate: text('next_service_date').notNull().default(''),
+    issuesNotes: text('issues_notes').notNull().default(''),
+    status: text('status').notNull().default('READY'), // READY | DISPATCHED | MAINTENANCE
+    inspectedBy: text('inspected_by').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_fleet_status').on(table.status)],
+);
+
+export const antimicrobialStewardshipReviews = pgTable(
+  'antimicrobial_stewardship_reviews',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    wardUnit: text('ward_unit').notNull().default('Medical Ward'),
+    antibioticName: text('antibiotic_name').notNull(),
+    indication: text('indication').notNull(),
+    cultureResult: text('culture_result').notNull().default('Pending'),
+    doseDuration: text('dose_duration').notNull().default(''),
+    approvalStatus: text('approval_status').notNull().default('PENDING'), // PENDING | APPROVED | DE_ESCALATE | RESTRICTED
+    reviewerNotes: text('reviewer_notes').notNull().default(''),
+    requestedBy: text('requested_by').notNull().default(''),
+    reviewedBy: text('reviewed_by').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_ams_status').on(table.approvalStatus)],
+);
+
+export const cardiologyEcgLogs = pgTable(
+  'cardiology_ecg_logs',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    testType: text('test_type').notNull().default('ECG_12LEAD'), // ECG_12LEAD | TREADMILL_STRESS | HOLTER | ECHO
+    heartRateBpm: integer('heart_rate_bpm').notNull().default(75),
+    rhythm: text('rhythm').notNull().default('Normal Sinus'),
+    qtcMs: integer('qtc_ms').notNull().default(410),
+    stChanges: text('st_changes').notNull().default('None'),
+    interpretation: text('interpretation').notNull(),
+    criticalFlag: boolean('critical_flag').notNull().default(false),
+    cardiologistName: text('cardiologist_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_cardio_mrn').on(table.patientMrn)],
+);
+
+export const dermatologyLesionLogs = pgTable(
+  'dermatology_lesion_logs',
+  {
+    id: serial('id').primaryKey(),
+    patientMrn: text('patient_mrn').notNull().default(''),
+    patientName: text('patient_name').notNull(),
+    bodySite: text('body_site').notNull(),
+    lesionType: text('lesion_type').notNull().default('PLAQUE'), // MACULE | PAPULE | PLAQUE | NODULE | ULCER | NEVUS | RASH
+    sizeMm: text('size_mm').notNull().default(''),
+    colorPattern: text('color_pattern').notNull().default(''),
+    abcdeFlag: boolean('abcde_flag').notNull().default(false),
+    biopsyStatus: text('biopsy_status').notNull().default('NONE'), // NONE | ORDERED | PENDING | BENIGN | MALIGNANT
+    plan: text('plan').notNull().default(''),
+    dermatologistName: text('dermatologist_name').notNull().default(''),
+    createdAt: timestamp('created_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  (table) => [index('idx_derm_mrn').on(table.patientMrn)],
+);
+
+
+

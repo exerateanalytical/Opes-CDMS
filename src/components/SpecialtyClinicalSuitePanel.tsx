@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Baby,
   CheckCircle2,
+  Download,
   Droplets,
   Loader2,
   Plus,
@@ -13,6 +14,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import {authFetch} from '../lib/firebase.ts';
+import {exportRowsToCsv} from '../lib/csv-export.ts';
 import type {PatientRecord} from '../shared/types.ts';
 
 type SpecialtySubTab = 'or' | 'blood' | 'maternity' | 'pediatrics' | 'biomed';
@@ -489,13 +491,35 @@ export function SpecialtyClinicalSuitePanel({patients, onToast}: SpecialtyClinic
             );
           })}
         </div>
-        <button
-          type="button"
-          onClick={() => void loadData(subTab)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-          Refresh
-        </button>
+        <div className="flex items-center gap-1.5 print:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              if (subTab === 'or') {
+                exportRowsToCsv('or-cases', ['Case #', 'MRN', 'Patient', 'Procedure', 'Room', 'Surgeon', 'Scheduled', 'Status', 'Sign In', 'Time Out', 'Sign Out'], orCases.map((c) => [c.caseNumber, c.patientMrn, c.patientName, c.procedureName, c.theatreRoom, c.surgeonName, c.scheduledAt, c.status, c.whoSignInDone ? 'YES' : 'NO', c.whoTimeOutDone ? 'YES' : 'NO', c.whoSignOutDone ? 'YES' : 'NO']));
+              } else if (subTab === 'blood') {
+                exportRowsToCsv('blood-bank-units', ['Unit Code', 'Group', 'Component', 'Volume mL', 'Collection', 'Expiry', 'Status', 'Reserved For', 'Reaction'], bloodUnits.map((u) => [u.unitCode, u.bloodGroup, u.component, u.volumeMl, u.collectionDate, u.expiryDate, u.status, u.reservedForName, u.reactionFlag ? 'YES' : 'NO']));
+              } else if (subTab === 'maternity') {
+                exportRowsToCsv('maternity-partograph', ['Delivery Ref', 'MRN', 'Patient', 'Gravida/Para', 'Hours', 'Dilation cm', 'FHR', 'APGAR 1/5/10', 'Weight g', 'Mode'], maternityLogs.map((m) => [m.deliveryRef, m.patientMrn, m.patientName, m.gravidaPara, m.hoursInLabor, m.cervicalDilationCm, m.fetalHeartRateBpm, `${m.apgar1 ?? '-'}/${m.apgar5 ?? '-'}/${m.apgar10 ?? '-'}`, m.birthWeightGrams ?? '', m.deliveryMode]));
+              } else if (subTab === 'pediatrics') {
+                exportRowsToCsv('pediatric-growth-epi', ['MRN', 'Child', 'Age Months', 'Weight kg', 'Height cm', 'MUAC cm', 'Nutrition', 'Vaccine', 'Dose', 'Status'], pediatricLogs.map((p) => [p.patientMrn, p.patientName, p.ageMonths, p.weightKg, p.heightCm, p.muacCm, p.nutritionalStatus, p.vaccineCode, p.vaccineDose, p.status]));
+              } else {
+                exportRowsToCsv('biomedical-assets', ['Tag', 'Equipment', 'Department', 'Serial', 'Manufacturer', 'Status', 'Last PM', 'Next PM'], biomedAssets.map((a) => [a.assetTag, a.equipmentName, a.department, a.serialNumber, a.manufacturer, a.status, a.lastPmDate, a.nextPmDate]));
+              }
+              onToast(`Exported ${subTab} CSV.`);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50 cursor-pointer">
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadData(subTab)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* 1. OR & WHO SURGICAL SAFETY CHECKLIST */}
