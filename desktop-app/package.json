@@ -1,6 +1,6 @@
 {
   "name": "opes-cdms-desktop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "OPES CDMS installable offline-first desktop application with bundled SQLite database, 1,560+ clinical forms & reports, 18 hospital roles, Ed25519 document trust & QR codes, same-network Mobile QR handoff, Shared Folder printing/collaboration, LAN sync, AI assist, and opescdms.com sync.",
   "author": "OPES Health Systems <contact@opeshealthsystems.com>",
   "homepage": "https://opescdms.com",
