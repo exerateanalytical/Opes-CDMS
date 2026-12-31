@@ -889,15 +889,26 @@
     hostApi = api;
     updateSoundButtons();
 
-    // Populate Sign-Up Role & Dept dropdowns
+    // Populate Sign-Up Role & Dept dropdowns (with fallback list so selector is never empty)
     const signUpRole = $('signUpRole');
     const newStaffRole = $('newStaffRole');
-    if (signUpRole && newStaffRole && signUpRole.options.length === 0) {
-      for (const opt of Array.from(newStaffRole.options)) {
-        const clone = document.createElement('option');
-        clone.value = opt.value;
-        clone.textContent = opt.textContent;
-        signUpRole.appendChild(clone);
+    if (signUpRole && signUpRole.options.length === 0) {
+      const sourceOpts = newStaffRole && newStaffRole.options.length ? Array.from(newStaffRole.options) : [];
+      if (sourceOpts.length > 0) {
+        for (const opt of sourceOpts) {
+          const clone = document.createElement('option');
+          clone.value = opt.value;
+          clone.textContent = opt.textContent;
+          signUpRole.appendChild(clone);
+        }
+      } else {
+        const stateRoles = (hostApi && hostApi.getBootState && (hostApi.getBootState() || {}).roles) || [];
+        for (const r of stateRoles) {
+          const opt = document.createElement('option');
+          opt.value = r.code;
+          opt.textContent = r.labelEn || r.code;
+          signUpRole.appendChild(opt);
+        }
       }
     }
     const signUpDept = $('signUpDept');
@@ -930,6 +941,11 @@
     const mySigPad = bindSignatureCanvas('mySigCanvas');
     const brandingDirPad = bindSignatureCanvas('brandingDirSigCanvas');
 
+    const scrollLoginPanelTop = () => {
+      const panel = document.querySelector('.login-panel');
+      if (panel) panel.scrollTop = 0;
+    };
+
     // Login Gate 3-Way Mode Switch (Sign In / Sign Up / Online)
     const gateSignUpBtn = $('gateModeSignUpBtn');
     if (gateSignUpBtn) {
@@ -942,18 +958,36 @@
         if ($('gateCreatePinForm')) $('gateCreatePinForm').classList.add('hidden');
         if ($('gateOnlineForm')) $('gateOnlineForm').classList.add('hidden');
         if ($('gateMfaForm')) $('gateMfaForm').classList.add('hidden');
+        if ($('gateNotice')) $('gateNotice').classList.add('hidden');
+        if ($('gateHeading')) $('gateHeading').textContent = 'Create staff account';
+        if ($('gateSubtitle')) {
+          $('gateSubtitle').textContent =
+            'Select your hospital role and department to register on this workstation with a salted password, optional shift PIN, and signature.';
+        }
+        // Refresh role options if still empty
+        if (signUpRole && signUpRole.options.length === 0 && newStaffRole && newStaffRole.options.length > 0) {
+          for (const opt of Array.from(newStaffRole.options)) {
+            const clone = document.createElement('option');
+            clone.value = opt.value;
+            clone.textContent = opt.textContent;
+            signUpRole.appendChild(clone);
+          }
+        }
+        scrollLoginPanelTop();
       });
     }
     if ($('gateModePinBtn')) {
       $('gateModePinBtn').addEventListener('click', () => {
         if (gateSignUpBtn) gateSignUpBtn.classList.remove('active');
         if ($('gateSignUpForm')) $('gateSignUpForm').classList.add('hidden');
+        scrollLoginPanelTop();
       });
     }
     if ($('gateModeOnlineBtn')) {
       $('gateModeOnlineBtn').addEventListener('click', () => {
         if (gateSignUpBtn) gateSignUpBtn.classList.remove('active');
         if ($('gateSignUpForm')) $('gateSignUpForm').classList.add('hidden');
+        scrollLoginPanelTop();
       });
     }
 

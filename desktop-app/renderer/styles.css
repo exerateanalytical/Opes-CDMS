@@ -90,7 +90,7 @@ body {
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2588,7 +2588,8 @@ button.secondary:hover {
 }
 
 .table-totals-bar strong {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Thermal compact stacked meta table */
@@ -4016,6 +4017,931 @@ td.flag-pending {
     align-items: flex-start;
   }
 }
+
+/* =====================================================================
+   OPES CDMS v1.3.0 DESIGN SYSTEM UNIFICATION
+   - Single Font Rule: Inter (--font-ui) exclusively across the entire app
+   - Readable Clinical Scale (~16px base, 19px prominent headings/copy)
+   - Pure White Built Glass Workspace (opaque, laminated, NOT transparent)
+   - Blue-Black Glass Sidebar & Login Stage
+   - Responsive Login Gate + Zero Select/Option Color Collisions
+   - 1:1 Web ClinicalFormRenderer Form & A4 Preview Parity
+   ===================================================================== */
+
+:root {
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  --glass-white-bg: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+  --glass-white-border: #e2e8f0;
+  --glass-white-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 26px -20px rgba(7, 24, 44, 0.14);
+  --glass-blueblack:
+    linear-gradient(168deg, rgba(16, 48, 82, 0.42) 0%, rgba(5, 16, 30, 0.96) 38%, rgba(4, 12, 22, 1) 100%),
+    #050e1a;
+  --glass-blueblack-pane: rgba(255, 255, 255, 0.06);
+  --glass-blueblack-border: rgba(148, 184, 224, 0.2);
+  --glass-blueblack-highlight: rgba(191, 219, 254, 0.14);
+  --ink: #0b192c;
+  --ink-secondary: #243b53;
+  --ink-muted: #4b627a;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+}
+
+/* 1. Single font rule: Inter (sidebar font) everywhere — zero monospace fallback */
+*,
+*::before,
+*::after,
+html,
+body,
+button,
+input,
+select,
+textarea,
+code,
+pre,
+kbd,
+samp,
+.mono,
+.table-totals-bar strong {
+  font-family: var(--font-ui) !important;
+}
+
+.mono,
+.nav-count,
+.kpi-val,
+.table-totals-bar strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Comfortable industry-standard / 19px prominent clinical typography scale */
+html,
+body {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #ffffff;
+}
+
+.page-title,
+.panel-head h1,
+.panel-head h2,
+.dash-welcome-title {
+  font-size: 26px;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.section-heading {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.page-sub,
+.helper-text,
+.field-helper,
+.panel-sub {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.kpi-val {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.kpi-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+label,
+.kv-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+input,
+select,
+textarea {
+  font-size: 15.5px;
+  line-height: 1.45;
+  min-height: 44px;
+  color: #0b192c;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  color-scheme: light;
+}
+
+select option {
+  background-color: #ffffff;
+  color: #0b192c;
+}
+
+button,
+.btn,
+.btn-sm,
+.btn-primary,
+.btn-secondary {
+  font-size: 14.5px;
+}
+
+.btn-sm {
+  font-size: 13.5px;
+  min-height: 36px;
+}
+
+.data-table th,
+.table-editor th {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  background: #f8fafc;
+}
+
+.data-table td,
+.table-editor td {
+  font-size: 14.5px;
+  color: #0b192c;
+}
+
+/* 3. Pure White Built Glass Workspace (opaque laminated white — NOT transparent) */
+.workspace,
+.main-col,
+.main-scroll,
+.paper-stage {
+  background:
+    linear-gradient(180deg, #ffffff 0%, #f9fbfd 100%);
+}
+
+.presence-bar,
+.status-strip {
+  background: var(--glass-white-bg);
+  border-bottom: 1px solid var(--glass-white-border);
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 10px -8px rgba(7, 24, 44, 0.08);
+}
+
+.surface-box,
+.kpi-cell,
+.doc-list,
+.summary-cell,
+.drafts-filter-bar,
+.ops-card,
+.modal-box,
+.studio-preview-modal-box {
+  background: var(--glass-white-bg);
+  border: 1px solid var(--glass-white-border);
+  border-radius: 10px;
+  box-shadow: var(--glass-white-shadow);
+}
+
+.presence-host,
+.presence-peers-btn,
+.sound-toggle-btn {
+  font-size: 13px;
+}
+
+.presence-peers-btn,
+.sound-toggle-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0b192c;
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* 4. Deep Blue-Black Glass Sidebar */
+.sidebar {
+  background: var(--glass-blueblack);
+  border-right: 1px solid var(--glass-blueblack-border);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08), 8px 0 24px -18px rgba(2, 8, 18, 0.45);
+  backdrop-filter: blur(18px);
+}
+
+.brand-row {
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(148, 184, 224, 0.16);
+}
+
+.brand-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #f8fbff;
+}
+
+.brand-sub {
+  font-size: 13px;
+  color: #cbd9e8;
+}
+
+.brand-role {
+  font-size: 12.5px;
+  color: #93b7db;
+}
+
+.side-role-focus-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(148, 184, 224, 0.24);
+  color: #dbeafe;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 7px;
+  backdrop-filter: blur(10px);
+}
+
+.side-role-focus-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(191, 219, 254, 0.36);
+  color: #ffffff;
+}
+
+.nav-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #8fb0d1;
+  text-transform: uppercase;
+  margin-top: 14px;
+  margin-bottom: 5px;
+}
+
+.nav-btn {
+  font-size: 14.5px;
+  font-weight: 500;
+  min-height: 41px;
+  color: #dbe6f2;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(148, 184, 224, 0.16);
+  color: #ffffff;
+}
+
+.nav-btn.active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.09) 100%);
+  border-color: rgba(191, 219, 254, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.nav-count {
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f0f6fc;
+  border: 1px solid rgba(148, 184, 224, 0.2);
+}
+
+.side-status-card {
+  background: var(--glass-blueblack-pane);
+  border: 1px solid var(--glass-blueblack-border);
+  box-shadow: inset 0 1px 0 var(--glass-blueblack-highlight);
+  border-radius: 10px;
+  backdrop-filter: blur(12px);
+}
+
+.side-stat-block strong {
+  font-size: 12.5px;
+  color: #bfdbfe;
+}
+
+.side-stat-block span {
+  font-size: 13px;
+  color: #e2edf8;
+}
+
+/* 5. Login Gate: Blue-Black Glass, Full Responsiveness & Zero Color Collisions */
+.login-gate {
+  grid-template-columns: minmax(0, 1.15fr) minmax(440px, 1fr);
+  height: 100vh;
+  min-height: 100vh;
+  background: var(--glass-blueblack);
+  overflow: hidden;
+}
+
+.login-stage {
+  background: transparent;
+  border-right: 1px solid var(--glass-blueblack-border);
+  overflow-y: auto;
+}
+
+.login-panel {
+  background: linear-gradient(180deg, rgba(10, 28, 48, 0.88) 0%, rgba(4, 13, 24, 0.96) 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+  padding: 28px 36px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  overflow-y: auto;
+  height: 100vh;
+}
+
+.login-panel-inner {
+  max-width: 490px;
+  width: 100%;
+  margin: auto 0;
+  padding: 4px 0 18px;
+}
+
+.login-panel-inner h2 {
+  font-size: 26px;
+  color: #ffffff;
+}
+
+.login-panel-sub {
+  font-size: 14.5px;
+  color: #c6d7ea;
+  line-height: 1.5;
+}
+
+.gate-mode-switch {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 184, 224, 0.24);
+  border-radius: 9px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.gate-mode-switch-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gate-mode-btn {
+  height: 40px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #d6e4f2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
+  border-radius: 6px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.gate-mode-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.gate-mode-btn.active {
+  background: #ffffff;
+  color: #061322;
+  font-weight: 700;
+}
+
+.gate-signup-form {
+  max-height: none;
+  overflow-y: visible;
+  padding-right: 0;
+}
+
+.gate-form label {
+  display: block;
+  color: #f1f5f9;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.gate-form input,
+.gate-form select {
+  width: 100%;
+  background: #ffffff !important;
+  color: #0b192c !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 7px;
+  height: 45px;
+  padding: 0 12px;
+  font-size: 15px;
+  margin-bottom: 12px;
+  color-scheme: light !important;
+}
+
+.gate-form input::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+.gate-form input:focus,
+.gate-form select:focus {
+  outline: 2px solid #38bdf8;
+  outline-offset: 1px;
+  border-color: #0284c7 !important;
+}
+
+.gate-form select option {
+  background: #ffffff !important;
+  color: #0b192c !important;
+  padding: 6px 10px;
+}
+
+.signup-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.signup-sig-box {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 12px;
+  margin-bottom: 14px;
+  color: #0b192c;
+}
+
+.signup-sig-box label {
+  color: #0b192c !important;
+  margin-bottom: 0;
+}
+
+.signup-sig-box .gate-inline-link {
+  color: #0369a1;
+  padding: 0;
+}
+
+.signup-sig-box .gate-inline-link:hover {
+  color: #075985;
+}
+
+.signup-sig-box input[type='file'] {
+  background: #f8fafc !important;
+  color: #0b192c !important;
+  border: 1px solid #cbd5e1 !important;
+  height: auto;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  margin-bottom: 8px;
+}
+
+.signup-sig-box .sig-pad-canvas {
+  width: 100%;
+  background: #ffffff;
+  border: 1px dashed #94a3b8;
+  border-radius: 6px;
+}
+
+.signup-sig-status {
+  font-size: 12.5px;
+  color: #475569;
+  margin-top: 6px;
+}
+
+.gate-primary-btn {
+  height: 46px;
+  font-size: 15.5px;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #061322;
+}
+
+.gate-primary-btn:hover {
+  background: #e8f1fa;
+}
+
+.gate-secondary-btn {
+  height: 44px;
+  font-size: 14.5px;
+  border-radius: 7px;
+  border: 1px solid rgba(191, 219, 254, 0.34);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+}
+
+.gate-secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.gate-security-note {
+  font-size: 12.5px;
+  color: #b4c8de;
+  line-height: 1.5;
+}
+
+@media (max-width: 1020px) {
+  .login-gate {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+  .login-stage {
+    border-right: 0;
+    border-bottom: 1px solid var(--glass-blueblack-border);
+    padding: 20px 24px;
+  }
+  .forms-stage {
+    display: none;
+  }
+  .login-panel {
+    height: auto;
+    min-height: 0;
+    border-left: 0;
+    padding: 24px 20px 36px;
+  }
+  .signup-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 6. 1:1 Web ClinicalFormRenderer.tsx Parity (Edit Sheet + A4 Print Preview) */
+.paper-sheet,
+.a4-sheet {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-top: 2px solid var(--doc-primary, #073656);
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 12px 30px -22px rgba(7, 24, 44, 0.16);
+  padding: 34px 38px;
+}
+
+.paper-letterhead {
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 16px;
+  margin-bottom: 0;
+}
+
+.lh-hosp-name {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--doc-primary, #073656);
+}
+
+.lh-ministry-line {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: #475569;
+}
+
+.lh-contact-line,
+.lh-license-line,
+.lh-meta-lines {
+  font-size: 12.5px;
+  color: #475569;
+}
+
+/* Crisp Web Tier-2 White Title Band (replaces dark chunky banner) */
+.paper-doc-banner {
+  background: #ffffff;
+  color: #0f172a;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 0;
+  padding: 16px 0 14px;
+  margin: 0 0 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.paper-doc-banner-main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.paper-doc-banner-title {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: #0b192c;
+}
+
+.a4-doc-desc {
+  font-size: 13.5px;
+  color: #475569;
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+
+.paper-doc-banner-badge {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+/* Web-matched Patient / Document Metadata Strip */
+.a4-patient-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 22px;
+  background: #f8fafc;
+}
+
+.a4-patient-strip.is-thermal {
+  grid-template-columns: 1fr;
+}
+
+.a4-strip-cell {
+  padding: 9px 12px;
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.a4-strip-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.a4-strip-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* Semantic Clinical Section Headers (Web TONE_STYLES parity — no heavy left box wall) */
+.paper-section,
+.a4-sec {
+  border: 1px solid #e2e8f0;
+  border-left: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #ffffff;
+  margin-bottom: 18px;
+  overflow: hidden;
+  break-inside: avoid;
+}
+
+.paper-section-head,
+.a4-sec-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  background: #f8fafc;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.005em;
+}
+
+.tone-critical > .paper-section-head,
+.tone-critical > .a4-sec-title {
+  background: #fef2f2;
+  color: #991b1b;
+  border-bottom-color: #fecaca;
+}
+
+.tone-warning > .paper-section-head,
+.tone-warning > .a4-sec-title {
+  background: #fffbeb;
+  color: #92400e;
+  border-bottom-color: #fde68a;
+}
+
+.tone-vitals > .paper-section-head,
+.tone-vitals > .a4-sec-title {
+  background: #f0f9ff;
+  color: #075985;
+  border-bottom-color: #bae6fd;
+}
+
+.tone-lab > .paper-section-head,
+.tone-lab > .a4-sec-title {
+  background: #ecfeff;
+  color: #155e75;
+  border-bottom-color: #a5f3fc;
+}
+
+.tone-medication > .paper-section-head,
+.tone-medication > .a4-sec-title {
+  background: #ecfdf5;
+  color: #065f46;
+  border-bottom-color: #a7f3d0;
+}
+
+.tone-consent > .paper-section-head,
+.tone-consent > .a4-sec-title {
+  background: #f5f3ff;
+  color: #5b21b6;
+  border-bottom-color: #ddd6fe;
+}
+
+.paper-section-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+/* Multi-column printable field layout matching Web ClinicalFormRenderer */
+.a4-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  padding: 14px;
+}
+
+.a4-preview-grid.cols-1 {
+  grid-template-columns: 1fr;
+}
+
+.a4-preview-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.a4-preview-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.a4-field-cell {
+  min-width: 0;
+}
+
+.a4-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.a4-field-value {
+  font-size: 14px;
+  color: #0f172a;
+  min-height: 28px;
+  padding: 4px 0 5px;
+  border-bottom: 1px solid #cbd5e1;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.a4-field-value.is-empty {
+  color: #94a3b8;
+  border-bottom-style: dashed;
+}
+
+.a4-field-value.is-multiline {
+  min-height: 54px;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 8px 10px;
+  background: #fcfdff;
+}
+
+.a4-field-value.is-signature {
+  min-height: 62px;
+  border-bottom: 1px solid #64748b;
+  display: flex;
+  align-items: flex-end;
+}
+
+.a4-sig-placeholder {
+  font-size: 12px;
+  color: #64748b;
+  font-style: italic;
+}
+
+.a4-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.a4-check-box {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border: 1.5px solid #475569;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  background: #ffffff;
+  margin-top: 1px;
+}
+
+.a4-check-box.is-checked {
+  background: var(--doc-primary, #073656);
+  border-color: var(--doc-primary, #073656);
+}
+
+.a4-check-label {
+  font-size: 13.5px;
+  color: #0f172a;
+  line-height: 1.4;
+}
+
+.a4-table-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  padding: 10px 14px 4px;
+}
+
+.a4-clinical-table {
+  width: calc(100% - 28px);
+  margin: 0 14px 14px;
+  border: 1px solid #cbd5e1;
+  border-collapse: collapse;
+}
+
+.a4-clinical-table th {
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 9px;
+  border: 1px solid #cbd5e1;
+}
+
+.a4-clinical-table td {
+  font-size: 13.5px;
+  padding: 7px 9px;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+.a4-table-subtotal td {
+  background: #f8fafc;
+  font-weight: 700;
+}
+
+.a4-trust-bar {
+  margin-top: 18px;
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #f8fafc;
+  font-size: 12px;
+  color: #334155;
+}
+
+.a4-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #475569;
+}
+
+@media (max-width: 760px) {
+  .a4-patient-strip,
+  .a4-preview-grid,
+  .a4-preview-grid.cols-3,
+  .a4-preview-grid.cols-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Keep thermal rolls compact during print */
+.a4-sheet.size-thermal-80,
+.a4-sheet.size-thermal-58 {
+  padding: 14px 12px;
+}
+
+.a4-sheet.size-thermal-80 .a4-preview-grid,
+.a4-sheet.size-thermal-58 .a4-preview-grid {
+  grid-template-columns: 1fr;
+  padding: 8px;
+}
+
 
 
 

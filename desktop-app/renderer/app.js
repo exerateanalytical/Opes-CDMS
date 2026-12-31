@@ -21,8 +21,8 @@ const I18N = {
     signIn: 'Sign in',
     signInSub:
       'All hospital roles supported — Physician, Nurse, Laboratory, Statistician, Stock, HR, Printing House, Director & Secretary.',
-    offlinePin: 'Offline Username & PIN',
-    onlineAccount: 'Online Account',
+    offlinePin: 'Sign In',
+    onlineAccount: 'Online',
     staffIdLabel: 'Username, Staff ID, or Email',
     pinLabel: 'Local Staff PIN',
     showInput: 'Show what I typed',
@@ -38,9 +38,9 @@ const I18N = {
     savedDocuments: 'Saved Documents',
     reportsAnalytics: 'Reports & Analytics',
     aiAssistant: 'AI Clinical Assist',
-    navHospital: 'Collaboration & Operations',
+    navHospital: 'LAN & Collaboration Hub',
     sharedFolder: 'Shared Folder',
-    localNetwork: 'Local Network (LAN)',
+    localNetwork: 'LAN & Collaboration Hub',
     hospitalSetup: 'Hospital & Roles',
     syncLicense: 'Sync & License',
     auditBackup: 'Trust, Audit & Backup',
@@ -194,8 +194,8 @@ const I18N = {
     signIn: 'Connexion',
     signInSub:
       'Tous les rôles hospitaliers pris en charge — Médecin, Infirmier, Laboratoire, Statisticien, Stock, RH, Imprimerie, Directeur & Secrétaire.',
-    offlinePin: 'Identifiant & PIN Hors Ligne',
-    onlineAccount: 'Compte En Ligne',
+    offlinePin: 'Connexion',
+    onlineAccount: 'En ligne',
     staffIdLabel: "Nom d'utilisateur, ID ou Email",
     pinLabel: 'Code PIN Local',
     showInput: 'Afficher la saisie',
@@ -211,9 +211,9 @@ const I18N = {
     savedDocuments: 'Documents enregistrés',
     reportsAnalytics: 'Rapports & Statistiques',
     aiAssistant: 'Assistant IA Clinique',
-    navHospital: 'Collaboration & Opérations',
+    navHospital: 'Hub LAN & Collaboration',
     sharedFolder: 'Dossier Partagé',
-    localNetwork: 'Réseau Local (LAN)',
+    localNetwork: 'Hub LAN & Collaboration',
     hospitalSetup: 'Hôpital & Rôles',
     syncLicense: 'Synchro & Licence',
     auditBackup: 'Confiance, Audit & Sauvegarde',
@@ -470,7 +470,7 @@ function getRoleLabel(code) {
 
 function populateRoleSelects(roles) {
   const list = Array.isArray(roles) && roles.length ? roles : [];
-  for (const id of ['newStaffRole', 'setupStaffRole']) {
+  for (const id of ['newStaffRole', 'setupStaffRole', 'signUpRole']) {
     const sel = $(id);
     if (!sel) continue;
     const prev = sel.value;
@@ -1685,22 +1685,24 @@ async function renderA4Preview() {
 
   const banner = document.createElement('div');
   banner.className = 'paper-doc-banner';
-  const bTitle = document.createElement('span');
+  const bLeft = document.createElement('div');
+  bLeft.className = 'paper-doc-banner-main';
+  const bTitle = document.createElement('div');
   bTitle.className = 'paper-doc-banner-title';
   bTitle.textContent = tpl.title;
-  const bBadge = document.createElement('span');
-  bBadge.className = 'paper-doc-banner-badge mono';
-  bBadge.textContent = (tpl.document_type || 'FORM') + ' · ' + selectedSize.replace('_', ' ');
-  banner.appendChild(bTitle);
-  banner.appendChild(bBadge);
-  sheet.appendChild(banner);
-
+  bLeft.appendChild(bTitle);
   if (tpl.description) {
     const desc = document.createElement('div');
     desc.className = 'a4-doc-desc';
     desc.textContent = tpl.description;
-    sheet.appendChild(desc);
+    bLeft.appendChild(desc);
   }
+  const bBadge = document.createElement('span');
+  bBadge.className = 'paper-doc-banner-badge mono';
+  bBadge.textContent = (tpl.code || 'FORM') + ' · ' + (tpl.document_type || 'FORM') + ' · ' + selectedSize.replace('_', ' ');
+  banner.appendChild(bLeft);
+  banner.appendChild(bBadge);
+  sheet.appendChild(banner);
 
   const NON_PATIENT_DEPTS = new Set(['FIN', 'HR', 'FAC', 'IT', 'QA', 'ADMIN', 'INV']);
   const isNonPatientDoc =
@@ -1709,60 +1711,63 @@ async function renderA4Preview() {
       String(tpl.title || '') + ' ' + String(tpl.category || ''),
     );
 
-  const pTable = document.createElement('table');
-  pTable.className = isThermal ? 'a4-patient-grid thermal-meta' : 'a4-patient-grid';
-  const pRows = isNonPatientDoc
+  // Web ClinicalFormRenderer 1:1 structured summary grid (clean hairline cells, no heavy spreadsheet borders)
+  const pGrid = document.createElement('div');
+  pGrid.className = isThermal ? 'a4-patient-strip is-thermal' : 'a4-patient-strip';
+  const pItems = isNonPatientDoc
     ? [
-        ['Client / Recipient', $('edPatientName').value.trim() || '—', 'Ref / ID', $('edPatientMrn').value.trim() || '—'],
-        ['Date', $('edPatientDob').value || new Date().toISOString().slice(0, 10), 'Order / Ref #', $('edEncounter').value.trim() || '—'],
-        ['Record UID', uid || 'Unsaved Draft', 'Document Type', tpl.document_type || 'FORM'],
+        ['Client / Recipient', $('edPatientName').value.trim() || '—'],
+        ['Ref / ID', $('edPatientMrn').value.trim() || '—'],
+        ['Date', $('edPatientDob').value || new Date().toISOString().slice(0, 10)],
+        ['Order / Ref #', $('edEncounter').value.trim() || '—'],
+        ['Record UID', uid || 'Unsaved Draft'],
+        ['Document Status', ($('edStatus') && $('edStatus').value) || 'DRAFT'],
       ]
     : [
-        ['Patient Name', $('edPatientName').value.trim() || '—', 'MRN', $('edPatientMrn').value.trim() || '—'],
-        ['Date of Birth', $('edPatientDob').value || '—', 'Encounter No.', $('edEncounter').value.trim() || '—'],
-        ['Record UID', uid || 'Unsaved Draft', 'Document Type', tpl.document_type || 'FORM'],
+        ['Patient Full Name', $('edPatientName').value.trim() || '—'],
+        ['Medical Record No. (MRN)', $('edPatientMrn').value.trim() || '—'],
+        ['Date of Birth', $('edPatientDob').value || '—'],
+        ['Encounter / Visit No.', $('edEncounter').value.trim() || '—'],
+        ['Record UID', uid || 'Unsaved Draft'],
+        ['Document Status', ($('edStatus') && $('edStatus').value) || 'DRAFT'],
       ];
-  if (isThermal) {
-    for (const [k1, v1, k2, v2] of pRows) {
-      for (const [k, v] of [[k1, v1], [k2, v2]]) {
-        const tr = document.createElement('tr');
-        const th = document.createElement('th');
-        th.textContent = k;
-        const td = document.createElement('td');
-        td.textContent = v;
-        tr.appendChild(th);
-        tr.appendChild(td);
-        pTable.appendChild(tr);
-      }
-    }
-  } else {
-    for (const [k1, v1, k2, v2] of pRows) {
-      const tr = document.createElement('tr');
-      for (const [k, v] of [[k1, v1], [k2, v2]]) {
-        const th = document.createElement('th');
-        th.textContent = k;
-        const td = document.createElement('td');
-        td.textContent = v;
-        tr.appendChild(th);
-        tr.appendChild(td);
-      }
-      pTable.appendChild(tr);
-    }
+  for (const [k, v] of pItems) {
+    const cell = document.createElement('div');
+    cell.className = 'a4-strip-cell';
+    const lbl = document.createElement('div');
+    lbl.className = 'a4-strip-label';
+    lbl.textContent = k;
+    const val = document.createElement('div');
+    val.className = 'a4-strip-value';
+    val.textContent = v;
+    cell.appendChild(lbl);
+    cell.appendChild(val);
+    pGrid.appendChild(cell);
   }
-  sheet.appendChild(pTable);
+  sheet.appendChild(pGrid);
 
   const sections = getFormSections(tpl);
-  for (const sec of sections) {
+  sections.forEach((sec, secIdx) => {
     const secTone = window.OpesPaperEngine
       ? window.OpesPaperEngine.getSemanticSectionTone(sec.title)
       : 'neutral';
-    const secDiv = document.createElement('div');
+    const toneMeta = window.OpesPaperEngine && window.OpesPaperEngine.TONE_META[secTone];
+    const secDiv = document.createElement('section');
     secDiv.className = 'a4-sec tone-' + secTone;
 
-    const secTitle = document.createElement('div');
-    secTitle.className = 'a4-sec-title';
-    secTitle.textContent = sec.title || 'Clinical Section';
-    secDiv.appendChild(secTitle);
+    const secHead = document.createElement('div');
+    secHead.className = 'a4-sec-title';
+    const secHeadingTxt = document.createElement('span');
+    const rawTitle = String(sec.title || 'Clinical Section');
+    secHeadingTxt.textContent = /^\d+\./.test(rawTitle.trim()) ? rawTitle : secIdx + 1 + '. ' + rawTitle;
+    secHead.appendChild(secHeadingTxt);
+    if (toneMeta && toneMeta.label) {
+      const secTag = document.createElement('span');
+      secTag.className = 'paper-section-tag';
+      secTag.textContent = toneMeta.label;
+      secHead.appendChild(secTag);
+    }
+    secDiv.appendChild(secHead);
 
     const fields = sec.fields || [];
     const regularFields = [];
@@ -1773,46 +1778,83 @@ async function renderA4Preview() {
     }
 
     if (regularFields.length > 0) {
-      const kv = document.createElement('table');
-      kv.className = 'a4-kv-table';
+      const cols = window.OpesPaperEngine
+        ? window.OpesPaperEngine.resolveSectionCols(sec, selectedSize)
+        : 2;
+      const grid = document.createElement('div');
+      grid.className = 'a4-preview-grid cols-' + cols;
+
       for (const f of regularFields) {
         const key = f.key || f.id || f.label || 'field';
         const rawVal = formData[key];
-        const tr = document.createElement('tr');
-        const th = document.createElement('th');
-        th.textContent = f.label || key;
-        const td = document.createElement('td');
-        if (f.type === 'checkbox' || f.type === 'checklist_row') {
-          td.textContent = rawVal ? '☑ Yes — ' + (f.description || 'Confirmed') : '☐ No / Not checked';
-        } else if (f.type === 'signature' && typeof rawVal === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(rawVal)) {
-          const sigImg = document.createElement('img');
-          sigImg.src = rawVal;
-          sigImg.alt = 'Authorized signature';
-          sigImg.className = 'sig-preview-img';
-          td.appendChild(sigImg);
-        } else if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
-          const strVal = String(rawVal) + (f.unit ? ' ' + f.unit : '');
-          td.textContent = strVal;
-          if (window.OpesPaperEngine) {
-            const hint = (f.key || '') + ' ' + (f.label || '');
-            const vFlag = window.OpesPaperEngine.getVitalAlertTone(hint, rawVal);
-            const rFlag =
-              vFlag === 'abnormal' || vFlag === 'normal'
-                ? vFlag
-                : window.OpesPaperEngine.detectResultFlagTone(rawVal, hint, false);
-            if (rFlag) td.classList.add('flag-' + rFlag);
-          }
+        const span = window.OpesPaperEngine
+          ? window.OpesPaperEngine.resolveFieldSpan(f, cols)
+          : f.type === 'textarea' || f.type === 'signature'
+            ? cols
+            : 1;
+        const fieldTone = window.OpesPaperEngine
+          ? window.OpesPaperEngine.getSemanticFieldTone(sec.title, f)
+          : secTone;
+        const isCheck = f.type === 'checkbox' || f.type === 'checklist_row';
+
+        const cell = document.createElement('div');
+        cell.className = 'a4-field-cell paper-span-' + span + ' field-tone-' + fieldTone;
+
+        if (isCheck) {
+          const checkRow = document.createElement('div');
+          checkRow.className = 'a4-check-row';
+          const box = document.createElement('span');
+          box.className = 'a4-check-box' + (rawVal ? ' is-checked' : '');
+          box.textContent = rawVal ? '✓' : '';
+          const txtWrap = document.createElement('span');
+          txtWrap.className = 'a4-check-label';
+          txtWrap.textContent = (f.label || key) + (f.description ? ' — ' + f.description : '');
+          checkRow.appendChild(box);
+          checkRow.appendChild(txtWrap);
+          cell.appendChild(checkRow);
         } else {
-          const blank = document.createElement('span');
-          blank.className = 'a4-blank';
-          blank.textContent = 'Not recorded';
-          td.appendChild(blank);
+          const lbl = document.createElement('div');
+          lbl.className = 'a4-field-label';
+          lbl.textContent = (f.label || key) + (f.required ? ' *' : '');
+          cell.appendChild(lbl);
+
+          const val = document.createElement('div');
+          val.className = 'a4-field-value' + (f.type === 'textarea' ? ' is-multiline' : '');
+
+          if (f.type === 'signature') {
+            val.classList.add('is-signature');
+            if (typeof rawVal === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(rawVal)) {
+              const sigImg = document.createElement('img');
+              sigImg.src = rawVal;
+              sigImg.alt = 'Authorized signature';
+              sigImg.className = 'sig-preview-img';
+              val.appendChild(sigImg);
+            } else {
+              const sigLine = document.createElement('div');
+              sigLine.className = 'a4-sig-placeholder';
+              sigLine.textContent = 'Signed / Date:';
+              val.appendChild(sigLine);
+            }
+          } else if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
+            val.textContent = String(rawVal) + (f.unit ? ' ' + f.unit : '');
+            if (window.OpesPaperEngine) {
+              const hint = (f.key || '') + ' ' + (f.label || '');
+              const vFlag = window.OpesPaperEngine.getVitalAlertTone(hint, rawVal);
+              const rFlag =
+                vFlag === 'abnormal' || vFlag === 'normal'
+                  ? vFlag
+                  : window.OpesPaperEngine.detectResultFlagTone(rawVal, hint, false);
+              if (rFlag) val.classList.add('flag-' + rFlag);
+            }
+          } else {
+            val.classList.add('is-empty');
+            val.textContent = '—';
+          }
+          cell.appendChild(val);
         }
-        tr.appendChild(th);
-        tr.appendChild(td);
-        kv.appendChild(tr);
+        grid.appendChild(cell);
       }
-      secDiv.appendChild(kv);
+      secDiv.appendChild(grid);
     }
 
     for (const tf of tableFields) {
@@ -1821,12 +1863,12 @@ async function renderA4Preview() {
       const rows = Array.isArray(formData[key]) && formData[key].length ? formData[key] : [{}];
 
       const subLbl = document.createElement('div');
-      subLbl.className = 'kv-label mt-8';
+      subLbl.className = 'a4-table-title';
       subLbl.textContent = tf.label || key;
       secDiv.appendChild(subLbl);
 
       const tbl = document.createElement('table');
-      tbl.className = 'table-editor';
+      tbl.className = 'table-editor a4-clinical-table';
       const thead = document.createElement('thead');
       const htr = document.createElement('tr');
       for (const c of cols) {
@@ -1864,6 +1906,7 @@ async function renderA4Preview() {
       }
       if (hasSum && cols.length >= 2) {
         const trTot = document.createElement('tr');
+        trTot.className = 'a4-table-subtotal';
         const tdLbl = document.createElement('td');
         tdLbl.colSpan = Math.max(1, cols.length - 1);
         tdLbl.textContent = (I18N[currentLang] && I18N[currentLang].subtotalLabel) || 'Subtotal';
@@ -1878,7 +1921,7 @@ async function renderA4Preview() {
     }
 
     sheet.appendChild(secDiv);
-  }
+  });
 
   // Director Official Signature & Hospital Seal Stamp Block
   const dirSignoffData = formData && (formData.__directorSignoff || formData._directorSignoff);
@@ -2050,7 +2093,7 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
     const sections = getFormSections(tpl);
     const activePaperSize = ($('editorPaperSizeSelect') && $('editorPaperSizeSelect').value) || mappedSize;
 
-    for (const sec of sections) {
+    sections.forEach((sec, secIdx) => {
       const secTone = window.OpesPaperEngine
         ? window.OpesPaperEngine.getSemanticSectionTone(sec.title)
         : 'neutral';
@@ -2062,7 +2105,8 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
       const head = document.createElement('div');
       head.className = 'paper-section-head';
       const title = document.createElement('span');
-      title.textContent = sec.title || 'Clinical Section';
+      const rawTitle = String(sec.title || 'Clinical Section');
+      title.textContent = /^\d+\./.test(rawTitle.trim()) ? rawTitle : secIdx + 1 + '. ' + rawTitle;
       head.appendChild(title);
       if (toneMeta && toneMeta.label) {
         const tag = document.createElement('span');
@@ -2114,7 +2158,7 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
       body.appendChild(grid);
       box.appendChild(body);
       root.appendChild(box);
-    }
+    });
 
     if (window.OpesV110 && $('editorCollabBox') && !$('editorCollabBox').classList.contains('hidden')) {
       window.OpesV110.loadEditorCollabData().catch(() => {});
@@ -3379,6 +3423,8 @@ function wireEventListeners() {
     $('gateCreatePinForm').classList.add('hidden');
     $('gateOnlineForm').classList.add('hidden');
     $('gateMfaForm').classList.add('hidden');
+    if ($('gateHeading')) $('gateHeading').textContent = t('signIn');
+    if ($('gateSubtitle')) $('gateSubtitle').textContent = t('signInSub');
     hideNotice($('gateNotice'));
   });
   $('gateModeOnlineBtn').addEventListener('click', () => {
@@ -3388,6 +3434,8 @@ function wireEventListeners() {
     $('gatePinForm').classList.add('hidden');
     $('gateCreatePinForm').classList.add('hidden');
     $('gateMfaForm').classList.add('hidden');
+    if ($('gateHeading')) $('gateHeading').textContent = 'Sign in online';
+    if ($('gateSubtitle')) $('gateSubtitle').textContent = 'Connect to your hospital account on opescdms.com to sync forms, staff roles, and signed records.';
     hideNotice($('gateNotice'));
   });
 

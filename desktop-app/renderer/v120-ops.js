@@ -11,7 +11,7 @@
   const $ = (id) => document.getElementById(id);
 
   let hostApi = null;
-  let roleFocusEnabled = true;
+  let roleFocusEnabled = false;
   let activePatientMrn = '';
   let activeShiftId = '';
   let activeLanChannel = 'ALL';
@@ -25,15 +25,15 @@
   let patDupTimer = null;
 
   const ROLE_NAV_MAP = {
-    FINANCE: ['tabDashboardBtn', 'tabReceiptsBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn'],
-    CASHIER: ['tabDashboardBtn', 'tabReceiptsBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn'],
-    PHARMACY: ['tabDashboardBtn', 'tabPharmacyBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn'],
-    PHARMACIST: ['tabDashboardBtn', 'tabPharmacyBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn'],
-    LABORATORY: ['tabDashboardBtn', 'tabLabBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn'],
-    LAB_TECH: ['tabDashboardBtn', 'tabLabBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn'],
-    NURSE: ['tabDashboardBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabDraftsBtn', 'tabPharmacyBtn', 'tabLabBtn', 'tabLanchatBtn', 'tabSharedBtn'],
-    PHYSICIAN: ['tabDashboardBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabDraftsBtn', 'tabPharmacyBtn', 'tabLabBtn', 'tabLanchatBtn', 'tabSharedBtn'],
-    DIRECTOR: ['tabDashboardBtn', 'tabPatientsBtn', 'tabReceiptsBtn', 'tabPharmacyBtn', 'tabLabBtn', 'tabLanchatBtn', 'tabFormsBtn', 'tabSharedBtn', 'tabBrandingBtn', 'tabReportsBtn'],
+    FINANCE: ['tabDashboardBtn', 'tabReceiptsBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn', 'tabLanBtn'],
+    CASHIER: ['tabDashboardBtn', 'tabReceiptsBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn', 'tabLanBtn'],
+    PHARMACY: ['tabDashboardBtn', 'tabPharmacyBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn', 'tabLanBtn'],
+    PHARMACIST: ['tabDashboardBtn', 'tabPharmacyBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn', 'tabLanBtn'],
+    LABORATORY: ['tabDashboardBtn', 'tabLabBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn', 'tabLanBtn'],
+    LAB_TECH: ['tabDashboardBtn', 'tabLabBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabLanchatBtn', 'tabSharedBtn', 'tabLanBtn'],
+    NURSE: ['tabDashboardBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabDraftsBtn', 'tabPharmacyBtn', 'tabLabBtn', 'tabLanchatBtn', 'tabSharedBtn', 'tabLanBtn'],
+    PHYSICIAN: ['tabDashboardBtn', 'tabPatientsBtn', 'tabFormsBtn', 'tabDraftsBtn', 'tabPharmacyBtn', 'tabLabBtn', 'tabLanchatBtn', 'tabSharedBtn', 'tabLanBtn'],
+    DIRECTOR: ['tabDashboardBtn', 'tabPatientsBtn', 'tabReceiptsBtn', 'tabPharmacyBtn', 'tabLabBtn', 'tabLanchatBtn', 'tabFormsBtn', 'tabSharedBtn', 'tabLanBtn', 'tabBrandingBtn', 'tabReportsBtn'],
     IT_ADMIN: ['tabDashboardBtn', 'tabPatientsBtn', 'tabReceiptsBtn', 'tabPharmacyBtn', 'tabLabBtn', 'tabLanchatBtn', 'tabFormsBtn', 'tabSharedBtn', 'tabBrandingBtn', 'tabLanBtn', 'tabSetupBtn', 'tabSyncBtn', 'tabAuditBtn'],
   };
 
