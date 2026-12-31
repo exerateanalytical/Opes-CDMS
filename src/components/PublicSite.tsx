@@ -207,7 +207,7 @@ export function PublicSite({
   formCode,
   initialType,
   branding = DEFAULT_BRANDING,
-  totalTemplates = 1446,
+  totalTemplates = 1560,
   totalDepartments = 31,
   onNavigate,
   onOpenLogin,
@@ -2769,7 +2769,7 @@ export function PublicSite({
                 <div className="font-mono text-xs font-semibold text-teal-800">PILLAR 01 · CORE DEFAULT</div>
                 <h3 className="text-sm font-bold text-navy">Hospital CDMS</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  1,446 governed templates (1,358 Hospital CDMS + 88 Research EDC &amp; eTMF) across 31 departments, ISO A4/A5 printing, 10-preset Hospital Seal Studio, SHA-256 QR verification, clinical color coding, and proposed SI/Conventional lab panic ranges.
+                  1,560 governed templates (1,472 Hospital CDMS + 88 Research EDC &amp; eTMF) across 31 departments, ISO A4/A5 printing, 10-preset Hospital Seal Studio, SHA-256 QR verification, clinical color coding, and proposed SI/Conventional lab panic ranges.
                 </p>
               </div>
               <div className="border border-slate-200 rounded-md p-5 space-y-2">

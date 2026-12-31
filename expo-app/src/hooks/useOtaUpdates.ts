@@ -2,6 +2,8 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {AppState, type AppStateStatus} from 'react-native';
 import * as Updates from 'expo-updates';
 
+declare const __DEV__: boolean;
+
 export interface OtaUpdateState {
   checking: boolean;
   downloading: boolean;
@@ -85,7 +87,7 @@ export function useOtaUpdates(options?: {autoReloadOnLaunch?: boolean}): OtaUpda
   // Re-check automatically whenever clinician returns app to foreground
   useEffect(() => {
     let prevState: AppStateStatus = AppState.currentState;
-    const sub = AppState.addEventListener('change', (nextState) => {
+    const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
       if ((prevState === 'background' || prevState === 'inactive') && nextState === 'active') {
         void checkAndApply(false);
       }

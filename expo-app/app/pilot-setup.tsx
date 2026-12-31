@@ -85,7 +85,7 @@ export default function PilotSetupWizardScreen() {
       setBedCount((bedsRes.beds || []).length);
       setMessagingReady(Boolean(msgRes.messaging?.configured));
       setBiometricsEnabled(Boolean(prefs.biometricLockEnabled));
-      setHasSignature(Boolean(prefs.savedSignatureDataUrl || profileRes.profile?.signatureDataUrl));
+      setHasSignature(Boolean(prefs.savedSignatureSvg || profileRes.profile?.signatureDataUrl));
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Unable to load pilot readiness checks.');
     } finally {

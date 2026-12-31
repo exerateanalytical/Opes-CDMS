@@ -302,7 +302,7 @@ export function WorkspaceHeaderBar({
                   <FilePlus2 className="w-4 h-4 text-navy mt-0.5 shrink-0" />
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-navy">New Clinical Form</div>
-                    <div className="text-[11px] text-slate-500">Pick from 1,446 A4/A5 templates</div>
+                    <div className="text-[11px] text-slate-500">Pick from 1,560 A4/A5 templates</div>
                   </div>
                 </button>
 

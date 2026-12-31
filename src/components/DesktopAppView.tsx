@@ -3,7 +3,7 @@
  *
  * OPES CDMS Desktop Edition Hub — Powered by OPES Health Systems.
  * Provides:
- * 1. Overview & live v1.0.0 `.zip` bundle download (1,446+ forms, Electron, SQLite, LAN peer hub)
+ * 1. Overview & live v1.0.5 `.zip` bundle & native installer downloads (1,560+ forms, Electron, SQLite, LAN peer hub)
  * 2. Hospital Online Onboarding (instant `.opeslic` + LAN pairing code) & Offline 7-Day Guide
  * 3. Desktop Layout, Branding, Color System & Native OS Features blueprint
  * 4. Same-Network (LAN) Offline Collaboration for Desktop ↔ Desktop & Mobile ↔ Desktop
@@ -141,7 +141,7 @@ export function DesktopAppView({
   isAdmin = false,
   onBack,
   onOpenLogin,
-  totalTemplates = 1446,
+  totalTemplates = 1560,
   totalDepartments = 31,
 }: DesktopAppViewProps) {
   const [activeTab, setActiveTab] = useState<DesktopTab>('overview');
@@ -226,13 +226,13 @@ export function DesktopAppView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.0'}.zip`;
+      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.5'}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
       setDownloadNote(
-        `Downloaded v${keyInfo?.desktopVersion || '1.0.0'} bundle with ${Number(tplCount).toLocaleString()} forms, offline onboarding wizard, LAN peer server, About & Contact page, and https://opescdms.com sync config.`,
+        `Downloaded v${keyInfo?.desktopVersion || '1.0.5'} bundle with ${Number(tplCount).toLocaleString()} forms, offline onboarding wizard, LAN peer server, About & Contact page, and https://opescdms.com sync config.`,
       );
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'Unable to download desktop package.');
@@ -441,7 +441,7 @@ export function DesktopAppView({
             <div className="text-xs font-medium text-slate-500">
               <span>OPES CDMS Desktop</span>
               <span aria-hidden="true" className="mx-2 text-slate-300">·</span>
-              <span className="font-mono tabular-nums">v{keyInfo?.desktopVersion || '1.0.0'}</span>
+              <span className="font-mono tabular-nums">v{keyInfo?.desktopVersion || '1.0.5'}</span>
               <span aria-hidden="true" className="mx-2 text-slate-300">·</span>
               <span>Powered by OPES Health Systems</span>
             </div>
@@ -626,10 +626,16 @@ export function DesktopAppView({
                 </div>
                 <a
                   href="/api/v1/desktop/download"
-                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.0'}.zip`}
+                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.0.5'}.zip`}
                   className="block truncate font-mono text-xs text-teal-clinical hover:underline pt-1"
                 >
                   {directDownloadUrl}
+                </a>
+                <a
+                  href="/downloads"
+                  className="inline-block text-xs font-medium text-navy hover:underline pt-1"
+                >
+                  Native Installers (.exe, .dmg, .AppImage) &amp; SHA-256 Checksums →
                 </a>
               </div>
               <button

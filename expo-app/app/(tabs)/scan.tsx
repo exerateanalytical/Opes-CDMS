@@ -831,13 +831,13 @@ export default function ScanToWardScreen() {
             <Text style={styles.fieldLabel}>Document Title</Text>
             <TextInput
               value={extracted.documentTitle}
-              onChangeText={(v) => setExtracted({...extracted, documentTitle: v})}
+              onChangeText={(v: string) => setExtracted({...extracted, documentTitle: v})}
               style={styles.input}
             />
             <Text style={styles.fieldLabel}>Patient Full Name</Text>
             <TextInput
               value={extracted.patientName}
-              onChangeText={(v) => setExtracted({...extracted, patientName: v})}
+              onChangeText={(v: string) => setExtracted({...extracted, patientName: v})}
               style={styles.input}
             />
             <View style={styles.rowGap}>
@@ -845,7 +845,7 @@ export default function ScanToWardScreen() {
                 <Text style={styles.fieldLabel}>Patient MRN</Text>
                 <TextInput
                   value={extracted.patientMrn}
-                  onChangeText={(v) => setExtracted({...extracted, patientMrn: v.toUpperCase()})}
+                  onChangeText={(v: string) => setExtracted({...extracted, patientMrn: v.toUpperCase()})}
                   style={styles.input}
                 />
               </View>
@@ -853,7 +853,7 @@ export default function ScanToWardScreen() {
                 <Text style={styles.fieldLabel}>DOB</Text>
                 <TextInput
                   value={extracted.patientDob}
-                  onChangeText={(v) => setExtracted({...extracted, patientDob: v})}
+                  onChangeText={(v: string) => setExtracted({...extracted, patientDob: v})}
                   placeholder="YYYY-MM-DD"
                   style={styles.input}
                 />
@@ -862,14 +862,14 @@ export default function ScanToWardScreen() {
             <Text style={styles.fieldLabel}>Source Facility / Laboratory</Text>
             <TextInput
               value={extracted.sourceFacility}
-              onChangeText={(v) => setExtracted({...extracted, sourceFacility: v})}
+              onChangeText={(v: string) => setExtracted({...extracted, sourceFacility: v})}
               placeholder="Hospital or lab name"
               style={styles.input}
             />
             <Text style={styles.fieldLabel}>Chief Complaint / Clinical Indication</Text>
             <TextInput
               value={extracted.chiefComplaintOrReason}
-              onChangeText={(v) => setExtracted({...extracted, chiefComplaintOrReason: v})}
+              onChangeText={(v: string) => setExtracted({...extracted, chiefComplaintOrReason: v})}
               placeholder="Reason for visit or test indication"
               style={styles.input}
             />
@@ -899,7 +899,7 @@ export default function ScanToWardScreen() {
                   <Text style={styles.vitalLabel}>{lbl}</Text>
                   <TextInput
                     value={extracted.vitals[k]}
-                    onChangeText={(v) =>
+                    onChangeText={(v: string) =>
                       setExtracted({...extracted, vitals: {...extracted.vitals, [k]: v}})
                     }
                     style={styles.vitalInput}
@@ -940,7 +940,7 @@ export default function ScanToWardScreen() {
                 <View style={styles.rowBetween}>
                   <TextInput
                     value={row.testName}
-                    onChangeText={(v) => updateLab(idx, {testName: v})}
+                    onChangeText={(v: string) => updateLab(idx, {testName: v})}
                     placeholder="Test name"
                     style={[styles.input, {flex: 1, height: 38}]}
                   />
@@ -959,19 +959,19 @@ export default function ScanToWardScreen() {
                 <View style={styles.rowGap}>
                   <TextInput
                     value={row.result}
-                    onChangeText={(v) => updateLab(idx, {result: v})}
+                    onChangeText={(v: string) => updateLab(idx, {result: v})}
                     placeholder="Result"
                     style={[styles.input, {flex: 1, height: 38}]}
                   />
                   <TextInput
                     value={row.unit}
-                    onChangeText={(v) => updateLab(idx, {unit: v})}
+                    onChangeText={(v: string) => updateLab(idx, {unit: v})}
                     placeholder="Unit"
                     style={[styles.input, {flex: 1, height: 38}]}
                   />
                   <TextInput
                     value={row.flag}
-                    onChangeText={(v) => updateLab(idx, {flag: v.toUpperCase() as ExtractedLabRow['flag']})}
+                    onChangeText={(v: string) => updateLab(idx, {flag: v.toUpperCase() as ExtractedLabRow['flag']})}
                     placeholder="Flag"
                     style={[styles.input, {width: 72, height: 38}]}
                   />
@@ -1005,7 +1005,7 @@ export default function ScanToWardScreen() {
                 <View style={styles.rowBetween}>
                   <TextInput
                     value={med.medication}
-                    onChangeText={(v) => updateMed(idx, {medication: v})}
+                    onChangeText={(v: string) => updateMed(idx, {medication: v})}
                     placeholder="Medication name"
                     style={[styles.input, {flex: 1, height: 38}]}
                   />
@@ -1024,13 +1024,13 @@ export default function ScanToWardScreen() {
                 <View style={styles.rowGap}>
                   <TextInput
                     value={med.dose}
-                    onChangeText={(v) => updateMed(idx, {dose: v})}
+                    onChangeText={(v: string) => updateMed(idx, {dose: v})}
                     placeholder="Dose"
                     style={[styles.input, {flex: 1, height: 38}]}
                   />
                   <TextInput
                     value={med.frequency}
-                    onChangeText={(v) => updateMed(idx, {frequency: v})}
+                    onChangeText={(v: string) => updateMed(idx, {frequency: v})}
                     placeholder="Frequency"
                     style={[styles.input, {flex: 1, height: 38}]}
                   />
@@ -1044,7 +1044,7 @@ export default function ScanToWardScreen() {
             <Text style={styles.fieldLabel}>Clinical Summary</Text>
             <TextInput
               value={extracted.clinicalSummary}
-              onChangeText={(v) => setExtracted({...extracted, clinicalSummary: v})}
+              onChangeText={(v: string) => setExtracted({...extracted, clinicalSummary: v})}
               multiline
               numberOfLines={4}
               style={[styles.input, {height: 92, textAlignVertical: 'top', paddingTop: 10}]}

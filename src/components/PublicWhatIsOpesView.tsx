@@ -100,7 +100,7 @@ const DESIGN_PRINT_VS_OPES_ROWS = [
   {
     dimension: 'Designing & Updating Forms',
     legacy: 'Hire a designer or spend days fighting broken Word/Publisher tables; every Ministry or hospital crest update forces a full redesign.',
-    opes: '1,358+ clinical forms ready immediately; update hospital letterhead, seal, or fields once in Template Studio and every ward receives the exact new revision.',
+    opes: '1,472+ clinical forms ready immediately; update hospital letterhead, seal, or fields once in Template Studio and every ward receives the exact new revision.',
   },
   {
     dimension: 'Printing & Stocking Costs (Money)',
@@ -182,7 +182,7 @@ const PROBLEMS_SOLVED = [
     problem:
       'Hospitals routinely run on hundreds of unmanaged Microsoft Word files, outdated photocopies, and ward-edited checklists where mandatory safety fields vanish over time.',
     solution:
-      'OPES CDMS centralizes 1,358+ version-controlled clinical templates and statutory registers under a single governed catalog with hospital letterhead, seal, and revision locks.',
+      'OPES CDMS centralizes 1,472+ version-controlled clinical templates and statutory registers under a single governed catalog with hospital letterhead, seal, and revision locks.',
   },
   {
     number: '02',
@@ -245,7 +245,7 @@ const PROBLEMS_SOLVED = [
 const FEATURE_PILLARS = [
   {
     icon: FileText,
-    title: '1,358+ Governed Clinical Templates & Statutory Registers',
+    title: '1,472+ Governed Clinical Templates & Statutory Registers',
     category: 'Clinical Content Library',
     summary:
       'Covers 31 hospital, administrative, and research (EDC/eTMF) departments—Emergency Triage, OPD, Inpatient Nursing, Surgery/OR, Anesthesia, Obstetrics & Maternity, Pediatrics, ICU, Laboratory, Radiology, Pharmacy, Oncology, Dental, Ophthalmology, Psychiatry, Mortuary, HR/Admin, and dedicated Malaria, Ebola, Mpox, Yellow Fever & Hepatitis surveillance packs.',
@@ -360,7 +360,7 @@ const IS_LIST = [
       'Built specifically to author, govern, localize, fill, print, sign, archive, and verify clinical forms, medical certificates, and statutory hospital registers.',
   },
   {
-    title: 'A Ready-to-Use Library of 1,358+ Standardized Medical Forms',
+    title: 'A Ready-to-Use Library of 1,472+ Standardized Medical Forms',
     detail:
       'Eliminates months of hospital committee formatting or software engineering by shipping gap-free forms across 35+ specialties and epidemic-prone diseases.',
   },
@@ -418,7 +418,7 @@ const COMPARISON_ROWS = [
   },
   {
     criterion: 'Ready-Made Medical Forms',
-    opes: '1,358+ specialty & WHO IDSR forms out of the box',
+    opes: '1,472+ specialty & WHO IDSR forms out of the box',
     emr: 'Usually 20–80 basic templates; custom forms take months to build',
     generic: 'None (manual drag-and-drop from scratch)',
   },
@@ -465,7 +465,7 @@ const AUDIENCE_TRACKS = [
     role: 'Hospital Medical Directors & HIM / Records Officers',
     outcome:
       'Replace uncontrolled Word/paper binders across all departments in days, enforce mandatory safety fields and co-signatures, pass JCI/MoH inspections, and eliminate certificate forgery.',
-    actionLabel: 'Browse 1,358 Clinical Forms',
+    actionLabel: 'Browse 1,472 Clinical Forms',
     actionPath: '/directory',
   },
   {
@@ -501,7 +501,7 @@ const AUDIENCE_TRACKS = [
 const QUICK_FAQS = [
   {
     q: 'If my hospital already uses an EMR (or is adopting Medicuria EMR), why do we still need OPES CDMS?',
-    a: 'Even full EMRs rarely ship 1,358+ specialty-specific, print-exact, bilingual, and QR-verifiable forms (such as surgical checklists, mortuary custody forms, WHO IDSR outbreak sheets, and sealed embassy medical certificates). OPES CDMS plugs directly into Medicuria EMR or any IHIS via its Clinical Forms API and HL7 FHIR R4 endpoints so clinicians get governed forms without maintaining them by hand.',
+    a: 'Even full EMRs rarely ship 1,472+ specialty-specific, print-exact, bilingual, and QR-verifiable forms (such as surgical checklists, mortuary custody forms, WHO IDSR outbreak sheets, and sealed embassy medical certificates). OPES CDMS plugs directly into Medicuria EMR or any IHIS via its Clinical Forms API and HL7 FHIR R4 endpoints so clinicians get governed forms without maintaining them by hand.',
   },
   {
     q: 'Can a small clinic use OPES CDMS before buying a full enterprise EMR?',
@@ -578,7 +578,7 @@ export function PublicWhatIsOpesView({
           applicationCategory: 'MedicalApplication',
           operatingSystem: 'Web, PWA (Offline-First), REST API',
           description:
-            'Hospital Clinical Documentation Management System with 1,358+ governed clinical forms, cryptographic QR authenticity verification, 20-language localization, and an embeddable Clinical Forms-as-a-Service API for EMRs and IHIS.',
+            'Hospital Clinical Documentation Management System with 1,472+ governed clinical forms, cryptographic QR authenticity verification, 20-language localization, and an embeddable Clinical Forms-as-a-Service API for EMRs and IHIS.',
           url: `${origin}/what-is-opes-cdms`,
         },
         {
@@ -745,7 +745,7 @@ export function PublicWhatIsOpesView({
                 </h1>
                 <p className="text-base sm:text-lg text-slate-700 leading-relaxed">
                   <strong>OPES CDMS (Clinical Documentation Management System)</strong> is a dedicated medical documentation governance platform, a ready-to-deploy library of{' '}
-                  <strong className="font-mono tabular-nums text-navy">1,358+</strong> standardized clinical forms and hospital registers, a cryptographic QR authenticity verification layer, and an embeddable{' '}
+                  <strong className="font-mono tabular-nums text-navy">1,472+</strong> standardized clinical forms and hospital registers, a cryptographic QR authenticity verification layer, and an embeddable{' '}
                   <strong>Clinical Forms-as-a-Service API</strong> for EMR and IHIS software platforms.
                 </p>
                 <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -756,7 +756,7 @@ export function PublicWhatIsOpesView({
               {/* Quantified Proof Strip */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-slate-200">
                 {[
-                  {value: '1,358+', label: 'Governed Clinical Templates'},
+                  {value: '1,472+', label: 'Governed Clinical Templates'},
                   {value: '35+', label: 'Hospital Departments & Packs'},
                   {value: '20', label: 'Clinical Form Languages'},
                   {value: 'SHA-256', label: 'Instant QR Tamper Proof'},

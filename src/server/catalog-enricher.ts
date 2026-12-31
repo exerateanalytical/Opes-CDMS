@@ -693,6 +693,30 @@ function normalizeSignatureSections(sections: TemplateSection[]): TemplateSectio
   });
 }
 
+function insertAdditionsBeforeTrailingSignatures(
+  sections: TemplateSection[],
+  additions: TemplateSection[],
+): TemplateSection[] {
+  if (additions.length === 0) return sections;
+  const cosignAdditions = additions.filter((s) => s.id === 'mandatory-cosign');
+  const bodyAdditions = additions.filter((s) => s.id !== 'mandatory-cosign');
+
+  let insertIdx = sections.length;
+  while (
+    insertIdx > 0 &&
+    sections[insertIdx - 1].fields.some((f) => f.type === 'signature')
+  ) {
+    insertIdx--;
+  }
+
+  return [
+    ...sections.slice(0, insertIdx),
+    ...bodyAdditions,
+    ...sections.slice(insertIdx),
+    ...cosignAdditions,
+  ];
+}
+
 export function enrichTemplateSchema(tpl: SeedTemplate): TemplateSchema {
   const sections: TemplateSection[] = tpl.schemaJson.sections.map((s) => ({
     ...s,
@@ -771,7 +795,9 @@ export function enrichTemplateSchema(tpl: SeedTemplate): TemplateSchema {
 
   return {
     ...tpl.schemaJson,
-    sections: normalizeSignatureSections([...sections, ...additions]),
+    sections: normalizeSignatureSections(
+      insertAdditionsBeforeTrailingSignatures(sections, additions),
+    ),
   };
 }
 
@@ -846,7 +872,9 @@ function enrichOpsGovernanceTemplate(tpl: SeedTemplate): TemplateSchema {
 
   return {
     ...tpl.schemaJson,
-    sections: normalizeSignatureSections([...sections, ...additions]),
+    sections: normalizeSignatureSections(
+      insertAdditionsBeforeTrailingSignatures(sections, additions),
+    ),
   };
 }
 
@@ -872,6 +900,11 @@ const SKIP_UNIVERSAL_ENRICH_CODES = new Set([
   'NURS-REG-HOSP-01',
   'NOTES-REG-CONS-01',
   'IM-CHART-MASTER-01',
+  'NURS-ROUND-WARD-01',
+  'NURS-HUDDLE-WARD-01',
+  'NOTES-ROUND-MDR-01',
+  'NURS-TRANS-001',
+  'PHARM-CTRL-001',
 ]);
 
 export function enrichAllCatalogTemplates(templates: SeedTemplate[]): SeedTemplate[] {

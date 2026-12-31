@@ -658,7 +658,7 @@ export function createSeoAndPublicRouter(withSeed: express.RequestHandler): expr
       );
   });
 
-  // ── 3. Dynamic Clinical Forms XML Sitemap (All 1,446 Templates) ───────────
+  // ── 3. Dynamic Clinical Forms XML Sitemap (All 1,560 Templates) ───────────
   router.get('/sitemap-forms.xml', withSeed, async (req, res) => {
     const origin = resolveOrigin(req);
     try {
@@ -1163,14 +1163,14 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
         extraJsonLd = `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`;
       }
     } else if (!requestedLang && cleanPath === '/directory') {
-      title = 'Clinical Forms Directory — 1,446 Hospital & Research Templates | OPES CDMS';
-      description = 'Search and browse 1,446 structured hospital CDMS, EDC eCRF, and DIA eTMF templates, consent forms, nursing notes, lab orders, and SOPs in 20 languages.';
+      title = 'Clinical Forms Directory — 1,560 Hospital & Research Templates | OPES CDMS';
+      description = 'Search and browse 1,560 structured hospital CDMS, EDC eCRF, and DIA eTMF templates, consent forms, nursing notes, lab orders, and SOPs in 20 languages.';
     } else if (!requestedLang && cleanPath === '/departments') {
       title = 'Hospital & Research Departments Directory (31) | OPES CDMS';
-      description = 'Explore 1,446 clinical forms, consents, assessments, operational SOPs, EDC eCRFs, and eTMF templates across 31 hospital, administrative, and clinical research departments.';
+      description = 'Explore 1,560 clinical forms, consents, assessments, operational SOPs, EDC eCRFs, and eTMF templates across 31 hospital, administrative, and clinical research departments.';
     } else if (!requestedLang && cleanPath === '/categories') {
       title = 'Form Categories Directory (75 Categories & 11 Types) | OPES CDMS';
-      description = 'Browse all 75 clinical, administrative, Clinical Trial EDC (eCRF), and DIA eTMF (Zones 01–11) form categories plus 11 document types across 1,446 active templates.';
+      description = 'Browse all 75 clinical, administrative, Clinical Trial EDC (eCRF), and DIA eTMF (Zones 01–11) form categories plus 11 document types across 1,560 active templates.';
     } else if (!requestedLang && cleanPath === '/about') {
       title = 'About OPES CDMS — Healthcare Document Management';
       description = 'Learn how OPES CDMS helps hospitals standardize clinical forms in 20 languages, protect records integrity, and streamline medical records workflows worldwide.';
@@ -1320,11 +1320,11 @@ export async function injectRouteSeoHtml(baseHtml: string, reqPath: string, orig
       }
     } else if (!requestedLang && (cleanPath === '/what-is-opes-cdms' || cleanPath === '/what-is-opes')) {
       title = 'What Is OPES CDMS? Complete Platform Guide, Features & Boundaries';
-      description = 'Definitive guide to OPES CDMS: 1,358+ governed clinical forms, QR authenticity verification, clinical color coding, EMR Forms API, what it solves, and what it is not.';
+      description = 'Definitive guide to OPES CDMS: 1,472+ governed clinical forms, QR authenticity verification, clinical color coding, EMR Forms API, what it solves, and what it is not.';
       keywords = 'what is OPES CDMS, hospital clinical documentation management system, CDMS vs EMR, clinical forms API, Medicuria EMR, OPES Health Network';
     } else if (!requestedLang && (cleanPath === '/developers' || cleanPath === '/api-portal' || cleanPath === '/api-docs')) {
       title = 'EMR / IHIS Clinical Forms API, Embed SDK & Pricing | OPES CDMS';
-      description = 'Import 1,358+ styled clinical forms, CSS tokens, JSON Schema, FHIR R4 outputs, and white-label embedded forms directly into your EMR or IHIS via metered API.';
+      description = 'Import 1,472+ styled clinical forms, CSS tokens, JSON Schema, FHIR R4 outputs, and white-label embedded forms directly into your EMR or IHIS via metered API.';
       keywords = 'clinical forms API, EMR form builder API, IHIS clinical templates API, FHIR Questionnaire API, embeddable hospital forms SDK, white label clinical forms pricing';
     } else if (!requestedLang && cleanPath === '/blog') {
       title = 'Clinical Forms, CDMS & Interoperability Guides (100+ Articles) | OPES CDMS';

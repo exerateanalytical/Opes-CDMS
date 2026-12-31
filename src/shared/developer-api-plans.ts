@@ -65,7 +65,7 @@ export const DEVELOPER_API_PLANS: DeveloperApiPlan[] = [
     code: 'STARTER',
     name: 'Clinic EMR Starter',
     audience: 'For early-stage EMR & clinic SaaS',
-    tagline: 'Ship all 1,358+ clinical documents inside your EMR without hiring a forms team.',
+    tagline: 'Ship all 1,472+ clinical documents inside your EMR without hiring a forms team.',
     monthlyUsd: 99,
     monthlyXaf: 60_000,
     competitorTypicalMonthlyUsd: 249,
@@ -88,7 +88,7 @@ export const DEVELOPER_API_PLANS: DeveloperApiPlan[] = [
     slaUptime: '99.5%',
     highlights: [
       '100,000 API calls & 2,500 verified form submissions / month',
-      'All 1,358+ templates (Hospital, Lab, Imaging, WHO IDSR, Dental)',
+      'All 1,472+ templates (Hospital, Lab, Imaging, WHO IDSR, Dental)',
       'LOINC/ICD-10 coding, clinical safety CDS & FHIR R4 export',
       'Real-time signed webhooks & QR authenticity certificates',
     ],
@@ -238,7 +238,7 @@ export function calculateDeveloperApiEstimate(
       ? Number((chosen.total / estimatedMonthlyForms).toFixed(4))
       : 0;
 
-  // Conservative benchmark: building & maintaining 1,358 clinical forms (design, medical review,
+  // Conservative benchmark: building & maintaining 1,472 clinical forms (design, medical review,
   // 20-language translation, color-coding, FHIR R4, CDS & QR security) takes ~2 engineers + 1 clinical informaticist (~$180k/yr)
   const inHouseBuildCostUsd = 180_000;
   const annualEngineeringSavingsUsd = Math.max(0, Math.round(inHouseBuildCostUsd - chosen.total * 12));
@@ -286,7 +286,7 @@ export const API_MONETIZATION_PLAYBOOK: MonetizationPlaybookItem[] = [
     pricingRange: '$15–$45 / active hospital / month (or 10% module rev-share)',
     marginProfile: 'High LTV, near-zero churn',
     howItWorks:
-      'Allow major African & global IHIS vendors (e.g., Medicuria, OpenMRS integrators, hospital ERP vendors) to embed all 1,358 OPES templates under their own brand via OEM sub-keys. You collect recurring wholesale fees per deployed facility.',
+      'Allow major African & global IHIS vendors (e.g., Medicuria, OpenMRS integrators, hospital ERP vendors) to embed all 1,472 OPES templates under their own brand via OEM sub-keys. You collect recurring wholesale fees per deployed facility.',
     targetBuyers: 'Enterprise IHIS vendors, regional hospital networks, ERP platforms',
   },
   {

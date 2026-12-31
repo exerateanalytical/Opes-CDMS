@@ -84,7 +84,7 @@ export const DOCS_CHAPTERS: readonly DocChapter[] = [
     shortTitle: 'Getting Started',
     category: 'Platform Onboarding',
     summary:
-      'Launch a governed hospital CDMS workspace in under 15 minutes with institutional branding, staff RBAC roles, Ward PINs, and 1,446 ready-to-use hospital & clinical research templates.',
+      'Launch a governed hospital CDMS workspace in under 15 minutes with institutional branding, staff RBAC roles, Ward PINs, and 1,560 ready-to-use hospital & clinical research templates.',
     icon: BookOpen,
     relatedHowTo: {
       path: '/how-to/onboard-multi-tenant-hospital-campus',

@@ -199,7 +199,7 @@ export default function PatientMessagingScreen() {
           <Search color={colors.textMuted} size={15} />
           <TextInput
             value={patientQuery}
-            onChangeText={(v) => void handlePatientLookup(v)}
+            onChangeText={(v: string) => void handlePatientLookup(v)}
             placeholder="Search patient name or MRN to auto-fill phone..."
             placeholderTextColor={colors.textMuted}
             style={[styles.searchInput, {color: colors.textPrimary}]}

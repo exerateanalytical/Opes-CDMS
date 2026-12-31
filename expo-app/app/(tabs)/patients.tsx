@@ -53,8 +53,8 @@ export default function WardsPatientsScreen() {
       await saveCachedPatients(rows);
     } catch {
       const cached = await loadCachedPatients<MobilePatientRecord>();
-      if (cached.records.length > 0) {
-        setPatients(cached.records);
+      if (cached.patients.length > 0) {
+        setPatients(cached.patients);
         setOfflineBanner(
           `Showing offline cached ward census (${cached.savedAt ? new Date(cached.savedAt).toLocaleTimeString() : 'cached'}).`,
         );

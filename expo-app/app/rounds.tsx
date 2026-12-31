@@ -73,7 +73,7 @@ export default function BedsideRoundsScreen() {
     else setLoading(true);
     try {
       const [pRes, eRes, cRes] = await Promise.all([
-        fetchPatients().catch(async () => ({patients: (await loadCachedPatients<MobilePatientRecord>()).records})),
+        fetchPatients().catch(async () => ({patients: (await loadCachedPatients<MobilePatientRecord>()).patients})),
         fetchEmarOrders().catch(() => ({orders: []})),
         fetchCpoeOrders().catch(() => ({orders: []})),
       ]);

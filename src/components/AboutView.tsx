@@ -61,7 +61,7 @@ export interface AboutViewProps {
  */
 export function AboutView({
   branding,
-  totalTemplates = 1446,
+  totalTemplates = 1560,
   totalDepartments = 31,
   onOpenDesktop,
   onOpenVerify,

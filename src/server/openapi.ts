@@ -341,7 +341,7 @@ export function buildOpenApiSpec(baseUrl: string) {
       '/api/v1/forms-api/v1/catalog': {
         get: {
           tags: ['EMR Forms API (CFaaS)'],
-          summary: 'Browse & search all 1,446+ clinical document templates from external EMRs/IHIS via X-API-Key',
+          summary: 'Browse & search all 1,560+ clinical document templates from external EMRs/IHIS via X-API-Key',
           security: [{apiKeyAuth: []}],
           responses: {200: {description: 'Paginated template catalog with blueprint & HTML links'}},
         },

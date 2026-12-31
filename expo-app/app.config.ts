@@ -1,5 +1,7 @@
 import type {ConfigContext, ExpoConfig} from 'expo/config';
 
+declare const process: {env: Record<string, string | undefined>};
+
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://opescdms.com').replace(/\/+$/, '');
 const EAS_PROJECT_ID = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || 'opes-cdms-production';
 

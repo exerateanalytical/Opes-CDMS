@@ -410,7 +410,7 @@ export function renderExtraScreenBody({
     case 'admin-audit':
       return (
         <div className="p-4 space-y-2.5">
-          <Row title="Template Schema Integrity" meta="1,446 templates · 31 departments" right="PASS" icon={ShieldCheck} />
+          <Row title="Template Schema Integrity" meta="1,560 templates · 31 departments" right="PASS" icon={ShieldCheck} />
           <Row title="Security Headers Check" meta="Permissions-Policy & nosniff" right="PASS" icon={Lock} />
           <Row title="20-Language Bundle Check" meta="All UI keys populated & RTL safe" right="PASS" icon={Globe} />
           <Row title="Health Network Connections" meta="FHIR / HL7 v2 endpoint status" right="OK" icon={FileSearch} />
@@ -498,7 +498,7 @@ export function renderExtraScreenBody({
               Pure clinical document management system: structured forms, e-signatures, QR verification, and printable packets in 20 languages.
             </p>
           </div>
-          <Row title="1,446+ Clinical Templates" meta="Across 31 hospital departments" icon={Sparkles} onClick={() => switchScreen('departments')} />
+          <Row title="1,560+ Clinical Templates" meta="Across 31 hospital departments" icon={Sparkles} onClick={() => switchScreen('departments')} />
           <Row title="QR & PKI Authenticity" meta="Tamper-evident printed records" icon={ShieldCheck} onClick={() => switchScreen('verify')} />
           <Row title="20-Language + RTL Ready" meta="Instant bilingual form rendering" icon={Globe} onClick={() => switchScreen('bilingual-pair')} />
         </div>

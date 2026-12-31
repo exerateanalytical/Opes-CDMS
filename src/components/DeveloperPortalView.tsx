@@ -370,7 +370,7 @@ export function DeveloperPortalView({
             Clinical Forms-as-a-Service · EMR &amp; IHIS Platform API
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-navy tracking-tight mt-1">
-            Import 1,358+ Clinical Forms, Styling &amp; Safety Rules into Any EMR
+            Import 1,472+ Clinical Forms, Styling &amp; Safety Rules into Any EMR
           </h1>
           <p className="text-sm text-slate-600 mt-2 leading-relaxed">
             Stop spending 12+ months designing hospital forms from scratch. Pull complete clinical form blueprints—fields, validation, semantic color-coding, standalone CSS, 20-language translations, LOINC/ICD-10 coding, FHIR R4 output, and interactive iframe embeds—through a single metered REST API.
@@ -437,7 +437,7 @@ export function DeveloperPortalView({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">Search Any of 1,358+ Templates</label>
+              <label className="text-xs font-semibold text-slate-700">Search Any of 1,472+ Templates</label>
               <input
                 type="text"
                 value={templateSearch}
@@ -1081,7 +1081,7 @@ export function DeveloperPortalView({
                       </div>
                       <div className="flex justify-between">
                         <span className="text-slate-500">Templates</span>
-                        <span className="font-semibold">{plan.templateAccessLimit === 'ALL' ? 'All 1,358+' : `${plan.templateAccessLimit} curated`}</span>
+                        <span className="font-semibold">{plan.templateAccessLimit === 'ALL' ? 'All 1,472+' : `${plan.templateAccessLimit} curated`}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-slate-500">White-Label</span>
@@ -1130,7 +1130,7 @@ export function DeveloperPortalView({
               <div>
                 <h3 className="text-base font-bold text-navy">Interactive API Cost &amp; Build-vs-Buy Estimator</h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Model your exact monthly API cost across clinics or hospitals vs building and maintaining 1,358 clinical forms in-house.
+                  Model your exact monthly API cost across clinics or hospitals vs building and maintaining 1,472 clinical forms in-house.
                 </p>
               </div>
 

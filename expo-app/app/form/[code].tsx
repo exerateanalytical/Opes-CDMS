@@ -141,7 +141,7 @@ export default function NativeOfflineFormScreen() {
             {field.label}
             {field.required ? ' *' : ''}
           </Text>
-          <Switch value={checked} onValueChange={(v) => setFieldValue(field.id, v)} />
+          <Switch value={checked} onValueChange={(v: boolean) => setFieldValue(field.id, v)} />
         </View>
       );
     }
@@ -193,7 +193,7 @@ export default function NativeOfflineFormScreen() {
         <TextInput
           value={String(rawVal ?? '')}
           onFocus={() => setFocusedFieldId(field.id)}
-          onChangeText={(txt) => setFieldValue(field.id, txt)}
+          onChangeText={(txt: string) => setFieldValue(field.id, txt)}
           placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}...`}
           placeholderTextColor={colors.textMuted}
           multiline={isMultiline}
@@ -358,7 +358,7 @@ export default function NativeOfflineFormScreen() {
           <TextInput
             value={String(formData['clinical_notes'] ?? '')}
             onFocus={() => setFocusedFieldId('clinical_notes')}
-            onChangeText={(txt) => setFieldValue('clinical_notes', txt)}
+            onChangeText={(txt: string) => setFieldValue('clinical_notes', txt)}
             placeholder="Enter bedside clinical findings, assessment, and plan..."
             placeholderTextColor={colors.textMuted}
             multiline

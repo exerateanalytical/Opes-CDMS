@@ -160,7 +160,7 @@ const KNOWN_PUBLIC_ROUTES = [
 const HANDLED_ROUTE_SET = new Set<string>(KNOWN_PUBLIC_ROUTES);
 
 const STALE_COUNT_RE =
-  /1[.,\s\u00A0]?299\b|1[.,\s\u00A0]?323\b|\b1[.,\s\u00A0]?340\+?\b|१,२९९|১,২৯৯|\b72\s+(?:clinical|research|templates?|forms?)\b|\b12[- ](?:chapter|technical documentation chapters)\b|All 29 hospital departments|\b35\+\s*departments\b/i;
+  /1[.,\s\u00A0]?299\b|1[.,\s\u00A0]?323\b|\b1[.,\s\u00A0]?340\+?\b|\b1[.,\s\u00A0]?358\+?\b|\b1[.,\s\u00A0]?446\+?\b|१,२९९|१,४४६|१,३५८|১,২৯৯|১,৩২৩|\b72\s+(?:clinical|research|templates?|forms?)\b|\b12[- ](?:chapter|technical documentation chapters)\b|All 29 hospital departments|\b35\+\s*departments\b/i;
 
 const DOMAIN_META: Record<PlatformAuditDomainId, {label: string; description: string}> = {
   forms_fields: {
@@ -812,7 +812,7 @@ export async function runLivePlatformAudit(): Promise<PlatformAuditReport> {
     {label: 'Clinical Dashboard', marker: 'dashboard'},
     {label: 'Patient Registry', marker: 'patients'},
     {label: 'Review & Co-Signature Queue', marker: 'queue'},
-    {label: 'Forms Catalog (1,446)', marker: 'templates'},
+    {label: 'Forms Catalog (1,560)', marker: 'templates'},
     {label: 'Template & Seal Studio', marker: 'studio'},
     {label: 'Hospital Branding & Seals', marker: 'branding'},
     {label: 'Operations Hub', marker: 'ops-hub'},

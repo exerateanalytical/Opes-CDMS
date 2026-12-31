@@ -225,7 +225,7 @@ describe('Full-Platform Audit Regression Suite', () => {
 
   it('verifies zero stale template/department/chapter counts or blocking dialogs remain in src/', () => {
     const staleRe =
-      /1[.,\s\u00A0]?299\b|1[.,\s\u00A0]?323\b|\b1[.,\s\u00A0]?340\+?\b|१,२९९|১,২৯৯|\b72\s+(?:clinical|research|templates?|forms?)\b|\b12[- ](?:chapter|technical documentation chapters)\b|All 29 hospital departments|\b35\+\s*departments\b/i;
+      /1[.,\s\u00A0]?299\b|1[.,\s\u00A0]?323\b|\b1[.,\s\u00A0]?340\+?\b|\b1[.,\s\u00A0]?358\+?\b|\b1[.,\s\u00A0]?446\+?\b|१,२९९|१,४४६|१,३५८|১,২৯৯|১,৩২৩|\b72\s+(?:clinical|research|templates?|forms?)\b|\b12[- ](?:chapter|technical documentation chapters)\b|All 29 hospital departments|\b35\+\s*departments\b/i;
     const files = walkSrc(path.resolve('src'));
 
     for (const file of files) {

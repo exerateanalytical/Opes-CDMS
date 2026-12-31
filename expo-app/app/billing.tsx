@@ -497,7 +497,7 @@ export default function BillingRcmScreen() {
                   <View style={styles.rowGap}>
                     <TextInput
                       value={payInputs[inv.id] ?? ''}
-                      onChangeText={(v) => setPayInputs((prev) => ({...prev, [inv.id]: v}))}
+                      onChangeText={(v: string) => setPayInputs((prev) => ({...prev, [inv.id]: v}))}
                       placeholder={`Partial amount (${Math.round(inv.balanceDue)})`}
                       placeholderTextColor={colors.textMuted}
                       keyboardType="numeric"

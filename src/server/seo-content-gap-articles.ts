@@ -49,7 +49,7 @@ When hospital leaders search Google for "CDMS," they often hit a major content g
 
 ## What Problems Does a Hospital CDMS Solve?
 
-1. **Eliminating Unmanaged Word and Paper Form Drift:** Most hospitals accumulate hundreds of Microsoft Word documents and photocopied checklists edited ad hoc by individual wards. A CDMS places all **1,446 governed templates** (1,358 Hospital CDMS forms plus 88 optional Clinical Research EDC & eTMF templates) under version control with unified hospital letterhead and seals.
+1. **Eliminating Unmanaged Word and Paper Form Drift:** Most hospitals accumulate hundreds of Microsoft Word documents and photocopied checklists edited ad hoc by individual wards. A CDMS places all **1,560 governed templates** (1,472 Hospital CDMS forms plus 88 optional Clinical Research EDC & eTMF templates) under version control with unified hospital letterhead and seals.
 2. **Closing Clinical Safety Gaps:** Structured schemas enforce mandatory allergy banners, red/amber critical lab flags, and pre-lock completeness checks before a record can be finalized.
 3. **Stopping Certificate and Lab Report Forgery:** Every finalized document receives a cryptographic **SHA-256 hash** and scannable **QR code** verified publicly without exposing confidential clinical notes.
 4. **Surviving Power and Internet Outages:** Offline-first browser storage and exact **ISO 216 (A4/A5)** blank-print binders ensure triage and operating rooms never stall when Wi-Fi drops.
@@ -411,7 +411,7 @@ Maintaining separate Word files for \`Consentement_Chirurgical.docx\` and \`Surg
 ## Building an Enterprise Hospital Stack in Cameroon & Africa
 
 For clinics launching or modernizing in Cameroon and across Africa, we recommend combining:
-- **OPES CDMS** for 1,446 governed templates (1,358 Hospital CDMS bilingual clinical forms + 88 optional Research EDC & eTMF templates), Hospital Seal Studio, clinical color coding, lab critical ranges, and QR-verified official certificates.
+- **OPES CDMS** for 1,560 governed templates (1,472 Hospital CDMS bilingual clinical forms + 88 optional Research EDC & eTMF templates), Hospital Seal Studio, clinical color coding, lab critical ranges, and QR-verified official certificates.
 - **Medicuria EMR** (explore live at **demo.medicuria.com**), Africa's enterprise-grade EMR and flagship partner in the **OPES Health Network**, for end-to-end hospital billing, pharmacy inventory, laboratory integration, inpatient management, and multi-campus scaling.`,
   },
   {

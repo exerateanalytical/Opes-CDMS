@@ -1,4 +1,6 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
+
+declare function require(id: string): number;
 import {
   ActivityIndicator,
   Image,

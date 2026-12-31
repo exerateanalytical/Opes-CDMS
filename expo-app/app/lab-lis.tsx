@@ -559,7 +559,7 @@ export default function LabLisWorkbenchScreen() {
                   <Text style={[styles.eyebrow, {color: colors.textMuted}]}>ANALYZER RESULT RELEASE</Text>
                   <TextInput
                     value={resultDrafts[order.id] ?? order.resultSummary ?? ''}
-                    onChangeText={(v) => setResultDrafts((prev) => ({...prev, [order.id]: v}))}
+                    onChangeText={(v: string) => setResultDrafts((prev) => ({...prev, [order.id]: v}))}
                     placeholder="e.g. Hb 11.8 g/dL, WBC 7.4, Plt 240 · Normal"
                     placeholderTextColor={colors.textMuted}
                     multiline
@@ -581,13 +581,13 @@ export default function LabLisWorkbenchScreen() {
                     </Text>
                     <Switch
                       value={Boolean(criticalFlags[order.id] ?? order.isCritical)}
-                      onValueChange={(v) => setCriticalFlags((prev) => ({...prev, [order.id]: v}))}
+                      onValueChange={(v: boolean) => setCriticalFlags((prev) => ({...prev, [order.id]: v}))}
                     />
                   </View>
                   {Boolean(criticalFlags[order.id] ?? order.isCritical) && (
                     <TextInput
                       value={callbackDrafts[order.id] ?? ''}
-                      onChangeText={(v) => setCallbackDrafts((prev) => ({...prev, [order.id]: v}))}
+                      onChangeText={(v: string) => setCallbackDrafts((prev) => ({...prev, [order.id]: v}))}
                       placeholder="Critical callback read-back note (clinician notified)"
                       placeholderTextColor={colors.textMuted}
                       style={[styles.input, {borderColor: colors.dangerBorder, color: colors.textPrimary, backgroundColor: colors.white}]}

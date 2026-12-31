@@ -164,6 +164,9 @@ jobs:
 Windows SmartScreen note: Until an Authenticode code-signing certificate (WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD) is configured in repository secrets, Windows may show 'Windows protected your PC' on first launch — click 'More info' then 'Run anyway', or verify the file against SHA256SUMS.txt."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-artifacts/* --clobber
+            gh release edit "$TAG" \
+              --title "OPES CDMS Desktop v${VERSION}" \
+              --notes "$NOTES"
           else
             gh release create "$TAG" release-artifacts/* \
               --target "${{ github.sha }}" \

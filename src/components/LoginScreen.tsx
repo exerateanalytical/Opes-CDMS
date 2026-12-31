@@ -96,7 +96,7 @@ export function LoginScreen({
   onReplaySplash,
   authError,
   branding = DEFAULT_BRANDING,
-  totalTemplates = 1446,
+  totalTemplates = 1560,
   totalDepartments = 31,
 }: LoginScreenProps) {
   const {t} = useLanguage();

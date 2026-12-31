@@ -5,7 +5,7 @@ type LangDict = Partial<Record<FormLanguageCode, string>>;
 /**
  * Extended offline 20-language clinical & administrative glossary covering the
  * highest-frequency section titles, field labels, and select/radio options across
- * all 1,446 OPES CDMS templates (representing >75% of all form occurrences).
+ * all 1,560 OPES CDMS templates (representing >75% of all form occurrences).
  */
 export const EXTRA_CLINICAL_DICT: Record<string, LangDict> = {
   // ---- HIGH-FREQUENCY SECTION HEADINGS ----

@@ -55,9 +55,9 @@ export default function UnifiedSearchScreen() {
             setOfflineFallback(true);
             setResults({
               query: trimmed,
-              patients: cachedP.records
+              patients: cachedP.patients
                 .filter(
-                  (p) =>
+                  (p: MobilePatientRecord) =>
                     p.fullName.toLowerCase().includes(qLower) ||
                     p.mrn.toLowerCase().includes(qLower) ||
                     (p.wardUnit || '').toLowerCase().includes(qLower),

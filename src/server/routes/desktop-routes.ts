@@ -180,7 +180,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
         templateCount: templateRows.length,
         departmentCount: deptRows.length,
         releaseNotes: [
-          'Includes all 1,446+ clinical forms across 31 departments for offline SQLite use.',
+          'Includes all 1,560+ clinical forms across 31 departments for offline SQLite use.',
           'Ed25519-signed auto-update checks and SHA-256-verified clinical form catalog updates.',
           'Offline LAN collaboration with Desktop & Mobile peers using HMAC-SHA256 pairing.',
           '7-day online verification check-in with read-only export preserved on expiry.',
@@ -288,7 +288,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
     }
   });
 
-  // Download OPES CDMS Desktop v1.0.0 Starter Kit (.zip) with pre-seeded templates catalog
+  // Download OPES CDMS Desktop v1.0.5 Starter Kit (.zip) with pre-seeded templates catalog
   router.get('/api/v1/desktop/download', desktopDownloadLimiter, withSeed, async (_req, res) => {
     try {
       const baseDir = path.resolve(process.cwd(), 'desktop-app');

@@ -898,7 +898,6 @@ export const FACILITY_PACK_TEMPLATES: SeedTemplate[] = [
             {key: 'excursion_alert', label: 'Any Excursion Outside 2–8°C This Period?', type: 'select', options: ['Normal — No Excursions', 'Alert — Excursion Recorded & Quarantined'], span: 2},
             {key: 'backup_power', label: 'Backup Generator / Ice-Pack Contingency Verified', type: 'checkbox', span: 2},
             {key: 'temp_table', label: 'Daily AM / PM Readings (Acceptable Range: 2.0°C – 8.0°C)', type: 'items_table', span: 4, tableHeaders: ['Date', 'AM Temp (°C)', 'PM Temp (°C)', 'Min / Max (°C)', 'Initials / Excursion Action']},
-            {key: 'pharmacist_sig', label: 'Lead Pharmacist Weekly Sign-Off', type: 'signature', span: 4, required: true},
           ],
         },
         {
@@ -911,6 +910,7 @@ export const FACILITY_PACK_TEMPLATES: SeedTemplate[] = [
             {key: 'quarantine_stock', label: 'Quarantined Vaccines / Biologics Batch & Value', type: 'textarea', rows: 2, span: 4},
             {key: 'chk_minmax_reset', label: 'Digital min/max thermometer memory cleared & reset after every AM/PM check', type: 'checklist_row', span: 4},
             {key: 'chk_door_gasket', label: 'Refrigerator door seal gasket, frost-free coil & emergency plug lock verified intact', type: 'checklist_row', span: 4},
+            {key: 'pharmacist_sig', label: 'Lead Pharmacist Weekly Sign-Off', type: 'signature', span: 4, required: true},
           ],
         },
       ],

@@ -235,7 +235,7 @@ export default function SettingsScreen() {
               Require device biometrics when resuming clinical charts
             </Text>
           </View>
-          <Switch value={biometricEnabled} onValueChange={(v) => void handleToggleBiometric(v)} />
+          <Switch value={biometricEnabled} onValueChange={(v: boolean) => void handleToggleBiometric(v)} />
         </View>
         {biometricNote && <Text style={[styles.meta, {color: colors.textSecondary}]}>{biometricNote}</Text>}
       </View>

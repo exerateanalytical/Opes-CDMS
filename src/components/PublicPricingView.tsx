@@ -35,7 +35,7 @@ const DEFAULT_PUBLIC_PLANS: PricingPlan[] = [
     name: 'Community Hospital (Free)',
     monthlyUsdCents: 0,
     monthlyXaf: 0,
-    description: 'Full access to all 1,358+ bilingual clinical forms, QR verification, and core DMS.',
+    description: 'Full access to all 1,472+ bilingual clinical forms, QR verification, and core DMS.',
     features: [
       'All 35+ hospital departments & WHO IDSR packs',
       '20-language clinical forms & exact ISO 216 PDF export',
@@ -304,7 +304,7 @@ export function PublicPricingView({
               </p>
             </div>
             <div className="text-xs font-mono text-emerald-800 font-semibold">
-              All plans include 1,358+ hospital forms (+88 optional trial forms) · $0 setup fee
+              All plans include 1,472+ hospital forms (+88 optional trial forms) · $0 setup fee
             </div>
           </div>
 
@@ -451,7 +451,7 @@ export function PublicPricingView({
                 EMR &amp; IHIS Clinical Forms API Plans
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                For software teams importing our 1,358+ forms, styling CSS, JSON Schema, and Embed SDK into their own EMR or IHIS—at 2× lower cost than Form.io or enterprise FHIR suites.
+                For software teams importing our 1,472+ forms, styling CSS, JSON Schema, and Embed SDK into their own EMR or IHIS—at 2× lower cost than Form.io or enterprise FHIR suites.
               </p>
             </div>
             <button
@@ -707,7 +707,7 @@ export function PublicPricingView({
                     {formatMoney(199)} – {formatMoney(350)} / mo
                   </td>
                   <td className="py-3 px-4 font-bold text-navy">Free ($0) · Pro {formatMoney(149)}/mo</td>
-                  <td className="py-3 px-4 font-sans font-semibold text-emerald-800">2×+ cheaper · 1,358 forms included</td>
+                  <td className="py-3 px-4 font-sans font-semibold text-emerald-800">2×+ cheaper · 1,472 forms included</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-4 font-sans font-semibold text-slate-900">Multi-Campus &amp; Regional Hospital Network</td>
@@ -783,7 +783,7 @@ export function PublicPricingView({
                 color: 'text-blue-700',
                 title: 'Time Reclaimed',
                 headline: 'Zero form formatting delays',
-                body: 'Launch any of 1,358+ hospital-ready forms in one click with auto-filled seals and patient headers—and verify certificates by QR in 3 seconds instead of 20-minute calls.',
+                body: 'Launch any of 1,472+ hospital-ready forms in one click with auto-filled seals and patient headers—and verify certificates by QR in 3 seconds instead of 20-minute calls.',
               },
               {
                 icon: Building2,

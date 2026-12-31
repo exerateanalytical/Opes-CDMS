@@ -177,7 +177,7 @@ export default function VerifyQrScreen() {
                       ? ['qr', 'code128', 'code39', 'ean13', 'pdf417']
                       : ['qr'],
                 }}
-                onBarcodeScanned={(ev) => {
+                onBarcodeScanned={(ev: {data?: string}) => {
                   if (!scannedCode && ev.data) {
                     void verifyCode(ev.data);
                   }

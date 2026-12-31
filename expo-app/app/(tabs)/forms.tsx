@@ -199,7 +199,7 @@ export default function FormsScreen() {
               </View>
               <Pressable
                 style={[styles.webChip, {borderColor: colors.borderStrong, backgroundColor: colors.surface}]}
-                onPress={(e) => {
+                onPress={(e: {stopPropagation: () => void}) => {
                   e.stopPropagation();
                   setActiveUrl(`${API_BASE_URL}/forms/${encodeURIComponent(tpl.code)}`);
                 }}

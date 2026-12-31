@@ -40,7 +40,7 @@ export default function TabsLayout() {
         options={{
           title: 'OPES CDMS',
           tabBarLabel: t('tab.home'),
-          tabBarIcon: ({color, size}) => <Home color={color} size={size - 3} />,
+          tabBarIcon: ({color, size}: {color: string; size: number}) => <Home color={color} size={size - 3} />,
         }}
       />
       <Tabs.Screen
@@ -48,7 +48,7 @@ export default function TabsLayout() {
         options={{
           title: t('home.wardsTitle'),
           tabBarLabel: t('tab.wards'),
-          tabBarIcon: ({color, size}) => <Users color={color} size={size - 3} />,
+          tabBarIcon: ({color, size}: {color: string; size: number}) => <Users color={color} size={size - 3} />,
         }}
       />
       <Tabs.Screen
@@ -56,7 +56,7 @@ export default function TabsLayout() {
         options={{
           title: t('tab.scan'),
           tabBarLabel: t('tab.scan'),
-          tabBarIcon: ({color, size}) => <ScanText color={color} size={size - 3} />,
+          tabBarIcon: ({color, size}: {color: string; size: number}) => <ScanText color={color} size={size - 3} />,
         }}
       />
       <Tabs.Screen
@@ -64,7 +64,7 @@ export default function TabsLayout() {
         options={{
           title: t('home.formsTitle'),
           tabBarLabel: t('tab.forms'),
-          tabBarIcon: ({color, size}) => <FileText color={color} size={size - 3} />,
+          tabBarIcon: ({color, size}: {color: string; size: number}) => <FileText color={color} size={size - 3} />,
         }}
       />
       <Tabs.Screen
@@ -72,7 +72,7 @@ export default function TabsLayout() {
         options={{
           title: t('home.recordsTitle'),
           tabBarLabel: t('tab.records'),
-          tabBarIcon: ({color, size}) => <FileArchive color={color} size={size - 3} />,
+          tabBarIcon: ({color, size}: {color: string; size: number}) => <FileArchive color={color} size={size - 3} />,
         }}
       />
     </Tabs>

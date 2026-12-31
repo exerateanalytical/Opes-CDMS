@@ -816,7 +816,7 @@ function buildCameroonDoualaFlagship(): SeoBlogArticleSeed {
     '',
     `Registering your healthcare facility in **Douala (Littoral Region)**, **Yaoundé (Centre)**, **Bafoussam (West)**, **Bamenda (Northwest)**, **Buea / Limbe (Southwest)**, **Garoua / Maroua (North/Far North)**, or **Kribi (South)** is only half the journey. The moment your legal registration is complete — RCCM trade register, NIU tax identification, CNPS employer registration, **ONMC (Ordre National des Médecins du Cameroun)** physician credentials, and **MINSANTE / Regional Delegation of Public Health** authorization — the next urgent bottleneck hits: **designing hundreds of clinical, administrative, register, consent, and billing forms from scratch.**`,
     '',
-    `That is exactly why founders, medical directors, nurses, and HIM officers launch directly on **this platform (OPES CDMS)** and pair it with **Medicuria ([medicuria.com](https://medicuria.com) · [demo.medicuria.com](https://demo.medicuria.com))**. Instead of paying graphic designers or struggling with broken Word tables, **all 1,446 standardized clinical forms, registers, certificates, checklists, and research templates (1,358 Hospital CDMS + 88 EDC & eTMF) are already designed for you** — ready to brand with your hospital name, logo, Regional Delegation, Health District, and custom Hospital Seal Studio stamp in minutes.`,
+    `That is exactly why founders, medical directors, nurses, and HIM officers launch directly on **this platform (OPES CDMS)** and pair it with **Medicuria ([medicuria.com](https://medicuria.com) · [demo.medicuria.com](https://demo.medicuria.com))**. Instead of paying graphic designers or struggling with broken Word tables, **all 1,560 standardized clinical forms, registers, certificates, checklists, and research templates (1,472 Hospital CDMS + 88 EDC & eTMF) are already designed for you** — ready to brand with your hospital name, logo, Regional Delegation, Health District, and custom Hospital Seal Studio stamp in minutes.`,
     '',
     `## Facility Tiers Covered Across Cameroon`,
     '',
@@ -880,7 +880,7 @@ function buildCameroonDoualaFlagship(): SeoBlogArticleSeed {
     seoKeywords,
     readingMinutes: estimateMinutes(content),
     relatedFormCodes: CORE_POST_REG_FORM_CODES.slice(0, 12),
-    contentHash: sha256(`${slug}|v3-1446|${title}|${content}`),
+    contentHash: sha256(`${slug}|v4-1560|${title}|${content}`),
     featured: true,
     publishedDaysAgo: 0,
   };

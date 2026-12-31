@@ -23,7 +23,7 @@ export const PUBLIC_FAQS_CATEGORIES: Record<PublicFaqId, 'Forms' | 'Verification
 export const PUBLIC_FAQS_EN: Record<PublicFaqId, LocalizedFaqEntry> = {
   f1: {
     question: 'What clinical and hospital forms are included in OPES CDMS?',
-    answer: 'OPES CDMS includes 1,446 structured, print-ready templates (1,358+ hospital forms plus 88 EDC/eTMF research templates) spanning 31 hospital, administrative, and clinical research departments — including Emergency triage forms, informed surgical consents, doctors’ progress notes, nursing care plans, medication orders, laboratory requisitions, operative reports, obstetric records, discharge summaries, certificates, prescriptions, and administrative SOPs.',
+    answer: 'OPES CDMS includes 1,560 structured, print-ready templates (1,472+ hospital forms plus 88 EDC/eTMF research templates) spanning 31 hospital, administrative, and clinical research departments — including Emergency triage forms, informed surgical consents, doctors’ progress notes, nursing care plans, medication orders, laboratory requisitions, operative reports, obstetric records, discharge summaries, certificates, prescriptions, and administrative SOPs.',
   },
   f2: {
     question: 'Can clinicians print blank forms for pen-and-paper wards or fill them digitally?',

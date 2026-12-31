@@ -70,14 +70,14 @@ export default function ClinicianProfileScreen() {
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: (evt) => {
+        onPanResponderGrant: (evt: {nativeEvent: {locationX: number; locationY: number}}) => {
           setScrollEnabled(false);
           const {locationX, locationY} = evt.nativeEvent;
           const start = `M ${locationX.toFixed(1)} ${locationY.toFixed(1)}`;
           currentPathRef.current = start;
           setCurrentPath(start);
         },
-        onPanResponderMove: (evt) => {
+        onPanResponderMove: (evt: {nativeEvent: {locationX: number; locationY: number}}) => {
           const {locationX, locationY} = evt.nativeEvent;
           const next = `${currentPathRef.current} L ${locationX.toFixed(1)} ${locationY.toFixed(1)}`;
           currentPathRef.current = next;

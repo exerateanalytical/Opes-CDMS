@@ -8,13 +8,13 @@ import type {
 import {idbDelete, idbGetAll, idbPut} from './indexeddb-store.ts';
 
 const KEYS = {
-  departments: 'meridian.offline.departments.v1',
-  templates: 'meridian.offline.templates.v1',
+  departments: 'opes.offline.departments.v2',
+  templates: 'opes.offline.templates.v2',
   documents: 'meridian.offline.documents.v1',
   patients: 'opes.offline.patients.v1',
   drafts: 'meridian.offline.drafts.v1',
   branding: 'meridian.offline.branding.v1',
-  summary: 'meridian.offline.summary.v1',
+  summary: 'opes.offline.summary.v2',
 };
 
 const OFFLINE_QUEUE_KEY = 'opes.offline.queue.v1';

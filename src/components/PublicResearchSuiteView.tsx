@@ -248,7 +248,7 @@ export function PublicResearchSuiteView({
                     icon: ShieldCheck,
                     kicker: 'Pillar 1 · Core Default',
                     title: 'Hospital CDMS (Daily Care)',
-                    body: '1,358+ governed hospital forms, bilingual printing, SHA-256 QR certificates, and EMR Forms API—untouched and clutter-free for standard clinics.',
+                    body: '1,472+ governed hospital forms, bilingual printing, SHA-256 QR certificates, and EMR Forms API—untouched and clutter-free for standard clinics.',
                   },
                   {
                     icon: Database,

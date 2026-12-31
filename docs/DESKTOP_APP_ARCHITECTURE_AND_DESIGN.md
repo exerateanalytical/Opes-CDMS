@@ -1,6 +1,6 @@
 # OPES CDMS Desktop App — Architecture, Layout, Onboarding & LAN Collaboration Design
 
-**Product:** OPES CDMS Desktop Edition (v1.0.0)  
+**Product:** OPES CDMS Desktop Edition (v1.0.5)  
 **Powered by:** OPES Health Systems (`https://opeshealthsystems.com`)  
 **Canonical Online Sync Endpoint:** `https://opescdms.com`  
 **Contact:** `contact@opeshealthsystems.com` · `+237 670 41 62 38` · Bonamousadi, Douala, Cameroon  
@@ -53,7 +53,7 @@ Launch (Splash Window: 560×390 frameless #0B2239)
 
 ## 3. Native Desktop Functionalities
 
-| Capability | Current v1.0.0 Implementation | Planned Production Hardening |
+| Capability | Current v1.0.5 Implementation | Planned Production Hardening |
 | :--- | :--- | :--- |
 | **Offline Database** | Embedded `better-sqlite3` (WAL mode) seeded automatically from `seed/templates-catalog.json` | Optional **SQLCipher** AES-256 encryption at rest with OS keychain-protected key |
 | **Native Splash Screen** | Frameless centered OS window (`electron/splash.html`) using local bundled assets | Same asset synced with Windows/macOS installer splash |

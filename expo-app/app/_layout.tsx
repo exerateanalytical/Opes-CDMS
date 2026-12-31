@@ -14,6 +14,8 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import {Stack, useRouter} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import {StatusBar} from 'expo-status-bar';
+
+declare function require(id: string): number;
 import {Fingerprint, LogOut, ShieldCheck} from 'lucide-react-native';
 import {AppErrorBoundary} from '../src/components/AppErrorBoundary';
 import {OfflineSyncProvider} from '../src/hooks/useAutoOfflineSync';
@@ -121,10 +123,11 @@ function RootNavigatorShell() {
         if (initialRoute) {
           router.push(initialRoute as never);
         }
-        const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-          const target = resolveNotificationRoute(
-            response.notification.request.content.data as Record<string, unknown> | undefined,
-          );
+        const sub = Notifications.addNotificationResponseReceivedListener(
+          (response: {notification?: {request?: {content?: {data?: unknown}}}}) => {
+            const target = resolveNotificationRoute(
+              response?.notification?.request?.content?.data as Record<string, unknown> | undefined,
+            );
           if (target) {
             router.push(target as never);
           }
@@ -148,7 +151,7 @@ function RootNavigatorShell() {
       }
     };
     void Linking.getInitialURL().then(handleIncomingUrl);
-    const sub = Linking.addEventListener('url', (event) => handleIncomingUrl(event.url));
+    const sub = Linking.addEventListener('url', (event: {url: string}) => handleIncomingUrl(event.url));
     return () => sub.remove();
   }, [router]);
 
