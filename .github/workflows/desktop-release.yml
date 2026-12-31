@@ -169,9 +169,9 @@ jobs:
         run: |
           VERSION=$(node -p "require('./desktop-app/package.json').version")
           TAG="desktop-v${VERSION}"
-          NOTES="Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows Setup .exe + Portable .exe, macOS .dmg, Linux .AppImage & .deb) with SHA256SUMS.txt verification. Pre-seeded with 1,560 structured clinical and hospital forms across 31 departments, offline SQLite with automatic catalog upgrade-merge, Saint Padre Pio Hospital login & dashboard quick view, interactive form editor & PDF export, offline Staff PIN, LAN peer collaboration, SHA-256 audit & backup, 7-day sync verification, and signed auto-updates. Powered by OPES Health Systems (opeshealthsystems.com).
-
-Windows SmartScreen note: Until an Authenticode code-signing certificate (WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD) is configured in repository secrets, Windows may show 'Windows protected your PC' on first launch — click 'More info' then 'Run anyway', or verify the file against SHA256SUMS.txt."
+          NOTES=$(printf '%s\n\n%s' \
+            "Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows Setup .exe + Portable .exe, macOS .dmg, Linux .AppImage & .deb) with SHA256SUMS.txt verification. Pre-seeded with 1,560 structured clinical and hospital forms across 31 departments, offline SQLite with automatic catalog upgrade-merge, Saint Padre Pio Hospital login & dashboard quick view, interactive form editor & PDF export, offline Staff PIN, LAN peer collaboration, SHA-256 audit & backup, 7-day sync verification, and signed auto-updates. Powered by OPES Health Systems (opeshealthsystems.com)." \
+            "Windows SmartScreen note: Until an Authenticode code-signing certificate (WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD) is configured in repository secrets, Windows may show 'Windows protected your PC' on first launch — click 'More info' then 'Run anyway', or verify the file against SHA256SUMS.txt.")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-artifacts/* --clobber
             gh release edit "$TAG" \
