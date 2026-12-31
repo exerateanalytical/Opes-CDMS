@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Typecheck, Unit Tests, 20-Language i18n Audit & Build
+    name: Typecheck, Unit Tests, 20-Language i18n Audit & Web Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,6 +23,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
         run: |
@@ -35,7 +36,7 @@ jobs:
       - name: TypeScript typecheck
         run: npm run lint
 
-      - name: Unit test suite (Vitest)
+      - name: Unit & catalog audit test suite (Vitest)
         run: npm test
 
       - name: 20-language i18n integrity audit
@@ -43,3 +44,64 @@ jobs:
 
       - name: Production frontend build
         run: npm run build
+
+  verify-desktop:
+    name: Desktop Edition Offline Catalog, IPC, Crypto & Renderer Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: desktop-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11 (for native SQLite build)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install desktop dependencies
+        run: |
+          python -m pip install --upgrade setuptools || true
+          npm install --no-audit --no-fund
+
+      - name: Verify desktop syntax, DOM parity, DB seeding & 1,560-form catalog
+        run: |
+          node --check electron/main.cjs
+          node --check electron/preload.js
+          node --check electron/db.cjs
+          node --check electron/doc-security.cjs
+          node --check electron/license.cjs
+          node --check electron/sync.cjs
+          node --check electron/lan-peer.cjs
+          node --check electron/updater.cjs
+          node --check renderer/app.js
+          npm run verify
+
+  verify-mobile:
+    name: Expo Mobile Edition TypeScript Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: expo-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install mobile dependencies
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: TypeScript typecheck (Expo Mobile)
+        run: npm run typecheck

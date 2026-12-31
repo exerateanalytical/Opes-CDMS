@@ -1167,7 +1167,7 @@ function renderFieldControl(field, formData) {
       formData[key] = inp.checked;
     });
     const sp = document.createElement('span');
-    sp.textContent = field.description || 'Confirmed / Verified';
+    sp.textContent = (field.label || field.key || 'Confirmed') + (field.required ? ' *' : '');
     chkLabel.appendChild(inp);
     chkLabel.appendChild(sp);
     return chkLabel;
@@ -1998,15 +1998,20 @@ async function openFormEditor(templateCode, existingDoc, initialMode) {
           formData[key] = field.defaultValue;
         }
         const grp = document.createElement('div');
+        const isCheck = field.type === 'checkbox' || field.type === 'checklist_row';
         const isWide =
-          field.span === 2 ||
+          Number(field.span) >= 2 ||
           field.type === 'textarea' ||
           field.type === 'signature' ||
+          field.type === 'checklist_row' ||
+          field.type === 'vitals_grid' ||
           isTableFieldType(field.type);
         grp.className = isWide ? 'field-group full' : 'field-group';
-        const lbl = document.createElement('label');
-        lbl.textContent = (field.label || field.key || 'Field') + (field.required ? ' *' : '');
-        grp.appendChild(lbl);
+        if (!isCheck) {
+          const lbl = document.createElement('label');
+          lbl.textContent = (field.label || field.key || 'Field') + (field.required ? ' *' : '');
+          grp.appendChild(lbl);
+        }
         grp.appendChild(renderFieldControl(field, formData));
         if (field.helperText) {
           const helper = document.createElement('div');
@@ -4871,7 +4876,7 @@ function loadStudioPreset(presetKey) {
             {key: 'receipt_no', label: 'Receipt #', type: 'text', required: true, span: 1},
             {key: 'receipt_date', label: 'Date', type: 'date', required: true, span: 1},
             {key: 'payer_name', label: 'Patient / Client', type: 'text', required: true, span: 2},
-            {key: 'items', label: 'Items', type: 'items_table', tableHeaders: ['Item', 'Qty', 'Total'], span: 2},
+            {key: 'items', label: 'Items', type: 'items_table', tableHeaders: ['Code', 'Item / Service', 'Qty', 'Unit Price', 'Line Total'], span: 2},
             {key: 'total_paid', label: 'TOTAL PAID', type: 'number', required: true, span: 1},
             {key: 'payment_method', label: 'Paid Via', type: 'select', options: ['Cash', 'MTN MoMo', 'Orange Money', 'Card'], required: true, span: 1},
           ],
@@ -4897,7 +4902,7 @@ function loadStudioPreset(presetKey) {
           fields: [
             {key: 'receipt_no', label: 'Rcpt #', type: 'text', required: true, span: 1},
             {key: 'payer_name', label: 'Payer', type: 'text', required: true, span: 1},
-            {key: 'items', label: 'Items', type: 'items_table', tableHeaders: ['Item', 'Qty', 'Amt'], span: 1},
+            {key: 'items', label: 'Items', type: 'items_table', tableHeaders: ['Code', 'Item / Service', 'Qty', 'Unit Price', 'Line Total'], span: 1},
             {key: 'total_paid', label: 'TOTAL', type: 'number', required: true, span: 1},
           ],
         },

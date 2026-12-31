@@ -29,6 +29,7 @@ jobs:
             platform: linux
             script: dist:linux
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: desktop-app
@@ -37,12 +38,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Python 3.11 (for better-sqlite3 / node-gyp native rebuild)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
 
-      - name: Verify bundled offline assets, icons, and 1,446-form catalog
+      - name: Verify bundled offline assets, icons, and 1,560-form catalog
         shell: bash
         run: |
           test -f assets/icon.ico
@@ -63,12 +69,17 @@ jobs:
           node --check renderer/app.js
 
       - name: Install desktop dependencies
-        run: npm install
+        shell: bash
+        run: |
+          python -m pip install --upgrade setuptools || python3 -m pip install --upgrade setuptools || true
+          npm install --no-audit --no-fund
 
       - name: Verify local database seeding, IPC channels, and renderer DOM
+        shell: bash
         run: npm run verify
 
       - name: Rebuild better-sqlite3 for Electron
+        shell: bash
         run: npm run rebuild
 
       - name: Build standalone offline installer (signed when certificate secrets are set)
@@ -78,11 +89,12 @@ jobs:
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          USE_HARD_LINKS: 'false'
         run: |
           if [ -z "$WIN_CSC_LINK" ] && [ -z "$CSC_LINK" ]; then
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
-          npm run ${{ matrix.script }}
+          npm run ${{ matrix.script }} -- --config.npmRebuild=false
 
       - name: Verify built Windows executables and auto-update feed
         if: matrix.platform == 'windows'
@@ -112,7 +124,7 @@ jobs:
 
   publish-release:
     needs: build
-    if: ${{ !cancelled() }}
+    if: ${{ success() }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -132,7 +144,13 @@ jobs:
       - name: Generate SHA-256 checksums for all installers
         run: |
           cd release-artifacts
-          sha256sum *.exe *.dmg *.zip *.AppImage *.deb 2>/dev/null > SHA256SUMS.txt || sha256sum * > SHA256SUMS.txt
+          shopt -s nullglob
+          installers=(*.exe *.dmg *.zip *.AppImage *.deb)
+          if [ ${#installers[@]} -gt 0 ]; then
+            sha256sum "${installers[@]}" > SHA256SUMS.txt
+          else
+            sha256sum * > SHA256SUMS.txt
+          fi
           cat SHA256SUMS.txt
 
       - name: Publish installers to GitHub Releases
@@ -141,13 +159,14 @@ jobs:
         run: |
           VERSION=$(node -p "require('./desktop-app/package.json').version")
           TAG="desktop-v${VERSION}"
-          NOTES="Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows Setup .exe + Portable .exe, macOS .dmg, Linux .AppImage & .deb) with SHA256SUMS.txt verification. Pre-seeded with 1,446+ clinical forms across 31 departments, offline SQLite, Saint Padre Pio Hospital login & dashboard quick view, interactive form editor & PDF export, offline Staff PIN, LAN peer collaboration, SHA-256 audit & backup, 7-day sync verification, and signed auto-updates. Powered by OPES Health Systems (opeshealthsystems.com).
+          NOTES="Standalone offline-installable OPES CDMS Desktop v${VERSION} installers (Windows Setup .exe + Portable .exe, macOS .dmg, Linux .AppImage & .deb) with SHA256SUMS.txt verification. Pre-seeded with 1,560 structured clinical and hospital forms across 31 departments, offline SQLite with automatic catalog upgrade-merge, Saint Padre Pio Hospital login & dashboard quick view, interactive form editor & PDF export, offline Staff PIN, LAN peer collaboration, SHA-256 audit & backup, 7-day sync verification, and signed auto-updates. Powered by OPES Health Systems (opeshealthsystems.com).
 
 Windows SmartScreen note: Until an Authenticode code-signing certificate (WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD) is configured in repository secrets, Windows may show 'Windows protected your PC' on first launch — click 'More info' then 'Run anyway', or verify the file against SHA256SUMS.txt."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-artifacts/* --clobber
           else
             gh release create "$TAG" release-artifacts/* \
+              --target "${{ github.sha }}" \
               --title "OPES CDMS Desktop v${VERSION}" \
               --notes "$NOTES"
           fi

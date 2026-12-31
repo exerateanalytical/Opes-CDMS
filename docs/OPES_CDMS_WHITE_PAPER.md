@@ -38,7 +38,7 @@ All **optional EMR-style hospital-ops modules** (inpatient ward board, pharmacy 
 
 ### A. Core Clinical Documentation & Form Engine (Always Enabled)
 
-1. **Clinical Template Catalog (1,446+ Standardized Templates · 31 Departments)**
+1. **Clinical Template Catalog (1,560 Standardized Templates · 31 Departments)**
    - Pre-built clinical notes, consents, checklists, assessments, orders, reports, certificates, prescriptions, discharge summaries, and statutory charts across 31 hospital departments.
    - Instant filtering by department, document type, search query, and favorites.
 2. **Dynamic Clinical Form Renderer & Bedside Editor**
@@ -189,10 +189,10 @@ All **optional EMR-style hospital-ops modules** (inpatient ward board, pharmacy 
 | Target Buyer | Recommended Deployment | Key Winning Value |
 | --- | --- | --- |
 | **Mid-to-Large Hospitals (With EMR)** | Sidecar CDMS + Print-to-OPES Bridge + FHIR/HL7 | Fixes consents, ROI redaction, legal holds, accreditation binders & cross-hospital referrals **without replacing the EMR**. |
-| **Clinics & Paper-Heavy Facilities** | Standalone OPES CDMS + QR Intake + Offline Mobile | Replaces paper registers & forms in days using 1,446+ pre-built templates and bilingual booklets. |
+| **Clinics & Paper-Heavy Facilities** | Standalone OPES CDMS + QR Intake + Offline Mobile | Replaces paper registers & forms in days using 1,560 pre-built templates and bilingual booklets. |
 | **Ministries & Hospital Networks** | Multi-Campus + Regulatory Template Packs + DHIS2 | Enforces national form standards, pushes updates with diff previews, and monitors compliance exposure across regions. |
 | **CROs & Research Hospitals** | Research Suite (EDC + DIA eTMF) + TSA + Audit Chain | Unified trial data capture, query management, eSource linking, and inspection-ready eTMF binders. |
-| **EMR / HIS Software Vendors (OEM)** | Developer Forms API + White-Label Embed Host | Monetizes 1,446+ validated bilingual clinical forms inside third-party software in hours via API keys & webhooks. |
+| **EMR / HIS Software Vendors (OEM)** | Developer Forms API + White-Label Embed Host | Monetizes 1,560 validated bilingual clinical forms inside third-party software in hours via API keys & webhooks. |
 
 ---
 

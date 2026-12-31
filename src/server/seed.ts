@@ -70,7 +70,7 @@ async function runSeed(): Promise<void> {
   const migrationRes = await db
     .select({count: sql<number>`count(*)::int`})
     .from(auditEvents)
-    .where(sql`${auditEvents.action} = 'CATALOG_MIGRATION' AND ${auditEvents.templateCode} = 'CATALOG-OPS-V19-HOSPITAL-COMPLETE-1560'`);
+    .where(sql`${auditEvents.action} = 'CATALOG_MIGRATION' AND ${auditEvents.templateCode} = 'CATALOG-OPS-V20-HOSPITAL-COMPLETE-1560'`);
   const needsCompletenessUpgrade = (migrationRes[0]?.count ?? 0) === 0;
 
   if (existingCount < SEED_TEMPLATES.length || needsCompletenessUpgrade) {
@@ -110,13 +110,13 @@ async function runSeed(): Promise<void> {
 
     if (needsCompletenessUpgrade) {
       await db.insert(auditEvents).values({
-        templateCode: 'CATALOG-OPS-V19-HOSPITAL-COMPLETE-1560',
+        templateCode: 'CATALOG-OPS-V20-HOSPITAL-COMPLETE-1560',
         action: 'CATALOG_MIGRATION',
         actorName: 'System Catalog Sync',
         actorEmail: '',
         details: {
           templatesUpdated: SEED_TEMPLATES.length,
-          version: 'CATALOG-OPS-V19-HOSPITAL-COMPLETE-1560',
+          version: 'CATALOG-OPS-V20-HOSPITAL-COMPLETE-1560',
         },
       });
     }

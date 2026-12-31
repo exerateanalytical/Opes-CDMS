@@ -5,6 +5,7 @@
  * concurrent live HTTP requests against the running server on port 3000.
  * Cleans up every synthetic E2E record in `finally` blocks.
  */
+import 'dotenv/config';
 import crypto from 'node:crypto';
 import JSZip from 'jszip';
 import {PDFDocument} from 'pdf-lib';
@@ -29,7 +30,12 @@ import {createRedactedPdfArtifact, getRedactionPdfBuffer} from '../src/server/se
 import {runRetentionColdArchiveScan} from '../src/server/services/opes-retention-scheduler.ts';
 import {issueTimestampToken, verifyTimestampToken} from '../src/server/services/opes-tsa-service.ts';
 
-describe('Production Readiness: Real E2E Integration & Concurrency Suite', () => {
+const hasLiveEnv = Boolean(
+  !process.env['CI'] &&
+    (process.env['DATABASE_URL']?.trim() || process.env['SQL_HOST']?.trim() || process.env['PGHOST']?.trim()),
+);
+
+describe.skipIf(!hasLiveEnv)('Production Readiness: Real E2E Integration & Concurrency Suite', () => {
   it('issues, persists, verifies, and rejects tampered Ed25519 TSA tokens', async () => {
     const ref = `E2E-TSA-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const digest = crypto.createHash('sha256').update(ref).digest('hex');

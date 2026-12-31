@@ -10,7 +10,7 @@
 
 | Milestone | User Request / Trigger | Delivered Outcome |
 | --- | --- | --- |
-| **1. Core Platform Foundation** | Initial CDMS build (with React SPA + Express/PostgreSQL + Expo mobile source + Spring Boot OpenAPI blueprint) | 1,446+ templates across 31 departments (57,673+ fields), document lifecycle, versions, QR verification, audit hash chain, DMS Vault, OCR, multi-tenancy, Research Suite (EDC/eTMF), Developer API, 20-language i18n, and Expo mobile source (`expo-app/`). |
+| **1. Core Platform Foundation** | Initial CDMS build (with React SPA + Express/PostgreSQL + Expo mobile source + Spring Boot OpenAPI blueprint) | 1,560 templates across 31 departments (64,118+ fields), document lifecycle, versions, QR verification, audit hash chain, DMS Vault, OCR, multi-tenancy, Research Suite (EDC/eTMF), Developer API, 20-language i18n, and Expo mobile source (`expo-app/`). |
 | **2. Industry-Leader Strategy & Build** | *"apart from adding emr features what do we add to this to make it an industry leader why not loosing our market share"* → *"All of them. let us start"* | Switched **all 6 optional EMR/care modules OFF (`false`)**; built CDMS Leadership & Compliance Hub (`CdmsCommandView.tsx` + `cdms-leadership-routes.ts`) covering KPIs, binders, ROI, envelopes, referrals, routing/SLA, EMR bridge, template packs, and white paper. |
 | **3. Custom Self-Hosted Replacement & White Paper** | *"what was not implemented and why"* → *"build all of them and whatever requires a third party API build our own custom feature and when done develop a document with list of all modules of the platform and the document becomes our white paper"* | Replaced external-API placeholders with self-hosted services: `opes-tsa-service.ts` (Ed25519 TSA), `opes-dispatch-service.ts` (outbox/OTP/SSRF-safe webhooks/HL7/FHIR), `opes-pdf-redactor.ts` (`pdf-lib` permanent masks + metadata strip), `opes-binder-zip.ts` (binary `.zip`), `opes-template-pack-installer.ts` (live DB provisioning), `opes-routing-enforcer.ts`, `opes-retention-scheduler.ts`, `opes-executive-digest.ts`, public ROI & Referral portals, and `docs/OPES_CDMS_WHITE_PAPER.md`. |
 | **4. Production Hardening & Audit Fixes** | *"finish them all"* → *"will you swear this is production ready and should be deployed to live production ?"* → *"THEN FIX THEM"* | Added PostgreSQL `pg_try_advisory_lock` around all 4 background schedulers (`distributed-lock.ts`), fixed critical DB-column cross-verification bug in `verifyTimestampToken`, added admin production-readiness endpoint, `docs/PRODUCTION_DEPLOYMENT_RUNBOOK.md`, and live E2E concurrency/tamper test suite (`tests/e2e-live-production-readiness.test.ts`). |
@@ -36,7 +36,7 @@
 ## 3. Exact Verified Inventory ("What It Has Exactly")
 
 - **110** PostgreSQL tables defined in `src/db/schema.ts`
-- **1,446** validated clinical document templates across **31** departments (**57,673+** form fields)
+- **1,560** validated clinical document templates across **31** departments (**64,118+** form fields)
 - **18** backend domain routers totaling **529** Express REST endpoint definitions
 - **13** specialized backend service modules in `src/server/services/`
 - **124** React 19 + TypeScript components in `src/components/`

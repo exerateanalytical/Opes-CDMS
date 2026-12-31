@@ -224,11 +224,27 @@ class JsonFallbackStore {
     }
     this.bundledCodes = new Set((loaded.payload.templates || []).map((t) => String(t.code || '').toUpperCase()));
     if (!force && existingCount >= 100 && this.state.departments.length > 0) {
-      // Safely merge any newly bundled templates (e.g. billing/receipt packs) without overwriting user edits
+      // Merge newly bundled templates and refresh updated bundled schemas when bundle exportedAt changes (never overwrite custom templates)
       const nowMerge = new Date().toISOString();
+      const targetExportedAt = String(loaded.payload.exportedAt || '');
+      const currentExportedAt = String(
+        (this.state.meta.seed_exported_at && this.state.meta.seed_exported_at.value) || '',
+      );
+      const shouldSyncSchemas = Boolean(targetExportedAt && currentExportedAt !== targetExportedAt);
       let added = 0;
+      let updated = 0;
+      if (shouldSyncSchemas && Array.isArray(loaded.payload.departments) && loaded.payload.departments.length > 0) {
+        this.state.departments = loaded.payload.departments.map((d) => ({
+          code: d.code,
+          name: d.name,
+          description: d.description || '',
+          floor_wing: d.floorWing || '',
+          sort_order: d.sortOrder || 0,
+        }));
+      }
       for (const t of loaded.payload.templates || []) {
-        if (!this.state.templates[t.code]) {
+        const existing = this.state.templates[t.code];
+        if (!existing) {
           this.state.templates[t.code] = {
             code: t.code,
             title: t.title,
@@ -247,14 +263,37 @@ class JsonFallbackStore {
             updated_at: nowMerge,
           };
           added++;
+        } else if (shouldSyncSchemas && !existing.is_custom) {
+          this.state.templates[t.code] = {
+            ...existing,
+            title: t.title,
+            department_code: t.departmentCode,
+            document_type: t.documentType || 'FORM',
+            category: t.category || '',
+            current_version: t.currentVersion || '1.0',
+            status: t.status || 'ACTIVE',
+            page_size: t.pageSize || 'A4',
+            orientation: t.orientation || 'PORTRAIT',
+            description: t.description || '',
+            retention_years: t.retentionYears || 7,
+            requires_cosign: t.requiresCosign ? 1 : 0,
+            is_custom: 0,
+            schema_json: JSON.stringify(t.schemaJson || {}),
+            updated_at: nowMerge,
+          };
+          updated++;
         }
       }
-      if (added > 0) {
-        this.state.meta.seed_exported_at = {value: loaded.payload.exportedAt || nowMerge, updated_at: nowMerge};
-        this.appendAudit('LOCAL_DB_SEED_MERGED', 'system@local', {added});
+      if (added > 0 || updated > 0 || shouldSyncSchemas) {
+        this.state.meta.seed_exported_at = {value: targetExportedAt || nowMerge, updated_at: nowMerge};
+        this.appendAudit('LOCAL_DB_SEED_MERGED', 'system@local', {added, updated, exportedAt: targetExportedAt});
         this.persist();
       }
-      return {seeded: added > 0, templates: Object.keys(this.state.templates).length, departments: this.state.departments.length};
+      return {
+        seeded: added > 0 || updated > 0,
+        templates: Object.keys(this.state.templates).length,
+        departments: this.state.departments.length,
+      };
     }
     const {payload} = loaded;
     const now = new Date().toISOString();
@@ -1313,17 +1352,39 @@ class LocalOpesDatabase {
     this.bundledCodes = new Set((loaded.payload.templates || []).map((t) => String(t.code || '').toUpperCase()));
 
     if (!force && countRow && countRow.cnt >= 100 && deptRow && deptRow.cnt > 0) {
+      const targetExportedAt = String(loaded.payload.exportedAt || '');
+      const currentExportedAt = String(this.getMeta('seed_exported_at') || '');
+      const shouldSyncSchemas = Boolean(targetExportedAt && currentExportedAt !== targetExportedAt);
+
+      const upsertDept = this.db.prepare(`
+        INSERT OR REPLACE INTO departments (code, name, description, floor_wing, sort_order)
+        VALUES (?, ?, ?, ?, ?)
+      `);
       const insertMissing = this.db.prepare(`
         INSERT OR IGNORE INTO templates (
           code, title, department_code, document_type, category, current_version,
           status, page_size, orientation, description, retention_years, requires_cosign,
-          schema_json, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          is_custom, schema_json, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+      `);
+      const updateBundled = this.db.prepare(`
+        UPDATE templates SET
+          title = ?, department_code = ?, document_type = ?, category = ?, current_version = ?,
+          status = ?, page_size = ?, orientation = ?, description = ?, retention_years = ?,
+          requires_cosign = ?, schema_json = ?, updated_at = ?
+        WHERE code = ? AND COALESCE(is_custom, 0) = 0
       `);
       const nowMerge = new Date().toISOString();
       let added = 0;
+      let updated = 0;
       const mergeTx = this.db.transaction(() => {
+        if (shouldSyncSchemas && Array.isArray(loaded.payload.departments)) {
+          for (const d of loaded.payload.departments) {
+            upsertDept.run(d.code, d.name, d.description || '', d.floorWing || '', d.sortOrder || 0);
+          }
+        }
         for (const t of loaded.payload.templates || []) {
+          const schemaStr = JSON.stringify(t.schemaJson || {});
           const info = insertMissing.run(
             t.code,
             t.title,
@@ -1337,19 +1398,40 @@ class LocalOpesDatabase {
             t.description || '',
             t.retentionYears || 7,
             t.requiresCosign ? 1 : 0,
-            JSON.stringify(t.schemaJson || {}),
+            schemaStr,
             nowMerge,
           );
-          if (info && info.changes > 0) added++;
+          if (info && info.changes > 0) {
+            added++;
+          } else if (shouldSyncSchemas) {
+            const upInfo = updateBundled.run(
+              t.title,
+              t.departmentCode,
+              t.documentType || 'FORM',
+              t.category || '',
+              t.currentVersion || '1.0',
+              t.status || 'ACTIVE',
+              t.pageSize || 'A4',
+              t.orientation || 'PORTRAIT',
+              t.description || '',
+              t.retentionYears || 7,
+              t.requiresCosign ? 1 : 0,
+              schemaStr,
+              nowMerge,
+              t.code,
+            );
+            if (upInfo && upInfo.changes > 0) updated++;
+          }
         }
-        if (added > 0) {
-          this.setMeta('seed_exported_at', loaded.payload.exportedAt || nowMerge);
-          this.appendAudit('LOCAL_DB_SEED_MERGED', 'system@local', {added});
+        if (added > 0 || updated > 0 || shouldSyncSchemas) {
+          this.setMeta('seed_exported_at', targetExportedAt || nowMerge);
+          this.appendAudit('LOCAL_DB_SEED_MERGED', 'system@local', {added, updated, exportedAt: targetExportedAt});
         }
       });
       mergeTx();
       const updatedCnt = this.db.prepare('SELECT COUNT(*) AS cnt FROM templates').get().cnt;
-      return {seeded: added > 0, templates: updatedCnt, departments: deptRow.cnt};
+      const updatedDepts = this.db.prepare('SELECT COUNT(*) AS cnt FROM departments').get().cnt;
+      return {seeded: added > 0 || updated > 0, templates: updatedCnt, departments: updatedDepts};
     }
 
     const {payload} = loaded;

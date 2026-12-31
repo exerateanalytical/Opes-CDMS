@@ -8,7 +8,7 @@
 
 | # | Deliverable | Current State | Verification / Location |
 | --- | --- | --- | --- |
-| **1** | Pure CDMS Web Platform (1,446 templates, 31 depts, 110 PG tables, 6 EMR flags `false`) | ✅ **Delivered & Verified** | `npm test` (25/25 suites, 104/104 tests), live `/api/v1/public/platform-status` |
+| **1** | Pure CDMS Web Platform (1,560 templates, 31 depts, 110 PG tables, 6 EMR flags `false`) | ✅ **Delivered & Verified** | `npm test` (26/26 suites, 107/107 tests), live `/api/v1/public/platform-status` |
 | **2** | Self-Hosted Compliance & Portability Suite (ZIP binders, Ed25519 TSA, PDF redaction, ROI & Referral portals, Envelopes, Routing/SLA, EMR Bridge, Packs, Retention, Executive Digest) | ✅ **Delivered & Verified** | `tests/cdms-leadership.test.ts`, `tests/e2e-live-production-readiness.test.ts` |
 | **3** | Document-Governance AI Studio (6 tools + Editor modal + Cmd+K + tenant isolation + rate limit + kill-switch + metadata audit + live Gemini check) | ✅ **Delivered & Verified** | `tests/ai-governance.test.ts`, 7/7 live Gemini API checks |
 | **4** | White Paper & Deployment Runbook | ✅ **Delivered** | `docs/OPES_CDMS_WHITE_PAPER.md`, `docs/PRODUCTION_DEPLOYMENT_RUNBOOK.md` |

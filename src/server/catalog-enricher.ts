@@ -55,6 +55,12 @@ function buildTypeMandatorySections(
 
   const labels = existingLabels(sections);
   const countFields = (secs: TemplateSection[]) => secs.reduce((a, s) => a + s.fields.length, 0);
+  const existingTotalFields = countFields(sections);
+  const existingSigCount = sections.reduce(
+    (acc, s) => acc + s.fields.filter((f) => f.type === 'signature').length,
+    0,
+  );
+  const isAlreadyRichFlagship = existingTotalFields >= 34 && sections.length >= 4;
 
   const filterNew = (fields: TemplateField[]): TemplateField[] =>
     fields.filter((f) => {
@@ -91,7 +97,7 @@ function buildTypeMandatorySections(
     return out;
   };
 
-  if (docType === 'NOTE') {
+  if (docType === 'NOTE' && !isAlreadyRichFlagship) {
     const hasCodeStatus = labels.has('code status verified');
     const fields = filterNew([
       {key: 'note_history_source', label: 'History Source & Reliability', type: 'text', placeholder: 'Patient, family, EHR, EMS'},
@@ -228,7 +234,7 @@ function buildTypeMandatorySections(
         fields,
       });
     }
-  } else if (docType === 'CHART') {
+  } else if (docType === 'CHART' && !isAlreadyRichFlagship) {
     const fields = filterNew([
       {key: 'cht_code_status', label: 'Code Status', type: 'select', options: ['Full Code', 'DNR', 'DNR / DNI', 'Comfort Measures']},
       {key: 'cht_isolation', label: 'Isolation Precautions', type: 'select', options: ['Standard', 'Contact', 'Droplet', 'Airborne']},
@@ -298,7 +304,7 @@ function buildTypeMandatorySections(
         fields,
       });
     }
-  } else {
+  } else if (!isAlreadyRichFlagship && docType !== 'NOTE' && docType !== 'CHART') {
     // ASSESSMENT & FORM
     const fields = filterNew([
       {key: 'fm_informant', label: 'Information Source / Informant', type: 'text', span: 2},
@@ -323,7 +329,7 @@ function buildTypeMandatorySections(
     }
   }
 
-  if (requiresCosign) {
+  if (requiresCosign && existingSigCount < 2) {
     const cosignFields = filterNew([
       {key: 'cosign_attending_name', label: 'Co-Signing Attending / Supervisor Printed Name & License', type: 'text', span: 2, required: true},
       {key: 'cosign_date', label: 'Co-Sign Date', type: 'date', required: true},
@@ -629,6 +635,64 @@ function buildSpecialtySection(
   };
 }
 
+function normalizeSignatureSections(sections: TemplateSection[]): TemplateSection[] {
+  const balance4 = (fields: TemplateField[]): TemplateField[] => {
+    const out: TemplateField[] = fields.map((x) => ({...x}));
+    let i = 0;
+    while (i < out.length) {
+      const rowStart = i;
+      let sum = 0;
+      while (i < out.length) {
+        const sp = Math.min(4, out[i].span || 1);
+        if (sum + sp > 4) break;
+        sum += sp;
+        i++;
+        if (sum === 4) break;
+      }
+      if (sum > 0 && sum < 4 && i > rowStart) {
+        const lastIdx = i - 1;
+        const lastSpan = Math.min(4, out[lastIdx].span || 1);
+        out[lastIdx] = {
+          ...out[lastIdx],
+          span: Math.min(4, lastSpan + (4 - sum)) as 1 | 2 | 3 | 4,
+        };
+      }
+    }
+    return out;
+  };
+
+  return sections.map((sec) => {
+    const cols = sec.columns || 4;
+    if (cols < 3) return sec;
+    const hasNarrowSig = sec.fields.some((f) => f.type === 'signature' && (f.span || 1) === 1);
+    if (!hasNarrowSig) return sec;
+
+    if (sec.fields.every((f) => f.type === 'signature')) {
+      const sigs = sec.fields.map((f, idx) => ({
+        ...f,
+        span: (sec.fields.length % 2 === 1 && idx === sec.fields.length - 1 ? 2 : 1) as 1 | 2,
+      }));
+      return {...sec, columns: 2, fields: sigs};
+    }
+
+    const mapped = sec.fields.map((f): TemplateField => {
+      const sp = f.span || 1;
+      if (f.type === 'signature') {
+        return {...f, span: (sp >= cols ? 4 : Math.max(2, sp)) as 1 | 2 | 3 | 4};
+      }
+      if (cols === 3) {
+        return {...f, span: (sp >= 3 ? 4 : sp === 2 ? 3 : 1) as 1 | 2 | 3 | 4};
+      }
+      return {...f, span: Math.min(4, sp) as 1 | 2 | 3 | 4};
+    });
+    return {
+      ...sec,
+      columns: 4,
+      fields: balance4(mapped),
+    };
+  });
+}
+
 export function enrichTemplateSchema(tpl: SeedTemplate): TemplateSchema {
   const sections: TemplateSection[] = tpl.schemaJson.sections.map((s) => ({
     ...s,
@@ -707,7 +771,7 @@ export function enrichTemplateSchema(tpl: SeedTemplate): TemplateSchema {
 
   return {
     ...tpl.schemaJson,
-    sections: [...sections, ...additions],
+    sections: normalizeSignatureSections([...sections, ...additions]),
   };
 }
 
@@ -759,7 +823,11 @@ function enrichOpsGovernanceTemplate(tpl: SeedTemplate): TemplateSchema {
     }
   }
 
-  if (tpl.requiresCosign && !hasSectionIdOrTitle(sections, 'mandatory-cosign', 'Co-Signature')) {
+  const existingSigCount = sections.reduce(
+    (acc, s) => acc + s.fields.filter((f) => f.type === 'signature').length,
+    0,
+  );
+  if (tpl.requiresCosign && existingSigCount < 2 && !hasSectionIdOrTitle(sections, 'mandatory-cosign', 'Co-Signature')) {
     const cosignFields = filterOps([
       {key: 'cosign_attending_name', label: 'Supervisory Reviewer Printed Name & Role', type: 'text', span: 2, required: true},
       {key: 'cosign_date', label: 'Supervisor Review Date', type: 'date', span: 2, required: true},
@@ -776,12 +844,10 @@ function enrichOpsGovernanceTemplate(tpl: SeedTemplate): TemplateSchema {
     }
   }
 
-  return additions.length > 0
-    ? {
-        ...tpl.schemaJson,
-        sections: [...sections, ...additions],
-      }
-    : tpl.schemaJson;
+  return {
+    ...tpl.schemaJson,
+    sections: normalizeSignatureSections([...sections, ...additions]),
+  };
 }
 
 export function enrichAllTemplates(templates: SeedTemplate[]): SeedTemplate[] {

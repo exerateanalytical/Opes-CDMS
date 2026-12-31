@@ -127,8 +127,8 @@ function getColSpanClass(span?: number, isA5 = false, cols = 4): string {
     return '@sm:col-span-1 print:col-span-1';
   }
   if (cols === 3) {
-    if (span && span >= 3) return '@sm:col-span-3 print:col-span-3';
-    if (span === 2) return '@sm:col-span-2 print:col-span-2';
+    if (span && span >= 3) return '@md:col-span-3 print:col-span-3';
+    if (span === 2) return '@md:col-span-2 print:col-span-2';
     return 'col-span-1';
   }
   if (cols === 2) {
@@ -136,9 +136,9 @@ function getColSpanClass(span?: number, isA5 = false, cols = 4): string {
     return 'col-span-1';
   }
   if (cols <= 1) return 'col-span-1';
-  if (span === 4) return '@sm:col-span-2 @md:col-span-4 print:col-span-4';
-  if (span === 3) return '@sm:col-span-2 @md:col-span-3 print:col-span-3';
-  if (span === 2) return '@sm:col-span-2 print:col-span-2';
+  if (span === 4) return '@md:col-span-4 print:col-span-4';
+  if (span === 3) return '@md:col-span-3 print:col-span-3';
+  if (span === 2) return '@md:col-span-2 print:col-span-2';
   return 'col-span-1';
 }
 
@@ -146,8 +146,8 @@ function getGridColsClass(cols: number, isA5 = false): string {
   if (isA5) {
     return cols >= 2 ? 'grid-cols-1 @sm:grid-cols-2 print:grid-cols-2' : 'grid-cols-1';
   }
-  if (cols === 4) return 'grid-cols-1 @sm:grid-cols-2 @md:grid-cols-4 print:grid-cols-4';
-  if (cols === 3) return 'grid-cols-1 @sm:grid-cols-3 print:grid-cols-3';
+  if (cols === 4) return 'grid-cols-1 @md:grid-cols-4 print:grid-cols-4';
+  if (cols === 3) return 'grid-cols-1 @md:grid-cols-3 print:grid-cols-3';
   if (cols === 2) return 'grid-cols-1 @sm:grid-cols-2 print:grid-cols-2';
   return 'grid-cols-1';
 }
@@ -456,7 +456,7 @@ export function ClinicalFormRenderer({
       ];
 
       return (
-        <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
+        <div className="grid gap-2 grid-cols-2 @sm:grid-cols-4 print:grid-cols-4">
           {items.map((item) => {
             const val = String(vitals[item.key] ?? '').trim();
             const vitalAlert = isBlank ? 'neutral' : getVitalAlertTone(item.key, val);

@@ -4,7 +4,7 @@
 Official Platform: [opescdms.com](https://opescdms.com) · Contact: [contact@opeshealthsystems.com](mailto:contact@opeshealthsystems.com) · Repository: [`exerateanalytical/Opes-CDMS`](https://github.com/exerateanalytical/Opes-CDMS)
 
 > **GitHub Repository Summary**  
-> Enterprise Clinical Document Management System built by **OPES Health Systems** — combining Web/PWA, offline-first Electron Desktop (`v1.0.5`), and native Expo Mobile (iOS/Android) with 1,456+ structured clinical forms across 31 departments, Ed25519 QR-verified printing, Document & Receipt Studio, AES-256-GCM LAN collaboration, FHIR R4 / DHIS2 interoperability, and Clinical Trial EDC/eTMF compliance.
+> Enterprise Clinical Document Management System built by **OPES Health Systems** — combining Web/PWA, offline-first Electron Desktop (`v1.0.5`), and native Expo Mobile (iOS/Android) with **1,560 structured clinical and hospital operations forms** across **31 departments** (**64,118+ validated fields**), Ed25519 QR-verified printing, Document & Receipt Studio, AES-256-GCM LAN collaboration, FHIR R4 / DHIS2 interoperability, and Clinical Trial EDC/eTMF compliance.
 
 ---
 
@@ -49,13 +49,13 @@ OPES CDMS ships as a unified monorepo powering three coordinated runtimes:
 
 ## Core Capabilities
 
-- **Master Clinical Form Library:** **1,456 structured templates** (1,358+ core hospital templates plus optional clinical research and specialty forms) spanning **31 hospital departments** and **57,673+ validated fields** — including OPD, Emergency, Inpatient, Maternity/OB-GYN, Pediatrics, ICU, Surgery, Laboratory, Imaging/Radiology, Pharmacy, Dental, Ophthalmology, Physiotherapy, Mortuary, HR, Procurement, Quality/IPC, and WHO IDSR outbreak surveillance.
+- **Master Clinical Form Library:** **1,560 structured templates** (zero missing workflows or stub forms) spanning **31 hospital departments** and **64,118+ validated fields** — covering Doctors' Notes, Nursing Rounds & SBAR/IPASS Handover Suites, Complete Master Longitudinal Patient Charts, OPD, Emergency/Trauma, Inpatient, ICU/Critical Care, Maternity/OB-GYN & Perinatal/Lactation, Pediatrics/NICU, General & Bariatric Surgery, Anesthesiology, Cardiology, Pulmonology, Neurology, GI/Endoscopy, Nephrology/Dialysis, Endocrinology, Orthopedics/Podiatry, Oncology/Palliative Care, Dermatology, Urology, Rheumatology, Medical Genetics, Infectious Diseases & WHO IDSR Surveillance, Psychiatry, ENT, Dental, Ophthalmology, Laboratory & Blood Bank, Imaging/Radiology, Pharmacy, Physiotherapy/Rehab, Wound/Ostomy Care, Mortuary, Quality/IPC/Accreditation, HR, Procurement/Inventory, Finance/Thermal Receipts, Facilities/Biomed, and IT/Legal Governance.
 - **Multilingual Clinical Delivery:** Full bilingual English / French Desktop experience (`146` verified EN/FR UI keys) and up to **20 clinical languages** (including EN, FR, AR, SW, HA, PT, ES, ZH & RTL support) on Growth/Enterprise web & API tiers.
-- **Document & Receipt Studio:** Build, clone, reorder, and customize A4 clinical forms, A5 hospital booklets, **A6 receipt slips**, **80mm & 58mm thermal receipts**, **quotations/estimates**, and **proforma invoices** with live discount, tax, and grand total calculation.
+- **Document & Receipt Studio:** Build, clone, reorder, and customize A4 clinical forms, A5 hospital booklets, **A6 receipt slips**, **80mm & 58mm thermal receipts**, **quotations/estimates**, and **proforma invoices** with 5-column auto-calculating line totals, live discount, tax, and grand total calculation.
 - **Cryptographic Trust & QR Verification:** Tamper-evident **SHA-256** document hashes, **Ed25519** digital signatures, printable QR authenticity seals, and public verification portals for medical fitness certificates, lab reports, birth certificates, and referrals.
 - **Collaboration & Physical Print Routing:** Real-time and offline `@username` document sharing with task instructions (e.g., *fill sections, sign, print physical copy and return*) — enabling workflows like a Director dispatching a document to a Secretary to print, collect signatures, and return.
 - **Immutable Audit & Governance:** Hash-chained audit trails, role-based access control (**18 hospital roles** on Desktop), scrypt-hashed PIN switching, retention governance, legal holds, and Release of Information (ROI) workflows.
-- **Clinical Interoperability & Standards:** HL7 **FHIR R4** export, **LOINC** / **ICD-10** coding, **DHIS2** IDSR surveillance export, clinical decision support (CDS) rules, and CDISC ODM/SDTM support in the Research Suite.
+- **Clinical Interoperability & Standards:** HL7 **FHIR R4** export, **LOINC** / **ICD-10** coding, **DHIS2** IDSR surveillance export, clinical decision support (CDS) rules, OCR-to-Ward clinical ingestion, and CDISC ODM/SDTM support in the Research Suite.
 - **Clinical Research Suite (EDC + eTMF):** Complete **88 eCRF** templates and **DIA TMF Reference Model v3.3.1 (Zones 01–11)** with automated gap/expiry scanning, SDV, database soft/hard lock, SAE alerts, and inspector read-only mode.
 - **Billing & Revenue Cycle Management (RCM):** Multi-currency USD / XAF workflows with PayPal and MTN Mobile Money (MoMo) support.
 
@@ -65,15 +65,15 @@ OPES CDMS ships as a unified monorepo powering three coordinated runtimes:
 
 Designed for hospital workstations that must keep operating reliably with **zero internet connection**:
 
-- **Offline-First Storage:** Bundled SQLite database (`better-sqlite3`) with automatic local JSON fallback, pre-seeded with the full **1,456-template / 31-department** catalog.
-- **Document & Receipt Studio:** Custom form/receipt/quotation/proforma builder with adaptive paper previews (A4, A5, A6, 80mm thermal, 58mm thermal), real tabular columns, QR seal placement, signature lines, and live tax/discount/total calculation.
-- **Exports & Printing:** Print-ready PDF, Excel/CSV, and JSON export plus direct workstation printing.
+- **Offline-First Storage & Auto-Upgrade Merge:** Bundled SQLite database (`better-sqlite3`) with automatic local JSON fallback, pre-seeded with the full **1,560-template / 31-department** catalog (`seed_exported_at` version-aware merge updates bundled templates cleanly on launch while preserving user-created custom templates).
+- **Document & Receipt Studio:** Custom form/receipt/quotation/proforma builder with adaptive paper previews (A4, A5, A6, 80mm thermal, 58mm thermal), real 5-column auto-calculating tabular grids, QR seal placement, wide signature lines, and live tax/discount/total calculation.
+- **Exports & Printing:** Print-ready PDF, native Excel (`.xlsx`) / CSV, and JSON export plus direct workstation printing.
 - **3 Electronic Signature Modes:** Typed name stamp, freehand canvas signature drawing, and signature image upload (PNG/JPEG/WebP, up to 2 MB).
 - **Username Sharing & 11-Desk Shared Folder:** Send documents directly to colleagues by `@username` with structured instructions (fill, sign, review, print physical copy & return) and return completed documents.
 - **Encrypted LAN Collaboration:** Peer-to-peer same-network sync protected with **AES-256-GCM** (Encrypt-then-MAC) payload encryption, plus same-network **Mobile QR Handoff**.
 - **Workstation Security & Governance:** 18 hospital roles, scrypt PIN protection, admin PIN reset/delete controls, offline Ed25519 `.opeslic` license verification, and tamper-evident audit chaining.
 - **Signed Auto-Updates & Cloud Delta Sync:** Built-in `electron-updater` channel targeting `opescdms.com` plus conflict-aware push/pull delta synchronization when online.
-- **Cross-Platform Installers:** Windows (`NSIS` setup + portable `.exe`), macOS (`.dmg`, `.zip`), and Linux (`.AppImage`, `.deb`).
+- **Cross-Platform Installers:** Automated CI matrix builds for Windows (`NSIS` setup + portable `.exe`), macOS (`.dmg`, `.zip`), and Linux (`.AppImage`, `.deb`) with `SHA256SUMS.txt`.
 
 ---
 
@@ -133,7 +133,7 @@ Native iOS and Android companion built for clinicians on the move:
 | API / OEM Tier | Monthly Price Reference | Annual Discount | Included Quotas & Rights |
 | :--- | :--- | :--- | :--- |
 | **Developer Sandbox** | **$0 / mo** | — | 5,000 API calls, 100 renders, 25 curated forms, 2 languages, CSS/Embed SDK (with OPES attribution) |
-| **Clinic EMR Starter** | **$99 / mo** (`60,000 XAF`) | 20% | 100,000 calls, 2,500 renders, all 1,358+ core forms, 6 languages, LOINC/ICD-10, CDS & FHIR R4, webhooks, 99.5% SLA |
+| **Clinic EMR Starter** | **$99 / mo** (`60,000 XAF`) | 20% | 100,000 calls, 2,500 renders, all 1,560 standardized forms, 6 languages, LOINC/ICD-10, CDS & FHIR R4, webhooks, 99.5% SLA |
 | **IHIS & Multi-Hospital SaaS** | **$349 / mo** (`210,000 XAF`) | 20% | 500,000 calls, 15,000 renders, **100% white-label** (no OPES badge), all 20 languages, DHIS2 export, 99.9% SLA |
 | **National Health & EMR OEM** | **$1,250 / mo** (`750,000 XAF`) | 25% | 5,000,000 calls, 100,000 renders, **OEM sub-key resale** to hospital clients, air-gapped bundles, HIPAA/GDPR BAA, 99.95% dedicated SLA |
 
@@ -184,7 +184,7 @@ Opes-CDMS/
 ├── desktop-app/          # Electron 33 offline-first desktop app (v1.0.5)
 │   ├── electron/         # Main process, preload, SQLite store, Ed25519 license, AES-256-GCM LAN peer
 │   ├── renderer/         # Studio, catalog, collaboration, print/thermal UI (EN/FR i18n)
-│   ├── seed/             # Bundled 1,456-template / 31-department catalog JSON
+│   ├── seed/             # Bundled 1,560-template / 31-department catalog JSON
 │   └── scripts/          # Automated desktop verification suite (verify-desktop.cjs)
 ├── expo-app/             # Native iOS & Android mobile app (Expo SDK 52 / React Native 0.76)
 ├── docs/                 # PRD, architecture, technical specs, desktop blueprint, white paper, runbook
@@ -207,15 +207,19 @@ cp .env.example .env      # Configure database, auth, and server secrets (never 
 npm run dev               # Start full-stack Express + Vite server on port 3000
 npm run build             # Production Vite build
 npm run lint              # TypeScript type-check (tsc --noEmit)
-npm test                  # Run Vitest suite
+npm run i18n:audit        # Verify all 20 UI/SEO languages
+npm test                  # Run Vitest unit & catalog suites (auto-skips live DB E2E when DATABASE_URL is unset)
 ```
 
 ### Desktop Edition (`desktop-app/`)
+*Native SQLite prerequisite for local builds & CI:* **Python 3.11 + `setuptools`** (for `node-gyp` / `@electron/rebuild` compiling `better-sqlite3` under Node.js 22 / Electron 33).
+
 ```bash
 cd desktop-app
 npm install
-npm run verify            # Verify catalog, IPC channels, DOM IDs, i18n, AES-256-GCM & design checks
+npm run verify            # Verify 1,560-form catalog, auto-upgrade merge, IPC channels, DOM IDs, i18n & AES-256-GCM
 npm start                 # Launch Electron desktop app locally
+npm run rebuild           # Compile better-sqlite3 for Electron 33 ABI
 npm run dist:win          # Build Windows NSIS installer & portable .exe
 npm run dist:mac          # Build macOS .dmg & .zip
 npm run dist:linux        # Build Linux .AppImage & .deb
@@ -224,12 +228,16 @@ npm run dist:linux        # Build Linux .AppImage & .deb
 ### Mobile Edition (`expo-app/`)
 ```bash
 cd expo-app
-npm install
+npm install --legacy-peer-deps
 npm run typecheck         # TypeScript verification
 npm start                 # Launch Expo dev server
 npm run build:preview     # Build preview binaries via EAS
 npm run build:production  # Build store-ready binaries via EAS
 ```
+
+### GitHub Actions CI & Releases
+- `.github/workflows/ci.yml` — Runs on every push/PR to `main`/`master`: TypeScript check, Vitest catalog/security/unit suites, 20-language i18n audit, Vite production build, Desktop verification (`verify-desktop.cjs`), and Expo Mobile TypeScript check.
+- `.github/workflows/desktop-release.yml` — Builds signed/unsigned Windows (`.exe`), macOS (`.dmg`, `.zip`), and Linux (`.AppImage`, `.deb`) Desktop installers using Python 3.11 + `setuptools`, generates `SHA256SUMS.txt`, and publishes to GitHub Releases.
 
 ---
 

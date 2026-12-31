@@ -174,7 +174,7 @@ export default function HomeScreen() {
       },
       forms: {
         title: t('home.formsTitle'),
-        sub: '1,446+ offline-safe forms',
+        sub: '1,560+ offline-safe forms',
         route: '/(tabs)/forms',
         icon: (c) => <FileText color={c} size={20} />,
       },

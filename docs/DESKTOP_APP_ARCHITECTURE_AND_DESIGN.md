@@ -30,7 +30,7 @@
 
 ```text
 Launch (Splash Window: 560×390 frameless #0B2239)
-  └─ Seeds bundled SQLite DB (1,446+ forms / 31 depts) + checks Ed25519 license
+  └─ Seeds bundled SQLite DB (1,560 forms / 31 depts) + checks Ed25519 license
        ├─ First Launch? ──► 3-Step Offline Onboarding Wizard
        │                     (Hospital, Admin Email, LAN Toggle, 7-Day Sync Notice)
        └─ Returning User? ─► Split-Screen Login (44% Brand / 56% Auth)
@@ -68,7 +68,7 @@ Launch (Splash Window: 560×390 frameless #0B2239)
 
 ## 4. Offline Onboarding Guide & 7-Day Verification Rule
 
-1. **Day 1 — Install & Launch Offline**: Open OPES CDMS Desktop. The bundled SQLite database seeds all **1,446+ clinical forms** automatically without internet.
+1. **Day 1 — Install & Launch Offline**: Open OPES CDMS Desktop. The bundled SQLite database seeds all **1,560 clinical & hospital forms** automatically without internet.
 2. **Complete Onboarding Wizard**: Enter Hospital Name, Campus/Ward, Administrator Name, Administrator Email, and toggle **Local Network (LAN) Collaboration**. A random **6-digit pairing code** and cluster key are generated automatically.
 3. **Start Working Immediately**: Clinicians browse forms, save offline drafts, collaborate with nearby computers and mobile apps over hospital Wi-Fi, and print/export records.
 4. **7-Day Safety Check-In (`https://opescdms.com`)**:

@@ -866,11 +866,11 @@ export const CATALOG_PART_2: SeedTemplate[] = [
         {
           id: 'dnr-sigs',
           title: 'Authentication Signatures',
-          columns: 3,
+          columns: 2,
           fields: [
             {key: 'attending_sig', label: 'Attending Physician Signature', type: 'signature', required: true},
             {key: 'patient_surrogate_sig', label: 'Patient / Surrogate Signature', type: 'signature', required: true},
-            {key: 'witness_sig', label: 'Witness Signature', type: 'signature'},
+            {key: 'witness_sig', label: 'Witness Signature', type: 'signature', span: 2},
           ],
         },
       ],
@@ -909,11 +909,11 @@ export const CATALOG_PART_2: SeedTemplate[] = [
         {
           id: 'ama-sign',
           title: 'Acknowledgment & Witness Signatures',
-          columns: 3,
+          columns: 2,
           fields: [
             {key: 'patient_sig', label: 'Patient Signature (or Note Refused to Sign)', type: 'signature'},
             {key: 'md_sig', label: 'Attending Physician Signature', type: 'signature', required: true},
-            {key: 'witness_sig', label: 'Independent Witness Signature', type: 'signature', required: true},
+            {key: 'witness_sig', label: 'Independent Witness Signature', type: 'signature', span: 2, required: true},
           ],
         },
       ],

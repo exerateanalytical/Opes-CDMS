@@ -169,6 +169,25 @@ async function run() {
     assert.equal(db.isBundledTemplate('CUST-STUDIO-TEST'), false);
     assert.equal(db.deleteLocalTemplate('CUST-STUDIO-TEST', 'sec.marie').deleted, true);
 
+    // Upgrade-merge check: stale bundled timestamp refreshes bundled schema without clobbering custom templates
+    db.upsertLocalTemplate(
+      {
+        code: 'CUST-KEEP-ON-UPGRADE',
+        title: 'Custom Preserved Template',
+        departmentCode: 'FIN',
+        documentType: 'FORM',
+        pageSize: 'A4',
+        schemaJson: {sections: []},
+      },
+      'sec.marie',
+    );
+    db.setMeta('seed_exported_at', '2025-01-01T00:00:00.000Z');
+    const upgraded = db.seedIfEmpty(false);
+    assert.equal(upgraded.seeded, true, 'Stale seed_exported_at must trigger bundled schema refresh');
+    assert.ok(upgraded.templates >= 1560, 'Upgraded DB must retain all 1,560+ templates');
+    assert.ok(db.getTemplate('CUST-KEEP-ON-UPGRADE'), 'Custom templates must remain preserved across catalog upgrade');
+    db.deleteLocalTemplate('CUST-KEEP-ON-UPGRADE', 'sec.marie');
+
     // Remote custom template merge + safe staff directory (no PINs) verification
     const mergedCustom = db.mergeRemoteCustomTemplates([
       {

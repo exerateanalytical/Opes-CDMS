@@ -145,7 +145,7 @@ export default function FormsScreen() {
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Search 1,446+ clinical forms (SOAP, Lab, Consent)..."
+        placeholder="Search 1,560+ clinical forms (SOAP, Lab, Consent)..."
         placeholderTextColor={colors.textMuted}
         style={[
           styles.searchInput,

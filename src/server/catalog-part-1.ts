@@ -403,11 +403,11 @@ export const CATALOG_PART_1: SeedTemplate[] = [
         {
           id: 'who-sigs',
           title: 'Team Verification Signatures',
-          columns: 3,
+          columns: 2,
           fields: [
             {key: 'surgeon_sig', label: 'Operating Surgeon', type: 'signature', required: true},
             {key: 'ane_sig', label: 'Anesthesiologist', type: 'signature', required: true},
-            {key: 'or_nurse_sig', label: 'Circulating Nurse', type: 'signature', required: true},
+            {key: 'or_nurse_sig', label: 'Circulating Nurse', type: 'signature', span: 2, required: true},
           ],
         },
       ],

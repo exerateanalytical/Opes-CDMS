@@ -522,7 +522,7 @@ export default function App() {
   // Hospital Branding & Catalog Summary
   const [branding, setBranding] = useState<HospitalBranding>(() => readCachedBranding() ?? DEFAULT_BRANDING);
   const [catalogSummary, setCatalogSummary] = useState<CatalogSummaryCache>(
-    () => readCachedCatalogSummary() ?? {totalTemplates: 1446, byType: []},
+    () => readCachedCatalogSummary() ?? {totalTemplates: 1560, byType: []},
   );
 
   // Catalog & Records
@@ -1049,12 +1049,6 @@ export default function App() {
       const params = new URLSearchParams();
       if (selectedDept !== 'ALL') {
         params.set('department', selectedDept);
-      } else if (workspaceMode === 'admin') {
-        params.set('departments', ADMIN_OPS_DEPARTMENTS.join(','));
-      } else if (departments.length > 0) {
-        const nonPat = new Set<string>(NON_PATIENT_DEPARTMENTS);
-        const clinicalCodes = departments.map((d) => d.code).filter((c) => !nonPat.has(c));
-        if (clinicalCodes.length > 0) params.set('departments', clinicalCodes.join(','));
       }
       if (selectedType !== 'ALL') params.set('type', selectedType);
       if (favoritesOnly && favoriteCodes.length > 0) {
@@ -1082,8 +1076,7 @@ export default function App() {
         selectedType === 'ALL' &&
         !favoritesOnly &&
         !debouncedQuery &&
-        templatePage === 1 &&
-        workspaceMode === 'clinical'
+        templatePage === 1
       ) {
         cacheTemplates(data.templates);
       }
@@ -1099,7 +1092,7 @@ export default function App() {
         setLoadingTemplates(false);
       }
     }
-  }, [selectedDept, selectedType, favoritesOnly, favoriteCodes, debouncedQuery, templatePage, workspaceMode, departments]);
+  }, [selectedDept, selectedType, favoritesOnly, favoriteCodes, debouncedQuery, templatePage]);
 
   // Live abortable server-side AJAX search for Records view
   useEffect(() => {
@@ -3563,7 +3556,7 @@ export default function App() {
           onReplaySplash={() => setLoginSplashReplayNonce((n) => n + 1)}
           authError={authError}
           branding={branding}
-          totalTemplates={catalogSummary.totalTemplates || 1446}
+          totalTemplates={catalogSummary.totalTemplates || 1560}
           totalDepartments={departments.length || 31}
         />
         {loginSplashReplayNonce > 0 && (
@@ -3613,7 +3606,7 @@ export default function App() {
         formCode={publicFormCode}
         initialType={publicInitialType}
         branding={branding}
-        totalTemplates={catalogSummary.totalTemplates || 1446}
+        totalTemplates={catalogSummary.totalTemplates || 1560}
         totalDepartments={departments.length || 31}
         onNavigate={navigatePublic}
         onOpenLogin={() => navigatePublic('/login')}
@@ -3869,12 +3862,7 @@ export default function App() {
     if (closeMobile) setMobileMenuOpen(false);
   };
 
-  const visibleCatalogDepts = departments.filter((dept) => {
-    if (workspaceMode === 'admin') {
-      return (ADMIN_OPS_DEPARTMENTS as readonly string[]).includes(dept.code);
-    }
-    return !(NON_PATIENT_DEPARTMENTS as readonly string[]).includes(dept.code);
-  });
+  const visibleCatalogDepts = departments;
 
   const expandDesktopSidebar = () => {
     setSidebarCollapsed(false);
@@ -4389,7 +4377,7 @@ export default function App() {
             <div className="w-full max-w-[1600px] mx-auto">
               <DesktopAppView
                 isAdmin={isAdminRole}
-                totalTemplates={catalogSummary.totalTemplates || 1446}
+                totalTemplates={catalogSummary.totalTemplates || 1560}
                 totalDepartments={departments.length || 31}
               />
             </div>
@@ -4399,7 +4387,7 @@ export default function App() {
             <div className="w-full max-w-[1600px] mx-auto">
               <AboutView
                 branding={branding}
-                totalTemplates={catalogSummary.totalTemplates || 1446}
+                totalTemplates={catalogSummary.totalTemplates || 1560}
                 totalDepartments={departments.length || 31}
                 onOpenDesktop={() => navigateWorkspaceRoute('desktop-app')}
                 onOpenVerify={() => navigateWorkspaceRoute('verify')}
@@ -5729,7 +5717,7 @@ export default function App() {
         onClose={() => setCommandPaletteOpen(false)}
         patients={patientsList}
         documents={documents}
-        totalTemplates={catalogSummary.totalTemplates || 1446}
+        totalTemplates={catalogSummary.totalTemplates || 1560}
         careFlags={careFlags}
         onOpenOcrScanner={() => setOcrScanModalOpen(true)}
         onNavigate={(targetRoute) => {

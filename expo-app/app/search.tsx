@@ -123,7 +123,7 @@ export default function UnifiedSearchScreen() {
         <View style={[styles.card, {backgroundColor: colors.card, borderColor: colors.border}]}>
           <Text style={[styles.title, {color: colors.textPrimary}]}>Unified Hospital Search</Text>
           <Text style={[styles.meta, {color: colors.textSecondary}]}>
-            Type at least 2 characters to search across Patients, Ward Records, 1,446+ Clinical Forms, and DMS Vault files simultaneously.
+            Type at least 2 characters to search across Patients, Ward Records, 1,560+ Clinical Forms, and DMS Vault files simultaneously.
           </Text>
         </View>
       ) : loading ? (

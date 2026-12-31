@@ -307,7 +307,7 @@ export function createClinicalOcrRouter(): express.Router {
         }
       }
 
-      const {templates: allTemplates} = await listTemplates({status: 'PUBLISHED', limit: 250});
+      const {templates: allTemplates} = await listTemplates({status: 'ACTIVE', limit: 250});
       const recommended = pickRecommendedTemplates(
         allTemplates,
         extracted.documentType,
@@ -387,7 +387,7 @@ export function createClinicalOcrRouter(): express.Router {
 
       let template = await getTemplateByCode(templateCode);
       if (!template) {
-        const {templates: all} = await listTemplates({status: 'PUBLISHED', limit: 1});
+        const {templates: all} = await listTemplates({status: 'ACTIVE', limit: 1});
         template = all[0] ?? null;
       }
       if (!template) {

@@ -20,7 +20,7 @@ OPES CDMS **must NOT become a bloated EMR**. Its competitive moat is being the f
 
 | Persona | Primary Needs | Key Modules Used |
 | --- | --- | --- |
-| **Clinician (Physician / Nurse / Midwife)** | Fill structured forms rapidly, save drafts offline, submit/co-sign, run pre-sign quality checks, explain consents plainly. | Form Editor, Templates (1,446+), Co-Sign Queue, AI Pre-Sign Coach, Plain-Language Explainer, Mobile Bedside App |
+| **Clinician (Physician / Nurse / Midwife)** | Fill structured forms rapidly, save drafts offline, submit/co-sign, run pre-sign quality checks, explain consents plainly. | Form Editor, Templates (1,560), Co-Sign Queue, AI Pre-Sign Coach, Plain-Language Explainer, Mobile Bedside App |
 | **HIM / Medical Records Officer** | Deficiency tracking, legal holds, retention/cold-archive sweeps, ROI intake & redaction, accreditation binder assembly. | Compliance Hub, Audit Binders (ZIP/PDF), ROI & Redaction Studio, AI PII Scan, Retention Scheduler, Vault & OCR |
 | **Hospital Executive / Compliance Director** | Real-time completion KPIs, SLA breach trends, paper/cost impact, executive digests, tamper-evident audit proofs. | KPIs & Trends, TSA & Outbox, Executive Digest PDF, Policy & SOP Q&A, Admin Control Panel |
 | **External Referring Facility / Insurer / Attorney** | Open verified, passcode-protected referral packets or redacted ROI deliveries without creating an account. | Public Referral Portal (`?referral=`), Public ROI Delivery Portal (`?roi=`), QR Verification Portal |
@@ -32,7 +32,7 @@ OPES CDMS **must NOT become a bloated EMR**. Its competitive moat is being the f
 ## 3. Product Scope
 
 ### 3.1 In-Scope Core CDMS Capabilities (Active by Default)
-1. **Master Clinical Template Engine:** 1,446+ structured, bilingual templates across 31 departments (57,673+ form fields), A4/A5/3×A4/4×A4 long-book print layouts, custom Template Studio, hospital letterhead/watermarks/seals.
+1. **Master Clinical Template Engine:** 1,560 structured, bilingual templates across 31 departments (64,118+ form fields), A4/A5/3×A4/4×A4 long-book print layouts, custom Template Studio, hospital letterhead/watermarks/seals.
 2. **Document Lifecycle & Non-Repudiation:** `DRAFT → IN_REVIEW → FINALIZED → PRINTED / VOID`, mandatory co-sign, version diffs, legal holds, QR verification codes, **SHA-256 hash-chained PostgreSQL audit ledger**, and **OPES Native Ed25519 Timestamp Authority (TSA)**.
 3. **Self-Hosted Compliance & Portability Suite:**
    - Real binary **ZIP Accreditation Binders** (manifest + TSA cert + cover PDF + audit CSV + rendered PDFs + legal holds + version diffs + share logs).
@@ -88,7 +88,7 @@ Kept strictly disabled by default so OPES preserves its pure CDMS positioning:
 The project is **completed and production-ready** ONLY when all **6 completion gates** pass simultaneously:
 
 1. **Pure CDMS Web & Governance Complete (Current Node.js Reference):**
-   - All 110 PostgreSQL tables migrated, 1,446+ templates validated, all 6 optional EMR flags `false`, all 25+ test suites passing (`tsc --noEmit` = 0 errors, Vite build green, E2E concurrency/tamper/redaction/ZIP tests passing).
+   - All 110 PostgreSQL tables migrated, 1,560 templates validated, all 6 optional EMR flags `false`, all 26 test suites passing (`tsc --noEmit` = 0 errors, Vite build green, E2E concurrency/tamper/redaction/ZIP tests passing).
    - **Status:** ✅ **Complete (Verified in current workspace).**
 2. **Document-Governance AI Integrated End-to-End:**
    - All 6 governance tools + editor modal + Cmd+K route + tenant isolation + rate limiting + kill-switch + metadata-only audit logs + live Gemini verification.

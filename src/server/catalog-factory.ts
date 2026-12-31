@@ -113,11 +113,11 @@ function buildSpecialtySchema(
       {
         id: 'consent-sigs',
         title: 'Signatures & Witness Verification',
-        columns: 3,
+        columns: 2,
         fields: [
           {key: 'patient_sig', label: 'Patient / Guardian Signature', type: 'signature', required: true},
           {key: 'clinician_sig', label: 'Provider Signature', type: 'signature', required: true},
-          {key: 'witness_sig', label: 'Independent Witness Signature', type: 'signature', required: true},
+          {key: 'witness_sig', label: 'Independent Witness Signature', type: 'signature', span: 2, required: true},
         ],
       },
     ];
@@ -192,13 +192,13 @@ function buildSpecialtySchema(
       {
         id: 'ord-safety',
         title: 'Safety Screening & Execution Tracking',
-        columns: 3,
+        columns: 2,
         fields: [
           {key: 'chk_allergy', label: 'Allergies & drug/contrast interactions verified', type: 'checkbox'},
           {key: 'chk_renal', label: 'Renal / hepatic / weight dosing checked', type: 'checkbox'},
-          {key: 'chk_prep', label: 'Patient preparation / NPO / consent complete', type: 'checkbox'},
-          {key: 'special_instructions', label: 'Special Precautions, Transport or Specimen Handling', type: 'textarea', rows: 2, span: 3},
-          {key: 'ordering_sig', label: 'Ordering Provider Signature & License', type: 'signature', span: 2, required: true},
+          {key: 'chk_prep', label: 'Patient preparation / NPO / consent complete', type: 'checkbox', span: 2},
+          {key: 'special_instructions', label: 'Special Precautions, Transport or Specimen Handling', type: 'textarea', rows: 2, span: 2},
+          {key: 'ordering_sig', label: 'Ordering Provider Signature & License', type: 'signature', required: true},
           {key: 'executor_sig', label: 'Received / Completed By (Time & Initials)', type: 'signature'},
         ],
       },
@@ -265,9 +265,9 @@ function buildSpecialtySchema(
       {
         id: 'rx-sigs',
         title: 'Prescriber & Dispensing Verification',
-        columns: 3,
+        columns: 2,
         fields: [
-          {key: 'license_no', label: 'Prescriber License / Reg #', type: 'text', required: true},
+          {key: 'license_no', label: 'Prescriber License / Reg #', type: 'text', span: 2, required: true},
           {key: 'prescriber_sig', label: 'Prescriber Signature', type: 'signature', required: true},
           {key: 'pharmacist_sig', label: 'Dispensing Pharmacist Stamp', type: 'signature'},
         ],
