@@ -476,16 +476,27 @@
     const loadBackupMirrorStatus = async () => {
       const line = $('backupMirrorStatusLine');
       const clearBtn = $('backupMirrorClearBtn');
-      if (!line || !window.opesDesktop.getBackupMirrorConfig) return;
+      const dashBadge = $('dashBackupMirrorBadge');
+      if (!window.opesDesktop.getBackupMirrorConfig) return;
       try {
         const cfg = await window.opesDesktop.getBackupMirrorConfig();
+        const tr = hostApi && typeof hostApi.t === 'function' ? hostApi.t : null;
         if (cfg && cfg.mirrorDir) {
-          line.textContent = cfg.mirrorDir + (cfg.lastMirrorStatus ? ' · ' + cfg.lastMirrorStatus : '');
+          if (line) line.textContent = cfg.mirrorDir + (cfg.lastMirrorStatus ? ' · ' + cfg.lastMirrorStatus : '');
           if (clearBtn) clearBtn.classList.remove('hidden');
+          if (dashBadge) {
+            dashBadge.textContent = tr ? tr('dashMirrorActive') : 'Backup Mirror: Active';
+            dashBadge.title = cfg.mirrorDir;
+            dashBadge.classList.add('btn-sm-teal');
+          }
         } else {
-          const tr = hostApi && typeof hostApi.t === 'function' ? hostApi.t : null;
-          line.textContent = tr ? tr('backupMirrorNone') : 'No external mirror folder configured — snapshots saved locally only.';
+          if (line) line.textContent = tr ? tr('backupMirrorNone') : 'No external mirror folder configured — snapshots saved locally only.';
           if (clearBtn) clearBtn.classList.add('hidden');
+          if (dashBadge) {
+            dashBadge.textContent = tr ? tr('dashMirrorUnset') : 'Backup Mirror: Local Only';
+            dashBadge.title = '';
+            dashBadge.classList.remove('btn-sm-teal');
+          }
         }
       } catch {
         // non-fatal

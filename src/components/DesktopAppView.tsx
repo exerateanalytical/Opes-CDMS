@@ -184,12 +184,48 @@ export function DesktopAppView({
   const [verifying, setVerifying] = useState(false);
   const [verifyResult, setVerifyResult] = useState<VerifyVerdict | null>(null);
 
+  // Live compiled release binaries served from /api/v1/desktop/releases
+  const [releaseArtifacts, setReleaseArtifacts] = useState<
+    Array<{
+      filename: string;
+      label: string;
+      platform: 'windows' | 'macos' | 'linux';
+      arch: string;
+      sizeBytes: number;
+      downloadUrl: string;
+      sha256: string | null;
+    }>
+  >([]);
+  const [releaseChecksumsUrl, setReleaseChecksumsUrl] = useState<string | null>(null);
+
   useEffect(() => {
     fetch('/api/v1/desktop/public-key')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: PublicKeyInfo | null) => {
         if (data) setKeyInfo(data);
       })
+      .catch(() => {});
+    fetch('/api/v1/desktop/releases')
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            artifacts?: Array<{
+              filename: string;
+              label: string;
+              platform: 'windows' | 'macos' | 'linux';
+              arch: string;
+              sizeBytes: number;
+              downloadUrl: string;
+              sha256: string | null;
+            }>;
+            checksumsUrl?: string | null;
+          } | null,
+        ) => {
+          if (data?.artifacts) setReleaseArtifacts(data.artifacts);
+          if (data?.checksumsUrl) setReleaseChecksumsUrl(data.checksumsUrl);
+        },
+      )
       .catch(() => {});
   }, []);
 
@@ -228,13 +264,13 @@ export function DesktopAppView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.1.0'}.zip`;
+      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.0'}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
       setDownloadNote(
-        `Downloaded v${keyInfo?.desktopVersion || '1.1.0'} bundle with ${Number(tplCount).toLocaleString()} forms, offline onboarding wizard, LAN peer server, About & Contact page, and https://opescdms.com sync config.`,
+        `Downloaded v${keyInfo?.desktopVersion || '1.3.0'} bundle with ${Number(tplCount).toLocaleString()} forms, IT deployment helpers, LAN peer server, and https://opescdms.com sync config.`,
       );
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'Unable to download desktop package.');
@@ -636,6 +672,51 @@ export function DesktopAppView({
               </div>
             </section>
 
+            {releaseArtifacts.length > 0 && (
+              <section className="space-y-3 border-t border-slate-200 pt-7">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-navy">
+                      Standalone v{keyInfo?.desktopVersion || '1.3.0'} Installers (Ready to Download)
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      Self-contained hospital executables with bundled SQLite engine and all {totalTemplates.toLocaleString()} clinical forms — zero Node.js required on target PCs.
+                    </div>
+                  </div>
+                  {releaseChecksumsUrl && (
+                    <a
+                      href={releaseChecksumsUrl}
+                      download="SHA256SUMS.txt"
+                      className="text-xs font-mono font-semibold text-navy underline underline-offset-2"
+                    >
+                      Download SHA256SUMS.txt
+                    </a>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {releaseArtifacts.map((art) => (
+                    <a
+                      key={art.filename}
+                      href={art.downloadUrl}
+                      download={art.filename}
+                      className="flex flex-col justify-between gap-2 p-3.5 rounded-md border border-slate-300 bg-white hover:border-navy hover:bg-slate-50 transition-colors"
+                    >
+                      <div className="space-y-1">
+                        <div className="text-xs font-semibold text-navy">{art.label}</div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {(art.sizeBytes / (1024 * 1024)).toFixed(1)} MB · {art.arch}
+                        </div>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy">
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download</span>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-slate-200 pt-7">
               <div className="space-y-1 min-w-0">
                 <div className="text-sm font-semibold text-navy">Direct download link &amp; signed updates</div>
@@ -644,7 +725,7 @@ export function DesktopAppView({
                 </div>
                 <a
                   href="/api/v1/desktop/download"
-                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.1.0'}.zip`}
+                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.0'}.zip`}
                   className="block truncate font-mono text-xs text-teal-clinical hover:underline pt-1"
                 >
                   {directDownloadUrl}
@@ -653,7 +734,7 @@ export function DesktopAppView({
                   href="/downloads"
                   className="inline-block text-xs font-medium text-navy hover:underline pt-1"
                 >
-                  Native Installers (.exe, .dmg, .AppImage) &amp; SHA-256 Checksums →
+                  Native Installers (.exe, .zip, .AppImage) &amp; SHA-256 Checksums →
                 </a>
               </div>
               <button

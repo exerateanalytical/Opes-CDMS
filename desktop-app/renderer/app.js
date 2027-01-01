@@ -821,6 +821,25 @@ const I18N = {
     backupMirrorChooseBtn: 'Select Mirror Folder',
     toastIdleLocked: 'Station auto-locked after 10 minutes of inactivity. Sign in with your PIN.',
     toastTestPageReady: 'Opening printable diagnostic test page…',
+    allDepartmentsOpt: 'All departments',
+    densityCompactOpt: 'Compact',
+    densityComfortableOpt: 'Comfortable',
+    densitySpaciousOpt: 'Spacious',
+    marginNarrowOpt: 'Narrow',
+    marginNormalOpt: 'Normal',
+    marginWideOpt: 'Wide',
+    selectPresetOpt: 'Select preset…',
+    orientPortraitOpt: 'Portrait',
+    orientLandscapeOpt: 'Landscape',
+    setupIdleLockLabel: 'Auto-Lock',
+    idleMin5Opt: '5 min',
+    idleMin10Opt: '10 min',
+    idleMin15Opt: '15 min',
+    idleMin30Opt: '30 min',
+    idleDisabledOpt: 'Disabled',
+    dashMirrorActive: 'Backup Mirror: Active',
+    dashMirrorUnset: 'Backup Mirror: Local Only',
+    toastIdleTimeoutSaved: 'Workstation idle auto-lock timeout updated.',
   },
   fr: {
     tagline: 'Système de Gestion des Documents Cliniques',
@@ -1623,6 +1642,25 @@ const I18N = {
     backupMirrorChooseBtn: 'Choisir un dossier miroir',
     toastIdleLocked: 'Poste verrouillé automatiquement après 10 minutes d’inactivité.',
     toastTestPageReady: 'Ouverture de la page de test imprimable…',
+    allDepartmentsOpt: 'Tous les départements',
+    densityCompactOpt: 'Compact',
+    densityComfortableOpt: 'Confortable',
+    densitySpaciousOpt: 'Spacieux',
+    marginNarrowOpt: 'Étroites',
+    marginNormalOpt: 'Normales',
+    marginWideOpt: 'Larges',
+    selectPresetOpt: 'Choisir un préréglage…',
+    orientPortraitOpt: 'Portrait',
+    orientLandscapeOpt: 'Paysage',
+    setupIdleLockLabel: 'Verrouillage auto',
+    idleMin5Opt: '5 min',
+    idleMin10Opt: '10 min',
+    idleMin15Opt: '15 min',
+    idleMin30Opt: '30 min',
+    idleDisabledOpt: 'Désactivé',
+    dashMirrorActive: 'Miroir sauvegarde : Actif',
+    dashMirrorUnset: 'Miroir sauvegarde : Local seul',
+    toastIdleTimeoutSaved: 'Délai de verrouillage automatique mis à jour.',
   },
 };
 
@@ -7050,11 +7088,27 @@ function wireEventListeners() {
     showLoginGate();
   });
 
-  // 10-minute idle auto-lock for shared ward & reception stations (v1.3.0)
+  // Configurable idle auto-lock for shared ward & reception stations (v1.3.0, default 10 min)
   const IDLE_LOCK_MS = 10 * 60 * 1000;
   let idleLockTimer = null;
+  const getConfiguredIdleMs = () => {
+    try {
+      const saved = localStorage.getItem('opes_cdms_idle_lock_minutes');
+      if (saved !== null) {
+        const mins = Number(saved);
+        if (Number.isFinite(mins) && mins === 0) return 0;
+        if (Number.isFinite(mins) && mins >= 1 && mins <= 120) return mins * 60 * 1000;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return IDLE_LOCK_MS;
+  };
   const resetIdleAutoLock = () => {
     if (idleLockTimer) clearTimeout(idleLockTimer);
+    idleLockTimer = null;
+    const ms = getConfiguredIdleMs();
+    if (!ms) return;
     idleLockTimer = setTimeout(async () => {
       try {
         const gate = $('loginGateView');
@@ -7067,12 +7121,36 @@ function wireEventListeners() {
       } catch {
         // non-fatal
       }
-    }, IDLE_LOCK_MS);
+    }, ms);
   };
+  const idleSel = $('setupIdleTimeoutSelect');
+  if (idleSel) {
+    try {
+      const saved = localStorage.getItem('opes_cdms_idle_lock_minutes');
+      if (saved !== null && Array.from(idleSel.options).some((o) => o.value === saved)) {
+        idleSel.value = saved;
+      }
+    } catch {
+      // ignore
+    }
+    idleSel.addEventListener('change', () => {
+      try {
+        localStorage.setItem('opes_cdms_idle_lock_minutes', idleSel.value);
+      } catch {
+        // ignore
+      }
+      resetIdleAutoLock();
+      showToast(t('setupIdleLockLabel'), t('toastIdleTimeoutSaved'), 'ok');
+    });
+  }
   for (const evt of ['pointerdown', 'keydown', 'touchstart', 'scroll']) {
     window.addEventListener(evt, resetIdleAutoLock, {passive: true});
   }
   resetIdleAutoLock();
+
+  if ($('dashBackupMirrorBadge')) {
+    $('dashBackupMirrorBadge').addEventListener('click', () => switchPanel('audit'));
+  }
 
   // First-Run Hospital Setup Checklist & Printer/QR/VLAN Test Prints (v1.3.0)
   if ($('tabSetupBtn')) {

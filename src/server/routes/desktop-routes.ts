@@ -134,9 +134,13 @@ const DESKTOP_BUNDLE_FILES = [
   'package.json',
   'config.json',
   'README.md',
+  'HOSPITAL_DEPLOYMENT_GUIDE.md',
   'Install-OPES-CDMS-Windows.bat',
   'Install-OPES-CDMS-Mac.command',
   'install-opes-cdms-linux.sh',
+  'deploy-helpers/open-firewall-windows.ps1',
+  'deploy-helpers/open-firewall-linux.sh',
+  'deploy-helpers/preflight-check.cjs',
   'electron/main.cjs',
   'electron/preload.js',
   'electron/db.cjs',
@@ -215,6 +219,118 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
     }
   });
 
+  // List locally compiled desktop installers hosted by this server (desktop-app/release or /tmp/opes-desktop-release)
+  router.get('/api/v1/desktop/releases', desktopUpdatesLimiter, (_req, res) => {
+    const candidateDirs = [
+      path.resolve(process.cwd(), 'desktop-app', 'release'),
+      path.resolve(String(process.env['OPES_DESKTOP_LOCAL_RELEASE_DIR'] || '/tmp/opes-desktop-release')),
+    ];
+    const shaMap = new Map<string, string>();
+    let hasChecksums = false;
+    const seen = new Map<
+      string,
+      {
+        filename: string;
+        label: string;
+        platform: 'windows' | 'macos' | 'linux';
+        arch: string;
+        kind: string;
+        sizeBytes: number;
+        order: number;
+        downloadUrl: string;
+        sha256: string | null;
+      }
+    >();
+
+    for (const dir of candidateDirs) {
+      if (!fs.existsSync(dir)) continue;
+      const sumsFile = path.resolve(dir, 'SHA256SUMS.txt');
+      if (fs.existsSync(sumsFile)) {
+        hasChecksums = true;
+        try {
+          const lines = fs.readFileSync(sumsFile, 'utf8').split(/\r?\n/);
+          for (const line of lines) {
+            const m = line.trim().match(/^([a-f0-9]{64})\s+\*?(.+)$/i);
+            if (m && !shaMap.has(m[2])) shaMap.set(m[2], m[1].toLowerCase());
+          }
+        } catch {
+          // ignore unreadable checksum file
+        }
+      }
+      let entries: string[] = [];
+      try {
+        entries = fs.readdirSync(dir);
+      } catch {
+        continue;
+      }
+      for (const name of entries) {
+        if (seen.has(name)) continue;
+        if (!ALLOWED_RELEASE_FILENAME.test(name)) continue;
+        if (name.endsWith('.yml') || name.endsWith('.blockmap') || name === 'SHA256SUMS.txt') continue;
+        const full = path.resolve(dir, name);
+        let st: fs.Stats;
+        try {
+          st = fs.statSync(full);
+          if (!st.isFile() || st.size < 1024) continue;
+        } catch {
+          continue;
+        }
+        let platform: 'windows' | 'macos' | 'linux' = 'windows';
+        let label = name;
+        let arch = 'x64';
+        let kind = 'Installer';
+        let order = 50;
+        if (name.includes('-Setup-') && name.endsWith('.exe')) {
+          platform = 'windows';
+          label = 'Windows Setup (.exe · All-Users)';
+          kind = 'NSIS Installer';
+          order = 10;
+        } else if (name.includes('-Portable-') && name.endsWith('.exe')) {
+          platform = 'windows';
+          label = 'Windows Portable (.exe · Low-Spec / USB)';
+          kind = 'Portable';
+          order = 20;
+        } else if (name.endsWith('.dmg') || name.endsWith('.zip')) {
+          platform = 'macos';
+          arch = name.includes('arm64') ? 'arm64' : 'x64';
+          label =
+            arch === 'arm64'
+              ? `macOS Apple Silicon (${name.endsWith('.dmg') ? '.dmg' : '.zip'})`
+              : `macOS Intel (${name.endsWith('.dmg') ? '.dmg' : '.zip'})`;
+          kind = name.endsWith('.dmg') ? 'DMG' : 'App Bundle';
+          order = arch === 'arm64' ? 30 : 35;
+        } else if (name.endsWith('.AppImage') || name.endsWith('.deb')) {
+          platform = 'linux';
+          label = name.endsWith('.AppImage') ? 'Linux AppImage (x64)' : 'Linux Debian/Ubuntu (.deb)';
+          kind = name.endsWith('.AppImage') ? 'AppImage' : 'DEB';
+          order = name.endsWith('.AppImage') ? 40 : 45;
+        }
+        seen.set(name, {
+          filename: name,
+          label,
+          platform,
+          arch,
+          kind,
+          sizeBytes: st.size,
+          order,
+          downloadUrl: `/api/v1/desktop/updates/releases/${encodeURIComponent(name)}`,
+          sha256: null,
+        });
+      }
+    }
+
+    const artifacts = Array.from(seen.values())
+      .map((item) => ({...item, sha256: shaMap.get(item.filename) || null}))
+      .sort((a, b) => a.order - b.order || a.filename.localeCompare(b.filename));
+
+    res.json({
+      version: DESKTOP_APP_VERSION,
+      count: artifacts.length,
+      checksumsUrl: hasChecksums ? '/api/v1/desktop/updates/releases/SHA256SUMS.txt' : null,
+      artifacts,
+    });
+  });
+
   // electron-updater generic binary release feed (latest.yml, blockmaps, installers, SHA256SUMS.txt)
   router.get('/api/v1/desktop/updates/releases/:filename', desktopUpdatesLimiter, (req, res) => {
     const filename = path.basename(String(req.params['filename'] || '').trim());
@@ -232,6 +348,7 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
       if (localCandidate.startsWith(dir + path.sep) && fs.existsSync(localCandidate)) {
         if (filename.endsWith('.yml')) res.setHeader('Content-Type', 'text/yaml; charset=utf-8');
         else if (filename.endsWith('.txt')) res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        else res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
         res.sendFile(localCandidate);
         return;
       }

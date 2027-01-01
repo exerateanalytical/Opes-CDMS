@@ -460,6 +460,9 @@
                 <button type="button" id="dashQuickPaletteBtn" class="btn-sm" title="Quick Search (Ctrl+K)" data-i18n="quickPaletteBtn">
                   Quick Jump · Ctrl+K
                 </button>
+                <button type="button" id="dashBackupMirrorBadge" class="btn-sm" data-i18n="dashMirrorUnset">
+                  Backup Mirror: Local Only
+                </button>
                 <button type="button" id="dashQuickBackupBtn" class="btn-sm" data-i18n="quickBackupBtn">
                   Backup JSON
                 </button>
@@ -632,7 +635,7 @@
               </div>
               <div class="toolbar-controls">
                 <select id="deptFilter" class="dept-select" aria-label="Filter by department">
-                  <option value="">All departments</option>
+                  <option value="" data-i18n="allDepartmentsOpt">All departments</option>
                 </select>
                 <span id="deptFilterCountBadge" class="status-tag dept-count-badge" aria-live="polite">0</span>
                 <select id="docTypeFilter" class="type-select" aria-label="Filter by document type">
@@ -835,17 +838,17 @@
                 <label class="inline-ctrl">
                   <span data-i18n="printDensityLabel">Density</span>
                   <select id="editorPrintDensitySelect" class="type-select">
-                    <option value="compact">Compact</option>
-                    <option value="comfortable" selected>Comfortable</option>
-                    <option value="spacious">Spacious</option>
+                    <option value="compact" data-i18n="densityCompactOpt">Compact</option>
+                    <option value="comfortable" selected data-i18n="densityComfortableOpt">Comfortable</option>
+                    <option value="spacious" data-i18n="densitySpaciousOpt">Spacious</option>
                   </select>
                 </label>
                 <label class="inline-ctrl">
                   <span data-i18n="printMarginsLabel">Margins</span>
                   <select id="editorPrintMarginsSelect" class="type-select">
-                    <option value="narrow">Narrow</option>
-                    <option value="normal" selected>Normal</option>
-                    <option value="wide">Wide</option>
+                    <option value="narrow" data-i18n="marginNarrowOpt">Narrow</option>
+                    <option value="normal" selected data-i18n="marginNormalOpt">Normal</option>
+                    <option value="wide" data-i18n="marginWideOpt">Wide</option>
                   </select>
                 </label>
                 <label class="check-inline">
@@ -864,7 +867,7 @@
               <div id="editorPresetsBar" class="editor-presets-bar" role="region" aria-label="Local form-fill presets">
                 <span class="kv-label" data-i18n="fillPresetsLabel">Fill Presets:</span>
                 <select id="editorPresetSelect" class="type-select" aria-label="Select local fill preset">
-                  <option value="">Select preset…</option>
+                  <option value="" data-i18n="selectPresetOpt">Select preset…</option>
                 </select>
                 <button type="button" id="editorApplyPresetBtn" class="btn-sm" data-i18n="applyPresetBtn">Apply</button>
                 <input id="editorPresetNameInput" class="preset-name-input" type="text" maxlength="48" placeholder="Preset name (e.g. Pediatric Desk)" data-i18n-placeholder="presetNamePlaceholder" />
@@ -1293,9 +1296,9 @@
                   <div id="brandingPreviewControls" class="branding-preview-controls mb-12" role="group" aria-label="Preview print controls">
                     <span class="kv-label" data-i18n="previewControlsLabel">Print Layout:</span>
                     <select id="brandingPreviewDensity" class="type-select" aria-label="Preview print density">
-                      <option value="compact">Compact</option>
-                      <option value="comfortable" selected>Comfortable</option>
-                      <option value="spacious">Spacious</option>
+                      <option value="compact" data-i18n="densityCompactOpt">Compact</option>
+                      <option value="comfortable" selected data-i18n="densityComfortableOpt">Comfortable</option>
+                      <option value="spacious" data-i18n="densitySpaciousOpt">Spacious</option>
                     </select>
                     <label class="check-inline">
                       <input id="brandingPreviewHeaderCb" type="checkbox" checked />
@@ -1608,34 +1611,34 @@
                 <div>
                   <label for="studioDocType" data-i18n="lblStudioDocType">Document Type</label>
                   <select id="studioDocType">
-                    <option value="FORM">FORM</option>
-                    <option value="REPORT">REPORT</option>
-                    <option value="CERTIFICATE">CERTIFICATE</option>
-                    <option value="CONSENT">CONSENT</option>
-                    <option value="ORDER">ORDER</option>
-                    <option value="CHECKLIST">CHECKLIST</option>
-                    <option value="PRESCRIPTION">PRESCRIPTION</option>
-                    <option value="NOTE">NOTE</option>
-                    <option value="ASSESSMENT">ASSESSMENT</option>
-                    <option value="DISCHARGE">DISCHARGE</option>
+                    <option value="FORM" data-i18n="docTypeForm">Clinical Forms</option>
+                    <option value="REPORT" data-i18n="docTypeReport">Reports</option>
+                    <option value="CERTIFICATE" data-i18n="docTypeCertificate">Certificates</option>
+                    <option value="CONSENT" data-i18n="docTypeConsent">Consents</option>
+                    <option value="ORDER" data-i18n="docTypeOrder">Orders / Requisitions</option>
+                    <option value="CHECKLIST" data-i18n="docTypeChecklist">Checklists</option>
+                    <option value="PRESCRIPTION" data-i18n="docTypePrescription">Prescriptions</option>
+                    <option value="NOTE" data-i18n="docTypeNote">Clinical Notes</option>
+                    <option value="ASSESSMENT" data-i18n="docTypeAssessment">Assessments</option>
+                    <option value="DISCHARGE" data-i18n="docTypeDischarge">Discharge Summaries</option>
                   </select>
                 </div>
                 <div>
                   <label for="studioPageSize" data-i18n="lblStudioPageSize">Paper Size / Receipt Shape</label>
                   <select id="studioPageSize">
-                    <option value="A4">A4 Standard (210 × 297 mm)</option>
-                    <option value="A5">A5 Half-Page (148 × 210 mm)</option>
-                    <option value="A6">A6 Receipt / Voucher (105 × 148 mm)</option>
-                    <option value="LETTER">US Letter</option>
-                    <option value="THERMAL_80">Thermal Receipt 80mm Roll</option>
-                    <option value="THERMAL_58">Thermal Receipt 58mm Roll</option>
+                    <option value="A4" data-i18n="paperOptA4">A4 Standard (210 × 297 mm)</option>
+                    <option value="A5" data-i18n="paperOptA5">A5 Half-Page (148 × 210 mm)</option>
+                    <option value="A6" data-i18n="paperOptA6">A6 Receipt / Voucher (105 × 148 mm)</option>
+                    <option value="LETTER" data-i18n="paperOptLetter">US Letter</option>
+                    <option value="THERMAL_80" data-i18n="paperOptThermal80">Thermal Receipt 80mm Roll</option>
+                    <option value="THERMAL_58" data-i18n="paperOptThermal58">Thermal Receipt 58mm Roll</option>
                   </select>
                 </div>
                 <div>
                   <label for="studioOrientation" data-i18n="lblStudioOrientation">Orientation</label>
                   <select id="studioOrientation">
-                    <option value="PORTRAIT">Portrait</option>
-                    <option value="LANDSCAPE">Landscape</option>
+                    <option value="PORTRAIT" data-i18n="orientPortraitOpt">Portrait</option>
+                    <option value="LANDSCAPE" data-i18n="orientLandscapeOpt">Landscape</option>
                   </select>
                 </div>
                 <div>
@@ -1841,6 +1844,16 @@
                   <div class="row-sub" data-i18n="setupChecklistSub">Complete each step on every new computer before clinical rollout</div>
                 </div>
                 <div class="toolbar-controls">
+                  <label class="inline-ctrl">
+                    <span data-i18n="setupIdleLockLabel">Auto-Lock</span>
+                    <select id="setupIdleTimeoutSelect" class="type-select" aria-label="Shared station idle auto-lock timeout">
+                      <option value="5" data-i18n="idleMin5Opt">5 min</option>
+                      <option value="10" selected data-i18n="idleMin10Opt">10 min</option>
+                      <option value="15" data-i18n="idleMin15Opt">15 min</option>
+                      <option value="30" data-i18n="idleMin30Opt">30 min</option>
+                      <option value="0" data-i18n="idleDisabledOpt">Disabled</option>
+                    </select>
+                  </label>
                   <span id="setupChecklistProgress" class="status-tag">0 / 6</span>
                   <button type="button" id="setupPrintTestA4Btn" class="btn-sm btn-sm-primary" data-i18n="setupPrintTestA4Btn">Print A4 &amp; QR Test</button>
                   <button type="button" id="setupPrintTest80Btn" class="btn-sm" data-i18n="setupPrintTest80Btn">Print 80mm Test</button>

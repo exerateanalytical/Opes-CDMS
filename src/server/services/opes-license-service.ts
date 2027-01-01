@@ -23,7 +23,7 @@ export const DEFAULT_DESKTOP_SYNC_ENDPOINT = (
   .trim()
   .replace(/\/+$/, '');
 
-export const DESKTOP_APP_VERSION = '1.2.0';
+export const DESKTOP_APP_VERSION = '1.3.0';
 export const DESKTOP_MIN_SUPPORTED_VERSION = '1.0.0';
 export const DEFAULT_LICENSE_DAYS = 365;
 export const EXPIRY_WARNING_DAYS = 30;

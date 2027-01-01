@@ -1911,9 +1911,9 @@ async function run() {
     assert.ok(mainSrcAd.includes('opes:choose-backup-mirror-dir'), 'Missing backup mirror IPC in main.cjs');
     assert.ok(yApp.includes('const IDLE_LOCK_MS = 10 * 60 * 1000;'), 'Missing 10-min idle auto-lock in app.js');
     for (const id of [
-      'setupChecklistCard', 'setupChecklistGrid', 'setupChecklistProgress',
+      'setupChecklistCard', 'setupChecklistGrid', 'setupChecklistProgress', 'setupIdleTimeoutSelect',
       'setupPrintTestA4Btn', 'setupPrintTest80Btn', 'setupPrintVlanChecklistBtn',
-      'backupMirrorBar', 'backupMirrorChooseBtn', 'backupMirrorClearBtn',
+      'backupMirrorBar', 'backupMirrorChooseBtn', 'backupMirrorClearBtn', 'dashBackupMirrorBadge',
     ]) {
       assert.ok(yHtml.includes(`id="${id}"`), `Missing v1.3.0 DOM id="${id}"`);
     }
@@ -1929,6 +1929,8 @@ async function run() {
       'paperOptA4', 'paperOptA5', 'paperOptA6', 'paperOptLetter', 'paperOptThermal80', 'paperOptThermal58',
       'staffAllRolesOpt', 'setupChecklistHeading', 'setupPrintTestA4Btn', 'setupPrintTest80Btn',
       'setupPrintVlanChecklistBtn', 'backupMirrorLabel', 'backupMirrorChooseBtn', 'toastIdleLocked',
+      'allDepartmentsOpt', 'densityCompactOpt', 'marginNarrowOpt', 'selectPresetOpt',
+      'orientPortraitOpt', 'setupIdleLockLabel', 'dashMirrorActive', 'dashMirrorUnset',
     ]) {
       assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (ad): ${k}`);
       assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (ad): ${k}`);

@@ -60,7 +60,18 @@ interface ComparisonRow {
   bestFor: string;
 }
 
-const DESKTOP_VERSION = '1.1.0';
+interface BuiltReleaseArtifact {
+  filename: string;
+  label: string;
+  platform: 'windows' | 'macos' | 'linux';
+  arch: string;
+  kind: string;
+  sizeBytes: number;
+  downloadUrl: string;
+  sha256: string | null;
+}
+
+const DESKTOP_VERSION = '1.3.0';
 const GITHUB_RELEASES_URL = 'https://github.com/exerateanalytical/Opes-CDMS/releases';
 const GITHUB_WORKFLOW_URL =
   'https://github.com/exerateanalytical/Opes-CDMS/actions/workflows/desktop-release.yml';
@@ -425,6 +436,25 @@ export function PublicDownloadsView({
   const [activeTab, setActiveTab] = useState<DownloadsSectionTab>('all');
   const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [builtArtifacts, setBuiltArtifacts] = useState<BuiltReleaseArtifact[]>([]);
+  const [checksumsUrl, setChecksumsUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/v1/desktop/releases')
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            artifacts?: BuiltReleaseArtifact[];
+            checksumsUrl?: string | null;
+          } | null,
+        ) => {
+          if (data?.artifacts) setBuiltArtifacts(data.artifacts);
+          if (data?.checksumsUrl) setChecksumsUrl(data.checksumsUrl);
+        },
+      )
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -541,6 +571,40 @@ export function PublicDownloadsView({
                 </div>
 
                 <div className="space-y-3 pt-2 border-t border-slate-200">
+                  {builtArtifacts.length > 0 && (
+                    <div className="space-y-2 pb-1">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider text-slate-600">
+                        <span>Ready-to-Install v{DESKTOP_VERSION} Binaries (Direct Download)</span>
+                        {checksumsUrl && (
+                          <a
+                            href={checksumsUrl}
+                            download="SHA256SUMS.txt"
+                            className="text-navy underline underline-offset-2 normal-case font-semibold"
+                          >
+                            SHA256SUMS.txt
+                          </a>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {builtArtifacts.map((art) => (
+                          <a
+                            key={art.filename}
+                            href={art.downloadUrl}
+                            download={art.filename}
+                            className="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-slate-300 bg-slate-50 hover:border-navy hover:bg-white transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-navy truncate">{art.label}</div>
+                              <div className="text-[11px] font-mono text-slate-500">
+                                {(art.sizeBytes / (1024 * 1024)).toFixed(1)} MB · {art.arch}
+                              </div>
+                            </div>
+                            <Download className="w-4 h-4 text-navy shrink-0" strokeWidth={1.75} />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2.5">
                     <a
                       href="/api/v1/desktop/download"
@@ -555,7 +619,7 @@ export function PublicDownloadsView({
                       rel="noopener noreferrer"
                       className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md border border-slate-300 bg-white text-navy text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap"
                     >
-                      <span>Installers (.exe / .dmg / .AppImage)</span>
+                      <span>GitHub Releases</span>
                       <ExternalLink className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />
                     </a>
                   </div>
