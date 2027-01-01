@@ -198,7 +198,7 @@
       ].filter(Boolean);
       if (licBits.length) {
         const lEl = document.createElement('div');
-        lEl.className = 'lh-license-line mono';
+        lEl.className = 'lh-license-line';
         lEl.textContent = licBits.join('  |  ');
         topLine.appendChild(lEl);
       }
@@ -207,12 +207,12 @@
       const metaStrip = document.createElement('div');
       metaStrip.className = 'lh-centered-meta-strip';
       const metaLeft = document.createElement('div');
-      metaLeft.className = 'mono';
+      metaLeft.className = '';
       metaLeft.textContent = `${m.templateCode || ''} · v${m.version || '1.0'} · ${m.departmentCode || 'GEN'}`;
       metaStrip.appendChild(metaLeft);
       if (m.copyStamp && m.copyStamp !== 'NONE') {
         const stamp = document.createElement('span');
-        stamp.className = 'paper-copy-stamp mono';
+        stamp.className = 'paper-copy-stamp';
         stamp.textContent = m.copyStamp;
         metaStrip.appendChild(stamp);
       }
@@ -272,7 +272,7 @@
     }
     if ((b.mohLicenseNumber || b.authorizationNumber) && !isThermal) {
       const lic = document.createElement('div');
-      lic.className = 'lh-license-line mono';
+      lic.className = 'lh-license-line';
       lic.textContent = [
         b.mohLicenseNumber ? `MOH Lic: ${b.mohLicenseNumber}` : '',
         b.authorizationNumber ? `Auth: ${b.authorizationNumber}` : '',
@@ -287,7 +287,7 @@
     const right = document.createElement('div');
     right.className = 'lh-meta-right';
     const metaLines = document.createElement('div');
-    metaLines.className = 'lh-meta-lines mono';
+    metaLines.className = 'lh-meta-lines';
     const rows = [
       m.templateCode ? `Form: ${m.templateCode} (v${m.version || '1.0'})` : '',
       m.uid ? `UID: ${m.uid}` : '',
@@ -301,7 +301,7 @@
     }
     if (m.copyStamp && m.copyStamp !== 'NONE') {
       const st = document.createElement('div');
-      st.className = 'paper-copy-stamp mono';
+      st.className = 'paper-copy-stamp';
       st.textContent = m.copyStamp;
       metaLines.appendChild(st);
     }
@@ -382,7 +382,7 @@
       sealImg.alt = 'Official Hospital Seal';
       sealWrap.appendChild(sealImg);
       const cap = document.createElement('span');
-      cap.className = 'mono';
+      cap.className = '';
       cap.textContent = 'OFFICIAL SEAL';
       sealWrap.appendChild(cap);
       box.appendChild(sealWrap);

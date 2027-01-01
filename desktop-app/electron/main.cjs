@@ -468,6 +468,16 @@ function registerIpc() {
     return false;
   }
 
+  function assertAdminAccess(actionLabel) {
+    const existingStaff = localDb.listLocalStaff();
+    if (existingStaff.length === 0) return; // allow initial onboarding setup
+    if (!isStaffAdmin()) {
+      throw new Error(
+        `Administrator, Medical Director, or IT Admin role is required to ${actionLabel}.`,
+      );
+    }
+  }
+
   ipcMain.handle('opes:list-staff', () => localDb.listLocalStaff());
   ipcMain.handle('opes:list-staff-directory', () => localDb.listCombinedStaffDirectory());
 
@@ -1060,6 +1070,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('opes:import-backup', async () => {
+    assertAdminAccess('restore or import offline backups');
     const result = await dialog.showOpenDialog(mainWindow, {
       title: 'Restore Offline Local Database Backup',
       filters: [{name: 'OPES Offline Backup', extensions: ['json']}],
@@ -1076,8 +1087,54 @@ function registerIpc() {
     };
   });
 
-  // ─── v1.4.0 Scheduled AES-256-GCM Encrypted Backups & One-Click Restore ────
+  // ─── v1.3.0 Scheduled AES-256-GCM Encrypted Backups + NAS/USB Mirror Path ─
   const getEncryptedBackupsDir = () => path.join(app.getPath('userData'), 'encrypted-backups');
+  const getBackupMirrorConfigPath = () => path.join(app.getPath('userData'), 'backup-mirror.json');
+  const readBackupMirrorConfig = () => {
+    try {
+      const p = getBackupMirrorConfigPath();
+      if (!fs.existsSync(p)) return {mirrorDir: '', lastMirroredAt: '', lastMirrorStatus: ''};
+      const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+      return {
+        mirrorDir: String(parsed.mirrorDir || ''),
+        lastMirroredAt: String(parsed.lastMirroredAt || ''),
+        lastMirrorStatus: String(parsed.lastMirrorStatus || ''),
+      };
+    } catch {
+      return {mirrorDir: '', lastMirroredAt: '', lastMirrorStatus: ''};
+    }
+  };
+  const writeBackupMirrorConfig = (cfg) => {
+    fs.writeFileSync(getBackupMirrorConfigPath(), JSON.stringify(cfg, null, 2), 'utf8');
+    return cfg;
+  };
+  const mirrorSnapshotToExternalDir = (snapshotResult) => {
+    const cfg = readBackupMirrorConfig();
+    if (!cfg.mirrorDir || !snapshotResult || !snapshotResult.fileName) return {mirrored: false};
+    try {
+      const src = path.join(getEncryptedBackupsDir(), path.basename(snapshotResult.fileName));
+      if (!fs.existsSync(src)) return {mirrored: false, error: 'Snapshot file missing'};
+      if (!fs.existsSync(cfg.mirrorDir)) {
+        const next = {...cfg, lastMirrorStatus: 'Mirror drive not reachable'};
+        writeBackupMirrorConfig(next);
+        return {mirrored: false, error: next.lastMirrorStatus};
+      }
+      const dest = path.join(cfg.mirrorDir, path.basename(snapshotResult.fileName));
+      fs.copyFileSync(src, dest);
+      const next = {
+        ...cfg,
+        lastMirroredAt: new Date().toISOString(),
+        lastMirrorStatus: `Mirrored ${path.basename(snapshotResult.fileName)}`,
+      };
+      writeBackupMirrorConfig(next);
+      return {mirrored: true, destPath: dest};
+    } catch (err) {
+      const next = {...cfg, lastMirrorStatus: `Mirror error: ${err.message || err}`};
+      writeBackupMirrorConfig(next);
+      return {mirrored: false, error: next.lastMirrorStatus};
+    }
+  };
+
   const runDueEncryptedBackupCheck = () => {
     try {
       if (!localDb) return;
@@ -1086,7 +1143,8 @@ function registerIpc() {
       const lastMs = cfg.lastBackupAt ? Date.parse(cfg.lastBackupAt) : 0;
       const intervalMs = cfg.intervalHours * 3600 * 1000;
       if (!lastMs || Date.now() - lastMs >= intervalMs) {
-        localDb.createEncryptedBackupSnapshot(getEncryptedBackupsDir(), 'scheduler@local', 'SCHEDULED');
+        const snap = localDb.createEncryptedBackupSnapshot(getEncryptedBackupsDir(), 'scheduler@local', 'SCHEDULED');
+        mirrorSnapshotToExternalDir(snap);
       }
     } catch {
       // Non-fatal background backup tick failure
@@ -1097,15 +1155,38 @@ function registerIpc() {
   if (typeof encBackupTimer.unref === 'function') encBackupTimer.unref();
 
   ipcMain.handle('opes:enc-backups-list', () => localDb.listEncryptedBackupSnapshots(getEncryptedBackupsDir()));
-  ipcMain.handle('opes:enc-backup-config-save', (_evt, patch = {}) =>
-    localDb.saveEncryptedBackupConfig(patch || {}, getActiveActorId()),
-  );
-  ipcMain.handle('opes:enc-backup-create-now', () =>
-    localDb.createEncryptedBackupSnapshot(getEncryptedBackupsDir(), getActiveActorId(), 'MANUAL'),
-  );
-  ipcMain.handle('opes:enc-backup-restore', (_evt, fileName) =>
-    localDb.restoreEncryptedBackupSnapshot(getEncryptedBackupsDir(), fileName, getActiveActorId()),
-  );
+  ipcMain.handle('opes:enc-backup-config-save', (_evt, patch = {}) => {
+    assertAdminAccess('change backup schedule settings');
+    return localDb.saveEncryptedBackupConfig(patch || {}, getActiveActorId());
+  });
+  ipcMain.handle('opes:enc-backup-create-now', () => {
+    const snap = localDb.createEncryptedBackupSnapshot(getEncryptedBackupsDir(), getActiveActorId(), 'MANUAL');
+    const mirror = mirrorSnapshotToExternalDir(snap);
+    return {...snap, mirror};
+  });
+  ipcMain.handle('opes:enc-backup-restore', (_evt, fileName) => {
+    assertAdminAccess('restore encrypted backup snapshots');
+    return localDb.restoreEncryptedBackupSnapshot(getEncryptedBackupsDir(), fileName, getActiveActorId());
+  });
+  ipcMain.handle('opes:get-backup-mirror-config', () => readBackupMirrorConfig());
+  ipcMain.handle('opes:choose-backup-mirror-dir', async () => {
+    assertAdminAccess('configure the NAS or USB backup mirror path');
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select NAS Share or USB Backup Mirror Folder',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (result.canceled || !result.filePaths[0]) return {canceled: true, config: readBackupMirrorConfig()};
+    const next = writeBackupMirrorConfig({
+      mirrorDir: result.filePaths[0],
+      lastMirroredAt: readBackupMirrorConfig().lastMirroredAt,
+      lastMirrorStatus: 'Mirror folder ready',
+    });
+    return {canceled: false, config: next};
+  });
+  ipcMain.handle('opes:clear-backup-mirror-dir', () => {
+    assertAdminAccess('clear the NAS or USB backup mirror path');
+    return writeBackupMirrorConfig({mirrorDir: '', lastMirroredAt: '', lastMirrorStatus: 'Mirror disabled'});
+  });
 
   ipcMain.handle('opes:export-document-pdf', async (_evt, payload = {}) => {
     const chosenSize = String(payload.paperSize || 'A4');
@@ -1486,6 +1567,7 @@ function registerIpc() {
   ipcMain.handle('opes:get-branding', () => localDb.getHospitalBranding());
 
   ipcMain.handle('opes:save-branding', (_evt, patch = {}) => {
+    assertAdminAccess('change hospital branding, logo, seal, or letterhead settings');
     const saved = localDb.saveHospitalBranding(patch || {}, getActiveActorId());
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('opes:branding-updated', saved);

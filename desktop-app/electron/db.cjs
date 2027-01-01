@@ -159,11 +159,29 @@ function resolveSeedPath(appRoot) {
   return null;
 }
 
+function parseSeedJsonSafe(raw, seedPath) {
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    const byteLen = Buffer.byteLength(raw, 'utf8');
+    const trimmed = String(raw || '').trimEnd();
+    const onMiBBoundary = byteLen > 0 && byteLen % (1024 * 1024) === 0;
+    const truncated = onMiBBoundary || !trimmed.endsWith('}');
+    const reason = truncated
+      ? `Seed catalog appears truncated (${byteLen.toLocaleString('en-US')} bytes${onMiBBoundary ? ', exact MiB boundary' : ''}). Restore the complete templates-catalog.json file before seeding.`
+      : `Seed catalog JSON is malformed (${err.message}).`;
+    const wrapped = new Error(`[OPES-SEED] ${reason} Path: ${seedPath}`);
+    wrapped.code = truncated ? 'SEED_JSON_TRUNCATED' : 'SEED_JSON_INVALID';
+    wrapped.cause = err;
+    throw wrapped;
+  }
+}
+
 function readSeedPayload(appRoot) {
   const seedPath = resolveSeedPath(appRoot);
   if (!seedPath) return null;
   const raw = fs.readFileSync(seedPath, 'utf8');
-  return {seedPath, payload: JSON.parse(raw)};
+  return {seedPath, payload: parseSeedJsonSafe(raw, seedPath)};
 }
 
 function verifyChainRows(rows) {

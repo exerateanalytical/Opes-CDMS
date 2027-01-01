@@ -104,8 +104,17 @@
   // ─── 1. Global Presence Strip, Sound Controls & Connected Computers Drawer ─
   function updateSoundButtons() {
     const muted = window.OpesSoundEngine ? window.OpesSoundEngine.isMuted() : false;
+    const isFr = document.documentElement && document.documentElement.lang === 'fr';
     const btn = $('soundToggleBtn');
-    if (btn) btn.textContent = muted ? 'Sound: Muted' : 'Sound: On';
+    if (btn) {
+      btn.textContent = muted
+        ? isFr
+          ? 'Son : Coupé'
+          : 'Sound: Muted'
+        : isFr
+          ? 'Son : Activé'
+          : 'Sound: On';
+    }
   }
 
   function renderConnectedPeersUI(peers, lanInfo) {
@@ -152,14 +161,14 @@
       const name = document.createElement('strong');
       name.textContent = p.deviceName || 'Hospital Workstation';
       const badge = document.createElement('span');
-      badge.className = 'status-tag ok mono';
+      badge.className = 'status-tag ok';
       badge.textContent = 'CONNECTED';
       head.appendChild(name);
       head.appendChild(badge);
       card.appendChild(head);
 
       const meta = document.createElement('div');
-      meta.className = 'row-sub mono mt-6';
+      meta.className = 'row-sub mt-6';
       meta.textContent = `${p.address}:${p.syncPort} · ${p.hospitalName || 'Hospital LAN'}`;
       card.appendChild(meta);
 
@@ -327,6 +336,63 @@
     };
   }
 
+  function sanitizeBrandingImportJson(rawObj) {
+    if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) {
+      return {valid: false, error: 'Branding JSON must be an object.'};
+    }
+    const textKeys = [
+      'hospitalName', 'hospitalTagline', 'addressLine1', 'addressLine2', 'cityCountry',
+      'phonePrimary', 'phoneEmergency', 'email', 'website', 'mohLicenseNumber',
+      'authorizationNumber', 'regionalDelegation', 'healthDistrict', 'footerDisclaimer',
+      'directorName', 'directorTitle', 'defaultDirectorName', 'defaultDirectorTitle',
+    ];
+    const clean = {};
+    let hasKnownField = false;
+    for (const k of textKeys) {
+      if (Object.prototype.hasOwnProperty.call(rawObj, k) && typeof rawObj[k] === 'string') {
+        clean[k] = rawObj[k].slice(0, 300);
+        hasKnownField = true;
+      }
+    }
+    if (typeof rawObj.headerLayout === 'string') {
+      const lay = rawObj.headerLayout.toUpperCase();
+      clean.headerLayout = ['CLASSIC', 'CENTERED', 'MINIMAL'].includes(lay) ? lay : 'CLASSIC';
+      hasKnownField = true;
+    }
+    if (typeof rawObj.primaryColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawObj.primaryColor.trim())) {
+      clean.primaryColor = rawObj.primaryColor.trim();
+      hasKnownField = true;
+    }
+    if (typeof rawObj.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawObj.accentColor.trim())) {
+      clean.accentColor = rawObj.accentColor.trim();
+      hasKnownField = true;
+    }
+    if (typeof rawObj.showWatermark === 'boolean') {
+      clean.showWatermark = rawObj.showWatermark;
+      hasKnownField = true;
+    }
+    if (rawObj.watermarkOpacity !== undefined && rawObj.watermarkOpacity !== null) {
+      const num = Number(rawObj.watermarkOpacity);
+      if (Number.isFinite(num)) {
+        clean.watermarkOpacity = Math.max(0.02, Math.min(0.25, num));
+        hasKnownField = true;
+      }
+    }
+    for (const imgKey of ['logoDataUrl', 'officialSealDataUrl', 'watermarkDataUrl', 'directorSignatureDataUrl']) {
+      if (Object.prototype.hasOwnProperty.call(rawObj, imgKey) && typeof rawObj[imgKey] === 'string') {
+        const val = rawObj[imgKey].trim();
+        if (!val || /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,/i.test(val)) {
+          clean[imgKey] = val;
+          hasKnownField = true;
+        }
+      }
+    }
+    if (!hasKnownField) {
+      return {valid: false, error: 'JSON file contains no valid hospital branding fields.'};
+    }
+    return {valid: true, branding: clean};
+  }
+
   function populateBrandingForm(b) {
     brandingDraft = Object.assign({}, b || {});
     const setVal = (id, v) => {
@@ -383,25 +449,77 @@
     renderBrandingLivePreview();
   }
 
+  function readSharedPrintPrefs() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('opes_print_prefs_v1') || '{}');
+      return {
+        density: ['compact', 'comfortable', 'spacious'].includes(raw.density) ? raw.density : 'comfortable',
+        margins: ['narrow', 'normal', 'wide'].includes(raw.margins) ? raw.margins : 'normal',
+        showHeader: raw.showHeader !== false,
+        showWatermark: raw.showWatermark !== false,
+        showFooter: raw.showFooter !== false,
+      };
+    } catch {
+      return {density: 'comfortable', margins: 'normal', showHeader: true, showWatermark: true, showFooter: true};
+    }
+  }
+
+  function writeSharedPrintPrefs(partial) {
+    const next = Object.assign({}, readSharedPrintPrefs(), partial || {});
+    try {
+      localStorage.setItem('opes_print_prefs_v1', JSON.stringify(next));
+      window.dispatchEvent(new CustomEvent('opes-print-prefs-changed', {detail: next}));
+    } catch {
+      // ignore storage errors
+    }
+    return next;
+  }
+
   function renderBrandingLivePreview() {
     const mount = $('brandingLivePreview');
     if (!mount || !window.OpesPaperEngine) return;
     const b = readBrandingFromForm();
+    const prefs = readSharedPrintPrefs();
+
+    if ($('brandingPreviewDensity')) $('brandingPreviewDensity').value = prefs.density;
+    if ($('brandingPreviewHeaderCb')) $('brandingPreviewHeaderCb').checked = prefs.showHeader;
+    if ($('brandingPreviewWatermarkCb')) $('brandingPreviewWatermarkCb').checked = prefs.showWatermark;
+    if ($('brandingPreviewFooterCb')) $('brandingPreviewFooterCb').checked = prefs.showFooter;
+
+    mount.classList.remove(
+      'sheet-density-compact',
+      'sheet-density-comfortable',
+      'sheet-density-spacious',
+      'sheet-margin-narrow',
+      'sheet-margin-normal',
+      'sheet-margin-wide',
+    );
+    mount.classList.add('sheet-density-' + prefs.density, 'sheet-margin-' + prefs.margins);
+
+    if ($('brandingPreviewStatus')) {
+      const opPct = Math.round((Number(b.watermarkOpacity) || 0.08) * 100);
+      $('brandingPreviewStatus').textContent = `${b.headerLayout || 'CLASSIC'} · ${b.primaryColor || '#073656'} · ${opPct}%`;
+    }
+
     mount.textContent = '';
     window.OpesPaperEngine.applyBrandingTheme(mount, b);
 
-    const wm = window.OpesPaperEngine.buildWatermarkElement(b);
-    if (wm) mount.appendChild(wm);
+    if (prefs.showWatermark && b.showWatermark !== false) {
+      const wm = window.OpesPaperEngine.buildWatermarkElement(b);
+      if (wm) mount.appendChild(wm);
+    }
 
-    const lh = window.OpesPaperEngine.buildBrandedLetterhead(b, {
-      templateCode: 'CLIN-ADM-001',
-      version: '2.0',
-      departmentCode: 'MED',
-      uid: 'DOC-2026-PREVIEW',
-      status: 'FINALIZED',
-      copyStamp: 'ORIGINAL',
-    });
-    mount.appendChild(lh);
+    if (prefs.showHeader) {
+      const lh = window.OpesPaperEngine.buildBrandedLetterhead(b, {
+        templateCode: 'CLIN-ADM-001',
+        version: '2.0',
+        departmentCode: 'MED',
+        uid: 'DOC-2026-PREVIEW',
+        status: 'FINALIZED',
+        copyStamp: 'ORIGINAL',
+      });
+      mount.appendChild(lh);
+    }
 
     const banner = document.createElement('div');
     banner.className = 'paper-doc-banner';
@@ -409,7 +527,7 @@
     bTitle.className = 'paper-doc-banner-title';
     bTitle.textContent = 'Sample Clinical Admission & Consent Form';
     const bCode = document.createElement('span');
-    bCode.className = 'paper-doc-banner-badge mono';
+    bCode.className = 'paper-doc-banner-badge';
     bCode.textContent = 'A4 · OFFICIAL';
     banner.appendChild(bTitle);
     banner.appendChild(bCode);
@@ -455,7 +573,7 @@
       if (dirBlock) mount.appendChild(dirBlock);
     }
 
-    if (b.footerDisclaimer) {
+    if (prefs.showFooter && b.footerDisclaimer) {
       const ft = document.createElement('div');
       ft.className = 'a4-footer';
       const sp = document.createElement('span');
@@ -472,6 +590,7 @@
 
   // ─── 4. Receipts, Proforma & Quotations Hub (Pure CDMS Document Templates) ─
   let activeReceiptFilter = 'ALL';
+  let activeReceiptStatusFilter = 'ALL';
 
   function extractDocAmount(doc) {
     if (!doc) return null;
@@ -519,9 +638,200 @@
     return 'RECEIPT';
   }
 
+  function getReceiptPrefs() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('opes_receipt_prefs_v1') || '{}');
+      const currency = ['XAF', 'USD', 'EUR', 'GBP', 'NGN', 'GHS'].includes(raw.currency) ? raw.currency : 'XAF';
+      const taxRate = Math.max(0, Math.min(50, Number(raw.taxRate || 0) || 0));
+      return {currency, taxRate};
+    } catch {
+      return {currency: 'XAF', taxRate: 0};
+    }
+  }
+
+  function computeReceiptTaxSummary(totalAmount, taxRate, currency) {
+    const total = Number(totalAmount || 0) || 0;
+    const rate = Math.max(0, Math.min(50, Number(taxRate || 0) || 0));
+    const cur = String(currency || 'XAF').toUpperCase();
+    const taxAmount = Math.round(total * (rate / 100) * 100) / 100;
+    return {
+      currency: cur,
+      taxRate: rate,
+      total,
+      taxAmount,
+      formattedTotal: total.toLocaleString(undefined, {maximumFractionDigits: 2}) + ' ' + cur,
+      formattedTax: taxAmount.toLocaleString(undefined, {maximumFractionDigits: 2}) + ' ' + cur,
+    };
+  }
+
+  let receiptSettingsWired = false;
+  let lastFilteredFinancialDocs = [];
+
+  function buildReceiptsLedgerCsvRows(docs, currency, amountFn) {
+    const cur = String(currency || 'XAF').toUpperCase();
+    return (Array.isArray(docs) ? docs : []).map((d) => {
+      const amt = typeof amountFn === 'function' ? amountFn(d) : null;
+      return [
+        String((d && d.uid) || ''),
+        String((d && d.template_code) || ''),
+        String((d && d.title) || ''),
+        String((d && d.patient_name) || ''),
+        String((d && d.patient_mrn) || ''),
+        String((d && d.status) || 'DRAFT'),
+        cur,
+        amt !== null && Number.isFinite(amt) ? String(amt) : '',
+        String((d && d.updated_at) || ''),
+      ];
+    });
+  }
+
+  function printDailyReceiptsSummary() {
+    const docs = Array.isArray(lastFilteredFinancialDocs) ? lastFilteredFinancialDocs : [];
+    const tr = hostApi && typeof hostApi.t === 'function' ? hostApi.t : (k) => k;
+    if (!docs.length) {
+      if (hostApi && hostApi.showPanelNotice) {
+        hostApi.showPanelNotice('syncBanner', tr('toastReceiptsSummaryEmpty'), 'warn');
+      }
+      return;
+    }
+    const container = $('batchPrintContainer');
+    if (!container) return;
+    container.textContent = '';
+    const prefs = getReceiptPrefs();
+    let subtotal = 0;
+    for (const d of docs) {
+      const amt = extractDocAmount(d);
+      if (amt !== null) subtotal += amt;
+    }
+    const taxSummary = computeReceiptTaxSummary(subtotal, prefs.taxRate, prefs.currency);
+    const boot = (hostApi && typeof hostApi.getBootState === 'function' && hostApi.getBootState()) || {};
+    const branding = boot.branding || {};
+
+    const sheet = document.createElement('section');
+    sheet.className = 'batch-print-sheet paper-sheet';
+    if (window.OpesPaperEngine) {
+      window.OpesPaperEngine.applyBrandingTheme(sheet, branding);
+      const lh = window.OpesPaperEngine.buildBrandedLetterhead(branding, {
+        templateCode: 'FIN-DAILY',
+        version: '1.0',
+        departmentCode: 'FIN',
+        uid: 'SUMMARY-' + new Date().toISOString().slice(0, 10),
+        status: 'SUMMARY',
+        copyStamp: 'LOG',
+      });
+      sheet.appendChild(lh);
+    }
+
+    const banner = document.createElement('div');
+    banner.className = 'batch-doc-banner';
+    const bTitle = document.createElement('span');
+    bTitle.textContent = 'Daily Financial & Cash Desk Summary';
+    const bCount = document.createElement('span');
+    bCount.textContent = docs.length + ' document(s)';
+    banner.appendChild(bTitle);
+    banner.appendChild(bCount);
+    sheet.appendChild(banner);
+
+    const meta = document.createElement('div');
+    meta.className = 'dispatch-slip-meta';
+    for (const txt of [
+      'Printed: ' + new Date().toLocaleString(),
+      'Currency: ' + prefs.currency,
+      'Subtotal: ' + taxSummary.formattedTotal,
+      'Est. Tax (' + prefs.taxRate + '%): ' + taxSummary.formattedTax,
+    ]) {
+      const sp = document.createElement('span');
+      sp.textContent = txt;
+      meta.appendChild(sp);
+    }
+    sheet.appendChild(meta);
+
+    const table = document.createElement('table');
+    table.className = 'dispatch-slip-table';
+    const thead = document.createElement('thead');
+    const hr = document.createElement('tr');
+    for (const h of ['#', 'UID', 'Title', 'Patient / Client', 'Status', 'Amount (' + prefs.currency + ')']) {
+      const th = document.createElement('th');
+      th.textContent = h;
+      hr.appendChild(th);
+    }
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    docs.forEach((d, idx) => {
+      const trEl = document.createElement('tr');
+      const amt = extractDocAmount(d);
+      const vals = [
+        String(idx + 1),
+        String(d.uid || '—'),
+        String(d.title || d.template_code || '—'),
+        String(d.patient_name || '—'),
+        String(d.status || 'DRAFT'),
+        amt !== null ? amt.toLocaleString() : '—',
+      ];
+      vals.forEach((v) => {
+        const td = document.createElement('td');
+        td.textContent = v;
+        trEl.appendChild(td);
+      });
+      tbody.appendChild(trEl);
+    });
+    table.appendChild(tbody);
+    sheet.appendChild(table);
+
+    const signRow = document.createElement('div');
+    signRow.className = 'dispatch-slip-sign';
+    for (const lbl of ['Cashier / Billing Clerk', 'Accountant Review', 'Hospital Director']) {
+      const box = document.createElement('div');
+      const line = document.createElement('div');
+      line.className = 'dispatch-slip-sign-line';
+      line.textContent = lbl;
+      box.appendChild(line);
+      signRow.appendChild(box);
+    }
+    sheet.appendChild(signRow);
+    container.appendChild(sheet);
+
+    document.body.classList.add('is-batch-printing');
+    const cleanup = () => {
+      document.body.classList.remove('is-batch-printing');
+      container.textContent = '';
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => {
+      try {
+        window.print();
+      } catch {
+        cleanup();
+      }
+    }, 80);
+  }
+
   async function loadReceiptsHub() {
     const wrap = $('receiptsLedgerWrap');
     if (!wrap) return;
+    const prefs = getReceiptPrefs();
+    if ($('rcpCurrencySelect')) $('rcpCurrencySelect').value = prefs.currency;
+    if ($('rcpTaxRateInput')) $('rcpTaxRateInput').value = String(prefs.taxRate);
+    if (!receiptSettingsWired && $('rcpSaveSettingsBtn')) {
+      receiptSettingsWired = true;
+      $('rcpSaveSettingsBtn').addEventListener('click', () => {
+        const nextCur = ($('rcpCurrencySelect') && $('rcpCurrencySelect').value) || 'XAF';
+        const nextTax = Math.max(0, Math.min(50, Number(($('rcpTaxRateInput') && $('rcpTaxRateInput').value) || 0) || 0));
+        try {
+          localStorage.setItem('opes_receipt_prefs_v1', JSON.stringify({currency: nextCur, taxRate: nextTax}));
+        } catch {
+          // ignore storage quota errors
+        }
+        if (hostApi && hostApi.toast) {
+          hostApi.toast('Receipt Settings Saved', nextCur + ' · Tax ' + nextTax + '%', 'ok');
+        }
+        loadReceiptsHub();
+      });
+    }
+
     const docs = await window.opesDesktop.listLocalDocuments();
     const q = ($('receiptsSearchInput') && $('receiptsSearchInput').value.trim().toLowerCase()) || '';
 
@@ -534,7 +844,17 @@
     });
 
     const finalizedCount = allFinDocs.filter((d) => String(d.status || '').toUpperCase() === 'FINALIZED').length;
+    const reviewCount = allFinDocs.filter((d) => String(d.status || '').toUpperCase() === 'IN_REVIEW').length;
     const draftCount = allFinDocs.filter((d) => String(d.status || 'DRAFT').toUpperCase() === 'DRAFT').length;
+    const rcpLbl = (k, fb) => {
+      const v = hostApi && typeof hostApi.t === 'function' ? hostApi.t(k) : '';
+      return v && v !== k ? v : fb;
+    };
+    if ($('rcpStatusAllPill')) $('rcpStatusAllPill').textContent = rcpLbl('rcpStatusAllLabel', 'All') + ' (' + allFinDocs.length + ')';
+    if ($('rcpStatusDraftPill')) $('rcpStatusDraftPill').textContent = rcpLbl('rcpStatusDraftLabel', 'Draft') + ' (' + draftCount + ')';
+    if ($('rcpStatusReviewPill')) $('rcpStatusReviewPill').textContent = rcpLbl('rcpStatusReviewLabel', 'In Review') + ' (' + reviewCount + ')';
+    if ($('rcpStatusFinalPill')) $('rcpStatusFinalPill').textContent = rcpLbl('rcpStatusFinalLabel', 'Finalized') + ' (' + finalizedCount + ')';
+
     let totalValue = 0;
     let hasAnyValue = false;
     for (const d of allFinDocs) {
@@ -544,20 +864,27 @@
         hasAnyValue = true;
       }
     }
+    const taxSummary = computeReceiptTaxSummary(totalValue, prefs.taxRate, prefs.currency);
     if ($('rcpStatTotal')) $('rcpStatTotal').textContent = String(allFinDocs.length);
     if ($('rcpStatFinalized')) $('rcpStatFinalized').textContent = String(finalizedCount);
     if ($('rcpStatDrafts')) $('rcpStatDrafts').textContent = String(draftCount);
     if ($('rcpStatValue')) {
-      $('rcpStatValue').textContent = hasAnyValue ? totalValue.toLocaleString(undefined, {maximumFractionDigits: 0}) : '—';
+      $('rcpStatValue').textContent = hasAnyValue ? taxSummary.formattedTotal : '—';
+    }
+    if ($('rcpStatTax')) {
+      $('rcpStatTax').textContent = hasAnyValue ? taxSummary.formattedTax + ' (' + prefs.taxRate + '%)' : prefs.taxRate + '%';
     }
 
     const financialDocs = allFinDocs.filter((d) => {
       if (activeReceiptFilter !== 'ALL' && classifyFinancialDoc(d) !== activeReceiptFilter) return false;
+      const st = String(d.status || 'DRAFT').toUpperCase();
+      if (activeReceiptStatusFilter !== 'ALL' && st !== activeReceiptStatusFilter) return false;
       if (!q) return true;
       return `${d.title || ''} ${d.patient_name || ''} ${d.patient_mrn || ''} ${d.uid || ''} ${d.template_code || ''}`
         .toLowerCase()
         .includes(q);
     });
+    lastFilteredFinancialDocs = financialDocs;
 
     wrap.textContent = '';
     if (!financialDocs.length) {
@@ -581,7 +908,7 @@
     tbl.className = 'table-editor';
     const thead = document.createElement('thead');
     const htr = document.createElement('tr');
-    for (const h of ['Date', 'Type / Code', 'Client / Patient', 'Amount', 'Ref / UID', 'Status', 'Actions']) {
+    for (const h of ['Date', 'Type / Code', 'Client / Patient', 'Amount (' + prefs.currency + ')', 'Ref / UID', 'Status', 'Actions']) {
       const th = document.createElement('th');
       th.textContent = h;
       htr.appendChild(th);
@@ -597,15 +924,23 @@
         d.updated_at ? new Date(d.updated_at).toLocaleDateString() : '—',
         `${d.title || d.template_code} (${d.template_code})`,
         d.patient_name || 'Walk-in Client',
-        amt !== null ? amt.toLocaleString(undefined, {maximumFractionDigits: 2}) : '—',
+        amt !== null ? amt.toLocaleString(undefined, {maximumFractionDigits: 2}) + ' ' + prefs.currency : '—',
         d.uid || '—',
-        d.status || 'DRAFT',
       ];
       for (const c of cells) {
         const td = document.createElement('td');
         td.textContent = c;
         tr.appendChild(td);
       }
+      const statusTd = document.createElement('td');
+      const statusVal = String(d.status || 'DRAFT').toUpperCase();
+      const badge = document.createElement('span');
+      badge.className =
+        'rcp-status-badge ' +
+        (statusVal === 'FINALIZED' ? 'is-final' : statusVal === 'IN_REVIEW' ? 'is-review' : 'is-draft');
+      badge.textContent = statusVal === 'IN_REVIEW' ? 'IN REVIEW' : statusVal;
+      statusTd.appendChild(badge);
+      tr.appendChild(statusTd);
       const actTd = document.createElement('td');
       const actRow = document.createElement('div');
       actRow.className = 'toolbar-controls';
@@ -718,7 +1053,7 @@
         const main = document.createElement('div');
         main.className = 'row-main';
         const title = document.createElement('div');
-        title.className = 'row-title mono';
+        title.className = 'row-title';
         title.textContent = `v${v.versionNumber} · ${v.status || 'DRAFT'} · ${v.note || 'Saved'}`;
         const sub = document.createElement('div');
         sub.className = 'row-sub';
@@ -747,7 +1082,7 @@
         const main = document.createElement('div');
         main.className = 'row-main';
         const title = document.createElement('div');
-        title.className = 'row-title mono';
+        title.className = 'row-title';
         title.textContent = `${ev.event_type} · ${ev.actor || 'System'}`;
         const sub = document.createElement('div');
         sub.className = 'row-sub';
@@ -816,7 +1151,11 @@
         warn.classList.remove('hidden');
       }
     }
-    $('directorSignModal').classList.remove('hidden');
+    const modal = $('directorSignModal');
+    modal.classList.remove('hidden');
+    if (hostApi && typeof hostApi.focusModal === 'function') {
+      hostApi.focusModal(modal);
+    }
   }
 
   // ─── 6. Shared Folder Received / Sent / Pending Director + Lifecycle UI ────
@@ -863,7 +1202,23 @@
     }
 
     if (summaryEl) {
-      summaryEl.textContent = `Showing ${filtered.length} of ${list.length} shared file(s) · View: ${activeSharedDirectionTab.replace(/_/g, ' ')}`;
+      const tr = hostApi && typeof hostApi.t === 'function' ? hostApi.t : (k) => k;
+      const viewLabels = {
+        RECEIVED: tr('sharedTabReceived'),
+        SENT: tr('sharedTabSent'),
+        PENDING_DIRECTOR: tr('sharedTabDirector'),
+        ALL: tr('sharedTabAll'),
+      };
+      const viewText = viewLabels[activeSharedDirectionTab] || activeSharedDirectionTab.replace(/_/g, ' ');
+      const tpl = tr('sharedSummaryTpl');
+      if (tpl && tpl !== 'sharedSummaryTpl') {
+        summaryEl.textContent = tpl
+          .replace('{shown}', String(filtered.length))
+          .replace('{total}', String(list.length))
+          .replace('{view}', viewText);
+      } else {
+        summaryEl.textContent = `Showing ${filtered.length} of ${list.length} shared file(s) · View: ${viewText}`;
+      }
     }
     return filtered;
   }
@@ -881,7 +1236,7 @@
       ? `Sent by You (@${item.from_actor}) → ${item.to_username ? '@' + item.to_username : item.target_desk}`
       : `Received from: @${item.from_actor || 'colleague'} (${item.from_role || 'STAFF'})${lc.fromComputer ? ' · Computer: ' + lc.fromComputer : ''}`;
     const rightTxt = document.createElement('span');
-    rightTxt.className = 'mono';
+    rightTxt.className = '';
     rightTxt.textContent = lc.treatedAt
       ? `Treated ${new Date(lc.treatedAt).toLocaleString()}`
       : lc.acknowledgedAt
@@ -1248,6 +1603,61 @@
         loadReceiptsHub();
       });
     }
+    const rcpStatusBar = $('receiptsStatusPills');
+    if (rcpStatusBar) {
+      rcpStatusBar.addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-rcp-status]');
+        if (!pill) return;
+        activeReceiptStatusFilter = pill.getAttribute('data-rcp-status') || 'ALL';
+        for (const b of rcpStatusBar.querySelectorAll('[data-rcp-status]')) {
+          b.classList.toggle('is-active', b === pill);
+        }
+        loadReceiptsHub();
+      });
+    }
+    if ($('receiptsExportCsvBtn')) {
+      $('receiptsExportCsvBtn').addEventListener('click', () => {
+        const prefs = getReceiptPrefs();
+        const rows = buildReceiptsLedgerCsvRows(lastFilteredFinancialDocs, prefs.currency, extractDocAmount);
+        if (!rows.length) {
+          if (hostApi && hostApi.showPanelNotice) {
+            hostApi.showPanelNotice('syncBanner', hostApi.t ? hostApi.t('toastReceiptsCsvEmpty') : 'No financial documents to export.', 'warn');
+          }
+          return;
+        }
+        if (hostApi && typeof hostApi.downloadCsv === 'function') {
+          hostApi.downloadCsv(
+            'opes-cdms-receipts-ledger-' + new Date().toISOString().slice(0, 10) + '.csv',
+            ['UID', 'Template Code', 'Title', 'Patient / Client', 'MRN', 'Status', 'Currency', 'Amount', 'Updated At'],
+            rows,
+          );
+        }
+        if (hostApi && hostApi.toast) {
+          hostApi.toast(hostApi.t ? hostApi.t('toastReceiptsCsvExported') : 'Receipts ledger CSV exported', rows.length + ' row(s)', 'ok');
+        }
+      });
+    }
+    if ($('receiptsPrintSummaryBtn')) {
+      $('receiptsPrintSummaryBtn').addEventListener('click', () => printDailyReceiptsSummary());
+    }
+    if ($('receiptsResetFiltersBtn')) {
+      $('receiptsResetFiltersBtn').addEventListener('click', () => {
+        if ($('receiptsSearchInput')) $('receiptsSearchInput').value = '';
+        activeReceiptFilter = 'ALL';
+        activeReceiptStatusFilter = 'ALL';
+        if (rcpFilterBar) {
+          for (const b of rcpFilterBar.querySelectorAll('[data-rcp-filter]')) {
+            b.classList.toggle('active', b.getAttribute('data-rcp-filter') === 'ALL');
+          }
+        }
+        if (rcpStatusBar) {
+          for (const b of rcpStatusBar.querySelectorAll('[data-rcp-status]')) {
+            b.classList.toggle('is-active', b.getAttribute('data-rcp-status') === 'ALL');
+          }
+        }
+        loadReceiptsHub();
+      });
+    }
     if ($('receiptsRefreshBtn')) {
       $('receiptsRefreshBtn').addEventListener('click', () => loadReceiptsHub());
     }
@@ -1330,6 +1740,36 @@
       });
     }
 
+    if ($('brandingPreviewDensity')) {
+      $('brandingPreviewDensity').addEventListener('change', () => {
+        writeSharedPrintPrefs({density: $('brandingPreviewDensity').value});
+        renderBrandingLivePreview();
+      });
+    }
+    if ($('brandingPreviewHeaderCb')) {
+      $('brandingPreviewHeaderCb').addEventListener('change', () => {
+        writeSharedPrintPrefs({showHeader: Boolean($('brandingPreviewHeaderCb').checked)});
+        renderBrandingLivePreview();
+      });
+    }
+    if ($('brandingPreviewWatermarkCb')) {
+      $('brandingPreviewWatermarkCb').addEventListener('change', () => {
+        writeSharedPrintPrefs({showWatermark: Boolean($('brandingPreviewWatermarkCb').checked)});
+        renderBrandingLivePreview();
+      });
+    }
+    if ($('brandingPreviewFooterCb')) {
+      $('brandingPreviewFooterCb').addEventListener('change', () => {
+        writeSharedPrintPrefs({showFooter: Boolean($('brandingPreviewFooterCb').checked)});
+        renderBrandingLivePreview();
+      });
+    }
+    window.addEventListener('opes-print-prefs-changed', () => {
+      if ($('panelBranding') && !$('panelBranding').classList.contains('hidden')) {
+        renderBrandingLivePreview();
+      }
+    });
+
     const bindAssetUpload = (inputId, fieldKey, previewId, clearBtnId, fallbackSrc) => {
       const inp = $(inputId);
       const prev = $(previewId);
@@ -1393,6 +1833,78 @@
       $('brandingDirSigClearPadBtn').addEventListener('click', () => brandingDirPad.clear());
     }
 
+    if ($('brandingExportJsonBtn')) {
+      $('brandingExportJsonBtn').addEventListener('click', () => {
+        try {
+          const payload = readBrandingFromForm();
+          const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'opes-cdms-branding-' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          hostApi.showPanelNotice('brandingNotice', hostApi.t ? hostApi.t('toastBrandingExported') : 'Exported hospital branding JSON profile.', 'ok');
+        } catch (err) {
+          hostApi.showPanelNotice('brandingNotice', (err && err.message) || 'Could not export branding JSON.', 'warn');
+        }
+      });
+    }
+    if ($('brandingImportJsonBtn') && $('brandingImportFileInput')) {
+      $('brandingImportJsonBtn').addEventListener('click', () => $('brandingImportFileInput').click());
+      $('brandingImportFileInput').addEventListener('change', async (e) => {
+        const file = e.target && e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const checked = sanitizeBrandingImportJson(parsed);
+          if (!checked.valid) {
+            hostApi.showPanelNotice('brandingNotice', checked.error || 'Invalid branding JSON file.', 'warn');
+          } else {
+            populateBrandingForm(Object.assign({}, brandingDraft || {}, checked.branding));
+            hostApi.showPanelNotice('brandingNotice', hostApi.t ? hostApi.t('toastBrandingImported') : 'Imported branding profile into preview. Click Save & Apply Branding to persist.', 'ok');
+          }
+        } catch {
+          hostApi.showPanelNotice('brandingNotice', hostApi.t ? hostApi.t('toastBrandingInvalidJson') : 'Could not parse branding JSON file.', 'warn');
+        } finally {
+          e.target.value = '';
+        }
+      });
+    }
+    if ($('brandingResetBtn')) {
+      $('brandingResetBtn').addEventListener('click', () => {
+        populateBrandingForm({
+          hospitalName: '',
+          hospitalTagline: '',
+          addressLine1: '',
+          addressLine2: '',
+          cityCountry: '',
+          phonePrimary: '',
+          phoneEmergency: '',
+          email: '',
+          website: '',
+          mohLicenseNumber: '',
+          authorizationNumber: '',
+          regionalDelegation: '',
+          healthDistrict: '',
+          headerLayout: 'CLASSIC',
+          primaryColor: '#073656',
+          accentColor: '#0f8b9d',
+          showWatermark: true,
+          watermarkOpacity: 0.08,
+          footerDisclaimer: '',
+          directorName: '',
+          directorTitle: '',
+          logoDataUrl: '',
+          officialSealDataUrl: '',
+          watermarkDataUrl: '',
+          directorSignatureDataUrl: '',
+        });
+        hostApi.showPanelNotice('brandingNotice', hostApi.t ? hostApi.t('toastBrandingReset') : 'Reset form to default OPES navy/teal branding. Click Save & Apply Branding to persist.', 'ok');
+      });
+    }
     if ($('brandingSaveBtn')) {
       $('brandingSaveBtn').addEventListener('click', async () => {
         try {

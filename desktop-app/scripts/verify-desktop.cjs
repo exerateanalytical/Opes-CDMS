@@ -839,7 +839,7 @@ async function run() {
     //     Staff directory search/role filter/load UX, Sync license expiry banner & diagnostics,
     //     About keyboard shortcuts, single-font Inter enforcement & package version lock (1.2.0)
     const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.equal(pkgJson.version, '1.2.0', 'desktop-app/package.json version must remain 1.2.0');
+    assert.equal(pkgJson.version, '1.3.0', 'desktop-app/package.json version must be 1.3.0');
 
     for (const v19Id of [
       'sharedStatTotal',
@@ -871,7 +871,7 @@ async function run() {
     assert.ok(appJsCheck.includes('function computeLicenseExpiryInfo('), 'Missing computeLicenseExpiryInfo helper');
     assert.ok(appJsCheck.includes('function buildDiagnosticsSnapshot('), 'Missing buildDiagnosticsSnapshot helper');
     assert.ok(appJsCheck.includes('function filterSharedItems('), 'Missing filterSharedItems helper');
-    assert.ok(appJsCheck.includes("loadBtn.textContent = 'Load'"), 'Staff directory must provide quick Load button for PIN/role updates');
+    assert.ok(appJsCheck.includes("loadBtn.textContent = t('actLoad')"), 'Staff directory must provide localized quick Load button for PIN/role updates');
     const diagFnMatch = appJsCheck.match(/function buildDiagnosticsSnapshot\(state\) \{[\s\S]*?\n\}/);
     assert.ok(diagFnMatch && !/(privateKey|password|accessToken|apiKey|secret)/i.test(diagFnMatch[0]), 'Diagnostics snapshot must expose zero secrets');
 
@@ -898,6 +898,1042 @@ async function run() {
     assert.equal(sandbox.filterSharedItems(sampleShared, 'budget', 'URGENT').length, 1);
     assert.equal(sandbox.filterSharedItems(sampleShared, 'budget', 'NORMAL').length, 0);
 
+    // (l) v1.2.0 DAILY SPEED & UX SMOKE + UNIT TESTS: Ctrl+K Quick Palette,
+    //     Ctrl+P/Ctrl+S/Esc shortcuts, Dashboard quick tiles & onboarding checklist,
+    //     Editor autosave pill & required-field validation, Login first-run hint &
+    //     online password toggle, and dynamic EN/FR table/toast parity
+    for (const uxId of [
+      'quickPaletteModal',
+      'quickPaletteInput',
+      'quickPaletteTabs',
+      'quickPaletteList',
+      'quickPaletteCloseBtn',
+      'dashQuickPaletteBtn',
+      'dashQuickTilesRow',
+      'dashOnboardingBanner',
+      'dashOnboardingDismissBtn',
+      'obStepFacilityBtn',
+      'obStepStaffBtn',
+      'obStepBrandingBtn',
+      'editorAutosavePill',
+      'editorValidationBadge',
+      'gateFirstRunHint',
+      'gateToggleOnlinePwdBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${uxId}"`), `UX smoke test: missing element #${uxId}`);
+    }
+    assert.equal((htmlCheck.match(/data-quick-panel="/g) || []).length, 4, 'Dashboard must render 4 quick-launch tiles');
+    assert.equal((htmlCheck.match(/data-palette-cat="/g) || []).length, 4, 'Ctrl+K palette must render 4 category filter tabs');
+    assert.ok(htmlCheck.includes('shortcutPalette'), 'About shortcuts cheat sheet must include Ctrl+K');
+
+    // Keyboard shortcuts & Escape closing all overlays
+    assert.ok(appJsCheck.includes("key === 'k'") && appJsCheck.includes('openQuickPalette()'), 'Ctrl/Cmd+K must open Quick Search Palette');
+    assert.ok(appJsCheck.includes("key === 'p'") && appJsCheck.includes('triggerPrintActiveView()'), 'Ctrl/Cmd+P must print active form');
+    assert.ok(
+      appJsCheck.includes('closeQuickPalette()') &&
+        appJsCheck.includes('studioPreviewModal') &&
+        appJsCheck.includes('directorSignModal') &&
+        appJsCheck.includes('peerDrawerBackdrop') &&
+        appJsCheck.includes('formsAjaxDropdown'),
+      'Escape must close all modals, drawers, and dropdowns',
+    );
+    assert.ok(appJsCheck.includes('state.stats.staffCount'), 'First-run check must read db.getStats().staffCount');
+    assert.ok(appJsCheck.includes('window.opesDesktop.searchTemplates('), 'Ctrl+K palette must call searchTemplates IPC');
+
+    // Verify dynamic EN/FR table/toast keys exist in BOTH languages
+    const requiredDynKeys = [
+      'colDocument', 'colPatientMrn', 'colDept', 'colSealStatus', 'colUpdated', 'colActions',
+      'colUsernameCollab', 'colFullName', 'colHospitalRole', 'colLastOfflineLogin',
+      'actPreview', 'actEdit', 'actPrint', 'actLoad', 'actConfirm',
+      'autosaveSaved', 'autosaveDirty', 'autosaveSaving', 'autosaveRecovered',
+      'validationReady', 'validationMissing', 'toastSavedTitle', 'toastMissingTitle',
+    ];
+    const i18nObjCheck = vm.runInNewContext(`(${appJsCheck.match(/const I18N = (\{[\s\S]*?\n\});/)[1]})`);
+    for (const dk of requiredDynKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[dk], `Missing EN dynamic i18n key: ${dk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[dk], `Missing FR dynamic i18n key: ${dk}`);
+    }
+
+    // Unit-test computeEditorValidationSummary and filterQuickPaletteItems
+    const valFnCode = appJsCheck.match(/function computeEditorValidationSummary\(tpl, formData, headerVals\) \{[\s\S]*?\n\}/)[0];
+    const palFnCode = appJsCheck.match(/function filterQuickPaletteItems\(items, query, category\) \{[\s\S]*?\n\}/)[0];
+    const uxSandbox = {};
+    vm.runInNewContext(`${valFnCode}\n${palFnCode}`, uxSandbox);
+
+    const tplSchema = {
+      sections: [
+        {fields: [{key: 'dx', label: 'Diagnosis', required: true}, {key: 'notes', label: 'Notes', required: false}]},
+      ],
+    };
+    const vEmpty = uxSandbox.computeEditorValidationSummary(tplSchema, {}, {patientName: '', patientMrn: ''});
+    assert.equal(vEmpty.ready, false);
+    assert.equal(vEmpty.missingCount, 3, 'Should detect missing Patient Name, MRN, and required Diagnosis');
+    const vPartial = uxSandbox.computeEditorValidationSummary(tplSchema, {dx: 'Malaria'}, {patientName: 'Jane Doe', patientMrn: ''});
+    assert.equal(vPartial.ready, false);
+    assert.equal(vPartial.missingCount, 1);
+    const vReady = uxSandbox.computeEditorValidationSummary(tplSchema, {dx: 'Malaria'}, {patientName: 'Jane Doe', patientMrn: 'MRN-10'});
+    assert.equal(vReady.ready, true);
+    assert.equal(vReady.missingCount, 0);
+
+    const samplePalette = [
+      {kind: 'PANEL', title: 'Dashboard', sub: 'KPIs', code: 'PANEL'},
+      {kind: 'FORM', title: 'Admission Record', sub: 'ADM-001 · Inpatient', code: 'ADM-001'},
+      {kind: 'DOC', title: 'Discharge Summary', sub: 'Jane Doe · MRN-10', code: 'DIS-009'},
+    ];
+    assert.equal(uxSandbox.filterQuickPaletteItems(samplePalette, '', 'ALL').length, 3);
+    assert.equal(uxSandbox.filterQuickPaletteItems(samplePalette, '', 'FORM').length, 1);
+    assert.equal(uxSandbox.filterQuickPaletteItems(samplePalette, 'jane', 'ALL').length, 1);
+    assert.equal(uxSandbox.filterQuickPaletteItems(samplePalette, 'adm-001', 'FORM').length, 1);
+    assert.equal(uxSandbox.filterQuickPaletteItems(samplePalette, 'adm-001', 'DOC').length, 0);
+
+    // (m) v1.2.0 PRODUCTIVITY TOOLS SMOKE + UNIT TESTS: Pinned & Recent Forms strips,
+    //     Inline missing-field jump links & Save & Print, Saved Documents status pills,
+    //     Document Studio JSON import/export, Receipts currency & tax settings,
+    //     and EN/FR modal & notice coverage
+    for (const prodId of [
+      'formsPinnedStrip',
+      'formsPinnedRow',
+      'formsRecentStrip',
+      'formsRecentRow',
+      'editorPinBtn',
+      'editorMissingJumpList',
+      'editorSaveAndPrintBtn',
+      'rcpStatTax',
+      'receiptsSettingsBar',
+      'rcpCurrencySelect',
+      'rcpTaxRateInput',
+      'rcpSaveSettingsBtn',
+      'draftsStatusSummary',
+      'draftStatusAllPill',
+      'draftStatusDraftPill',
+      'draftStatusReviewPill',
+      'draftStatusFinalPill',
+      'studioImportFileInput',
+      'studioImportJsonBtn',
+      'studioExportJsonBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${prodId}"`), `Productivity smoke test: missing element #${prodId}`);
+    }
+
+    assert.ok(appJsCheck.includes("let activeDraftStatusFilter = 'ALL';"), 'Missing activeDraftStatusFilter declaration in app.js');
+
+    const requiredModalI18nKeys = [
+      'mobileQrTitle',
+      'peerDrawerTitle',
+      'directorSignTitle',
+      'fleetLockTitle',
+      'saveAndPrintBtn',
+      'studioImportJsonBtn',
+      'studioExportJsonBtn',
+      'pinnedFormsLabel',
+      'recentFormsLabel',
+    ];
+    for (const mk of requiredModalI18nKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[mk], `Missing EN modal/productivity i18n key: ${mk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[mk], `Missing FR modal/productivity i18n key: ${mk}`);
+    }
+
+    // Check missingKeys returned by computeEditorValidationSummary
+    assert.ok(Array.isArray(vEmpty.missingKeys), 'computeEditorValidationSummary must return missingKeys array');
+    assert.equal(vEmpty.missingKeys.length, 3);
+    assert.equal(
+      JSON.stringify(vEmpty.missingKeys.map((m) => m.key)),
+      JSON.stringify(['__PATIENT_NAME__', '__PATIENT_MRN__', 'dx']),
+      'missingKeys must include __PATIENT_NAME__, __PATIENT_MRN__, and required field keys',
+    );
+    assert.equal(vReady.missingKeys.length, 0);
+
+    // Unit-test validateStudioTemplateJson extracted from app.js
+    const importFnCode = appJsCheck.match(/function validateStudioTemplateJson\(rawObj\) \{[\s\S]*?\n\}/)[0];
+    const prodSandbox = {};
+    vm.runInNewContext(importFnCode, prodSandbox);
+    assert.equal(prodSandbox.validateStudioTemplateJson([]).valid, false, 'Must reject array JSON root');
+    assert.equal(prodSandbox.validateStudioTemplateJson({sections: [{fields: []}]}).valid, false, 'Must reject missing title');
+    assert.equal(prodSandbox.validateStudioTemplateJson({title: 'T', sections: []}).valid, false, 'Must reject empty sections');
+    assert.equal(prodSandbox.validateStudioTemplateJson({title: 'T', sections: [{title: 'S1'}]}).valid, false, 'Must reject section without fields array');
+    const validImp = prodSandbox.validateStudioTemplateJson({
+      code: 'lab-99',
+      title: 'Lab Intake',
+      department_code: 'lab',
+      sections: [{title: 'Vitals', columns: 1, fields: [{key: 'bp/sys!', label: 'Systolic BP', required: true}]}],
+    });
+    assert.equal(validImp.valid, true);
+    assert.equal(validImp.template.code, 'LAB-99');
+    assert.equal(validImp.template.departmentCode, 'LAB');
+    assert.equal(validImp.template.sections[0].columns, 1);
+    assert.equal(validImp.template.sections[0].fields[0].key, 'bp_sys_');
+
+    // Unit-test computeReceiptTaxSummary extracted from v110-modules.js
+    const rcpFnMatch = v110Check.match(/function computeReceiptTaxSummary\(totalAmount, taxRate, currency\) \{[\s\S]*?\n  \}/);
+    assert.ok(rcpFnMatch, 'Missing computeReceiptTaxSummary in v110-modules.js');
+    vm.runInNewContext(rcpFnMatch[0], prodSandbox);
+
+    const taxXaf = prodSandbox.computeReceiptTaxSummary(50000, 0, 'xaf');
+    assert.equal(taxXaf.currency, 'XAF');
+    assert.equal(taxXaf.taxAmount, 0);
+    assert.ok(taxXaf.formattedTotal.endsWith('XAF'));
+
+    const taxUsd = prodSandbox.computeReceiptTaxSummary(100, 19.25, 'USD');
+    assert.equal(taxUsd.currency, 'USD');
+    assert.equal(taxUsd.taxAmount, 19.25);
+    assert.ok(taxUsd.formattedTax.endsWith('USD'));
+
+    const taxClamped = prodSandbox.computeReceiptTaxSummary(200, 80, 'EUR');
+    assert.equal(taxClamped.taxRate, 50, 'taxRate > 50 must clamp to 50');
+    assert.equal(taxClamped.taxAmount, 100);
+
+    // (n) v1.2.0 PRINT FIDELITY, BRANDING PREVIEW, BATCH PRINT, STUDIO UNDO/REDO,
+    //     LOCAL FILL PRESETS & COMPACT MODE SMOKE + UNIT TESTS
+    for (const pfId of [
+      'compactModeToggleBtn',
+      'editorPrintSettingsBar',
+      'editorPrintDensitySelect',
+      'editorPrintMarginsSelect',
+      'editorShowHeaderCb',
+      'editorShowWatermarkCb',
+      'editorShowFooterCb',
+      'editorPresetsBar',
+      'editorPresetSelect',
+      'editorApplyPresetBtn',
+      'editorPresetNameInput',
+      'editorSavePresetBtn',
+      'editorDeletePresetBtn',
+      'brandingPreviewStatus',
+      'brandingPreviewControls',
+      'brandingPreviewDensity',
+      'brandingPreviewHeaderCb',
+      'brandingPreviewWatermarkCb',
+      'brandingPreviewFooterCb',
+      'draftsBulkPrintBtn',
+      'studioUndoBtn',
+      'studioRedoBtn',
+      'batchPrintContainer',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${pfId}"`), `Print/Studio smoke test: missing element #${pfId}`);
+    }
+
+    const requiredPrintI18nKeys = [
+      'compactModeBtn', 'compactModeActiveBtn', 'batchPrintSelectedBtn', 'undoBtn', 'redoBtn',
+      'printDensityLabel', 'printMarginsLabel', 'showHeaderLabel', 'showWatermarkLabel', 'showFooterLabel',
+      'fillPresetsLabel', 'applyPresetBtn', 'savePresetBtn', 'deletePresetBtn', 'presetNamePlaceholder',
+      'previewControlsLabel', 'toastBatchPrintEmpty', 'toastPresetSaved', 'toastPresetApplied', 'toastPresetDeleted',
+    ];
+    for (const pk of requiredPrintI18nKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[pk], `Missing EN print/studio i18n key: ${pk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[pk], `Missing FR print/studio i18n key: ${pk}`);
+    }
+
+    // Smoke checks for CSS print/compact classes and cross-panel sync event
+    assert.ok(cssCheck.includes('body.compact-ui'), 'styles.css must define compact-ui comfort mode rules');
+    assert.ok(cssCheck.includes('body.is-batch-printing #batchPrintContainer'), 'styles.css must define @media print batch printing rules');
+    assert.ok(cssCheck.includes('.studio-drag-handle'), 'styles.css must style Document Studio drag handles');
+    assert.ok(appJsCheck.includes('opes-print-prefs-changed') && v110Check.includes('opes-print-prefs-changed'), 'Branding preview and Editor print controls must sync via opes-print-prefs-changed event');
+    assert.ok(appJsCheck.includes("handle.className = 'studio-drag-handle'"), 'Document Studio must render drag-and-drop field handles');
+
+    // Unit-test sanitizePrintPrefs, pushStudioHistorySnapshot, and buildFormFillPreset extracted from app.js
+    const spFn = appJsCheck.match(/function sanitizePrintPrefs\(raw\) \{[\s\S]*?\n\}/)[0];
+    const shFn = appJsCheck.match(/function pushStudioHistorySnapshot\(history, index, snapshot, maxSteps\) \{[\s\S]*?\n\}/)[0];
+    const fpFn = appJsCheck.match(/function buildFormFillPreset\(name, formData\) \{[\s\S]*?\n\}/)[0];
+    const pfSandbox = {};
+    vm.runInNewContext(`${spFn}\n${shFn}\n${fpFn}`, pfSandbox);
+
+    const defPrefs = pfSandbox.sanitizePrintPrefs({density: 'huge', margins: 'invalid'});
+    assert.equal(defPrefs.density, 'comfortable');
+    assert.equal(defPrefs.margins, 'normal');
+    assert.equal(defPrefs.showHeader, true);
+    assert.equal(defPrefs.showWatermark, true);
+    assert.equal(defPrefs.showFooter, true);
+
+    const custPrefs = pfSandbox.sanitizePrintPrefs({density: 'compact', margins: 'narrow', showHeader: false, showFooter: false});
+    assert.equal(custPrefs.density, 'compact');
+    assert.equal(custPrefs.margins, 'narrow');
+    assert.equal(custPrefs.showHeader, false);
+    assert.equal(custPrefs.showWatermark, true);
+    assert.equal(custPrefs.showFooter, false);
+
+    let hist = pfSandbox.pushStudioHistorySnapshot([], -1, [{id: 's1'}], 3);
+    assert.equal(hist.index, 0);
+    assert.equal(hist.history.length, 1);
+    // Duplicate snapshot must not push a new entry
+    hist = pfSandbox.pushStudioHistorySnapshot(hist.history, hist.index, [{id: 's1'}], 3);
+    assert.equal(hist.history.length, 1);
+    hist = pfSandbox.pushStudioHistorySnapshot(hist.history, hist.index, [{id: 's2'}], 3);
+    hist = pfSandbox.pushStudioHistorySnapshot(hist.history, hist.index, [{id: 's3'}], 3);
+    assert.equal(hist.history.length, 3);
+    // Branching from index 1 truncates redo tail
+    hist = pfSandbox.pushStudioHistorySnapshot(hist.history, 1, [{id: 's2b'}], 3);
+    assert.equal(hist.history.length, 3);
+    assert.equal(hist.index, 2);
+    assert.equal(hist.history[2][0].id, 's2b');
+    // Respect maxSteps cap
+    hist = pfSandbox.pushStudioHistorySnapshot(hist.history, hist.index, [{id: 's4'}], 3);
+    assert.equal(hist.history.length, 3);
+    assert.equal(hist.history[0][0].id, 's2');
+
+    // Fill presets must block patient identity / EMR-like fields and images
+    assert.equal(pfSandbox.buildFormFillPreset('   ', {dept: 'Lab'}), null);
+    const presetObj = pfSandbox.buildFormFillPreset('Pediatric Desk', {
+      patient_name: 'Alice',
+      patientMrn: 'MRN-1',
+      dob: '2020-01-01',
+      encounter_no: 'ENC-9',
+      department: 'Pediatrics',
+      attending_role: 'Nurse',
+      empty_note: '   ',
+      sig_img: 'data:image/png;base64,abc',
+      checklist: ['Verified'],
+    });
+    assert.equal(presetObj.name, 'Pediatric Desk');
+    assert.equal(Object.prototype.hasOwnProperty.call(presetObj.fields, 'patient_name'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(presetObj.fields, 'patientMrn'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(presetObj.fields, 'dob'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(presetObj.fields, 'encounter_no'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(presetObj.fields, 'sig_img'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(presetObj.fields, 'empty_note'), false);
+    assert.equal(presetObj.fields.department, 'Pediatrics');
+    assert.equal(presetObj.fields.attending_role, 'Nurse');
+
+    // (o) v1.2.0 LAN PEER TOOLS, REPORTS DATE RANGE, RECEIPTS STATUS PILLS,
+    //     COPY BUTTONS, SIDEBAR TOOLTIPS, EN/FR SUBTITLES & ZERO LEGACY MONO CLASSES
+    for (const lanId of [
+      'editorCopyUidBtn',
+      'copyLanIpBtn',
+      'copyLanCodeBtn',
+      'lanPeerSummaryBadge',
+      'lanPeerFilterInput',
+      'mobileQrCopyUrlBtn',
+      'reportsDateBar',
+      'reportsFromDate',
+      'reportsToDate',
+      'reportsApplyDateBtn',
+      'reportsClearDateBtn',
+      'reportsFilteredSummary',
+      'receiptsStatusPills',
+      'rcpStatusAllPill',
+      'rcpStatusDraftPill',
+      'rcpStatusReviewPill',
+      'rcpStatusFinalPill',
+      'setupSyncHost',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${lanId}"`), `LAN/Reports/Receipts smoke test: missing element #${lanId}`);
+    }
+
+    // Enforce zero legacy "mono" class attributes in index.html
+    const remainingMonoClasses = htmlCheck.match(/class="[^"]*\bmono\b[^"]*"/g) || [];
+    assert.equal(remainingMonoClasses.length, 0, `Expected zero legacy mono class attributes in index.html, found ${remainingMonoClasses.length}`);
+
+    // Verify new EN/FR subtitle and button keys exist in BOTH languages
+    const requiredLanI18nKeys = [
+      'copyUidBtn', 'copyLanIpBtn', 'copyLinkBtn',
+      'lanSub', 'lanPairHelpSub', 'lanManualHeading', 'lanPairSyncBtn', 'lanDetectedHeading',
+      'hospitalSetupSub', 'mobileQrLinkLabel', 'mobileQrExpiresSub', 'mobileQrSyncNote',
+      'dateFromLabel', 'dateToLabel', 'applyDateFilterBtn', 'clearDateFilterBtn', 'toastCopied',
+    ];
+    for (const lk of requiredLanI18nKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[lk], `Missing EN LAN/Reports i18n key: ${lk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[lk], `Missing FR LAN/Reports i18n key: ${lk}`);
+    }
+
+    assert.ok(cssCheck.includes('.rcp-status-badge.is-final'), 'styles.css must define Receipts Hub status badge pills');
+    assert.ok(cssCheck.includes('.reports-date-bar'), 'styles.css must define Reports date-range bar');
+    assert.ok(v110Check.includes('activeReceiptStatusFilter'), 'v110-modules.js must filter Receipts Hub by status pill');
+
+    // Unit-test filterDocsByDateRange and filterLanPeers extracted from app.js
+    const drFn = appJsCheck.match(/function filterDocsByDateRange\(docs, fromIso, toIso\) \{[\s\S]*?\n\}/)[0];
+    const lpFn = appJsCheck.match(/function filterLanPeers\(peers, query\) \{[\s\S]*?\n\}/)[0];
+    const oSandbox = {};
+    vm.runInNewContext(`${drFn}\n${lpFn}`, oSandbox);
+
+    const sampleDocs = [
+      {uid: 'D1', updated_at: '2026-10-05T10:00:00Z'},
+      {uid: 'D2', updated_at: '2026-11-15T12:30:00Z'},
+      {uid: 'D3', updated_at: '2026-12-20T09:00:00Z'},
+      {uid: 'D4'},
+    ];
+    assert.equal(oSandbox.filterDocsByDateRange(sampleDocs, '', '').length, 4);
+    assert.equal(oSandbox.filterDocsByDateRange(sampleDocs, '2026-11-01', '2026-12-31').length, 2);
+    assert.equal(oSandbox.filterDocsByDateRange(sampleDocs, '2026-12-01', '').length, 1);
+    assert.equal(oSandbox.filterDocsByDateRange(sampleDocs, '', '2026-10-31').length, 1);
+
+    const samplePeers = [
+      {deviceName: 'Nurse-Station-1', hospitalName: 'Saint Padre Pio', address: '192.168.1.12', syncPort: 47821},
+      {deviceName: 'Lab-Desk-2', hospitalName: 'Central Clinic', address: '10.0.0.8', syncPort: 47821},
+    ];
+    assert.equal(oSandbox.filterLanPeers(samplePeers, '').length, 2);
+    assert.equal(oSandbox.filterLanPeers(samplePeers, 'padre').length, 1);
+    assert.equal(oSandbox.filterLanPeers(samplePeers, '10.0.0').length, 1);
+    assert.equal(oSandbox.filterLanPeers(samplePeers, 'pharmacy').length, 0);
+
+    // (p) v1.2.0 AUDIT FILTER, AI OUTPUT TOOLS, ZERO JS MONO TOKENS,
+    //     SLASH FOCUS-SEARCH, DASHBOARD STORAGE/BACKUP & SYNC/AI/AUDIT EN/FR
+    for (const pId of [
+      'dashQuickBackupBtn',
+      'dashStorageFootprintBar',
+      'dashStorageFootprint',
+      'aiOutputStats',
+      'aiDownloadTxtBtn',
+      'auditMatchCount',
+      'auditSearchInput',
+      'auditTypePills',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${pId}"`), `Audit/AI/Dashboard smoke test: missing element #${pId}`);
+    }
+
+    // Enforce zero legacy mono tokens across ALL renderer JS files (in addition to HTML and CSS)
+    for (const jsRel of ['app.js', 'v110-modules.js', 'v120-ops.js', 'paper-engine.js']) {
+      const src = fs.readFileSync(path.join(ROOT, 'renderer', jsRel), 'utf8');
+      const hits = src.match(/\bmono\b/g) || [];
+      assert.equal(hits.length, 0, `Expected zero legacy mono tokens in ${jsRel}, found ${hits.length}`);
+    }
+
+    const requiredPI18nKeys = [
+      'quickBackupBtn', 'aiSubtitle', 'aiCloudNote', 'downloadTxtBtn',
+      'syncSubtitlePrefix', 'syncLicStatusLabel', 'syncGraceStatusLabel',
+      'auditEventsHeading', 'toastAiEmptyDownload',
+    ];
+    for (const pk of requiredPI18nKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[pk], `Missing EN Sync/AI/Audit i18n key: ${pk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[pk], `Missing FR Sync/AI/Audit i18n key: ${pk}`);
+    }
+
+    assert.ok(appJsCheck.includes("e.key === '/'") && appJsCheck.includes("['panelAudit', 'auditSearchInput']"), 'Slash key must focus active panel search input');
+    assert.ok(appJsCheck.includes("window.opesDesktop.exportOfflineBackup()"), 'Dashboard quick backup must reuse exportOfflineBackup IPC');
+
+    // Unit-test computeTextStats, classifyAuditAction, and filterAuditEvents
+    const tsFn = appJsCheck.match(/function computeTextStats\(text\) \{[\s\S]*?\n\}/)[0];
+    const caFn = appJsCheck.match(/function classifyAuditAction\(action\) \{[\s\S]*?\n\}/)[0];
+    const faFn = appJsCheck.match(/function filterAuditEvents\(events, query, category\) \{[\s\S]*?\n\}/)[0];
+    const pSandbox = {};
+    vm.runInNewContext(`${tsFn}\n${caFn}\n${faFn}`, pSandbox);
+
+    assert.equal(pSandbox.computeTextStats('   ').words, 0);
+    assert.equal(pSandbox.computeTextStats('   ').chars, 0);
+    assert.equal(pSandbox.computeTextStats('Clinical consent approved').words, 3);
+    assert.equal(pSandbox.computeTextStats('Clinical consent approved').chars, 25);
+
+    assert.equal(pSandbox.classifyAuditAction('DOC_SAVED'), 'DOC');
+    assert.equal(pSandbox.classifyAuditAction('STAFF_PIN_LOGIN'), 'AUTH');
+    assert.equal(pSandbox.classifyAuditAction('LAN_PEER_SYNC'), 'LAN');
+    assert.equal(pSandbox.classifyAuditAction('LICENSE_IMPORTED'), 'SYNC');
+    assert.equal(pSandbox.classifyAuditAction('OFFLINE_BACKUP_EXPORT'), 'BACKUP');
+
+    const sampleAudit = [
+      {id: 1, action: 'DOC_SAVED', actor_email: 'dr.anne', entry_hash: 'aaa111'},
+      {id: 2, action: 'STAFF_PIN_LOGIN', actor_email: 'nurse.paul', entry_hash: 'bbb222'},
+      {id: 3, action: 'LAN_PEER_SYNC', actor_email: 'system', entry_hash: 'ccc333'},
+      {id: 4, action: 'OFFLINE_BACKUP_EXPORT', actor_email: 'admin', entry_hash: 'ddd444'},
+    ];
+    assert.equal(pSandbox.filterAuditEvents(sampleAudit, '', 'ALL').length, 4);
+    assert.equal(pSandbox.filterAuditEvents(sampleAudit, '', 'AUTH').length, 1);
+    assert.equal(pSandbox.filterAuditEvents(sampleAudit, 'bbb222', 'ALL').length, 1);
+    assert.equal(pSandbox.filterAuditEvents(sampleAudit, 'dr.anne', 'LAN').length, 0);
+
+    // (q) v1.2.0 ABOUT SHORTCUTS & DIAGNOSTICS, STAFF ROLE COUNTS & SAFE CSV,
+    //     ZERO DEAD .MONO CSS SELECTORS, EN/FR PLACEHOLDERS & README ROLLOUT GUIDE
+    for (const qId of ['exportStaffCsvBtn', 'staffRoleSummaryStrip', 'aboutCopyDiagBtn']) {
+      assert.ok(htmlCheck.includes(`id="${qId}"`), `Polish smoke test: missing element #${qId}`);
+    }
+    assert.ok(htmlCheck.includes('shortcutSlashSearch') && htmlCheck.includes('shortcutStudioUndo') && htmlCheck.includes('shortcutStudioRedo'), 'About shortcuts must list /, Ctrl+Z, and Ctrl+Y');
+
+    // Enforce zero dead .mono selectors in styles.css
+    assert.ok(!/\.mono\b/.test(cssCheck), 'styles.css must contain zero dead .mono selectors');
+
+    // Every data-i18n-placeholder key in index.html must exist in BOTH EN and FR
+    const phKeys = Array.from(htmlCheck.matchAll(/data-i18n-placeholder="([^"]+)"/g)).map((m) => m[1]);
+    assert.ok(phKeys.length >= 6, 'Expected >= 6 translated search placeholders');
+    for (const pk of phKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[pk], `Missing EN placeholder i18n key: ${pk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[pk], `Missing FR placeholder i18n key: ${pk}`);
+    }
+    for (const qk of ['studioSubtitle', 'exportStaffCsvBtn', 'aboutCopyDiagBtn', 'shortcutSlashSearch', 'shortcutStudioUndo', 'shortcutStudioRedo', 'toastStaffExported']) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[qk], `Missing EN i18n key: ${qk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[qk], `Missing FR i18n key: ${qk}`);
+    }
+
+    // Verify README rollout guide covers shortcuts, LAN firewall ports, backups, and v1.2.0
+    const readmeText = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    assert.ok(readmeText.includes('v1.3.0'), 'README must reflect version v1.3.0');
+    assert.ok(readmeText.includes('41234') && readmeText.includes('47821'), 'README must document UDP 41234 and TCP 47821 LAN ports');
+    assert.ok(readmeText.includes('Keyboard Shortcuts') && readmeText.includes('Hospital IT Rollout Checklist'), 'README must include shortcuts table and rollout checklist');
+
+    // Unit-test buildSafeStaffCsvRows excludes PINs, hashes, and secrets
+    const staffFn = appJsCheck.match(/function buildSafeStaffCsvRows\(staffList\) \{[\s\S]*?\n\}/)[0];
+    const qSandbox = {};
+    vm.runInNewContext(staffFn, qSandbox);
+    const safeRows = qSandbox.buildSafeStaffCsvRows([
+      {username: 'dr.anne', full_name: 'Dr. Anne', role: 'PHYSICIAN', department: 'MED', last_login_at: '2026-12-30', pin_hash: 'SECRET_HASH', pin: '1234', password: 'pw'},
+    ]);
+    assert.equal(safeRows.length, 1);
+    assert.equal(safeRows[0].length, 5);
+    assert.ok(!JSON.stringify(safeRows).includes('SECRET_HASH') && !JSON.stringify(safeRows).includes('1234') && !JSON.stringify(safeRows).includes('pw'), 'Safe Staff CSV must never include PINs, hashes, or passwords');
+
+    // (r) v1.2.0 SHARED FOLDER EN/FR, DISPATCH SLIP & BATCH CLEAR, FORMS SORT & COUNT BADGES,
+    //     REMAINING PLACEHOLDERS & MODAL ESCAPE/FOCUS-TRAP POLISH
+    for (const rId of [
+      'formsSortSelect',
+      'sharedPrintSlipBtn',
+      'sharedClearCompletedBtn',
+      'sharedClearConfirmBar',
+      'sharedClearConfirmText',
+      'sharedConfirmClearBtn',
+      'sharedCancelClearBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${rId}"`), `Shared/Forms smoke test: missing element #${rId}`);
+    }
+
+    const requiredRI18nKeys = [
+      'formsSortDefault', 'formsSortTitleAsc', 'formsSortTitleDesc', 'formsSortCodeAsc', 'formsSortDeptAsc',
+      'sharedSubtitle', 'sharedAllDestinations', 'sharedPrintSlipBtn', 'sharedClearCompletedBtn',
+      'sharedRefreshBtn', 'sharedConfirmClearBtn', 'sharedCancelClearBtn', 'sharedDropHeading',
+      'sharedDropHint', 'sharedPickFileBtn', 'sharedTabReceived', 'sharedTabSent', 'sharedTabDirector',
+      'sharedTabAll', 'sharedPriorityAll', 'sharedPriorityStat', 'sharedPriorityUrgent',
+      'sharedPriorityNormal', 'sharedShowingAll', 'sharedSummaryTpl', 'sharedClearConfirmMsg',
+      'toastSharedCleared', 'toastSharedClearNone', 'toastDispatchSlipEmpty',
+    ];
+    for (const rk of requiredRI18nKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[rk], `Missing EN Shared/Forms i18n key: ${rk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[rk], `Missing FR Shared/Forms i18n key: ${rk}`);
+    }
+
+    assert.ok(phKeys.length >= 18, `Expected >= 18 translated data-i18n-placeholder keys, got ${phKeys.length}`);
+    assert.ok(cssCheck.includes('.dispatch-slip-table') && cssCheck.includes('.chip-count-badge'), 'styles.css must define dispatch slip and quick-chip count badge styles');
+    assert.ok(appJsCheck.includes("e.key === 'Tab'") && appJsCheck.includes('getTopOpenModal()') && appJsCheck.includes('closeModalElement(topModal)'), 'Modal Tab focus trap and Escape restore must be wired');
+    assert.ok(appJsCheck.includes('function focusModalElement(') && appJsCheck.indexOf('function focusModalElement(') > appJsCheck.indexOf('function bindEvents') === false || appJsCheck.includes('const MODAL_IDS_STACK ='), 'Modal helpers must live in top-level scope');
+    assert.ok(v110Check.includes("tr('sharedSummaryTpl')"), 'v110-modules.js must translate Shared Folder summary line');
+
+    // Unit-test sortTemplatesList and selectCompletedSharedItems extracted from app.js
+    const sortFn = appJsCheck.match(/function sortTemplatesList\(rows, sortKey\) \{[\s\S]*?\n\}/)[0];
+    const doneFn = appJsCheck.match(/function selectCompletedSharedItems\(items\) \{[\s\S]*?\n\}/)[0];
+    const rSandbox = {};
+    vm.runInNewContext(`${sortFn}\n${doneFn}`, rSandbox);
+
+    const sampleTpls = [
+      {code: 'SUR-002', title: 'Consent Form', department_code: 'SUR'},
+      {code: 'ADM-001', title: 'Admission Intake', department_code: 'ADM'},
+      {code: 'LAB-003', title: 'Blood Panel', department_code: 'LAB'},
+    ];
+    assert.equal(rSandbox.sortTemplatesList(sampleTpls, 'TITLE_ASC')[0].code, 'ADM-001');
+    assert.equal(rSandbox.sortTemplatesList(sampleTpls, 'TITLE_DESC')[0].code, 'SUR-002');
+    assert.equal(rSandbox.sortTemplatesList(sampleTpls, 'CODE_ASC')[0].code, 'ADM-001');
+    assert.equal(rSandbox.sortTemplatesList(sampleTpls, 'DEPT_ASC')[1].department_code, 'LAB');
+    assert.equal(sampleTpls[0].code, 'SUR-002', 'sortTemplatesList must not mutate input array');
+
+    const completed = rSandbox.selectCompletedSharedItems([
+      {id: '1', status: 'OPEN'},
+      {id: '2', status: 'PRINTED_DELIVERED'},
+      {id: '3', status: 'IN_REVIEW'},
+      {id: '4', status: 'APPROVED'},
+      {id: '5', status: 'RETURNED'},
+      {id: '6', status: 'TREATED'},
+    ]);
+    assert.equal(completed.length, 4);
+    assert.equal(JSON.stringify(completed.map((c) => c.id)), JSON.stringify(['2', '4', '5', '6']));
+
+    // (s) v1.2.0 15 SECTION HEADINGS EN/FR, BRANDING JSON BACKUP/RESET,
+    //     REPORTS LOCAL DEPT CSV, LOGIN/EDITOR PLACEHOLDERS & A11Y SKIP LINK + ARIA-LIVE
+    for (const sId of [
+      'mainContent',
+      'srAnnouncer',
+      'brandingExportJsonBtn',
+      'brandingImportJsonBtn',
+      'brandingImportFileInput',
+      'brandingResetBtn',
+      'exportLocalDeptCsvBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${sId}"`), `Polish smoke test (s): missing element #${sId}`);
+    }
+    assert.ok(htmlCheck.includes('class="skip-link"') && htmlCheck.includes('href="#mainContent"'), 'Skip to main content link must target #mainContent');
+    assert.ok(cssCheck.includes('.skip-link:focus') && cssCheck.includes('.sr-only'), 'styles.css must define .skip-link:focus and .sr-only');
+    const ariaLiveCount = (htmlCheck.match(/aria-live="/g) || []).length;
+    assert.ok(ariaLiveCount >= 6, `Expected >= 6 aria-live regions, got ${ariaLiveCount}`);
+    assert.ok(phKeys.length >= 30, `Expected >= 30 translated data-i18n-placeholder keys, got ${phKeys.length}`);
+
+    const requiredSI18nKeys = [
+      'skipToMain', 'secCategorizedExplorer', 'secQuickIssueFinance', 'secIssuedLedger',
+      'secBrandingLetterhead', 'secBrandingAssets', 'secBrandingDirSig', 'secBrandingLivePreview',
+      'secReportsDocTypes', 'secReportsLocalDept', 'secReportsBundled', 'secSetupFacility',
+      'secSetupOnline', 'secSetupStaff', 'secSetupMySig', 'secSyncBackups',
+      'brandingExportJsonBtn', 'brandingImportJsonBtn', 'brandingResetBtn', 'exportDeptCsvBtn',
+      'toastBrandingExported', 'toastBrandingImported', 'toastBrandingInvalidJson', 'toastBrandingReset',
+      'toastDeptCsvExported', 'toastDeptCsvEmpty',
+    ];
+    for (const sk of requiredSI18nKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[sk], `Missing EN section/a11y i18n key: ${sk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[sk], `Missing FR section/a11y i18n key: ${sk}`);
+    }
+
+    // Unit-test sanitizeBrandingImportJson and buildLocalDeptBreakdownCsvRows
+    const brFnMatch = v110Check.match(/function sanitizeBrandingImportJson\(rawObj\) \{[\s\S]*?\n  \}/);
+    assert.ok(brFnMatch, 'Missing sanitizeBrandingImportJson in v110-modules.js');
+    const deptCsvFn = appJsCheck.match(/function buildLocalDeptBreakdownCsvRows\(docs\) \{[\s\S]*?\n\}/)[0];
+    const sSandbox = {};
+    vm.runInNewContext(`${brFnMatch[0]}\n${deptCsvFn}`, sSandbox);
+
+    assert.equal(sSandbox.sanitizeBrandingImportJson([]).valid, false, 'Must reject array branding JSON');
+    assert.equal(sSandbox.sanitizeBrandingImportJson({unknownKey: 'x'}).valid, false, 'Must reject JSON with zero known branding keys');
+    const goodBr = sSandbox.sanitizeBrandingImportJson({
+      hospitalName: 'General Clinic',
+      headerLayout: 'centered',
+      primaryColor: '#123456',
+      accentColor: 'not-a-color',
+      watermarkOpacity: 0.9,
+      logoDataUrl: 'javascript:alert(1)',
+      officialSealDataUrl: 'data:image/png;base64,abc123',
+      extraMalicious: 'drop',
+    });
+    assert.equal(goodBr.valid, true);
+    assert.equal(goodBr.branding.hospitalName, 'General Clinic');
+    assert.equal(goodBr.branding.headerLayout, 'CENTERED');
+    assert.equal(goodBr.branding.primaryColor, '#123456');
+    assert.equal(Object.prototype.hasOwnProperty.call(goodBr.branding, 'accentColor'), false, 'Invalid hex color must be dropped');
+    assert.equal(goodBr.branding.watermarkOpacity, 0.25, 'Opacity must clamp to 0.25');
+    assert.equal(Object.prototype.hasOwnProperty.call(goodBr.branding, 'logoDataUrl'), false, 'Non-image data URLs must be rejected');
+    assert.equal(goodBr.branding.officialSealDataUrl, 'data:image/png;base64,abc123');
+    assert.equal(Object.prototype.hasOwnProperty.call(goodBr.branding, 'extraMalicious'), false);
+
+    const deptRows = sSandbox.buildLocalDeptBreakdownCsvRows([
+      {department_code: 'MED', status: 'DRAFT'},
+      {department_code: 'med', status: 'FINALIZED'},
+      {department_code: 'MED', status: 'IN_REVIEW'},
+      {department_code: 'LAB', status: 'FINALIZED'},
+    ]);
+    assert.equal(deptRows.length, 2);
+    assert.equal(JSON.stringify(deptRows[0]), JSON.stringify(['MED', 3, 1, 1, 1]));
+    assert.equal(JSON.stringify(deptRows[1]), JSON.stringify(['LAB', 1, 0, 0, 1]));
+
+    // (t) v1.2.0 KPI & COLLAB EN/FR LABELS, DRAFTS LEDGER CSV EXPORT,
+    //     REMAINING PLACEHOLDERS & READ-ONLY BACKUP JSON INSPECTOR
+    for (const tId of [
+      'exportDraftsCsvBtn',
+      'syncInspectBackupBtn',
+      'syncInspectBackupInput',
+      'syncBackupInspectOut',
+      'editorPostCommentBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${tId}"`), `Polish smoke test (t): missing element #${tId}`);
+    }
+    assert.ok(phKeys.length >= 36, `Expected >= 36 translated data-i18n-placeholder keys, got ${phKeys.length}`);
+
+    const requiredTI18nKeys = [
+      'kpiDashForms', 'kpiDashDocs', 'kpiDashShared', 'kpiDashGrace',
+      'kpiRepTotal', 'kpiRepFinalized', 'kpiRepDrafts', 'kpiRepSharedQueue',
+      'collabCommentsTab', 'collabVersionsTab', 'collabLogsTab', 'hidePanelBtn', 'postCommentBtn',
+      'saveScheduleBtn', 'backupNowBtn',
+      'draftSortNewest', 'draftSortOldest', 'draftSortTitleAsc', 'draftSortPatientAsc', 'draftSortStatus',
+      'exportDraftsCsvBtn', 'toastDraftsCsvExported', 'toastDraftsCsvEmpty',
+      'backupInspectorHeading', 'backupInspectorSub', 'inspectBackupBtn',
+      'toastBackupInspected', 'toastBackupInvalid',
+      'phStudioDesc', 'phObCampus', 'phObAdminName', 'phQrVerifyInput',
+    ];
+    for (const tk of requiredTI18nKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[tk], `Missing EN KPI/Drafts/Backup i18n key: ${tk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[tk], `Missing FR KPI/Drafts/Backup i18n key: ${tk}`);
+    }
+
+    // Unit-test buildDraftsLedgerCsvRows and inspectBackupJsonSummary
+    const draftCsvFn = appJsCheck.match(/function buildDraftsLedgerCsvRows\(docs\) \{[\s\S]*?\n\}/)[0];
+    const inspFn = appJsCheck.match(/function inspectBackupJsonSummary\(rawObj\) \{[\s\S]*?\n\}/)[0];
+    const tSandbox = {};
+    vm.runInNewContext(`${draftCsvFn}\n${inspFn}`, tSandbox);
+
+    const csvRows = tSandbox.buildDraftsLedgerCsvRows([
+      {uid: 'DOC-1', template_code: 'MED-01', title: 'Admission', patient_name: 'Alice', patient_mrn: 'MRN-1', department_code: 'MED', status: 'FINALIZED', updated_at: '2026-12-30'},
+    ]);
+    assert.equal(csvRows.length, 1);
+    assert.equal(JSON.stringify(csvRows[0]), JSON.stringify(['DOC-1', 'MED-01', 'Admission', 'Alice', 'MRN-1', 'MED', 'FINALIZED', '2026-12-30']));
+
+    assert.equal(tSandbox.inspectBackupJsonSummary([]).valid, false, 'Must reject array root');
+    assert.equal(tSandbox.inspectBackupJsonSummary(null).valid, false, 'Must reject null root');
+    const backupSummary = tSandbox.inspectBackupJsonSummary({
+      format: 'opes-backup-json',
+      version: '1.2.0',
+      exportedAt: '2026-12-31T10:00:00Z',
+      sha256: 'abc123',
+      data: {
+        documents: [{uid: 'D1'}, {uid: 'D2'}],
+        customTemplates: [{code: 'C1'}],
+        staff: [{username: 'dr.anne', pin_hash: 'TOP_SECRET'}],
+        auditLogs: [{id: 1}, {id: 2}, {id: 3}],
+        branding: {hospitalName: 'Clinic'},
+      },
+    });
+    assert.equal(backupSummary.valid, true);
+    assert.equal(backupSummary.stats.docsCount, 2);
+    assert.equal(backupSummary.stats.tplsCount, 1);
+    assert.equal(backupSummary.stats.staffCount, 1);
+    assert.equal(backupSummary.stats.auditCount, 3);
+    assert.equal(backupSummary.stats.hasBranding, true);
+    assert.equal(backupSummary.stats.hasChecksum, true);
+    assert.ok(!backupSummary.lines.join('\n').includes('TOP_SECRET'), 'Backup inspector must never leak credentials or hashes');
+
+    // (u) v1.2.0 RECEIPTS CSV & DAILY SUMMARY, DRAFTS INLINE DELETE CONFIRM,
+    //     AUDIT PILLS & LAN EN/FR LABELS, AND ABOUT PRINTABLE DESK REFERENCE CARD
+    for (const uId of [
+      'receiptsExportCsvBtn',
+      'receiptsPrintSummaryBtn',
+      'draftsDeleteConfirmBar',
+      'draftsDeleteConfirmText',
+      'draftsConfirmDeleteBtn',
+      'draftsCancelDeleteBtn',
+      'aboutPrintDeskCardBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${uId}"`), `Polish smoke test (u): missing element #${uId}`);
+    }
+
+    const requiredUI18nKeys = [
+      'exportReceiptsCsvBtn', 'printDailySummaryBtn', 'toastReceiptsCsvExported', 'toastReceiptsCsvEmpty', 'toastReceiptsSummaryEmpty',
+      'confirmDeleteSelectedBtn', 'draftsDeleteConfirmMsg', 'toastDraftsDeleted',
+      'auditPillAll', 'auditPillDoc', 'auditPillAuth', 'auditPillLan', 'auditPillSync', 'auditPillBackup',
+      'lanStepHostTitle', 'lanStepHostDesc', 'lanStepPeersTitle', 'lanStepPeersDesc',
+      'lanStepSecurityTitle', 'lanStepSecurityDesc', 'lanHostHubLabel',
+      'aboutPrintDeskCardBtn',
+    ];
+    for (const uk of requiredUI18nKeys) {
+      assert.ok(i18nObjCheck.en && i18nObjCheck.en[uk], `Missing EN Receipts/Audit/LAN/About i18n key: ${uk}`);
+      assert.ok(i18nObjCheck.fr && i18nObjCheck.fr[uk], `Missing FR Receipts/Audit/LAN/About i18n key: ${uk}`);
+    }
+
+    assert.ok(appJsCheck.includes('function printAboutDeskCard()') && appJsCheck.includes('UDP 41234') && appJsCheck.includes('TCP 47821'), 'About Desk Reference Card must print shortcuts and LAN ports');
+    assert.ok(appJsCheck.includes('downloadCsv: (filename, headers, rows) => downloadCsvFile('), 'OpesV110 hostApi must expose downloadCsv helper');
+    assert.ok(v110Check.includes('function printDailyReceiptsSummary()'), 'v110-modules.js must implement printDailyReceiptsSummary');
+
+    // Unit-test buildReceiptsLedgerCsvRows extracted from v110-modules.js
+    const rcpCsvMatch = v110Check.match(/function buildReceiptsLedgerCsvRows\(docs, currency, amountFn\) \{[\s\S]*?\n  \}/);
+    assert.ok(rcpCsvMatch, 'Missing buildReceiptsLedgerCsvRows in v110-modules.js');
+    const uSandbox = {};
+    vm.runInNewContext(rcpCsvMatch[0], uSandbox);
+    const rcpRows = uSandbox.buildReceiptsLedgerCsvRows(
+      [{uid: 'RCP-1', template_code: 'FIN-RCP-80', title: 'Cash Receipt', patient_name: 'Bob', patient_mrn: 'MRN-2', status: 'FINALIZED', updated_at: '2026-12-31'}],
+      'xaf',
+      () => 15000,
+    );
+    assert.equal(rcpRows.length, 1);
+    assert.equal(JSON.stringify(rcpRows[0]), JSON.stringify(['RCP-1', 'FIN-RCP-80', 'Cash Receipt', 'Bob', 'MRN-2', 'FINALIZED', 'XAF', '15000', '2026-12-31']));
+
+    // (v) Floating quick-actions bar on selected document card (Print, QR Verify, Share)
+    const qaCss = fs.readFileSync(path.join(ROOT, 'renderer', 'styles.css'), 'utf8');
+    assert.ok(qaCss.includes('.doc-card-selectable.is-doc-selected'), 'Missing .doc-card-selectable.is-doc-selected CSS rule');
+    assert.ok(qaCss.includes('.doc-floating-actions'), 'Missing .doc-floating-actions CSS rule');
+    assert.ok(/@media print\s*\{[\s\S]*?\.doc-floating-actions\s*\{[\s\S]*?display:\s*none/i.test(qaCss), 'Missing @media print hide rule for .doc-floating-actions');
+
+    const qaI18nKeys = [
+      'quickActionBarLabel',
+      'quickActionPrint',
+      'quickActionVerifyQr',
+      'quickActionShare',
+      'quickActionClose',
+      'toastQrVerifiedOk',
+      'toastQrVerifiedFail',
+      'toastPrintReady',
+    ];
+    for (const k of qaI18nKeys) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key: ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key: ${k}`);
+    }
+
+    const qaAppJs = fs.readFileSync(path.join(ROOT, 'renderer', 'app.js'), 'utf8');
+    for (const sym of [
+      'function runBatchPrintForUids(',
+      'function resolveSelectedCardUid(',
+      'function buildDocFloatingQuickActionsBar(',
+      'function syncDraftCardQuickActions(',
+      'runBatchPrintForUids([doc.uid])',
+      'verifyQrString(code)',
+      "openFormEditor(fullDoc.template_code, fullDoc, 'preview')",
+      "row.setAttribute('data-draft-uid', d.uid)",
+    ]) {
+      assert.ok(qaAppJs.includes(sym), `Missing floating quick-actions implementation token: ${sym}`);
+    }
+
+    const qaResolveMatch = qaAppJs.match(/function resolveSelectedCardUid\(focusedUid, selectedSet, visibleUids\) \{[\s\S]*?\n\}/);
+    assert.ok(qaResolveMatch, 'Missing resolveSelectedCardUid in app.js');
+    const qaSandbox = {};
+    vm.runInNewContext(qaResolveMatch[0], qaSandbox);
+    assert.equal(qaSandbox.resolveSelectedCardUid('DOC-2', new Set(['DOC-1']), ['DOC-1', 'DOC-2']), 'DOC-2');
+    assert.equal(qaSandbox.resolveSelectedCardUid(null, new Set(['DOC-1']), ['DOC-1', 'DOC-2']), 'DOC-1');
+    assert.equal(qaSandbox.resolveSelectedCardUid(null, new Set(['DOC-1', 'DOC-2']), ['DOC-1', 'DOC-2']), null);
+    assert.equal(qaSandbox.resolveSelectedCardUid('DOC-9', new Set(['DOC-9']), ['DOC-1', 'DOC-2']), null);
+
+    // (w) Saved Docs EN/FR, ? shortcuts modal, Copy UID in floating bar, Sync storage summary, Login Gate EN/FR & Pinned Forms toggle
+    const wHtml = fs.readFileSync(path.join(ROOT, 'renderer', 'index.html'), 'utf8');
+    const wCss = fs.readFileSync(path.join(ROOT, 'renderer', 'styles.css'), 'utf8');
+    const wApp = fs.readFileSync(path.join(ROOT, 'renderer', 'app.js'), 'utf8');
+    const wI18nKeys = [
+      'quickActionCopyUid', 'toastUidCopied', 'toastUidCopyFailed',
+      'gateSaveAccountBtn', 'gateBackToPinBtn', 'gateSigClearBtn', 'gateCreateStaffBtn', 'gateVerifyMfaBtn', 'signOutOnlineBtn',
+      'quickChipPinned', 'pinFormTitle', 'unpinFormTitle', 'unpinChipAria', 'pinnedEmptyTitle', 'pinnedEmptyDesc',
+      'draftCardPreview', 'draftCardOpenReadOnly', 'draftCardEdit', 'draftCardDuplicate', 'draftCardVerifySeal', 'draftCardExportJson', 'draftCardDelete', 'draftCardConfirmDelete',
+      'draftSharedFromWebTag', 'draftSharedByPrefix', 'draftSelectedSuffix',
+      'draftsEmptySharedTitle', 'draftsEmptySharedDesc', 'draftsEmptySearchTitle', 'draftsEmptyDefaultTitle', 'draftsEmptyDefaultDesc',
+      'syncStorageHeading', 'syncStorageSub', 'syncSumTotalLabel', 'syncSumStatusLabel', 'syncSumPendingLabel', 'syncSumSizeLabel', 'syncSumLastBackupLabel', 'syncBackupFresh', 'syncBackupStale', 'syncBackupNone',
+      'aboutShortcutsBtn', 'shortcutsModalTitle', 'shortcutsModalSub', 'scPalette', 'scSearch', 'scSave', 'scPrint', 'scUndo', 'scRedo', 'scHelp', 'scEsc',
+    ];
+    for (const k of wI18nKeys) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (w): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (w): ${k}`);
+    }
+    for (const id of ['shortcutsModal', 'shortcutsModalCloseBtn', 'aboutShortcutsBtn', 'formsPinnedOnlyBtn', 'syncStorageSummaryCard', 'syncSumBackupBadge']) {
+      assert.ok(wHtml.includes(`id="${id}"`), `Missing DOM element id="${id}"`);
+    }
+    for (const cls of ['.pin-chip-wrap', '.pin-chip-unpin', '.sync-storage-summary', '.backup-freshness-badge.is-ok', '.shortcuts-modal-card', '.shortcut-kbd']) {
+      assert.ok(wCss.includes(cls), `Missing CSS selector (w): ${cls}`);
+    }
+    assert.ok(wApp.includes("e.key === '?'"), 'Missing ? keyboard shortcut handler');
+    assert.ok(wApp.includes('bar.appendChild(copyBtn)'), 'Missing Copy UID button mounted in floating quick-actions bar');
+
+    const wSummaryMatch = wApp.match(/function computeLocalStorageSummary\(docs, lastBackupIso, nowMs\) \{[\s\S]*?\n\}/);
+    assert.ok(wSummaryMatch, 'Missing computeLocalStorageSummary in app.js');
+    const wSandbox = {};
+    vm.runInNewContext(wSummaryMatch[0], wSandbox);
+    const fixedNow = Date.parse('2027-01-10T00:00:00.000Z');
+    const sFresh = wSandbox.computeLocalStorageSummary(
+      [
+        {uid: 'D1', status: 'DRAFT', sync_state: 'PENDING', payload: 'abc'},
+        {uid: 'D2', status: 'IN_REVIEW', sync_state: 'SYNCED'},
+        {uid: 'D3', status: 'FINALIZED', sync_state: 'PENDING', is_shared: 1, shared_permission: 'VIEW'},
+      ],
+      '2027-01-08T00:00:00.000Z',
+      fixedNow,
+    );
+    assert.equal(sFresh.total, 3);
+    assert.equal(sFresh.drafts, 1);
+    assert.equal(sFresh.inReview, 1);
+    assert.equal(sFresh.finalized, 1);
+    assert.equal(sFresh.pending, 1);
+    assert.equal(sFresh.backupStatus, 'fresh');
+    assert.equal(sFresh.backupAgeDays, 2);
+    const sStale = wSandbox.computeLocalStorageSummary([], '2026-12-20T00:00:00.000Z', fixedNow);
+    assert.equal(sStale.backupStatus, 'stale');
+    assert.equal(sStale.backupAgeDays, 21);
+    const sNone = wSandbox.computeLocalStorageSummary([], '', fixedNow);
+    assert.equal(sNone.backupStatus, 'none');
+
+    // (x) Editor unsaved-changes guard, printable Audit report, Dashboard EN/FR, LAN CSV, Recent Clear & Forms CSV
+    const xHtml = fs.readFileSync(path.join(ROOT, 'renderer', 'index.html'), 'utf8');
+    const xCss = fs.readFileSync(path.join(ROOT, 'renderer', 'styles.css'), 'utf8');
+    const xApp = fs.readFileSync(path.join(ROOT, 'renderer', 'app.js'), 'utf8');
+    const xI18nKeys = [
+      'soundOnLabel', 'soundMutedLabel', 'soundTestBtnLabel',
+      'dashCatModeCategory', 'dashCatModeDept', 'dashCatModeType', 'dashCatCloseBtn', 'dashViewAllDraftsBtn', 'dashOpenLanBtn',
+      'formsRecentClearBtn', 'toastRecentCleared', 'formsExportCsvBtn', 'toastFormsCsvExported', 'toastFormsCsvEmpty',
+      'editorDirtyGuardMsg', 'editorDirtySaveLeaveBtn', 'editorDirtyDiscardLeaveBtn', 'editorDirtyStayBtn',
+      'lanExportCsvBtn', 'toastLanCsvExported', 'toastLanCsvEmpty',
+      'auditPrintReportBtn', 'toastAuditReportReady',
+    ];
+    for (const k of xI18nKeys) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (x): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (x): ${k}`);
+    }
+    for (const id of [
+      'editorDirtyGuardBar', 'editorDirtySaveLeaveBtn', 'editorDirtyDiscardLeaveBtn', 'editorDirtyStayBtn',
+      'auditPrintReportBtn', 'lanExportCsvBtn', 'formsRecentClearBtn', 'formsExportCsvBtn',
+    ]) {
+      assert.ok(xHtml.includes(`id="${id}"`), `Missing DOM element id="${id}"`);
+    }
+    for (const cls of ['.editor-dirty-guard', '.audit-report-sheet', '.audit-report-table']) {
+      assert.ok(xCss.includes(cls), `Missing CSS selector (x): ${cls}`);
+    }
+    assert.ok(xApp.includes('beforeunload'), 'Missing beforeunload safety guard in app.js');
+    assert.ok(xApp.includes('function printAuditVerificationReport('), 'Missing printAuditVerificationReport in app.js');
+
+    const xLanMatch = xApp.match(/function buildSafeLanPeersCsvRows\(peers\) \{[\s\S]*?\n\}/);
+    const xFormsMatch = xApp.match(/function buildFormsCatalogCsvRows\(templates\) \{[\s\S]*?\n\}/);
+    assert.ok(xLanMatch && xFormsMatch, 'Missing LAN or Forms CSV helper in app.js');
+    const xSandbox = {};
+    vm.runInNewContext(xLanMatch[0] + '\n' + xFormsMatch[0], xSandbox);
+    const lanCsvRows = xSandbox.buildSafeLanPeersCsvRows([
+      {deviceName: 'WARD-PC1', hospitalName: 'General', ip: '192.168.1.5', port: 47821, paired: true, lastSeen: '2027-01-01'},
+    ]);
+    assert.equal(lanCsvRows.length, 1);
+    assert.equal(lanCsvRows[0][4], 'PAIRED');
+    const formsCsvRows = xSandbox.buildFormsCatalogCsvRows([
+      {code: 'CLI-01', title: 'Admission Note', department_code: 'GEN', document_type: 'FORM', category: 'Intake', current_version: 2},
+    ]);
+    assert.equal(formsCsvRows.length, 1);
+    assert.equal(formsCsvRows[0][0], 'CLI-01');
+    assert.equal(formsCsvRows[0][5], '2');
+
+    // (y) Dashboard overdue-backup reminder, printable Staff Roster, Login Gate EN/FR labels, Drafts match count, Receipts reset & Quick Duplicate
+    const yHtml = fs.readFileSync(path.join(ROOT, 'renderer', 'index.html'), 'utf8');
+    const yCss = fs.readFileSync(path.join(ROOT, 'renderer', 'styles.css'), 'utf8');
+    const yApp = fs.readFileSync(path.join(ROOT, 'renderer', 'app.js'), 'utf8');
+    const yV110 = fs.readFileSync(path.join(ROOT, 'renderer', 'v110-modules.js'), 'utf8');
+    const yI18nKeys = [
+      'lblNewStaffId', 'lblNewStaffName', 'lblNewStaffRole', 'lblNewStaffPin',
+      'lblSignUpFullName', 'lblSignUpRole', 'lblSignUpDept', 'lblSignUpUsername', 'lblSignUpPassword', 'lblSignUpPasswordConfirm', 'lblSignUpPin', 'lblSignUpSig',
+      'lblGateOnlineIdent', 'lblGateMfaCode',
+      'dashOpenAuditBtn', 'reseedFormsBtn', 'loadMoreFormsBtn', 'editorDirectorSignBtn', 'editorCollabToggleBtn',
+      'dashBackupNoneMsg', 'dashBackupStaleMsg', 'dashBackupNowBtn', 'dashBackupDismissBtn',
+      'staffPrintRosterBtn', 'toastStaffRosterReady', 'receiptsResetFiltersBtn',
+      'quickActionDuplicate', 'toastDocDuplicated',
+    ];
+    for (const k of yI18nKeys) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (y): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (y): ${k}`);
+    }
+    for (const id of [
+      'dashBackupOverdueBanner', 'dashBannerBackupBtn', 'dashBannerDismissBtn',
+      'staffPrintRosterBtn', 'draftsMatchCount', 'receiptsResetFiltersBtn',
+    ]) {
+      assert.ok(yHtml.includes(`id="${id}"`), `Missing DOM element id="${id}"`);
+    }
+    for (const cls of ['.dash-backup-banner', '.drafts-match-badge', '.staff-roster-sheet']) {
+      assert.ok(yCss.includes(cls), `Missing CSS selector (y): ${cls}`);
+    }
+    assert.ok(yApp.includes('bar.appendChild(dupQaBtn)'), 'Missing Duplicate button mounted in floating quick-actions bar');
+    assert.ok(yApp.includes('function printStaffDirectoryRoster('), 'Missing printStaffDirectoryRoster in app.js');
+    assert.ok(yV110.includes("receiptsResetFiltersBtn"), 'Missing receiptsResetFiltersBtn handler in v110-modules.js');
+
+    const yRemMatch = yApp.match(/function shouldShowBackupReminder\(lastBackupIso, nowMs, dismissed\) \{[\s\S]*?\n\}/);
+    assert.ok(yRemMatch, 'Missing shouldShowBackupReminder in app.js');
+    const ySandbox = {};
+    vm.runInNewContext(yRemMatch[0], ySandbox);
+    const yNow = Date.parse('2027-01-20T00:00:00.000Z');
+    assert.equal(ySandbox.shouldShowBackupReminder('', yNow, false).status, 'none');
+    assert.equal(ySandbox.shouldShowBackupReminder('', yNow, false).show, true);
+    assert.equal(ySandbox.shouldShowBackupReminder('2027-01-18T00:00:00.000Z', yNow, false).show, false);
+    assert.equal(ySandbox.shouldShowBackupReminder('2027-01-01T00:00:00.000Z', yNow, false).status, 'stale');
+    assert.equal(ySandbox.shouldShowBackupReminder('2027-01-01T00:00:00.000Z', yNow, true).show, false);
+
+    // (z) Filter resets, Sync inspector clear, Export JSON quick action & Editor/Receipts/Branding EN/FR
+    const zI18nKeys = [
+      'resetFiltersBtn', 'clearInspectorBtn', 'rcpIssueBtn', 'rcpPreviewBtn',
+      'quickActionExportJson', 'toastDocExportedJson',
+      'lblEdPatientName', 'lblEdPatientMrn', 'lblEdPatientDob', 'lblEdEncounter', 'lblEdStatus',
+      'lblBrHeaderLayout', 'lblBrPrimaryHex', 'lblBrAccentHex', 'lblBrWatermarkOpacity', 'lblBrShowWatermark',
+      'lblBrHospitalName', 'lblBrTagline', 'lblBrAddress1', 'lblBrAddress2', 'lblBrCityCountry',
+      'lblBrPhonePrimary', 'lblBrPhoneEmergency', 'lblBrEmail', 'lblBrWebsite',
+      'lblBrMohLicense', 'lblBrAuthNumber', 'lblBrRegionalDel', 'lblBrHealthDistrict',
+      'lblBrFooterDisclaimer', 'lblBrDirectorName', 'lblBrDirectorTitle',
+    ];
+    for (const k of zI18nKeys) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (z): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (z): ${k}`);
+    }
+    for (const id of [
+      'draftsResetFiltersBtn', 'sharedResetFiltersBtn', 'staffResetFiltersBtn',
+      'auditResetFiltersBtn', 'syncBackupInspectClearBtn',
+    ]) {
+      assert.ok(yHtml.includes(`id="${id}"`), `Missing DOM element id="${id}"`);
+    }
+    const zIssueMatches = yHtml.match(/data-i18n="rcpIssueBtn"/g) || [];
+    const zPreviewMatches = yHtml.match(/data-i18n="rcpPreviewBtn"/g) || [];
+    assert.equal(zIssueMatches.length, 6, `Expected 6 Receipt Issue buttons with data-i18n="rcpIssueBtn", got ${zIssueMatches.length}`);
+    assert.equal(zPreviewMatches.length, 6, `Expected 6 Receipt Preview buttons with data-i18n="rcpPreviewBtn", got ${zPreviewMatches.length}`);
+    assert.ok(
+      yHtml.includes('<span data-i18n="lblBrWatermarkOpacity">Watermark Opacity</span> (<span id="brWatermarkOpacityVal" >8%</span>)'),
+      'Watermark opacity label must keep inner #brWatermarkOpacityVal span outside data-i18n',
+    );
+    assert.ok(yApp.includes('bar.appendChild(expQaBtn)'), 'Missing Export JSON button mounted in floating quick-actions bar');
+    assert.ok(yApp.includes("$('syncBackupInspectClearBtn').addEventListener('click'"), 'Missing syncBackupInspectClearBtn handler');
+
+    // (aa) Remaining EN/FR labels & buttons across panels + seed truncation diagnostic guard
+    const aaI18nKeys = [
+      'rcpFilterAll', 'rcpFilterReceipt', 'rcpFilterProforma', 'rcpFilterQuotation', 'rcpFilterInvoice',
+      'rcpStatusAllLabel', 'rcpStatusDraftLabel', 'rcpStatusReviewLabel', 'rcpStatusFinalLabel',
+      'brLogoClearBtn', 'brSealClearBtn', 'brWatermarkClearBtn', 'brDirSigUseBtn', 'clearPadBtn', 'brDirSigClearBtn',
+      'lblStudioCode', 'lblStudioTitle', 'lblStudioDept', 'lblStudioDocType', 'lblStudioPageSize',
+      'lblStudioOrientation', 'lblStudioCategory', 'lblStudioBanner', 'lblStudioFooter', 'lblStudioDesc',
+      'lblObHospital', 'lblObCampus', 'lblObAdminName', 'lblObAdminEmail', 'lblObLan', 'saveFacilityBtn',
+      'lblOnlineIdent', 'lblOnlinePwd', 'signInOnlineBtn', 'lblOnlineMfa',
+      'lblMySigTitle', 'lblMySigDept', 'lblMySigFile', 'lblMySigDraw', 'saveMySigBtn',
+      'lblLanManualIp', 'lblLanManualPort', 'lblLanManualCode', 'syncEndpointHeading', 'saveServerBtn',
+      'lblDirSignName', 'lblDirSignRoleTitle', 'lblDirSignNote', 'lblDirSignPreview', 'lblDirSignIncludeSeal', 'dirSignSubmitBtn',
+    ];
+    for (const k of aaI18nKeys) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (aa): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (aa): ${k}`);
+    }
+    const dbSrc = fs.readFileSync(path.join(ROOT, 'electron', 'db.cjs'), 'utf8');
+    assert.ok(dbSrc.includes('SEED_JSON_TRUNCATED'), 'Missing SEED_JSON_TRUNCATED diagnostic in db.cjs');
+    assert.ok(yV110.includes("rcpLbl('rcpStatusAllLabel', 'All')"), 'Missing localized Receipts status pill in v110-modules.js');
+
+    // (ab) Department classification count badges & saved documents sort options
+    for (const id of ['deptFilterCountBadge', 'studioDeptCountBadge']) {
+      assert.ok(yHtml.includes(`id="${id}"`), `Missing DOM element id="${id}"`);
+    }
+    for (const val of ['TITLE_ASC', 'TITLE_DESC', 'CREATED_NEWEST', 'CREATED_OLDEST', 'DEPT_ASC', 'DEPT_DESC']) {
+      assert.ok(yHtml.includes(`<option value="${val}"`), `Missing draftsSortSelect option value="${val}"`);
+    }
+    for (const k of [
+      'draftSortTitleDesc', 'draftSortCreatedNewest', 'draftSortCreatedOldest',
+      'draftSortDeptAsc', 'draftSortDeptDesc', 'deptAllCountLabel', 'deptFormsBadgeCount',
+    ]) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (ab): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (ab): ${k}`);
+    }
+    assert.ok(yCss.includes('.dept-count-badge'), 'Missing .dept-count-badge CSS class');
+    assert.ok(yCss.includes('.dept-label-row'), 'Missing .dept-label-row CSS class');
+    const abSortMatch = yApp.match(/function sortDraftDocuments\(docs, sortBy\) \{[\s\S]*?\n\}/);
+    assert.ok(abSortMatch, 'Missing sortDraftDocuments helper in app.js');
+    const abSb = {};
+    vm.runInNewContext(abSortMatch[0], abSb);
+    const abSample = [
+      {title: 'Zeta Note', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-03-01T00:00:00Z', department_code: 'PED'},
+      {title: 'Alpha Consent', created_at: '2026-03-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', department_code: 'ADM'},
+      {title: 'Beta Receipt', created_at: '2026-02-01T00:00:00Z', updated_at: '2026-02-01T00:00:00Z', template_code: 'FIN-RCP-01'},
+    ];
+    assert.equal(abSb.sortDraftDocuments(abSample, 'TITLE_ASC')[0].title, 'Alpha Consent');
+    assert.equal(abSb.sortDraftDocuments(abSample, 'TITLE_DESC')[0].title, 'Zeta Note');
+    assert.equal(abSb.sortDraftDocuments(abSample, 'CREATED_NEWEST')[0].title, 'Alpha Consent');
+    assert.equal(abSb.sortDraftDocuments(abSample, 'CREATED_OLDEST')[0].title, 'Zeta Note');
+    assert.equal(abSb.sortDraftDocuments(abSample, 'DEPT_ASC')[0].title, 'Alpha Consent');
+    assert.equal(abSb.sortDraftDocuments(abSample, 'DEPT_DESC')[0].title, 'Zeta Note');
+
+    // (ac) Remaining dropdown options, panel subtitles EN/FR & Saved Docs department filter
+    const acI18nKeys = [
+      'dashCatExplorerSub', 'dashRecentDocsSub', 'dashDeptDirSub', 'dashLanAddrLabel',
+      'docTypeAll', 'docTypeForm', 'docTypeReport', 'docTypeAssessment', 'docTypeChart',
+      'docTypeChecklist', 'docTypeConsent', 'docTypeCertificate', 'docTypePrescription',
+      'docTypeOrder', 'docTypeNote', 'docTypeDischarge',
+      'stampNone', 'stampOriginal', 'stampPatientCopy', 'stampDuplicate', 'stampConfidential', 'stampDraftCopy',
+      'edStatusDraft', 'edStatusInReview', 'edStatusFinalized',
+      'secIssuedLedgerSub', 'brLayoutClassic', 'brLayoutCentered', 'brLayoutMinimal',
+      'brAssetLogoLabel', 'brAssetSealLabel', 'brAssetWatermarkLabel', 'brDirSigDrawLabel',
+      'draftsDeptFilterAll', 'aiLoadDocManualOpt', 'aiModePresignCoach', 'aiModePlainLang',
+      'aiModeReferral', 'aiModePiiScan', 'aiModePolicyQa',
+      'syncAutoUpdateHeading', 'syncAutoUpdateDesc', 'trustAuthorityHeading', 'trustProtectionSummary',
+      'encBackupStatusDefault', 'encBackupEvery24', 'encBackupEvery8', 'encBackupEvery1', 'encBackupManualOnly',
+    ];
+    for (const k of acI18nKeys) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (ac): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (ac): ${k}`);
+    }
+    assert.ok(yHtml.includes('id="draftsDeptFilter"'), 'Missing #draftsDeptFilter in index.html');
+    assert.ok(yApp.includes("$('draftsDeptFilter').addEventListener('change'"), 'Missing #draftsDeptFilter change listener');
+
+    // (ad) v1.3.0 Hospital Deployment Readiness (RBAC, Backup Mirror, Idle Auto-Lock, Setup Checklist, Printer/VLAN Tests, Packaging)
+    assert.equal(pkgJson.build.nsis.perMachine, true, 'nsis.perMachine must be true for shared hospital PCs');
+    const cfgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
+    assert.equal(cfgJson.version, '1.3.0', 'config.json version must match 1.3.0');
+    const mainSrcAd = fs.readFileSync(path.join(ROOT, 'electron', 'main.cjs'), 'utf8');
+    assert.ok(mainSrcAd.includes('function assertAdminAccess('), 'Missing assertAdminAccess RBAC guard in main.cjs');
+    assert.ok(mainSrcAd.includes('opes:choose-backup-mirror-dir'), 'Missing backup mirror IPC in main.cjs');
+    assert.ok(yApp.includes('const IDLE_LOCK_MS = 10 * 60 * 1000;'), 'Missing 10-min idle auto-lock in app.js');
+    for (const id of [
+      'setupChecklistCard', 'setupChecklistGrid', 'setupChecklistProgress',
+      'setupPrintTestA4Btn', 'setupPrintTest80Btn', 'setupPrintVlanChecklistBtn',
+      'backupMirrorBar', 'backupMirrorChooseBtn', 'backupMirrorClearBtn',
+    ]) {
+      assert.ok(yHtml.includes(`id="${id}"`), `Missing v1.3.0 DOM id="${id}"`);
+    }
+    for (const rel of [
+      'HOSPITAL_DEPLOYMENT_GUIDE.md',
+      'deploy-helpers/open-firewall-windows.ps1',
+      'deploy-helpers/open-firewall-linux.sh',
+      'deploy-helpers/preflight-check.cjs',
+    ]) {
+      assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing hospital deployment file: ${rel}`);
+    }
+    for (const k of [
+      'paperOptA4', 'paperOptA5', 'paperOptA6', 'paperOptLetter', 'paperOptThermal80', 'paperOptThermal58',
+      'staffAllRolesOpt', 'setupChecklistHeading', 'setupPrintTestA4Btn', 'setupPrintTest80Btn',
+      'setupPrintVlanChecklistBtn', 'backupMirrorLabel', 'backupMirrorChooseBtn', 'toastIdleLocked',
+    ]) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (ad): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (ad): ${k}`);
+    }
+
     // Tamper-evident SHA-256 audit chain integrity
     const chain = db.verifyAuditChain();
     assert.equal(chain.valid, true, 'Audit SHA-256 hash chain must verify cleanly');
@@ -905,7 +1941,7 @@ async function run() {
 
     db.close();
     console.log(
-      `[OPES-VERIFY] PASS PURE-CDMS (ADR-007) · v${pkgJson.version} Smoke+Unit OK · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified · Zero EMR tokens · Zero monospace`,
+      `[OPES-VERIFY] PASS PURE-CDMS (ADR-007) · v${pkgJson.version} Smoke+Unit OK · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} HTML / ${Object.keys(i18nObjCheck.en).length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified · Zero EMR tokens · Zero monospace`,
     );
   } finally {
     fs.rmSync(tmpDir, {recursive: true, force: true});

@@ -114,7 +114,7 @@
     }
     const head = el('div', 'ajax-dd-head');
     head.appendChild(el('span', '', `${formsAjaxHits.length} instant matches for "${query.trim()}"`));
-    head.appendChild(el('span', 'mono', '↑↓ Enter · Esc'));
+    head.appendChild(el('span', '', '↑↓ Enter · Esc'));
     dd.appendChild(head);
 
     if (formsAjaxHits.length === 0) {
@@ -130,8 +130,7 @@
       left.appendChild(el('div', 'ajax-dd-title', tpl.title || tpl.code));
       left.appendChild(
         el(
-          'div',
-          'ajax-dd-meta mono',
+          'div', 'ajax-dd-meta',
           `${tpl.code} · ${tpl.department_code || 'GEN'} · ${tpl.category || tpl.document_type || 'FORM'}`,
         ),
       );
@@ -271,7 +270,7 @@
       const tile = el('button', `dash-cat-tile${dashSelectedCat === g.key ? ' active' : ''}`);
       tile.type = 'button';
       tile.appendChild(el('span', 'dash-cat-name', g.label));
-      tile.appendChild(el('span', 'dash-cat-count mono', String(g.count)));
+      tile.appendChild(el('span', 'dash-cat-count', String(g.count)));
       tile.addEventListener('click', () => {
         dashSelectedCat = g.key;
         renderDashboardCategoryForms(allTemplates, g);
@@ -311,7 +310,7 @@
     matching.forEach((tpl) => {
       const card = el('div', 'dash-cat-form-card');
       card.appendChild(el('div', 'dash-cat-form-title', tpl.title || tpl.code));
-      card.appendChild(el('div', 'row-sub mono', `${tpl.code} · ${tpl.department_code || 'GEN'}`));
+      card.appendChild(el('div', 'row-sub', `${tpl.code} · ${tpl.department_code || 'GEN'}`));
       const btns = el('div', 'toolbar-controls mt-6');
       const fill = el('button', 'btn-sm btn-sm-primary', 'Fill');
       fill.type = 'button';
@@ -460,20 +459,73 @@
       $('encBackupNowBtn').addEventListener('click', async () => {
         try {
           const snap = await window.opesDesktop.createEncryptedBackupNow();
-          if (hostApi) hostApi.notify(`Encrypted backup saved: ${snap.fileName}`, 'ok');
+          const mirrorNote =
+            snap && snap.mirror && snap.mirror.mirrored
+              ? ' + mirrored to NAS/USB'
+              : snap && snap.mirror && snap.mirror.error
+                ? ` (mirror warning: ${snap.mirror.error})`
+                : '';
+          if (hostApi) hostApi.notify(`Encrypted backup saved: ${snap.fileName}${mirrorNote}`, 'ok');
           loadEncryptedBackupsPanel().catch(() => {});
+          loadBackupMirrorStatus().catch(() => {});
         } catch (err) {
           if (hostApi) hostApi.notify((err && err.message) || 'Unable to create encrypted backup.', 'err');
         }
       });
     }
+    const loadBackupMirrorStatus = async () => {
+      const line = $('backupMirrorStatusLine');
+      const clearBtn = $('backupMirrorClearBtn');
+      if (!line || !window.opesDesktop.getBackupMirrorConfig) return;
+      try {
+        const cfg = await window.opesDesktop.getBackupMirrorConfig();
+        if (cfg && cfg.mirrorDir) {
+          line.textContent = cfg.mirrorDir + (cfg.lastMirrorStatus ? ' · ' + cfg.lastMirrorStatus : '');
+          if (clearBtn) clearBtn.classList.remove('hidden');
+        } else {
+          const tr = hostApi && typeof hostApi.t === 'function' ? hostApi.t : null;
+          line.textContent = tr ? tr('backupMirrorNone') : 'No external mirror folder configured — snapshots saved locally only.';
+          if (clearBtn) clearBtn.classList.add('hidden');
+        }
+      } catch {
+        // non-fatal
+      }
+    };
+    if ($('backupMirrorChooseBtn')) {
+      $('backupMirrorChooseBtn').addEventListener('click', async () => {
+        try {
+          const res = await window.opesDesktop.chooseBackupMirrorDir();
+          if (res && !res.canceled && hostApi) {
+            hostApi.notify('Backup mirror folder updated: ' + res.config.mirrorDir, 'ok');
+          }
+          loadBackupMirrorStatus().catch(() => {});
+        } catch (err) {
+          if (hostApi) hostApi.notify((err && err.message) || 'Unable to configure mirror folder.', 'warn');
+        }
+      });
+    }
+    if ($('backupMirrorClearBtn')) {
+      $('backupMirrorClearBtn').addEventListener('click', async () => {
+        try {
+          await window.opesDesktop.clearBackupMirrorDir();
+          if (hostApi) hostApi.notify('External backup mirror folder cleared.', 'ok');
+          loadBackupMirrorStatus().catch(() => {});
+        } catch (err) {
+          if (hostApi) hostApi.notify((err && err.message) || 'Unable to clear mirror folder.', 'warn');
+        }
+      });
+    }
     if ($('refreshAuditBtn')) {
-      $('refreshAuditBtn').addEventListener('click', () => loadEncryptedBackupsPanel().catch(() => {}));
+      $('refreshAuditBtn').addEventListener('click', () => {
+        loadEncryptedBackupsPanel().catch(() => {});
+        loadBackupMirrorStatus().catch(() => {});
+      });
     }
 
     applyRoleSidebarFocus();
     loadDashboardCategoryExplorer().catch(() => {});
     loadEncryptedBackupsPanel().catch(() => {});
+    loadBackupMirrorStatus().catch(() => {});
   }
 
   window.OpesV120 = {

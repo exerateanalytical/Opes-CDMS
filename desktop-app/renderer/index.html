@@ -4,18 +4,18 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';"
-    />
+      content="default-src 'self'; font-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';" />
     <title>OPES CDMS Desktop</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <a href="#mainContent" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
     <!-- 1. Clinical Login Gate (Saint Padre Pio Palette + All 18 Roles + Username & PIN) -->
     <section id="loginGateView" class="login-gate" aria-label="Sign in">
       <div class="login-stage">
         <div class="login-topbar">
-          <span class="mono" id="gateDbStatus">Local SQLite: Ready · 1,560 Forms</span>
-          <span class="mono" id="gateClock">--:--</span>
+          <span id="gateDbStatus">Local SQLite: Ready · 1,560 Forms</span>
+          <span id="gateClock">--:--</span>
         </div>
 
         <div class="login-brand-block">
@@ -31,7 +31,7 @@
             <div class="forms-cascade">
               <div class="mini-form mf-1">
                 <div class="mf-head"><span>Admission Record</span><span class="mf-check">✓</span></div>
-                <div class="mf-code mono">ADM-001 · A4</div>
+                <div class="mf-code">ADM-001 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
                   <div class="mf-row"><span class="mf-l w-70"></span><span class="mf-l w-25"></span></div>
@@ -41,7 +41,7 @@
               </div>
               <div class="mini-form mf-2">
                 <div class="mf-head"><span>Triage Assessment</span><span class="mf-check">✓</span></div>
-                <div class="mf-code mono">TRI-012 · A4</div>
+                <div class="mf-code">TRI-012 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
                   <div class="mf-grid"><span></span><span></span><span></span></div>
@@ -51,7 +51,7 @@
               </div>
               <div class="mini-form mf-3">
                 <div class="mf-head"><span>Lab Requisition</span><span class="mf-check">✓</span></div>
-                <div class="mf-code mono">LAB-004 · A4</div>
+                <div class="mf-code">LAB-004 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-70"></span><span class="mf-l w-25"></span></div>
                   <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
@@ -61,7 +61,7 @@
               </div>
               <div class="mini-form mf-4">
                 <div class="mf-head"><span>Stock &amp; HR Memo</span><span class="mf-check">✓</span></div>
-                <div class="mf-code mono">OPS-018 · A4</div>
+                <div class="mf-code">OPS-018 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
                   <div class="mf-box"></div>
@@ -71,7 +71,7 @@
               </div>
               <div class="mini-form mf-5">
                 <div class="mf-head"><span>Discharge Summary</span><span class="mf-check">✓</span></div>
-                <div class="mf-code mono">DIS-009 · A4</div>
+                <div class="mf-code">DIS-009 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-40"></span><span class="mf-l w-55"></span></div>
                   <div class="mf-box"></div>
@@ -89,8 +89,7 @@
                   stroke="currentColor"
                   stroke-width="1.5"
                   stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
+                  stroke-linejoin="round" />
                 <path
                   class="forms-pulse-runner"
                   d="M0 24 H182 L194 17 L204 24 H232 L241 33 L254 5 L267 41 L278 24 H312 L326 16 L340 24 H640"
@@ -98,11 +97,10 @@
                   stroke="currentColor"
                   stroke-width="2.2"
                   stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
+                  stroke-linejoin="round" />
               </svg>
             </div>
-            <div class="forms-stage-meta mono" id="gateCatalogMeta">
+            <div class="forms-stage-meta" id="gateCatalogMeta">
               1,560 Clinical Forms · 31 Departments · Ed25519 Signed · LAN &amp; QR Ready
             </div>
           </div>
@@ -110,7 +108,7 @@
 
         <div class="login-stage-foot">
           <span>Powered by <strong>OPES Health Systems</strong></span>
-          <span class="mono">opeshealthsystems.com · +237 670 41 62 38</span>
+          <span >opeshealthsystems.com · +237 670 41 62 38</span>
         </div>
       </div>
 
@@ -134,14 +132,18 @@
             </button>
           </div>
 
-          <div id="gateNotice" class="gate-notice hidden" role="status"></div>
+          <div id="gateFirstRunHint" class="gate-firstrun-hint hidden" role="status" data-i18n="gateFirstRunHint">
+            First time on this workstation? Select Sign Up above to create your hospital staff account &amp; PIN.
+          </div>
+
+          <div id="gateNotice" class="gate-notice hidden" role="status" aria-live="polite"></div>
 
           <!-- Offline Username / Staff ID + PIN Sign-In -->
           <form id="gatePinForm" class="gate-form">
             <label for="gateStaffId" data-i18n="staffIdLabel">Username, Staff ID, or Email</label>
-            <input id="gateStaffId" placeholder="dr.mensah, lab.nadia, stat.jean, stock.claire, hr.paul" autocomplete="username" />
+            <input id="gateStaffId" data-i18n-placeholder="phGateStaffId" placeholder="dr.mensah, lab.nadia, stat.jean, stock.claire, hr.paul" autocomplete="username" />
             <label for="gatePinInput" data-i18n="pinLabel">Local Staff PIN</label>
-            <input id="gatePinInput" type="password" inputmode="numeric" placeholder="Enter your PIN" autocomplete="current-password" />
+            <input id="gatePinInput" type="password" inputmode="numeric" data-i18n-placeholder="phGatePin" placeholder="Enter your PIN" autocomplete="current-password" />
             <button type="button" id="gateTogglePinBtn" class="gate-inline-link" data-i18n="showInput">
               Show what I typed
             </button>
@@ -153,73 +155,76 @@
 
           <!-- Create Local Staff Account (All 18 Roles) -->
           <form id="gateCreatePinForm" class="gate-form hidden">
-            <label for="newStaffId">Username or Staff ID</label>
-            <input id="newStaffId" required placeholder="e.g. stat.jean, lab.nadia, stock.claire, print.house" />
-            <label for="newStaffName">Full Name</label>
-            <input id="newStaffName" required placeholder="Full Name" />
-            <label for="newStaffRole">Hospital Role / Department Type</label>
+            <label for="newStaffId" data-i18n="lblNewStaffId">Username or Staff ID</label>
+            <input id="newStaffId" required data-i18n-placeholder="phNewStaffId" placeholder="e.g. stat.jean, lab.nadia, stock.claire, print.house" />
+            <label for="newStaffName" data-i18n="lblNewStaffName">Full Name</label>
+            <input id="newStaffName" required data-i18n-placeholder="phNewStaffName" placeholder="Full Name" />
+            <label for="newStaffRole" data-i18n="lblNewStaffRole">Hospital Role / Department Type</label>
             <select id="newStaffRole" required></select>
-            <label for="newStaffPin">Create Local PIN (4+ characters)</label>
-            <input id="newStaffPin" type="password" required minlength="4" placeholder="Create local PIN" />
-            <button type="submit" class="gate-primary-btn">Save Account &amp; Sign In</button>
-            <button type="button" id="gateBackToPinBtn" class="gate-inline-link mt-6">
+            <label for="newStaffPin" data-i18n="lblNewStaffPin">Create Local PIN (4+ characters)</label>
+            <input id="newStaffPin" type="password" required minlength="4" data-i18n-placeholder="phNewStaffPin" placeholder="Create local PIN" />
+            <button type="submit" class="gate-primary-btn" data-i18n="gateSaveAccountBtn">Save Account &amp; Sign In</button>
+            <button type="button" id="gateBackToPinBtn" class="gate-inline-link mt-6" data-i18n="gateBackToPinBtn">
               Back to Username &amp; PIN sign-in
             </button>
           </form>
 
           <!-- In-App Staff Sign-Up (Role, Department, Username, Salted Password, Optional PIN & Signature) -->
           <form id="gateSignUpForm" class="gate-form gate-signup-form hidden">
-            <label for="signUpFullName">Full Name *</label>
-            <input id="signUpFullName" required placeholder="e.g. Dr. Marie Ngo / Director Paul" autocomplete="name" />
+            <label for="signUpFullName" data-i18n="lblSignUpFullName">Full Name *</label>
+            <input id="signUpFullName" required data-i18n-placeholder="phSignUpFullName" placeholder="e.g. Dr. Marie Ngo / Director Paul" autocomplete="name" />
             <div class="signup-two-col">
               <div>
-                <label for="signUpRole">Hospital Role *</label>
+                <label for="signUpRole" data-i18n="lblSignUpRole">Hospital Role *</label>
                 <select id="signUpRole" required></select>
               </div>
               <div>
-                <label for="signUpDept">Department *</label>
+                <label for="signUpDept" data-i18n="lblSignUpDept">Department *</label>
                 <select id="signUpDept" required></select>
               </div>
             </div>
-            <label for="signUpUsername">Username (@handle) *</label>
-            <input id="signUpUsername" required placeholder="e.g. dr.marie or dir.paul" autocomplete="username" />
+            <label for="signUpUsername" data-i18n="lblSignUpUsername">Username (@handle) *</label>
+            <input id="signUpUsername" required data-i18n-placeholder="phSignUpUsername" placeholder="e.g. dr.marie or dir.paul" autocomplete="username" />
             <div class="signup-two-col">
               <div>
-                <label for="signUpPassword">Password (6+ chars) *</label>
-                <input id="signUpPassword" type="password" required minlength="6" placeholder="Create password" autocomplete="new-password" />
+                <label for="signUpPassword" data-i18n="lblSignUpPassword">Password (6+ chars) *</label>
+                <input id="signUpPassword" type="password" required minlength="6" data-i18n-placeholder="phSignUpPassword" placeholder="Create password" autocomplete="new-password" />
               </div>
               <div>
-                <label for="signUpPasswordConfirm">Confirm Password *</label>
-                <input id="signUpPasswordConfirm" type="password" required minlength="6" placeholder="Repeat password" autocomplete="new-password" />
+                <label for="signUpPasswordConfirm" data-i18n="lblSignUpPasswordConfirm">Confirm Password *</label>
+                <input id="signUpPasswordConfirm" type="password" required minlength="6" data-i18n-placeholder="phSignUpPasswordConfirm" placeholder="Repeat password" autocomplete="new-password" />
               </div>
             </div>
-            <label for="signUpPin">Quick Shift-Switch PIN (Optional, 4–6 digits)</label>
-            <input id="signUpPin" type="password" inputmode="numeric" maxlength="6" placeholder="Optional quick PIN" />
+            <label for="signUpPin" data-i18n="lblSignUpPin">Quick Shift-Switch PIN (Optional, 4–6 digits)</label>
+            <input id="signUpPin" type="password" inputmode="numeric" maxlength="6" data-i18n-placeholder="phSignUpPin" placeholder="Optional quick PIN" />
             <div class="signup-sig-box">
               <div class="flex-between mb-8">
-                <label for="signUpSigFile">Director / Clinician Signature (Optional)</label>
-                <button type="button" id="signUpSigClearBtn" class="gate-inline-link">Clear</button>
+                <label for="signUpSigFile" data-i18n="lblSignUpSig">Director / Clinician Signature (Optional)</label>
+                <button type="button" id="signUpSigClearBtn" class="gate-inline-link" data-i18n="gateSigClearBtn">Clear</button>
               </div>
               <input id="signUpSigFile" type="file" accept="image/png,image/jpeg,image/webp" />
               <canvas id="signUpSigCanvas" class="sig-pad-canvas" width="360" height="84"></canvas>
               <div id="signUpSigStatus" class="signup-sig-status">Upload a transparent PNG/JPG or draw your signature above</div>
             </div>
-            <button type="submit" class="gate-primary-btn">Create Staff Account &amp; Sign In</button>
+            <button type="submit" class="gate-primary-btn" data-i18n="gateCreateStaffBtn">Create Staff Account &amp; Sign In</button>
           </form>
 
           <!-- Online opescdms.com Sign-In -->
           <form id="gateOnlineForm" class="gate-form hidden">
-            <label for="gateOnlineIdent">Username, Staff ID, or Email</label>
-            <input id="gateOnlineIdent" placeholder="username or dr.mensah@hospital.org" autocomplete="username" />
-            <label for="gateOnlinePwd">Password</label>
-            <input id="gateOnlinePwd" type="password" placeholder="Enter your password" autocomplete="current-password" />
-            <button type="submit" class="gate-primary-btn">Sign in to opescdms.com</button>
+            <label for="gateOnlineIdent" data-i18n="lblGateOnlineIdent">Username, Staff ID, or Email</label>
+            <input id="gateOnlineIdent" data-i18n-placeholder="phGateOnlineIdent" placeholder="username or dr.mensah@hospital.org" autocomplete="username" />
+            <label for="gateOnlinePwd" data-i18n="passwordLabel">Password</label>
+            <input id="gateOnlinePwd" type="password" data-i18n-placeholder="phGateOnlinePwd" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" id="gateToggleOnlinePwdBtn" class="gate-inline-link" data-i18n="showInput">
+              Show what I typed
+            </button>
+            <button type="submit" class="gate-primary-btn" data-i18n="signInOnlineBtn">Sign in to opescdms.com</button>
           </form>
 
           <form id="gateMfaForm" class="gate-form hidden">
-            <label for="gateMfaCode">Authenticator 6-Digit MFA Code</label>
+            <label for="gateMfaCode" data-i18n="lblGateMfaCode">Authenticator 6-Digit MFA Code</label>
             <input id="gateMfaCode" inputmode="numeric" maxlength="8" placeholder="000000" />
-            <button type="submit" class="gate-primary-btn">Verify MFA &amp; Sign In</button>
+            <button type="submit" class="gate-primary-btn" data-i18n="gateVerifyMfaBtn">Verify MFA &amp; Sign In</button>
           </form>
 
           <button type="button" id="gateOpenOfflineBtn" class="gate-secondary-btn" data-i18n="openOfflineWorkspace">
@@ -253,15 +258,14 @@
             <div class="brand-text">
               <div class="brand-title">OPES CDMS</div>
               <div class="brand-sub" id="sideHospitalName">Offline Workstation</div>
-              <div class="brand-role mono" id="sideActiveRole">Role: Workstation</div>
+              <div class="brand-role" id="sideActiveRole">Role: Workstation</div>
             </div>
             <button
               type="button"
-              id="sidebarToggleBtn"
+             id="sidebarToggleBtn"
               class="side-collapse-btn"
               title="Toggle compact sidebar"
-              aria-label="Toggle compact sidebar"
-            >
+              aria-label="Toggle compact sidebar" >
               ‹
             </button>
           </div>
@@ -284,7 +288,7 @@
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                 <span data-i18n="formLibrary">Form Library</span>
               </span>
-              <span class="nav-count mono" id="badgeFormsCount">—</span>
+              <span class="nav-count" id="badgeFormsCount">—</span>
             </button>
 
             <button type="button" class="nav-btn" id="tabDraftsBtn">
@@ -292,7 +296,7 @@
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span data-i18n="savedDocuments">Saved Documents</span>
               </span>
-              <span class="nav-count mono" id="badgeDraftsCount">0</span>
+              <span class="nav-count" id="badgeDraftsCount">0</span>
             </button>
 
             <button type="button" class="nav-btn" id="tabReceiptsBtn">
@@ -330,7 +334,7 @@
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
                 <span data-i18n="sharedFolder">Shared Folder</span>
               </span>
-              <span class="nav-count mono" id="badgeSharedCount">0</span>
+              <span class="nav-count" id="badgeSharedCount">0</span>
             </button>
 
             <button type="button" class="nav-btn" id="tabLanBtn">
@@ -410,21 +414,22 @@
         <!-- Global Top Presence Bar: Workstation Identity, Fleet Status, Connected LAN Computers & Audio Alerts -->
         <div class="presence-bar no-print" role="region" aria-label="Workstation connection and sound controls">
           <div class="presence-left">
-            <span class="presence-host mono" id="presenceHostName">Workstation LAN Hub</span>
-            <span class="status-tag mono" id="presenceFleetBadge">Fleet: APPROVED</span>
+            <span class="presence-host" id="presenceHostName">Workstation LAN Hub</span>
+            <span class="status-tag" id="presenceFleetBadge">Fleet: APPROVED</span>
           </div>
           <div class="presence-right">
             <button type="button" id="connectedPeersBtn" class="presence-peers-btn">
               <span class="presence-dot" aria-hidden="true"></span>
               <span id="connectedPeersLabel">0 Connected Computers</span>
             </button>
-            <button type="button" id="soundToggleBtn" class="btn-sm">Sound: On</button>
-            <button type="button" id="soundTestBtn" class="btn-sm" title="Preview notification chime">Test Chime</button>
+            <button type="button" id="compactModeToggleBtn" class="btn-sm" data-i18n="compactModeBtn">Compact View</button>
+            <button type="button" id="soundToggleBtn" class="btn-sm" data-i18n="soundOnLabel">Sound: On</button>
+            <button type="button" id="soundTestBtn" class="btn-sm" title="Preview notification chime" data-i18n="soundTestBtnLabel">Test Chime</button>
           </div>
         </div>
 
-        <main class="main-scroll">
-          <div id="updateNoticeBar" class="update-bar hidden no-print" role="status">
+        <main id="mainContent" class="main-scroll" tabindex="-1">
+          <div id="updateNoticeBar" class="update-bar hidden no-print" role="status" aria-live="polite">
             <span id="updateNoticeText">A signed OPES CDMS Desktop update is ready.</span>
             <div class="toolbar-controls">
               <button type="button" id="updateBannerActionBtn" class="btn-sm btn-sm-primary" data-i18n="installUpdateNow">
@@ -434,7 +439,7 @@
             </div>
           </div>
 
-          <div id="syncBanner" class="alert hidden" role="status"></div>
+          <div id="syncBanner" class="alert hidden" role="status" aria-live="polite"></div>
 
           <!-- Panel 0: Clinical Dashboard Quick View -->
           <div id="panelDashboard">
@@ -447,11 +452,17 @@
               </div>
               <div class="toolbar-controls">
                 <input
-                  id="dashSearchInput"
+                 id="dashSearchInput"
                   class="search-box"
                   type="search"
                   placeholder="Search 1,560 clinical forms…"
-                />
+                  data-i18n-placeholder="phDashSearch" />
+                <button type="button" id="dashQuickPaletteBtn" class="btn-sm" title="Quick Search (Ctrl+K)" data-i18n="quickPaletteBtn">
+                  Quick Jump · Ctrl+K
+                </button>
+                <button type="button" id="dashQuickBackupBtn" class="btn-sm" data-i18n="quickBackupBtn">
+                  Backup JSON
+                </button>
                 <button type="button" id="dashSharedBtn" class="btn-sm" data-i18n="dropSharedFile">
                   Drop to Shared Folder
                 </button>
@@ -461,40 +472,96 @@
               </div>
             </div>
 
+            <div id="dashOnboardingBanner" class="surface-box dash-onboarding-banner hidden mb-12">
+              <div class="flex-between mb-8">
+                <div>
+                  <div class="section-heading" data-i18n="onboardingBannerTitle">Finish Setting Up This Workstation</div>
+                  <div class="row-sub" data-i18n="onboardingBannerSub">Complete these quick steps once so every A4 printout and receipt carries your hospital letterhead.</div>
+                </div>
+                <button type="button" id="dashOnboardingDismissBtn" class="btn-sm" data-i18n="dismissBtn">Dismiss</button>
+              </div>
+              <div class="dash-onboarding-steps">
+                <button type="button" id="obStepFacilityBtn" class="dash-ob-step">
+                  <span class="ob-step-num">1</span>
+                  <span class="ob-step-text" data-i18n="obStepFacility">Facility Profile &amp; Campus</span>
+                </button>
+                <button type="button" id="obStepStaffBtn" class="dash-ob-step">
+                  <span class="ob-step-num">2</span>
+                  <span class="ob-step-text" data-i18n="obStepStaff">Add Staff PIN Accounts</span>
+                </button>
+                <button type="button" id="obStepBrandingBtn" class="dash-ob-step">
+                  <span class="ob-step-num">3</span>
+                  <span class="ob-step-text" data-i18n="obStepBranding">Hospital Seal &amp; Colors</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="dashQuickTilesRow" class="dash-quick-tiles mb-12">
+              <button type="button" class="dash-tile-btn" data-quick-panel="forms">
+                <strong data-i18n="tileBrowseForms">Browse 1,560+ Forms</strong>
+                <span data-i18n="tileBrowseFormsSub">Search by department or type</span>
+              </button>
+              <button type="button" class="dash-tile-btn" data-quick-panel="receipts">
+                <strong data-i18n="tileIssueReceipt">Issue Receipt / Proforma</strong>
+                <span data-i18n="tileIssueReceiptSub">80mm, 58mm, A6 &amp; A4 billing</span>
+              </button>
+              <button type="button" class="dash-tile-btn" data-quick-panel="shared">
+                <strong data-i18n="tileSharedFolder">Shared Folder Queue</strong>
+                <span data-i18n="tileSharedFolderSub">Print, review &amp; return files</span>
+              </button>
+              <button type="button" class="dash-tile-btn" data-quick-panel="studio">
+                <strong data-i18n="tileDocStudio">Document Studio</strong>
+                <span data-i18n="tileDocStudioSub">Build custom hospital forms</span>
+              </button>
+            </div>
+
             <div class="kpi-strip">
               <button type="button" class="kpi-cell kpi-clickable" id="dashKpiFormsCard">
-                <div class="kpi-val mono" id="dashKpiForms">—</div>
-                <div class="kpi-label" id="dashKpiFormsSub">Bundled Forms · Click to Categorize</div>
+                <div class="kpi-val" id="dashKpiForms">—</div>
+                <div class="kpi-label" id="dashKpiFormsSub" data-i18n="kpiDashForms">Bundled Forms · Click to Categorize</div>
               </button>
               <div class="kpi-cell">
-                <div class="kpi-val mono" id="dashKpiDocs">0</div>
-                <div class="kpi-label" id="dashKpiDocsSub">Saved Offline · Ed25519 Signed</div>
+                <div class="kpi-val" id="dashKpiDocs">0</div>
+                <div class="kpi-label" id="dashKpiDocsSub" data-i18n="kpiDashDocs">Saved Offline · Ed25519 Signed</div>
               </div>
               <div class="kpi-cell">
-                <div class="kpi-val mono" id="dashKpiShared">0</div>
-                <div class="kpi-label" id="dashKpiSharedSub">Shared Folder · Print &amp; Review</div>
+                <div class="kpi-val" id="dashKpiShared">0</div>
+                <div class="kpi-label" id="dashKpiSharedSub" data-i18n="kpiDashShared">Shared Folder · Print &amp; Review</div>
               </div>
               <div class="kpi-cell kpi-cell-gold">
-                <div class="kpi-val mono" id="dashKpiGrace">7d</div>
-                <div class="kpi-label" id="dashKpiGraceSub">7-Day Verification Window</div>
+                <div class="kpi-val" id="dashKpiGrace">7d</div>
+                <div class="kpi-label" id="dashKpiGraceSub" data-i18n="kpiDashGrace">7-Day Verification Window</div>
               </div>
+            </div>
+            <div id="dashStorageFootprintBar" class="dash-storage-strip mb-12">
+              <span class="row-sub" id="dashStorageFootprint">Local storage: calculating…</span>
             </div>
 
             <div id="dashCategoryExplorer" class="surface-box hidden mb-12">
               <div class="flex-between mb-12">
                 <div>
-                  <div class="section-heading">Categorized Template Explorer</div>
-                  <div class="row-sub">Browse clinical forms grouped by category, department, or document type</div>
+                  <div class="section-heading" data-i18n="secCategorizedExplorer">Categorized Template Explorer</div>
+                  <div class="row-sub" data-i18n="dashCatExplorerSub">Browse clinical forms grouped by category, department, or document type</div>
                 </div>
                 <div class="toolbar-controls">
-                  <button type="button" id="dashCatModeCategory" class="btn-sm btn-sm-primary">Categories</button>
-                  <button type="button" id="dashCatModeDept" class="btn-sm">Departments</button>
-                  <button type="button" id="dashCatModeType" class="btn-sm">Doc Types</button>
-                  <button type="button" id="dashCatCloseBtn" class="btn-sm">Close</button>
+                  <button type="button" id="dashCatModeCategory" class="btn-sm btn-sm-primary" data-i18n="dashCatModeCategory">Categories</button>
+                  <button type="button" id="dashCatModeDept" class="btn-sm" data-i18n="dashCatModeDept">Departments</button>
+                  <button type="button" id="dashCatModeType" class="btn-sm" data-i18n="dashCatModeType">Doc Types</button>
+                  <button type="button" id="dashCatCloseBtn" class="btn-sm" data-i18n="dashCatCloseBtn">Close</button>
                 </div>
               </div>
               <div id="dashCategoryGrid" class="dash-cat-grid"></div>
               <div id="dashCategoryResults" class="mt-12"></div>
+            </div>
+
+            <div id="dashBackupOverdueBanner" class="alert warn dash-backup-banner hidden" role="status">
+              <div class="flex-between">
+                <span id="dashBackupOverdueText">No offline backup recorded yet on this workstation.</span>
+                <div class="toolbar-controls">
+                  <button type="button" id="dashBannerBackupBtn" class="btn-sm btn-sm-primary" data-i18n="dashBackupNowBtn">Back Up Now</button>
+                  <button type="button" id="dashBannerDismissBtn" class="btn-sm" data-i18n="dashBackupDismissBtn">Dismiss</button>
+                </div>
+              </div>
             </div>
 
             <div id="dashRoleDeskBanner" class="alert ok hidden">
@@ -527,9 +594,9 @@
                   <div class="flex-between mb-12">
                     <div>
                       <div class="section-heading" data-i18n="recentOfflineDocs">Recent Offline Documents</div>
-                      <div class="row-sub">Cryptographically signed in your local workstation database</div>
+                      <div class="row-sub" data-i18n="dashRecentDocsSub">Cryptographically signed in your local workstation database</div>
                     </div>
-                    <button type="button" id="dashViewAllDraftsBtn" class="btn-sm">View All Saved</button>
+                    <button type="button" id="dashViewAllDraftsBtn" class="btn-sm" data-i18n="dashViewAllDraftsBtn">View All Saved</button>
                   </div>
                   <div id="dashRecentDocsWrap" class="table-scroll"></div>
                 </div>
@@ -538,18 +605,18 @@
               <div class="dash-right">
                 <div class="surface-box">
                   <div class="section-heading mb-8" data-i18n="deptDirectory">Departments Directory</div>
-                  <div class="row-sub mb-12">Click any department to open its clinical forms</div>
+                  <div class="row-sub mb-12" data-i18n="dashDeptDirSub">Click any department to open its clinical forms</div>
                   <div id="dashDeptList" class="dept-dir-list"></div>
                 </div>
 
                 <div class="surface-box">
                   <div class="section-heading mb-8" data-i18n="lanReadiness">Offline LAN Hub &amp; Trust</div>
-                  <div class="kv-label">Workstation Address &amp; Pairing Code</div>
-                  <div class="kv-value mono mt-6" id="dashLanSummary">—</div>
+                  <div class="kv-label" data-i18n="dashLanAddrLabel">Workstation Address &amp; Pairing Code</div>
+                  <div class="kv-value mt-6" id="dashLanSummary">—</div>
                   <div class="row-sub mt-6" id="dashActorSummary">Offline Workstation Ready</div>
                   <div class="toolbar-controls mt-12">
-                    <button type="button" id="dashOpenLanBtn" class="btn-sm">Open LAN Hub</button>
-                    <button type="button" id="dashOpenAuditBtn" class="btn-sm">Trust &amp; Backup</button>
+                    <button type="button" id="dashOpenLanBtn" class="btn-sm" data-i18n="dashOpenLanBtn">Open LAN Hub</button>
+                    <button type="button" id="dashOpenAuditBtn" class="btn-sm" data-i18n="dashOpenAuditBtn">Trust &amp; Backup</button>
                   </div>
                 </div>
               </div>
@@ -567,31 +634,40 @@
                 <select id="deptFilter" class="dept-select" aria-label="Filter by department">
                   <option value="">All departments</option>
                 </select>
+                <span id="deptFilterCountBadge" class="status-tag dept-count-badge" aria-live="polite">0</span>
                 <select id="docTypeFilter" class="type-select" aria-label="Filter by document type">
-                  <option value="">All types</option>
-                  <option value="FORM">Clinical Forms</option>
-                  <option value="REPORT">Reports</option>
-                  <option value="ASSESSMENT">Assessments</option>
-                  <option value="CHART">Charts &amp; Registers</option>
-                  <option value="CHECKLIST">Checklists</option>
-                  <option value="CONSENT">Consents</option>
-                  <option value="CERTIFICATE">Certificates</option>
-                  <option value="PRESCRIPTION">Prescriptions</option>
-                  <option value="ORDER">Orders / Requisitions</option>
-                  <option value="NOTE">Clinical Notes</option>
-                  <option value="DISCHARGE">Discharge Summaries</option>
+                  <option value="" data-i18n="docTypeAll">All types</option>
+                  <option value="FORM" data-i18n="docTypeForm">Clinical Forms</option>
+                  <option value="REPORT" data-i18n="docTypeReport">Reports</option>
+                  <option value="ASSESSMENT" data-i18n="docTypeAssessment">Assessments</option>
+                  <option value="CHART" data-i18n="docTypeChart">Charts &amp; Registers</option>
+                  <option value="CHECKLIST" data-i18n="docTypeChecklist">Checklists</option>
+                  <option value="CONSENT" data-i18n="docTypeConsent">Consents</option>
+                  <option value="CERTIFICATE" data-i18n="docTypeCertificate">Certificates</option>
+                  <option value="PRESCRIPTION" data-i18n="docTypePrescription">Prescriptions</option>
+                  <option value="ORDER" data-i18n="docTypeOrder">Orders / Requisitions</option>
+                  <option value="NOTE" data-i18n="docTypeNote">Clinical Notes</option>
+                  <option value="DISCHARGE" data-i18n="docTypeDischarge">Discharge Summaries</option>
+                </select>
+                <select id="formsSortSelect" class="type-select" aria-label="Sort forms">
+                  <option value="DEFAULT" data-i18n="formsSortDefault">Default Order</option>
+                  <option value="TITLE_ASC" data-i18n="formsSortTitleAsc">Title (A–Z)</option>
+                  <option value="TITLE_DESC" data-i18n="formsSortTitleDesc">Title (Z–A)</option>
+                  <option value="CODE_ASC" data-i18n="formsSortCodeAsc">Code (A–Z)</option>
+                  <option value="DEPT_ASC" data-i18n="formsSortDeptAsc">Department</option>
                 </select>
                 <div class="ajax-search-wrap">
                   <input
-                    id="searchInput"
+                   id="searchInput"
                     class="search-box"
                     type="search"
-                    placeholder="AJAX search forms by name, code, or specialty…"
-                  />
+                    data-i18n-placeholder="phFormsSearch"
+                    placeholder="AJAX search forms by name, code, or specialty…" />
                   <div id="formsAjaxDropdown" class="ajax-dd hidden" role="listbox"></div>
                 </div>
+                <button type="button" id="formsExportCsvBtn" class="btn-sm" data-i18n="formsExportCsvBtn">Export CSV</button>
                 <button type="button" id="formsClearFiltersBtn" class="btn-sm hidden" data-i18n="clearFilters">Clear Filters</button>
-                <button type="button" id="reseedBtn" class="btn-sm hidden">Restore Bundled Forms</button>
+                <button type="button" id="reseedBtn" class="btn-sm hidden" data-i18n="reseedFormsBtn">Restore Bundled Forms</button>
               </div>
             </div>
 
@@ -603,6 +679,20 @@
               <button type="button" class="chip-btn" data-quick-dept="" data-quick-type="REPORT" data-i18n="quickChipReport">Reports</button>
               <button type="button" class="chip-btn" data-quick-dept="" data-quick-type="CHART" data-i18n="quickChipChart">Charts &amp; Registers</button>
               <button type="button" class="chip-btn" data-quick-dept="FIN" data-quick-type="" data-i18n="quickChipFinance">Receipts &amp; Finance</button>
+              <button type="button" id="formsPinnedOnlyBtn" class="chip-btn is-pinned-toggle" aria-pressed="false" data-i18n="quickChipPinned">★ Pinned Only</button>
+            </div>
+
+            <div id="formsPinnedStrip" class="forms-pins-strip hidden">
+              <span class="kv-label" data-i18n="pinnedFormsLabel">Pinned Favorite Forms</span>
+              <div id="formsPinnedRow" class="forms-pins-row"></div>
+            </div>
+
+            <div id="formsRecentStrip" class="forms-pins-strip hidden">
+              <div class="flex-between">
+                <span class="kv-label" data-i18n="recentFormsLabel">Recently Opened Forms</span>
+                <button type="button" id="formsRecentClearBtn" class="btn-sm" data-i18n="formsRecentClearBtn">Clear</button>
+              </div>
+              <div id="formsRecentRow" class="forms-pins-row"></div>
             </div>
 
             <div id="formsDraftRecoveryBanner" class="alert warn hidden" role="status">
@@ -618,15 +708,15 @@
             <div class="summary-strip">
               <div class="summary-cell">
                 <span class="summary-k">Bundled Forms</span>
-                <span class="summary-v mono" id="statTemplates">—</span>
+                <span class="summary-v" id="statTemplates">—</span>
               </div>
               <div class="summary-cell">
                 <span class="summary-k">Departments</span>
-                <span class="summary-v mono" id="statDepts">—</span>
+                <span class="summary-v" id="statDepts">—</span>
               </div>
               <div class="summary-cell">
                 <span class="summary-k">Saved Locally</span>
-                <span class="summary-v mono" id="statDocs">0</span>
+                <span class="summary-v" id="statDocs">0</span>
               </div>
               <div class="summary-cell">
                 <span class="summary-k">Database Engine</span>
@@ -637,8 +727,8 @@
             <div id="templateList" class="doc-list"></div>
 
             <div id="formsPaginationBar" class="pagination-bar hidden">
-              <span class="row-sub mono" id="formsPaginationText">Showing 0 of 0</span>
-              <button type="button" id="loadMoreFormsBtn" class="btn-sm btn-sm-primary">Load More Forms</button>
+              <span class="row-sub" id="formsPaginationText">Showing 0 of 0</span>
+              <button type="button" id="loadMoreFormsBtn" class="btn-sm btn-sm-primary" data-i18n="loadMoreFormsBtn">Load More Forms</button>
             </div>
           </div>
 
@@ -647,7 +737,7 @@
             <div class="topbar no-print">
               <div class="editor-title-block">
                 <h2 id="editorTitle">Clinical Document</h2>
-                <div class="sub mono" id="editorSub">—</div>
+                <div class="sub" id="editorSub">—</div>
               </div>
               <div class="toolbar-controls">
                 <button type="button" id="editorBackBtn" class="btn-sm" data-i18n="backToLibrary">Back to Library</button>
@@ -655,28 +745,30 @@
                   <button type="button" id="modeEditBtn" class="mode-btn active" role="tab" data-i18n="editForm">Edit Form</button>
                   <button type="button" id="modePreviewBtn" class="mode-btn" role="tab" data-i18n="printPreviewA4">Print Preview A4</button>
                 </div>
+                <button type="button" id="editorPinBtn" class="btn-sm pin-star-btn" title="Pin / Unpin Favorite Form" aria-label="Pin form">☆</button>
+                <button type="button" id="editorCopyUidBtn" class="btn-sm" data-i18n="copyUidBtn" title="Copy Document UID">Copy UID</button>
                 <button type="button" id="editorSaveBtn" class="btn-sm btn-sm-teal" data-i18n="saveAndSign">Save &amp; Sign</button>
                 <button type="button" id="editorMobileQrBtn" class="btn-sm btn-sm-primary" data-i18n="continueOnMobile">Continue on Mobile (QR)</button>
-                <button type="button" id="editorDirectorSignBtn" class="btn-sm btn-sm-primary">Director Sign &amp; Seal</button>
-                <button type="button" id="editorCollabToggleBtn" class="btn-sm">Comments &amp; History</button>
+                <button type="button" id="editorDirectorSignBtn" class="btn-sm btn-sm-primary" data-i18n="editorDirectorSignBtn">Director Sign &amp; Seal</button>
+                <button type="button" id="editorCollabToggleBtn" class="btn-sm" data-i18n="editorCollabToggleBtn">Comments &amp; History</button>
                 <button type="button" id="editorSendSharedBtn" class="btn-sm" data-i18n="sendToShared">Send to Shared Folder</button>
                 <button type="button" id="editorAiCheckBtn" class="btn-sm" data-i18n="aiCheck">AI Check</button>
                 <button type="button" id="editorVerifySealBtn" class="btn-sm" data-i18n="verifySeal">Verify Seal</button>
                 <select id="editorCopyStampSelect" class="type-select" aria-label="Document copy stamp">
-                  <option value="NONE">Copy Stamp: None</option>
-                  <option value="ORIGINAL">ORIGINAL</option>
-                  <option value="PATIENT COPY">PATIENT COPY</option>
-                  <option value="DUPLICATE">DUPLICATE</option>
-                  <option value="CONFIDENTIAL">CONFIDENTIAL</option>
-                  <option value="DRAFT">DRAFT COPY</option>
+                  <option value="NONE" data-i18n="stampNone">Copy Stamp: None</option>
+                  <option value="ORIGINAL" data-i18n="stampOriginal">ORIGINAL</option>
+                  <option value="PATIENT COPY" data-i18n="stampPatientCopy">PATIENT COPY</option>
+                  <option value="DUPLICATE" data-i18n="stampDuplicate">DUPLICATE</option>
+                  <option value="CONFIDENTIAL" data-i18n="stampConfidential">CONFIDENTIAL</option>
+                  <option value="DRAFT" data-i18n="stampDraftCopy">DRAFT COPY</option>
                 </select>
                 <select id="editorPaperSizeSelect" class="type-select" aria-label="Paper size">
-                  <option value="A4">A4 (210 × 297 mm)</option>
-                  <option value="A5">A5 Half-Page</option>
-                  <option value="A6">A6 Receipt / Slip</option>
-                  <option value="LETTER">US Letter</option>
-                  <option value="THERMAL_80">Thermal Receipt 80mm</option>
-                  <option value="THERMAL_58">Thermal Receipt 58mm</option>
+                  <option value="A4" data-i18n="paperOptA4">A4 (210 × 297 mm)</option>
+                  <option value="A5" data-i18n="paperOptA5">A5 Half-Page</option>
+                  <option value="A6" data-i18n="paperOptA6">A6 Receipt / Slip</option>
+                  <option value="LETTER" data-i18n="paperOptLetter">US Letter</option>
+                  <option value="THERMAL_80" data-i18n="paperOptThermal80">Thermal Receipt 80mm</option>
+                  <option value="THERMAL_58" data-i18n="paperOptThermal58">Thermal Receipt 58mm</option>
                 </select>
                 <button type="button" id="editorPrintBtn" class="btn-sm" data-i18n="printDoc">Print</button>
                 <button type="button" id="editorPdfBtn" class="btn-sm" data-i18n="exportPdf">Export PDF</button>
@@ -686,7 +778,17 @@
               </div>
             </div>
 
-            <div id="editorGovernanceMeta" class="row-sub mono mb-8 no-print"></div>
+            <div id="editorDirtyGuardBar" class="alert warn editor-dirty-guard hidden no-print" role="alertdialog" aria-live="assertive">
+              <div class="flex-between">
+                <span data-i18n="editorDirtyGuardMsg">You have unsaved changes in this document. Save before leaving?</span>
+                <div class="toolbar-controls">
+                  <button type="button" id="editorDirtySaveLeaveBtn" class="btn-sm btn-sm-primary" data-i18n="editorDirtySaveLeaveBtn">Save &amp; Leave</button>
+                  <button type="button" id="editorDirtyDiscardLeaveBtn" class="btn-sm btn-sm-danger" data-i18n="editorDirtyDiscardLeaveBtn">Discard &amp; Leave</button>
+                  <button type="button" id="editorDirtyStayBtn" class="btn-sm" data-i18n="editorDirtyStayBtn">Stay Editing</button>
+                </div>
+              </div>
+            </div>
+            <div id="editorGovernanceMeta" class="row-sub mb-8 no-print"></div>
             <div id="editorSharedBanner" class="alert info hidden no-print" role="status"></div>
             <div id="editorDraftRecoveryBar" class="alert warn hidden no-print" role="status">
               <div class="flex-between">
@@ -707,16 +809,16 @@
             <div id="editorCollabBox" class="surface-box editor-collab-box hidden no-print">
               <div class="flex-between mb-12">
                 <div class="toolbar-controls" role="tablist" aria-label="Document collaboration tabs">
-                  <button type="button" id="collabTabCommentsBtn" class="btn-sm active" role="tab">Comments</button>
-                  <button type="button" id="collabTabVersionsBtn" class="btn-sm" role="tab">Version History</button>
-                  <button type="button" id="collabTabLogsBtn" class="btn-sm" role="tab">Audit Logs</button>
+                  <button type="button" id="collabTabCommentsBtn" class="btn-sm active" role="tab" data-i18n="collabCommentsTab">Comments</button>
+                  <button type="button" id="collabTabVersionsBtn" class="btn-sm" role="tab" data-i18n="collabVersionsTab">Version History</button>
+                  <button type="button" id="collabTabLogsBtn" class="btn-sm" role="tab" data-i18n="collabLogsTab">Audit Logs</button>
                 </div>
-                <button type="button" id="editorCollabCloseBtn" class="btn-sm">Hide Panel</button>
+                <button type="button" id="editorCollabCloseBtn" class="btn-sm" data-i18n="hidePanelBtn">Hide Panel</button>
               </div>
               <div id="collabCommentsPane">
                 <form id="editorCommentForm" class="shared-comment-form mb-12">
-                  <input id="editorCommentInput" placeholder="Add a clinical review note, handoff instruction, or Director comment…" />
-                  <button type="submit" class="btn-sm btn-sm-primary">Post Comment</button>
+                  <input id="editorCommentInput" data-i18n-placeholder="phEditorComment" placeholder="Add a clinical review note, handoff instruction, or Director comment…" />
+                  <button type="submit" id="editorPostCommentBtn" class="btn-sm btn-sm-primary" data-i18n="postCommentBtn">Post Comment</button>
                 </form>
                 <div id="editorCommentsList" class="collab-list"></div>
               </div>
@@ -729,6 +831,46 @@
             </div>
 
             <div id="editorEditPane" class="no-print">
+              <div id="editorPrintSettingsBar" class="editor-tools-strip" role="region" aria-label="Print layout preferences">
+                <label class="inline-ctrl">
+                  <span data-i18n="printDensityLabel">Density</span>
+                  <select id="editorPrintDensitySelect" class="type-select">
+                    <option value="compact">Compact</option>
+                    <option value="comfortable" selected>Comfortable</option>
+                    <option value="spacious">Spacious</option>
+                  </select>
+                </label>
+                <label class="inline-ctrl">
+                  <span data-i18n="printMarginsLabel">Margins</span>
+                  <select id="editorPrintMarginsSelect" class="type-select">
+                    <option value="narrow">Narrow</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="wide">Wide</option>
+                  </select>
+                </label>
+                <label class="check-inline">
+                  <input id="editorShowHeaderCb" type="checkbox" checked />
+                  <span data-i18n="showHeaderLabel">Header</span>
+                </label>
+                <label class="check-inline">
+                  <input id="editorShowWatermarkCb" type="checkbox" checked />
+                  <span data-i18n="showWatermarkLabel">Watermark</span>
+                </label>
+                <label class="check-inline">
+                  <input id="editorShowFooterCb" type="checkbox" checked />
+                  <span data-i18n="showFooterLabel">Footer</span>
+                </label>
+              </div>
+              <div id="editorPresetsBar" class="editor-presets-bar" role="region" aria-label="Local form-fill presets">
+                <span class="kv-label" data-i18n="fillPresetsLabel">Fill Presets:</span>
+                <select id="editorPresetSelect" class="type-select" aria-label="Select local fill preset">
+                  <option value="">Select preset…</option>
+                </select>
+                <button type="button" id="editorApplyPresetBtn" class="btn-sm" data-i18n="applyPresetBtn">Apply</button>
+                <input id="editorPresetNameInput" class="preset-name-input" type="text" maxlength="48" placeholder="Preset name (e.g. Pediatric Desk)" data-i18n-placeholder="presetNamePlaceholder" />
+                <button type="button" id="editorSavePresetBtn" class="btn-sm btn-sm-teal" data-i18n="savePresetBtn">Save Preset</button>
+                <button type="button" id="editorDeletePresetBtn" class="btn-sm btn-sm-danger" data-i18n="deletePresetBtn">Delete</button>
+              </div>
               <div id="editorColorLegend"></div>
               <div class="paper-stage">
                 <article id="editorPaperSheet" class="paper-sheet">
@@ -736,7 +878,7 @@
                   <div id="editorLiveLetterhead"></div>
                   <div class="paper-doc-banner">
                     <span id="editorBannerTitle" class="paper-doc-banner-title">Clinical Document</span>
-                    <span id="editorBannerCode" class="paper-doc-banner-badge mono">—</span>
+                    <span id="editorBannerCode" class="paper-doc-banner-badge">—</span>
                   </div>
 
                   <div class="paper-section tone-neutral">
@@ -746,27 +888,27 @@
                     <div class="paper-section-body">
                       <div class="grid-header">
                         <div>
-                          <label for="edPatientName">Patient Full Name</label>
-                          <input id="edPatientName" placeholder="Surname, Given Name" />
+                          <label for="edPatientName" data-i18n="lblEdPatientName">Patient Full Name</label>
+                          <input id="edPatientName" data-i18n-placeholder="phEdPatientName" placeholder="Surname, Given Name" />
                         </div>
                         <div>
-                          <label for="edPatientMrn">Medical Record No. (MRN)</label>
-                          <input id="edPatientMrn" placeholder="MRN-000000" />
+                          <label for="edPatientMrn" data-i18n="lblEdPatientMrn">Medical Record No. (MRN)</label>
+                          <input id="edPatientMrn" data-i18n-placeholder="phEdPatientMrn" placeholder="MRN-000000" />
                         </div>
                         <div>
-                          <label for="edPatientDob">Date of Birth</label>
+                          <label for="edPatientDob" data-i18n="lblEdPatientDob">Date of Birth</label>
                           <input id="edPatientDob" type="date" />
                         </div>
                         <div>
-                          <label for="edEncounter">Encounter / Visit No.</label>
-                          <input id="edEncounter" placeholder="ENC-2026-001" />
+                          <label for="edEncounter" data-i18n="lblEdEncounter">Encounter / Visit No.</label>
+                          <input id="edEncounter" data-i18n-placeholder="phEdEncounter" placeholder="ENC-2026-001" />
                         </div>
                         <div>
-                          <label for="edStatus">Document Status</label>
+                          <label for="edStatus" data-i18n="lblEdStatus">Document Status</label>
                           <select id="edStatus">
-                            <option value="DRAFT">Draft</option>
-                            <option value="IN_REVIEW">In Review</option>
-                            <option value="FINALIZED">Finalized</option>
+                            <option value="DRAFT" data-i18n="edStatusDraft">Draft</option>
+                            <option value="IN_REVIEW" data-i18n="edStatusInReview">In Review</option>
+                            <option value="FINALIZED" data-i18n="edStatusFinalized">Finalized</option>
                           </select>
                         </div>
                       </div>
@@ -780,12 +922,18 @@
               </div>
 
               <div class="editor-footer-bar">
-                <span class="row-sub" id="editorSaveHint">
-                  Changes are sealed with Ed25519 and saved directly to your local offline database.
-                </span>
+                <div class="editor-footer-status">
+                  <span id="editorAutosavePill" class="status-tag" data-i18n="autosaveSaved">Saved locally</span>
+                  <button type="button" id="editorValidationBadge" class="editor-val-badge is-warn">Checking required fields…</button>
+                  <span class="row-sub" id="editorSaveHint">
+                    Changes are sealed with Ed25519 and saved directly to your local offline database.
+                  </span>
+                  <div id="editorMissingJumpList" class="editor-missing-jumps hidden" aria-label="Missing required fields"></div>
+                </div>
                 <div class="toolbar-controls">
-                  <button type="button" id="editorPreviewBottomBtn" class="btn-sm">Print Preview A4</button>
-                  <button type="button" id="editorSaveBottomBtn" class="btn-sm btn-sm-teal">Save &amp; Sign Offline</button>
+                  <button type="button" id="editorPreviewBottomBtn" class="btn-sm" data-i18n="printPreviewA4">Print Preview A4</button>
+                  <button type="button" id="editorSaveAndPrintBtn" class="btn-sm btn-sm-primary" data-i18n="saveAndPrintBtn">Save &amp; Print</button>
+                  <button type="button" id="editorSaveBottomBtn" class="btn-sm btn-sm-teal" data-i18n="saveAndSignOffline">Save &amp; Sign Offline</button>
                 </div>
               </div>
             </div>
@@ -820,7 +968,10 @@
                 </div>
               </div>
               <div class="toolbar-controls">
-                <input id="receiptsSearchInput" class="search-box" type="search" placeholder="Search receipts, proforma, patient, UID…" />
+                <input id="receiptsSearchInput" class="search-box" type="search" placeholder="Search receipts, proforma, patient, UID…" data-i18n-placeholder="phReceiptsSearch" />
+                <button type="button" id="receiptsResetFiltersBtn" class="btn-sm" data-i18n="receiptsResetFiltersBtn">Reset Filters</button>
+                <button type="button" id="receiptsExportCsvBtn" class="btn-sm" data-i18n="exportReceiptsCsvBtn">Export CSV</button>
+                <button type="button" id="receiptsPrintSummaryBtn" class="btn-sm" data-i18n="printDailySummaryBtn">Print Daily Summary</button>
                 <button type="button" id="receiptsRefreshBtn" class="btn-sm" data-i18n="refreshLedgerBtn">Refresh Ledger</button>
                 <button type="button" id="receiptsOpenStudioBtn" class="btn-sm btn-sm-primary" data-i18n="customReceiptStudioBtn">Custom Receipt Studio</button>
               </div>
@@ -840,13 +991,32 @@
                 <span class="summary-v" id="rcpStatDrafts">0</span>
               </div>
               <div class="summary-cell">
-                <span class="summary-k">Ledger Total Value</span>
+                <span class="summary-k" data-i18n="rcpStatValueLabel">Ledger Total Value</span>
                 <span class="summary-v" id="rcpStatValue">—</span>
+              </div>
+              <div class="summary-cell">
+                <span class="summary-k" data-i18n="rcpStatTaxLabel">Est. Tax Total</span>
+                <span class="summary-v" id="rcpStatTax">—</span>
               </div>
             </div>
 
+            <div id="receiptsSettingsBar" class="receipts-settings-bar">
+              <span class="kv-label" data-i18n="rcpSettingsLabel">Currency &amp; Tax Settings:</span>
+              <select id="rcpCurrencySelect" class="type-select" aria-label="Receipt currency">
+                <option value="XAF">XAF (FCFA)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="NGN">NGN (₦)</option>
+                <option value="GHS">GHS (₵)</option>
+              </select>
+              <label class="row-sub" for="rcpTaxRateInput" data-i18n="rcpTaxRateLabel">Tax Rate (%)</label>
+              <input id="rcpTaxRateInput" type="number" min="0" max="50" step="0.5" value="0" class="rcp-tax-input" aria-label="Tax rate percent" />
+              <button type="button" id="rcpSaveSettingsBtn" class="btn-sm" data-i18n="rcpApplySettingsBtn">Apply</button>
+            </div>
+
             <div class="surface-box">
-              <div class="section-heading mb-8">Quick-Issue Financial Documents</div>
+              <div class="section-heading mb-8" data-i18n="secQuickIssueFinance">Quick-Issue Financial Documents</div>
               <div class="row-sub mb-12">Document templates only — launch with hospital letterhead, automatic subtotal math, Ed25519 seal, and scannable QR code</div>
               <div id="receiptLaunchGrid" class="receipt-launch-grid">
                 <div class="receipt-launch-card">
@@ -854,8 +1024,8 @@
                   <strong class="receipt-card-title">POS Payment Receipt (80mm)</strong>
                   <span class="row-sub">Standard thermal roll receipt with itemized fees, discount, paid &amp; change math</span>
                   <div class="receipt-card-actions">
-                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-80MM-004" data-receipt-size="THERMAL_80">Issue</button>
-                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-80MM-004" data-receipt-size="THERMAL_80">Preview</button>
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-80MM-004" data-receipt-size="THERMAL_80" data-i18n="rcpIssueBtn">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-80MM-004" data-receipt-size="THERMAL_80" data-i18n="rcpPreviewBtn">Preview</button>
                   </div>
                 </div>
                 <div class="receipt-launch-card">
@@ -863,8 +1033,8 @@
                   <strong class="receipt-card-title">Compact Thermal Receipt (58mm)</strong>
                   <span class="row-sub">Narrow portable receipt template for quick counter &amp; kiosk printing</span>
                   <div class="receipt-card-actions">
-                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-58MM-005" data-receipt-size="THERMAL_58">Issue</button>
-                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-58MM-005" data-receipt-size="THERMAL_58">Preview</button>
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-58MM-005" data-receipt-size="THERMAL_58" data-i18n="rcpIssueBtn">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-58MM-005" data-receipt-size="THERMAL_58" data-i18n="rcpPreviewBtn">Preview</button>
                   </div>
                 </div>
                 <div class="receipt-launch-card">
@@ -872,8 +1042,8 @@
                   <strong class="receipt-card-title">Cash Desk Receipt Slip (A6)</strong>
                   <span class="row-sub">Quarter-page hospital voucher with official seal, reference # &amp; sign-off</span>
                   <div class="receipt-card-actions">
-                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-A6-003" data-receipt-size="A6">Issue</button>
-                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-A6-003" data-receipt-size="A6">Preview</button>
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-A6-003" data-receipt-size="A6" data-i18n="rcpIssueBtn">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-A6-003" data-receipt-size="A6" data-i18n="rcpPreviewBtn">Preview</button>
                   </div>
                 </div>
                 <div class="receipt-launch-card">
@@ -881,8 +1051,8 @@
                   <strong class="receipt-card-title">Official Proforma Invoice</strong>
                   <span class="row-sub">Itemized pre-admission, surgery, or corporate insurance proforma billing</span>
                   <div class="receipt-card-actions">
-                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-PRO-001" data-receipt-size="A4">Issue</button>
-                    <button type="button" class="btn-sm" data-preview-receipt="FIN-PRO-001" data-receipt-size="A4">Preview</button>
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-PRO-001" data-receipt-size="A4" data-i18n="rcpIssueBtn">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-PRO-001" data-receipt-size="A4" data-i18n="rcpPreviewBtn">Preview</button>
                   </div>
                 </div>
                 <div class="receipt-launch-card">
@@ -890,8 +1060,8 @@
                   <strong class="receipt-card-title">Medical Treatment Quotation</strong>
                   <span class="row-sub">Formal cost estimate for diagnostics, procedures, and inpatient care</span>
                   <div class="receipt-card-actions">
-                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-QUO-001" data-receipt-size="A4">Issue</button>
-                    <button type="button" class="btn-sm" data-preview-receipt="FIN-QUO-001" data-receipt-size="A4">Preview</button>
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-QUO-001" data-receipt-size="A4" data-i18n="rcpIssueBtn">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-QUO-001" data-receipt-size="A4" data-i18n="rcpPreviewBtn">Preview</button>
                   </div>
                 </div>
                 <div class="receipt-launch-card">
@@ -899,8 +1069,8 @@
                   <strong class="receipt-card-title">Patient Billing Statement</strong>
                   <span class="row-sub">Full hospital tax invoice and itemized discharge account summary</span>
                   <div class="receipt-card-actions">
-                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-INV-002" data-receipt-size="A4">Issue</button>
-                    <button type="button" class="btn-sm" data-preview-receipt="FIN-INV-002" data-receipt-size="A4">Preview</button>
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-INV-002" data-receipt-size="A4" data-i18n="rcpIssueBtn">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-INV-002" data-receipt-size="A4" data-i18n="rcpPreviewBtn">Preview</button>
                   </div>
                 </div>
               </div>
@@ -909,16 +1079,22 @@
             <div class="surface-box">
               <div class="flex-between mb-12">
                 <div>
-                  <div class="section-heading">Issued Financial Ledger</div>
-                  <div class="row-sub">Recent receipts, proforma invoices, quotations, and statements stored locally on this workstation</div>
+                  <div class="section-heading" data-i18n="secIssuedLedger">Issued Financial Ledger</div>
+                  <div class="row-sub" data-i18n="secIssuedLedgerSub">Recent receipts, proforma invoices, quotations, and statements stored locally on this workstation</div>
                 </div>
                 <div class="forms-quick-chips mb-0" id="receiptsFilterBar" role="group" aria-label="Filter financial documents">
-                  <button type="button" class="chip-btn active" data-rcp-filter="ALL">All</button>
-                  <button type="button" class="chip-btn" data-rcp-filter="RECEIPT">Receipts</button>
-                  <button type="button" class="chip-btn" data-rcp-filter="PROFORMA">Proforma</button>
-                  <button type="button" class="chip-btn" data-rcp-filter="QUOTATION">Quotations</button>
-                  <button type="button" class="chip-btn" data-rcp-filter="INVOICE">Invoices</button>
+                  <button type="button" class="chip-btn active" data-rcp-filter="ALL" data-i18n="rcpFilterAll">All</button>
+                  <button type="button" class="chip-btn" data-rcp-filter="RECEIPT" data-i18n="rcpFilterReceipt">Receipts</button>
+                  <button type="button" class="chip-btn" data-rcp-filter="PROFORMA" data-i18n="rcpFilterProforma">Proforma</button>
+                  <button type="button" class="chip-btn" data-rcp-filter="QUOTATION" data-i18n="rcpFilterQuotation">Quotations</button>
+                  <button type="button" class="chip-btn" data-rcp-filter="INVOICE" data-i18n="rcpFilterInvoice">Invoices</button>
                 </div>
+              </div>
+              <div id="receiptsStatusPills" class="drafts-status-strip mb-12" role="group" aria-label="Filter financial documents by status">
+                <button type="button" class="draft-status-pill is-active" data-rcp-status="ALL" id="rcpStatusAllPill">All (0)</button>
+                <button type="button" class="draft-status-pill" data-rcp-status="DRAFT" id="rcpStatusDraftPill">Draft (0)</button>
+                <button type="button" class="draft-status-pill" data-rcp-status="IN_REVIEW" id="rcpStatusReviewPill">In Review (0)</button>
+                <button type="button" class="draft-status-pill" data-rcp-status="FINALIZED" id="rcpStatusFinalPill">Finalized (0)</button>
               </div>
               <div id="receiptsLedgerWrap" class="table-scroll"></div>
             </div>
@@ -936,13 +1112,17 @@
                 </div>
               </div>
               <div class="toolbar-controls">
+                <input id="brandingImportFileInput" type="file" accept="application/json,.json" class="hidden" />
+                <button type="button" id="brandingExportJsonBtn" class="btn-sm" data-i18n="brandingExportJsonBtn">Export JSON</button>
+                <button type="button" id="brandingImportJsonBtn" class="btn-sm" data-i18n="brandingImportJsonBtn">Import JSON</button>
+                <button type="button" id="brandingResetBtn" class="btn-sm" data-i18n="brandingResetBtn">Reset Defaults</button>
                 <button type="button" id="brandingPullCloudBtn" class="btn-sm" data-i18n="pullCloudBtn">Pull from Web Cloud</button>
                 <button type="button" id="brandingPushCloudBtn" class="btn-sm" data-i18n="pushCloudBtn">Push to Web Cloud</button>
                 <button type="button" id="brandingSaveBtn" class="btn-sm btn-sm-primary" data-i18n="saveBrandingBtn">Save &amp; Apply Branding</button>
               </div>
             </div>
 
-            <div id="brandingNotice" class="alert hidden" role="status"></div>
+            <div id="brandingNotice" class="alert hidden" role="status" aria-live="polite"></div>
 
             <div class="branding-studio-grid">
               <div class="branding-controls-col">
@@ -957,143 +1137,143 @@
                   </div>
                   <div class="branding-form-grid">
                     <div>
-                      <label for="brHeaderLayout">Letterhead Layout</label>
+                      <label for="brHeaderLayout" data-i18n="lblBrHeaderLayout">Letterhead Layout</label>
                       <select id="brHeaderLayout">
-                        <option value="CLASSIC">Classic (Logo Left · Document Meta Right)</option>
-                        <option value="CENTERED">Centered Crest (Formal Ministry / Hospital Banner)</option>
-                        <option value="MINIMAL">Minimal Clean Clinical Header</option>
+                        <option value="CLASSIC" data-i18n="brLayoutClassic">Classic (Logo Left · Document Meta Right)</option>
+                        <option value="CENTERED" data-i18n="brLayoutCentered">Centered Crest (Formal Ministry / Hospital Banner)</option>
+                        <option value="MINIMAL" data-i18n="brLayoutMinimal">Minimal Clean Clinical Header</option>
                       </select>
                     </div>
                     <div>
-                      <label for="brPrimaryHex">Hospital Primary Color</label>
+                      <label for="brPrimaryHex" data-i18n="lblBrPrimaryHex">Hospital Primary Color</label>
                       <div class="color-pair-row">
                         <input id="brPrimaryColor" type="color" value="#073656" aria-label="Primary color picker" />
-                        <input id="brPrimaryHex" class="mono" value="#073656" placeholder="#073656" />
+                        <input id="brPrimaryHex"  value="#073656" placeholder="#073656" />
                       </div>
                     </div>
                     <div>
-                      <label for="brAccentHex">Hospital Accent Color</label>
+                      <label for="brAccentHex" data-i18n="lblBrAccentHex">Hospital Accent Color</label>
                       <div class="color-pair-row">
                         <input id="brAccentColor" type="color" value="#0f8b9d" aria-label="Accent color picker" />
-                        <input id="brAccentHex" class="mono" value="#0f8b9d" placeholder="#0f8b9d" />
+                        <input id="brAccentHex"  value="#0f8b9d" placeholder="#0f8b9d" />
                       </div>
                     </div>
                     <div>
-                      <label for="brWatermarkOpacity">Watermark Opacity (<span id="brWatermarkOpacityVal" class="mono">8%</span>)</label>
+                      <label for="brWatermarkOpacity"><span data-i18n="lblBrWatermarkOpacity">Watermark Opacity</span> (<span id="brWatermarkOpacityVal" >8%</span>)</label>
                       <input id="brWatermarkOpacity" type="range" min="0.02" max="0.25" step="0.01" value="0.08" />
                     </div>
                   </div>
                   <label class="check-row mt-6">
                     <input id="brShowWatermark" type="checkbox" checked />
-                    <span>Show faint hospital watermark crest behind printed &amp; previewed documents</span>
+                    <span data-i18n="lblBrShowWatermark">Show faint hospital watermark crest behind printed &amp; previewed documents</span>
                   </label>
                 </div>
 
                 <div class="surface-box">
-                  <div class="section-heading mb-12">Hospital Letterhead &amp; Accreditation Details</div>
+                  <div class="section-heading mb-12" data-i18n="secBrandingLetterhead">Hospital Letterhead &amp; Accreditation Details</div>
                   <div class="branding-form-grid">
                     <div>
-                      <label for="brHospitalName">Hospital / Facility Name</label>
+                      <label for="brHospitalName" data-i18n="lblBrHospitalName">Hospital / Facility Name</label>
                       <input id="brHospitalName" placeholder="Saint Padre Pio Hospital" />
                     </div>
                     <div>
-                      <label for="brTagline">Tagline / Motto</label>
+                      <label for="brTagline" data-i18n="lblBrTagline">Tagline / Motto</label>
                       <input id="brTagline" placeholder="Excellence in Compassionate Healthcare" />
                     </div>
                     <div>
-                      <label for="brAddress1">Address Line 1</label>
+                      <label for="brAddress1" data-i18n="lblBrAddress1">Address Line 1</label>
                       <input id="brAddress1" placeholder="P.O. Box 123, Hospital Avenue" />
                     </div>
                     <div>
-                      <label for="brAddress2">Address Line 2 / Campus</label>
+                      <label for="brAddress2" data-i18n="lblBrAddress2">Address Line 2 / Campus</label>
                       <input id="brAddress2" placeholder="Main Clinical Wing" />
                     </div>
                     <div>
-                      <label for="brCityCountry">City &amp; Country</label>
+                      <label for="brCityCountry" data-i18n="lblBrCityCountry">City &amp; Country</label>
                       <input id="brCityCountry" placeholder="Douala, Cameroon" />
                     </div>
                     <div>
-                      <label for="brPhonePrimary">Primary Phone</label>
+                      <label for="brPhonePrimary" data-i18n="lblBrPhonePrimary">Primary Phone</label>
                       <input id="brPhonePrimary" placeholder="+237 670 00 00 00" />
                     </div>
                     <div>
-                      <label for="brPhoneEmergency">Emergency Hotline</label>
+                      <label for="brPhoneEmergency" data-i18n="lblBrPhoneEmergency">Emergency Hotline</label>
                       <input id="brPhoneEmergency" placeholder="+237 699 00 00 00" />
                     </div>
                     <div>
-                      <label for="brEmail">Official Email</label>
+                      <label for="brEmail" data-i18n="lblBrEmail">Official Email</label>
                       <input id="brEmail" type="email" placeholder="info@hospital.org" />
                     </div>
                     <div>
-                      <label for="brWebsite">Website</label>
+                      <label for="brWebsite" data-i18n="lblBrWebsite">Website</label>
                       <input id="brWebsite" placeholder="https://hospital.org" />
                     </div>
                     <div>
-                      <label for="brMohLicense">Ministry of Health License #</label>
+                      <label for="brMohLicense" data-i18n="lblBrMohLicense">Ministry of Health License #</label>
                       <input id="brMohLicense" placeholder="MOH-2026-0014" />
                     </div>
                     <div>
-                      <label for="brAuthNumber">Authorization / Accreditation #</label>
+                      <label for="brAuthNumber" data-i18n="lblBrAuthNumber">Authorization / Accreditation #</label>
                       <input id="brAuthNumber" placeholder="AUTH-9941" />
                     </div>
                     <div>
-                      <label for="brRegionalDel">Regional Delegation</label>
+                      <label for="brRegionalDel" data-i18n="lblBrRegionalDel">Regional Delegation</label>
                       <input id="brRegionalDel" placeholder="Regional Delegation of Public Health" />
                     </div>
                     <div>
-                      <label for="brHealthDistrict">Health District</label>
+                      <label for="brHealthDistrict" data-i18n="lblBrHealthDistrict">Health District</label>
                       <input id="brHealthDistrict" placeholder="Health District" />
                     </div>
                   </div>
                   <div class="mt-8">
-                    <label for="brFooterDisclaimer">Document Footer Disclaimer</label>
-                    <input id="brFooterDisclaimer" placeholder="Confidential medical record — Verify authenticity via QR code." />
+                    <label for="brFooterDisclaimer" data-i18n="lblBrFooterDisclaimer">Document Footer Disclaimer</label>
+                    <input id="brFooterDisclaimer" data-i18n-placeholder="phBrandingDisclaimer" placeholder="Confidential medical record — Verify authenticity via QR code." />
                   </div>
                 </div>
 
                 <div class="surface-box">
-                  <div class="section-heading mb-12">Official Logo, Round Stamp/Seal &amp; Watermark Assets</div>
+                  <div class="section-heading mb-12" data-i18n="secBrandingAssets">Official Logo, Round Stamp/Seal &amp; Watermark Assets</div>
                   <div class="branding-assets-grid">
                     <div class="branding-asset-card">
-                      <div class="kv-label">Hospital Logo / Crest</div>
+                      <div class="kv-label" data-i18n="brAssetLogoLabel">Hospital Logo / Crest</div>
                       <img id="brLogoPreview" class="branding-asset-preview" src="../assets/opes-seal.png" alt="Hospital logo preview" />
                       <input id="brLogoFile" type="file" accept="image/png,image/jpeg,image/webp" />
-                      <button type="button" id="brLogoClearBtn" class="btn-sm">Reset Default</button>
+                      <button type="button" id="brLogoClearBtn" class="btn-sm" data-i18n="brLogoClearBtn">Reset Default</button>
                     </div>
                     <div class="branding-asset-card">
-                      <div class="kv-label">Official Round Seal / Stamp</div>
+                      <div class="kv-label" data-i18n="brAssetSealLabel">Official Round Seal / Stamp</div>
                       <img id="brSealPreview" class="branding-asset-preview hidden" alt="Official seal preview" />
                       <input id="brSealFile" type="file" accept="image/png,image/jpeg,image/webp" />
-                      <button type="button" id="brSealClearBtn" class="btn-sm">Remove Seal</button>
+                      <button type="button" id="brSealClearBtn" class="btn-sm" data-i18n="brSealClearBtn">Remove Seal</button>
                     </div>
                     <div class="branding-asset-card">
-                      <div class="kv-label">Custom Watermark Image</div>
+                      <div class="kv-label" data-i18n="brAssetWatermarkLabel">Custom Watermark Image</div>
                       <img id="brWatermarkPreview" class="branding-asset-preview hidden" alt="Watermark preview" />
                       <input id="brWatermarkFile" type="file" accept="image/png,image/jpeg,image/webp" />
-                      <button type="button" id="brWatermarkClearBtn" class="btn-sm">Remove Watermark</button>
+                      <button type="button" id="brWatermarkClearBtn" class="btn-sm" data-i18n="brWatermarkClearBtn">Remove Watermark</button>
                     </div>
                   </div>
                 </div>
 
                 <div class="surface-box">
-                  <div class="section-heading mb-12">Default Hospital Director Signature</div>
+                  <div class="section-heading mb-12" data-i18n="secBrandingDirSig">Default Hospital Director Signature</div>
                   <div class="branding-form-grid mb-12">
                     <div>
-                      <label for="brDirectorName">Director Full Name</label>
+                      <label for="brDirectorName" data-i18n="lblBrDirectorName">Director Full Name</label>
                       <input id="brDirectorName" placeholder="Dr. Paul Director" />
                     </div>
                     <div>
-                      <label for="brDirectorTitle">Official Director Title</label>
+                      <label for="brDirectorTitle" data-i18n="lblBrDirectorTitle">Official Director Title</label>
                       <input id="brDirectorTitle" placeholder="Hospital / Medical Director" />
                     </div>
                   </div>
                   <div class="sig-pad-wrap">
                     <div class="flex-between">
-                      <span class="kv-label">Upload PNG/JPG or Draw Institutional Director Signature</span>
+                      <span class="kv-label" data-i18n="brDirSigDrawLabel">Upload PNG/JPG or Draw Institutional Director Signature</span>
                       <div class="toolbar-controls">
-                        <button type="button" id="brandingDirSigUseBtn" class="btn-sm btn-sm-primary">Use Drawn Signature</button>
-                        <button type="button" id="brandingDirSigClearPadBtn" class="btn-sm">Clear Pad</button>
-                        <button type="button" id="brDirSigClearBtn" class="btn-sm">Remove Saved</button>
+                        <button type="button" id="brandingDirSigUseBtn" class="btn-sm btn-sm-primary" data-i18n="brDirSigUseBtn">Use Drawn Signature</button>
+                        <button type="button" id="brandingDirSigClearPadBtn" class="btn-sm" data-i18n="clearPadBtn">Clear Pad</button>
+                        <button type="button" id="brDirSigClearBtn" class="btn-sm" data-i18n="brDirSigClearBtn">Remove Saved</button>
                       </div>
                     </div>
                     <img id="brDirSigPreview" class="sig-preview-img hidden" alt="Saved director signature" />
@@ -1105,8 +1285,31 @@
 
               <div class="branding-preview-col">
                 <div class="surface-box">
-                  <div class="section-heading mb-8">Live Branded Clinical Paper Preview</div>
-                  <div class="row-sub mb-12">Updates in real time as you change hospital colors, logo, seal, watermark, or letterhead</div>
+                  <div class="flex-between mb-8">
+                    <div class="section-heading" data-i18n="secBrandingLivePreview">Live Branded Clinical Paper Preview</div>
+                    <span id="brandingPreviewStatus" class="status-tag">CLASSIC · #073656</span>
+                  </div>
+                  <div class="row-sub mb-8">Updates in real time as you change hospital colors, logo, seal, watermark, or letterhead</div>
+                  <div id="brandingPreviewControls" class="branding-preview-controls mb-12" role="group" aria-label="Preview print controls">
+                    <span class="kv-label" data-i18n="previewControlsLabel">Print Layout:</span>
+                    <select id="brandingPreviewDensity" class="type-select" aria-label="Preview print density">
+                      <option value="compact">Compact</option>
+                      <option value="comfortable" selected>Comfortable</option>
+                      <option value="spacious">Spacious</option>
+                    </select>
+                    <label class="check-inline">
+                      <input id="brandingPreviewHeaderCb" type="checkbox" checked />
+                      <span data-i18n="showHeaderLabel">Header</span>
+                    </label>
+                    <label class="check-inline">
+                      <input id="brandingPreviewWatermarkCb" type="checkbox" checked />
+                      <span data-i18n="showWatermarkLabel">Watermark</span>
+                    </label>
+                    <label class="check-inline">
+                      <input id="brandingPreviewFooterCb" type="checkbox" checked />
+                      <span data-i18n="showFooterLabel">Footer</span>
+                    </label>
+                  </div>
                   <div class="branding-preview-stage">
                     <article id="brandingLivePreview" class="paper-sheet paper-sheet-compact"></article>
                   </div>
@@ -1125,9 +1328,16 @@
                 </div>
               </div>
               <div class="toolbar-controls">
+                <button type="button" id="exportDraftsCsvBtn" class="btn-sm" data-i18n="exportDraftsCsvBtn">Export Ledger CSV</button>
                 <button type="button" id="draftsNewBtn" class="btn-sm btn-sm-primary" data-i18n="browseFormLibraryBtn">Browse Form Library</button>
                 <button type="button" id="refreshDraftsBtn" class="btn-sm" data-i18n="refreshListBtn">Refresh List</button>
               </div>
+            </div>
+            <div id="draftsStatusSummary" class="drafts-status-strip" role="group" aria-label="Filter saved documents by status">
+              <button type="button" class="draft-status-pill is-active" data-draft-status="ALL" id="draftStatusAllPill">All (0)</button>
+              <button type="button" class="draft-status-pill" data-draft-status="DRAFT" id="draftStatusDraftPill">Draft (0)</button>
+              <button type="button" class="draft-status-pill" data-draft-status="IN_REVIEW" id="draftStatusReviewPill">In Review (0)</button>
+              <button type="button" class="draft-status-pill" data-draft-status="FINALIZED" id="draftStatusFinalPill">Finalized (0)</button>
             </div>
             <div id="draftsFilterBar" class="drafts-filter-bar">
               <div class="toolbar-controls" role="tablist" aria-label="Filter documents">
@@ -1137,20 +1347,30 @@
                 <button type="button" id="draftFilterPendingBtn" class="btn-sm" data-draft-filter="PENDING" data-i18n="draftFilterPending">Pending Sync</button>
               </div>
               <div class="toolbar-controls">
+                <select id="draftsDeptFilter" class="type-select" aria-label="Filter saved documents by department">
+                  <option value="" data-i18n="draftsDeptFilterAll">All Departments</option>
+                </select>
                 <select id="draftsSortSelect" class="type-select" aria-label="Sort saved documents">
-                  <option value="NEWEST">Sort: Newest Updated</option>
-                  <option value="OLDEST">Sort: Oldest Updated</option>
-                  <option value="TITLE_ASC">Sort: Title A–Z</option>
-                  <option value="PATIENT_ASC">Sort: Patient / Client A–Z</option>
-                  <option value="STATUS">Sort: Status</option>
+                  <option value="NEWEST" data-i18n="draftSortNewest">Sort: Newest Updated</option>
+                  <option value="OLDEST" data-i18n="draftSortOldest">Sort: Oldest Updated</option>
+                  <option value="CREATED_NEWEST" data-i18n="draftSortCreatedNewest">Sort: Created Newest</option>
+                  <option value="CREATED_OLDEST" data-i18n="draftSortCreatedOldest">Sort: Created Oldest</option>
+                  <option value="TITLE_ASC" data-i18n="draftSortTitleAsc">Sort: Title A–Z</option>
+                  <option value="TITLE_DESC" data-i18n="draftSortTitleDesc">Sort: Title Z–A</option>
+                  <option value="DEPT_ASC" data-i18n="draftSortDeptAsc">Sort: Department A–Z</option>
+                  <option value="DEPT_DESC" data-i18n="draftSortDeptDesc">Sort: Department Z–A</option>
+                  <option value="PATIENT_ASC" data-i18n="draftSortPatientAsc">Sort: Patient / Client A–Z</option>
+                  <option value="STATUS" data-i18n="draftSortStatus">Sort: Status</option>
                 </select>
                 <input
                   type="search"
-                  id="draftsSearchInput"
+                 id="draftsSearchInput"
                   class="drafts-search-input"
                   placeholder="Search title, patient, MRN, or UID…"
-                  aria-label="Search saved documents"
-                />
+                  data-i18n-placeholder="phDraftsSearch"
+                  aria-label="Search saved documents" />
+                <span id="draftsMatchCount" class="status-tag drafts-match-badge">0 / 0</span>
+                <button type="button" id="draftsResetFiltersBtn" class="btn-sm" data-i18n="resetFiltersBtn">Reset</button>
               </div>
             </div>
             <div id="draftsBulkBar" class="drafts-bulk-bar hidden">
@@ -1161,10 +1381,18 @@
                 </label>
               </div>
               <div class="toolbar-controls">
+                <button type="button" id="draftsBulkPrintBtn" class="btn-sm btn-sm-primary" data-i18n="batchPrintSelectedBtn">Batch Print</button>
                 <button type="button" id="draftsBulkExportBtn" class="btn-sm" data-i18n="exportSelectedJsonBtn">Export Selected JSON</button>
                 <button type="button" id="draftsBulkFinalizeBtn" class="btn-sm btn-sm-teal" data-i18n="markFinalizedBtn">Mark Finalized</button>
                 <button type="button" id="draftsBulkDeleteBtn" class="btn-sm btn-sm-danger" data-i18n="deleteSelectedBtn">Delete Selected</button>
                 <button type="button" id="draftsBulkClearBtn" class="btn-sm" data-i18n="clearSelectionBtn">Clear</button>
+              </div>
+            </div>
+            <div id="draftsDeleteConfirmBar" class="shared-clear-confirm hidden mb-12" role="alert">
+              <span id="draftsDeleteConfirmText" class="row-sub"></span>
+              <div class="toolbar-controls">
+                <button type="button" id="draftsConfirmDeleteBtn" class="btn-sm btn-sm-danger" data-i18n="confirmDeleteSelectedBtn">Confirm Delete</button>
+                <button type="button" id="draftsCancelDeleteBtn" class="btn-sm" data-i18n="sharedCancelClearBtn">Cancel</button>
               </div>
             </div>
             <div id="draftList" class="doc-list"></div>
@@ -1186,40 +1414,57 @@
               </div>
             </div>
 
+            <div id="reportsDateBar" class="reports-date-bar mb-12" role="region" aria-label="Filter reports by date range">
+              <label class="inline-ctrl">
+                <span data-i18n="dateFromLabel">From</span>
+                <input id="reportsFromDate" type="date" class="date-filter-input" />
+              </label>
+              <label class="inline-ctrl">
+                <span data-i18n="dateToLabel">To</span>
+                <input id="reportsToDate" type="date" class="date-filter-input" />
+              </label>
+              <button type="button" id="reportsApplyDateBtn" class="btn-sm btn-sm-primary" data-i18n="applyDateFilterBtn">Apply Filter</button>
+              <button type="button" id="reportsClearDateBtn" class="btn-sm" data-i18n="clearDateFilterBtn">All Time</button>
+              <span id="reportsFilteredSummary" class="status-tag">All saved records</span>
+            </div>
+
             <div class="kpi-strip">
               <div class="kpi-cell">
-                <div class="kpi-val mono" id="repTotalTemplates">—</div>
-                <div class="kpi-label">Reports, Charts &amp; Certificates</div>
+                <div class="kpi-val" id="repTotalTemplates">—</div>
+                <div class="kpi-label" data-i18n="kpiRepTotal">Reports, Charts &amp; Certificates</div>
               </div>
               <div class="kpi-cell">
-                <div class="kpi-val mono" id="repFinalizedDocs">0</div>
-                <div class="kpi-label">Finalized Offline Records</div>
+                <div class="kpi-val" id="repFinalizedDocs">0</div>
+                <div class="kpi-label" data-i18n="kpiRepFinalized">Finalized Offline Records</div>
               </div>
               <div class="kpi-cell">
-                <div class="kpi-val mono" id="repDraftDocs">0</div>
-                <div class="kpi-label">Drafts &amp; In Review</div>
+                <div class="kpi-val" id="repDraftDocs">0</div>
+                <div class="kpi-label" data-i18n="kpiRepDrafts">Drafts &amp; In Review</div>
               </div>
               <div class="kpi-cell kpi-cell-gold">
-                <div class="kpi-val mono" id="repSharedPending">0</div>
-                <div class="kpi-label">Shared Folder Print Queue</div>
+                <div class="kpi-val" id="repSharedPending">0</div>
+                <div class="kpi-label" data-i18n="kpiRepSharedQueue">Shared Folder Print Queue</div>
               </div>
             </div>
 
             <div class="grid-2">
               <div class="surface-box">
-                <div class="section-heading mb-8">Document Types Across Catalog</div>
+                <div class="section-heading mb-8" data-i18n="secReportsDocTypes">Document Types Across Catalog</div>
                 <div class="row-sub mb-12">Click any type to open those templates in the Form Library</div>
                 <div id="repTypeBreakdown" class="dept-dir-list"></div>
               </div>
               <div class="surface-box">
-                <div class="section-heading mb-8">Local Records by Department</div>
+                <div class="flex-between mb-8">
+                  <div class="section-heading" data-i18n="secReportsLocalDept">Local Records by Department</div>
+                  <button type="button" id="exportLocalDeptCsvBtn" class="btn-sm" data-i18n="exportDeptCsvBtn">Export Dept CSV</button>
+                </div>
                 <div class="row-sub mb-12">Saved clinical records created or synced on this workstation</div>
                 <div id="repLocalDeptWrap" class="table-scroll"></div>
               </div>
             </div>
 
             <div class="surface-box">
-              <div class="section-heading mb-8">Bundled Hospital Reports, Certificates &amp; Discharges</div>
+              <div class="section-heading mb-8" data-i18n="secReportsBundled">Bundled Hospital Reports, Certificates &amp; Discharges</div>
               <div id="repTemplatesList" class="doc-list"></div>
             </div>
           </div>
@@ -1229,12 +1474,12 @@
             <div class="topbar">
               <div>
                 <h2 data-i18n="aiAssistant">AI Clinical Assistant</h2>
-                <div class="sub">
+                <div class="sub" data-i18n="aiSubtitle">
                   Human-in-the-loop clinical quality coaching, plain-language patient explanations (EN/FR), PII redaction scan &amp; policy Q&amp;A
                 </div>
               </div>
               <div class="toolbar-controls">
-                <span class="mono row-sub" id="aiConnectionState">Checking online status…</span>
+                <span class="row-sub" id="aiConnectionState">Checking online status…</span>
               </div>
             </div>
 
@@ -1243,15 +1488,15 @@
                 <div class="section-heading mb-8" data-i18n="runAiHeading">Run Clinical AI Governance Assist</div>
                 <label for="aiLoadDocSelect" data-i18n="loadSavedDocLabel">Load Saved Offline Document (Optional)</label>
                 <select id="aiLoadDocSelect">
-                  <option value="">— Paste text manually or pick a saved record —</option>
+                  <option value="" data-i18n="aiLoadDocManualOpt">— Paste text manually or pick a saved record —</option>
                 </select>
                 <label for="aiModeSelect" data-i18n="aiModeLabel">Assistant Mode</label>
                 <select id="aiModeSelect">
-                  <option value="presign-coach">Pre-Sign Document Quality &amp; Completeness Coach</option>
-                  <option value="plain-language">Plain-Language Patient Consent / Discharge Explainer</option>
-                  <option value="referral-summary">Clinical Referral &amp; Handoff Auto-Summary</option>
-                  <option value="pii-scan">PII &amp; Patient Privacy Redaction Scan</option>
-                  <option value="policy-qa">Hospital Policy &amp; Clinical Documentation Q&amp;A</option>
+                  <option value="presign-coach" data-i18n="aiModePresignCoach">Pre-Sign Document Quality &amp; Completeness Coach</option>
+                  <option value="plain-language" data-i18n="aiModePlainLang">Plain-Language Patient Consent / Discharge Explainer</option>
+                  <option value="referral-summary" data-i18n="aiModeReferral">Clinical Referral &amp; Handoff Auto-Summary</option>
+                  <option value="pii-scan" data-i18n="aiModePiiScan">PII &amp; Patient Privacy Redaction Scan</option>
+                  <option value="policy-qa" data-i18n="aiModePolicyQa">Hospital Policy &amp; Clinical Documentation Q&amp;A</option>
                 </select>
                 <label for="aiLangSelect" data-i18n="aiLangLabel">Output Language (Plain-Language Explainer)</label>
                 <select id="aiLangSelect">
@@ -1259,7 +1504,7 @@
                   <option value="French">Français (French)</option>
                 </select>
                 <label for="aiDocTitleInput" data-i18n="aiDocTitleLabel">Document Title / Context</label>
-                <input id="aiDocTitleInput" placeholder="e.g. Surgical Informed Consent or Discharge Summary" />
+                <input id="aiDocTitleInput" data-i18n-placeholder="phAiDocTitle" placeholder="e.g. Surgical Informed Consent or Discharge Summary" />
                 <div class="ai-presets-wrap">
                   <span class="row-sub" data-i18n="aiPresetsLabel">Quick Offline Rule Presets:</span>
                   <div id="aiPresetsRow" class="ai-presets-row">
@@ -1270,7 +1515,7 @@
                   </div>
                 </div>
                 <label for="aiPromptInput" data-i18n="aiPromptLabel">Clinical Draft Text or Policy Question</label>
-                <textarea id="aiPromptInput" rows="6" placeholder="Paste draft notes, consent wording, or ask a documentation policy question…"></textarea>
+                <textarea id="aiPromptInput" rows="6" data-i18n-placeholder="phAiPrompt" placeholder="Paste draft notes, consent wording, or ask a documentation policy question…"></textarea>
                 <div class="toolbar-controls">
                   <button type="submit" class="btn-sm btn-sm-primary" id="aiRunBtn" data-i18n="runCloudAi">Run Cloud AI Assist</button>
                   <button type="button" class="btn-sm" id="aiLocalAuditBtn" data-i18n="runOfflineCheck">Run Offline Local Rule Check</button>
@@ -1281,9 +1526,13 @@
               <div class="surface-box">
                 <div class="flex-between mb-8">
                   <div class="section-heading" data-i18n="aiOutputHeading">Assistant Output &amp; Recommendations</div>
-                  <button type="button" class="btn-sm" id="aiCopyOutputBtn" data-i18n="copyOutputBtn">Copy Output</button>
+                  <div class="toolbar-controls">
+                    <span id="aiOutputStats" class="status-tag">0 words</span>
+                    <button type="button" class="btn-sm" id="aiCopyOutputBtn" data-i18n="copyOutputBtn">Copy Output</button>
+                    <button type="button" class="btn-sm" id="aiDownloadTxtBtn" data-i18n="downloadTxtBtn">Download .txt</button>
+                  </div>
                 </div>
-                <p class="row-sub mb-12">
+                <p class="row-sub mb-12" data-i18n="aiCloudNote">
                   Cloud AI connects securely via your authenticated opescdms.com session (zero API keys stored on desktop). Advisory only — clinicians always review before signing.
                 </p>
                 <div id="aiOutputBox" class="ai-output-box">
@@ -1298,11 +1547,16 @@
             <div class="topbar">
               <div>
                 <h2 data-i18n="studioHeading">Offline Document &amp; Receipt Studio</h2>
-                <div class="sub">
+                <div class="sub" data-i18n="studioSubtitle">
                   Build custom clinical forms, payment receipts (80mm / 58mm / A6 / A5 / A4), quotations, and proforma invoices — works 100% offline and saves straight to your Form Library
                 </div>
               </div>
               <div class="toolbar-controls">
+                <button type="button" id="studioUndoBtn" class="btn-sm" disabled title="Undo (Ctrl+Z)" data-i18n="undoBtn">Undo</button>
+                <button type="button" id="studioRedoBtn" class="btn-sm" disabled title="Redo (Ctrl+Y)" data-i18n="redoBtn">Redo</button>
+                <input id="studioImportFileInput" type="file" accept=".json,application/json" class="studio-file-input" />
+                <button type="button" id="studioImportJsonBtn" class="btn-sm" data-i18n="studioImportJsonBtn">Import JSON</button>
+                <button type="button" id="studioExportJsonBtn" class="btn-sm" data-i18n="studioExportJsonBtn">Export JSON</button>
                 <button type="button" id="studioPreviewBtn" class="btn-sm" data-i18n="livePreviewBtn">Live Preview</button>
                 <button type="button" id="studioSaveOpenBtn" class="btn-sm btn-sm-primary" data-i18n="studioSaveOpenBtn">Save &amp; Open in Editor</button>
                 <button type="button" id="studioSaveBtn" class="btn-sm btn-sm-teal" data-i18n="studioSaveBtn">Save to Library</button>
@@ -1326,7 +1580,7 @@
                 <button type="button" id="studioPresetProformaBtn" class="btn-sm" data-i18n="studioPresetProforma">Proforma Invoice</button>
               </div>
               <div class="studio-clone-row">
-                <input id="studioCloneCodeInput" placeholder="Enter template code to clone or edit (e.g. FIN-RCP-80MM-004 or FIN-QUO-001)" />
+                <input id="studioCloneCodeInput" data-i18n-placeholder="phStudioClone" placeholder="Enter template code to clone or edit (e.g. FIN-RCP-80MM-004 or FIN-QUO-001)" />
                 <button type="button" id="studioLoadCloneBtn" class="btn-sm" data-i18n="studioCloneCopyBtn">Clone Copy</button>
                 <button type="button" id="studioLoadEditBtn" class="btn-sm" data-i18n="studioEditExistingBtn">Edit Existing</button>
               </div>
@@ -1337,19 +1591,22 @@
               <div class="section-heading mb-8" data-i18n="studioPropsHeading">Document Properties &amp; Paper Shape</div>
               <div class="collab-grid">
                 <div>
-                  <label for="studioCode">Template Code *</label>
-                  <input id="studioCode" placeholder="e.g. CUST-RCP-80-01" />
+                  <label for="studioCode" data-i18n="lblStudioCode">Template Code *</label>
+                  <input id="studioCode" data-i18n-placeholder="phStudioCode" placeholder="e.g. CUST-RCP-80-01" />
                 </div>
                 <div>
-                  <label for="studioTitle">Document Title *</label>
-                  <input id="studioTitle" placeholder="e.g. Clinic Payment Receipt (80mm)" />
+                  <label for="studioTitle" data-i18n="lblStudioTitle">Document Title *</label>
+                  <input id="studioTitle" data-i18n-placeholder="phStudioTitle" placeholder="e.g. Clinic Payment Receipt (80mm)" />
                 </div>
                 <div>
-                  <label for="studioDept">Department</label>
+                  <label class="dept-label-row" for="studioDept">
+                    <span data-i18n="lblStudioDept">Department</span>
+                    <span id="studioDeptCountBadge" class="status-tag dept-count-badge" aria-live="polite">0</span>
+                  </label>
                   <select id="studioDept"></select>
                 </div>
                 <div>
-                  <label for="studioDocType">Document Type</label>
+                  <label for="studioDocType" data-i18n="lblStudioDocType">Document Type</label>
                   <select id="studioDocType">
                     <option value="FORM">FORM</option>
                     <option value="REPORT">REPORT</option>
@@ -1364,7 +1621,7 @@
                   </select>
                 </div>
                 <div>
-                  <label for="studioPageSize">Paper Size / Receipt Shape</label>
+                  <label for="studioPageSize" data-i18n="lblStudioPageSize">Paper Size / Receipt Shape</label>
                   <select id="studioPageSize">
                     <option value="A4">A4 Standard (210 × 297 mm)</option>
                     <option value="A5">A5 Half-Page (148 × 210 mm)</option>
@@ -1375,28 +1632,28 @@
                   </select>
                 </div>
                 <div>
-                  <label for="studioOrientation">Orientation</label>
+                  <label for="studioOrientation" data-i18n="lblStudioOrientation">Orientation</label>
                   <select id="studioOrientation">
                     <option value="PORTRAIT">Portrait</option>
                     <option value="LANDSCAPE">Landscape</option>
                   </select>
                 </div>
                 <div>
-                  <label for="studioCategory">Category</label>
-                  <input id="studioCategory" placeholder="e.g. Receipts &amp; Cash Desk" />
+                  <label for="studioCategory" data-i18n="lblStudioCategory">Category</label>
+                  <input id="studioCategory" data-i18n-placeholder="phStudioCategory" placeholder="e.g. Receipts &amp; Cash Desk" />
                 </div>
                 <div>
-                  <label for="studioBanner">Header Banner Subtitle</label>
-                  <input id="studioBanner" placeholder="e.g. Official Payment Receipt" />
+                  <label for="studioBanner" data-i18n="lblStudioBanner">Header Banner Subtitle</label>
+                  <input id="studioBanner" data-i18n-placeholder="phStudioBanner" placeholder="e.g. Official Payment Receipt" />
                 </div>
                 <div>
-                  <label for="studioFooter">Footer Note</label>
-                  <input id="studioFooter" placeholder="e.g. Thank you for visiting our facility." />
+                  <label for="studioFooter" data-i18n="lblStudioFooter">Footer Note</label>
+                  <input id="studioFooter" data-i18n-placeholder="phStudioFooter" placeholder="e.g. Thank you for visiting our facility." />
                 </div>
               </div>
               <div class="mt-8">
-                <label for="studioDesc">Short Description</label>
-                <input id="studioDesc" placeholder="Brief summary shown in the Form Library" />
+                <label for="studioDesc" data-i18n="lblStudioDesc">Short Description</label>
+                <input id="studioDesc" data-i18n-placeholder="phStudioDesc" placeholder="Brief summary shown in the Form Library" />
               </div>
             </div>
 
@@ -1414,14 +1671,14 @@
             <div class="topbar">
               <div>
                 <h2 data-i18n="sharedFolder">Hospital Shared Folder (Print, Review &amp; Collaborate)</h2>
-                <div class="sub">
+                <div class="sub" data-i18n="sharedSubtitle">
                   Drop files for Printing House, Hospital Director, Secretary, HR, Stock, or Laboratory — syncs across local hospital Wi-Fi with SHA-256 verification
                 </div>
               </div>
               <div class="toolbar-controls">
                 <button type="button" id="sharedFilterMineBtn" class="btn-sm" data-i18n="assignedToMe">Assigned to Me</button>
                 <select id="sharedFilterDesk" class="type-select" aria-label="Filter by destination desk">
-                  <option value="">All Destinations</option>
+                  <option value="" data-i18n="sharedAllDestinations">All Destinations</option>
                   <option value="PRINTING_HOUSE">Printing House</option>
                   <option value="DIRECTOR">Hospital Director</option>
                   <option value="SECRETARY">Executive Secretary</option>
@@ -1434,7 +1691,17 @@
                   <option value="FINANCE_BILLING">Finance / Billing</option>
                   <option value="ALL_DEPARTMENTS">All Departments</option>
                 </select>
-                <button type="button" id="refreshSharedBtn" class="btn-sm">Refresh Folder</button>
+                <button type="button" id="sharedPrintSlipBtn" class="btn-sm" data-i18n="sharedPrintSlipBtn">Print Dispatch Slip</button>
+                <button type="button" id="sharedClearCompletedBtn" class="btn-sm" data-i18n="sharedClearCompletedBtn">Clear Completed</button>
+                <button type="button" id="refreshSharedBtn" class="btn-sm" data-i18n="sharedRefreshBtn">Refresh Folder</button>
+              </div>
+            </div>
+
+            <div id="sharedClearConfirmBar" class="shared-clear-confirm hidden mb-12" role="alert">
+              <span id="sharedClearConfirmText" class="row-sub"></span>
+              <div class="toolbar-controls">
+                <button type="button" id="sharedConfirmClearBtn" class="btn-sm btn-sm-primary" data-i18n="sharedConfirmClearBtn">Confirm Clear</button>
+                <button type="button" id="sharedCancelClearBtn" class="btn-sm" data-i18n="sharedCancelClearBtn">Cancel</button>
               </div>
             </div>
 
@@ -1461,7 +1728,7 @@
                 </div>
                 <div>
                   <label for="sharedToUsername" data-i18n="sharedRecipientLabel">Specific Recipient (@username, optional)</label>
-                  <input id="sharedToUsername" list="sharedStaffDatalist" placeholder="e.g. sec.marie or dir.paul" />
+                  <input id="sharedToUsername" list="sharedStaffDatalist" data-i18n-placeholder="phSharedRecipient" placeholder="e.g. sec.marie or dir.paul" />
                 </div>
                 <div>
                   <label for="sharedInstructionType" data-i18n="sharedTaskLabel">Instruction / Task</label>
@@ -1501,13 +1768,13 @@
               </div>
               <div class="mb-12">
                 <label for="sharedNote" data-i18n="sharedNoteLabel">Detailed Instructions (which parts to fill/sign, where to deliver physical copy)</label>
-                <input id="sharedNote" placeholder="e.g. Print 3 copies A4, sign page 2, and bring to Director's office" />
+                <input id="sharedNote" data-i18n-placeholder="phSharedNote" placeholder="e.g. Print 3 copies A4, sign page 2, and bring to Director's office" />
               </div>
 
               <div id="sharedDropZone" class="drop-zone" tabindex="0">
-                <strong>Drag &amp; Drop a PDF, Word, Excel, Image, or CSV file here</strong>
-                <span class="row-sub">Max 25 MB · Automatic SHA-256 checksum &amp; LAN sync to hospital workstations</span>
-                <button type="button" id="pickSharedFileBtn" class="btn-sm btn-sm-teal mt-8">
+                <strong data-i18n="sharedDropHeading">Drag &amp; Drop a PDF, Word, Excel, Image, or CSV file here</strong>
+                <span class="row-sub" data-i18n="sharedDropHint">Max 25 MB · Automatic SHA-256 checksum &amp; LAN sync to hospital workstations</span>
+                <button type="button" id="pickSharedFileBtn" class="btn-sm btn-sm-teal mt-8" data-i18n="sharedPickFileBtn">
                   Browse &amp; Drop File into Shared Folder
                 </button>
               </div>
@@ -1516,38 +1783,39 @@
             <div class="shared-stats-strip mb-12">
               <div class="shared-stat-card">
                 <span class="shared-stat-label" data-i18n="sharedStatTotalLabel">Total Files</span>
-                <strong class="shared-stat-val mono" id="sharedStatTotal">0</strong>
+                <strong class="shared-stat-val" id="sharedStatTotal">0</strong>
               </div>
               <div class="shared-stat-card">
                 <span class="shared-stat-label" data-i18n="sharedStatPrintLabel">For Printing</span>
-                <strong class="shared-stat-val mono" id="sharedStatPrint">0</strong>
+                <strong class="shared-stat-val" id="sharedStatPrint">0</strong>
               </div>
               <div class="shared-stat-card">
                 <span class="shared-stat-label" data-i18n="sharedStatDirectorLabel">Pending Director</span>
-                <strong class="shared-stat-val mono" id="sharedStatDirector">0</strong>
+                <strong class="shared-stat-val" id="sharedStatDirector">0</strong>
               </div>
               <div class="shared-stat-card">
                 <span class="shared-stat-label" data-i18n="sharedStatReturnedLabel">Returned / Delivered</span>
-                <strong class="shared-stat-val mono" id="sharedStatReturned">0</strong>
+                <strong class="shared-stat-val" id="sharedStatReturned">0</strong>
               </div>
             </div>
 
             <div class="drafts-filter-bar mb-12">
               <div class="toolbar-controls" role="tablist" aria-label="Shared folder direction">
-                <button type="button" id="sharedTabReceivedBtn" class="btn-sm" role="tab">Files Received</button>
-                <button type="button" id="sharedTabSentBtn" class="btn-sm" role="tab">Files Sent</button>
-                <button type="button" id="sharedTabDirectorBtn" class="btn-sm" role="tab">Pending Director</button>
-                <button type="button" id="sharedTabAllBtn" class="btn-sm active" role="tab">All Activity</button>
+                <button type="button" id="sharedTabReceivedBtn" class="btn-sm" role="tab" data-i18n="sharedTabReceived">Files Received</button>
+                <button type="button" id="sharedTabSentBtn" class="btn-sm" role="tab" data-i18n="sharedTabSent">Files Sent</button>
+                <button type="button" id="sharedTabDirectorBtn" class="btn-sm" role="tab" data-i18n="sharedTabDirector">Pending Director</button>
+                <button type="button" id="sharedTabAllBtn" class="btn-sm active" role="tab" data-i18n="sharedTabAll">All Activity</button>
               </div>
               <div class="toolbar-controls shared-search-controls">
-                <input id="sharedSearchInput" type="search" class="shared-search-input" placeholder="Search filename, sender, @recipient, note…" aria-label="Search shared folder" />
+                <input id="sharedSearchInput" type="search" class="shared-search-input" data-i18n-placeholder="phSharedSearch" placeholder="Search filename, sender, @recipient, note…" aria-label="Search shared folder" />
                 <select id="sharedPriorityFilter" class="type-select" aria-label="Filter by priority">
-                  <option value="ALL">All Priorities</option>
-                  <option value="STAT">STAT</option>
-                  <option value="URGENT">Urgent</option>
-                  <option value="NORMAL">Normal</option>
+                  <option value="ALL" data-i18n="sharedPriorityAll">All Priorities</option>
+                  <option value="STAT" data-i18n="sharedPriorityStat">STAT</option>
+                  <option value="URGENT" data-i18n="sharedPriorityUrgent">Urgent</option>
+                  <option value="NORMAL" data-i18n="sharedPriorityNormal">Normal</option>
                 </select>
-                <span id="sharedDirectionSummary" class="row-sub mono">Showing all shared files</span>
+                <span id="sharedDirectionSummary" class="row-sub" data-i18n="sharedShowingAll">Showing all shared files</span>
+                <button type="button" id="sharedResetFiltersBtn" class="btn-sm" data-i18n="resetFiltersBtn">Reset</button>
               </div>
             </div>
 
@@ -1560,35 +1828,51 @@
               <div>
                 <h2 data-i18n="hospitalSetupHeading">Hospital Setup, Staff Accounts (All 18 Roles) &amp; Online Sync</h2>
                 <div class="sub">
-                  Configure facility headers, local offline Username &amp; PIN accounts for every department role, and online sync at
-                  <span class="mono" id="setupSyncHost">https://opescdms.com</span>
+                  <span data-i18n="hospitalSetupSub">Configure facility headers, local offline Username &amp; PIN accounts for every department role, and online sync at</span>
+                  <span id="setupSyncHost">https://opescdms.com</span>
                 </div>
               </div>
             </div>
 
+            <div id="setupChecklistCard" class="surface-box mb-12">
+              <div class="flex-between mb-8">
+                <div>
+                  <div class="section-heading" data-i18n="setupChecklistHeading">Hospital First-Run Setup Checklist</div>
+                  <div class="row-sub" data-i18n="setupChecklistSub">Complete each step on every new computer before clinical rollout</div>
+                </div>
+                <div class="toolbar-controls">
+                  <span id="setupChecklistProgress" class="status-tag">0 / 6</span>
+                  <button type="button" id="setupPrintTestA4Btn" class="btn-sm btn-sm-primary" data-i18n="setupPrintTestA4Btn">Print A4 &amp; QR Test</button>
+                  <button type="button" id="setupPrintTest80Btn" class="btn-sm" data-i18n="setupPrintTest80Btn">Print 80mm Test</button>
+                  <button type="button" id="setupPrintVlanChecklistBtn" class="btn-sm" data-i18n="setupPrintVlanChecklistBtn">Print IT Port &amp; VLAN Sheet</button>
+                </div>
+              </div>
+              <div id="setupChecklistGrid" class="setup-checklist-grid"></div>
+            </div>
+
             <div class="grid-2">
               <form id="onboardingForm" class="surface-box">
-                <div class="section-heading">Facility &amp; Workstation Profile</div>
+                <div class="section-heading" data-i18n="secSetupFacility">Facility &amp; Workstation Profile</div>
                 <p class="row-sub mb-12">
                   Applied to A4 clinical document headers, QR verification stamps, and offline LAN discovery.
                 </p>
-                <label for="obHospital">Hospital or Clinic Name</label>
+                <label for="obHospital" data-i18n="lblObHospital">Hospital or Clinic Name</label>
                 <input id="obHospital" required placeholder="Saint Padre Pio Hospital" />
-                <label for="obCampus">Ward or Campus (optional)</label>
-                <input id="obCampus" placeholder="Main Campus" />
-                <label for="obAdminName">Administrator Name</label>
-                <input id="obAdminName" required placeholder="Administrator Full Name" />
-                <label for="obAdminEmail">Administrator Email</label>
+                <label for="obCampus" data-i18n="lblObCampus">Ward or Campus (optional)</label>
+                <input id="obCampus" data-i18n-placeholder="phObCampus" placeholder="Main Campus" />
+                <label for="obAdminName" data-i18n="lblObAdminName">Administrator Name</label>
+                <input id="obAdminName" required data-i18n-placeholder="phObAdminName" placeholder="Administrator Full Name" />
+                <label for="obAdminEmail" data-i18n="lblObAdminEmail">Administrator Email</label>
                 <input id="obAdminEmail" type="email" required placeholder="admin@hospital.org" />
                 <label class="check-row">
                   <input id="obLan" type="checkbox" checked />
-                  <span>Enable local hospital Wi-Fi / LAN discovery, Shared Folder sync &amp; Mobile QR handoff</span>
+                  <span data-i18n="lblObLan">Enable local hospital Wi-Fi / LAN discovery, Shared Folder sync &amp; Mobile QR handoff</span>
                 </label>
-                <button type="submit" class="primary">Save Facility Profile</button>
+                <button type="submit" class="primary" data-i18n="saveFacilityBtn">Save Facility Profile</button>
               </form>
 
               <div class="surface-box">
-                <div class="section-heading">Connect Online Account (opescdms.com)</div>
+                <div class="section-heading" data-i18n="secSetupOnline">Connect Online Account (opescdms.com)</div>
                 <p class="row-sub mb-12">
                   Sign in with username, staff ID, or email to unlock cloud backup, 7-day verification, and Cloud AI Assist.
                 </p>
@@ -1596,27 +1880,27 @@
                 <div id="signedInBox" class="alert ok hidden"></div>
 
                 <form id="onlineLoginForm">
-                  <label for="ident">Username, Staff ID, or Email</label>
-                  <input id="ident" placeholder="username or dr.mensah@hospital.org" autocomplete="username" />
-                  <label for="pwd">Password</label>
-                  <input id="pwd" type="password" placeholder="Enter your password" autocomplete="current-password" />
-                  <button type="submit" class="primary">Sign In to opescdms.com</button>
+                  <label for="ident" data-i18n="lblOnlineIdent">Username, Staff ID, or Email</label>
+                  <input id="ident" data-i18n-placeholder="phGateOnlineIdent" placeholder="username or dr.mensah@hospital.org" autocomplete="username" />
+                  <label for="pwd" data-i18n="lblOnlinePwd">Password</label>
+                  <input id="pwd" type="password" data-i18n-placeholder="phGateOnlinePwd" placeholder="Enter your password" autocomplete="current-password" />
+                  <button type="submit" class="primary" data-i18n="signInOnlineBtn">Sign In to opescdms.com</button>
                 </form>
 
                 <form id="mfaForm" class="hidden mt-12">
-                  <label for="mfaCode">Authenticator 6-Digit MFA Code</label>
+                  <label for="mfaCode" data-i18n="lblOnlineMfa">Authenticator 6-Digit MFA Code</label>
                   <input id="mfaCode" inputmode="numeric" maxlength="8" placeholder="000000" />
-                  <button type="submit" class="primary">Verify MFA &amp; Sign In</button>
+                  <button type="submit" class="primary" data-i18n="gateVerifyMfaBtn">Verify MFA &amp; Sign In</button>
                 </form>
 
                 <div class="mt-12">
-                  <button type="button" id="signOutBtn" class="secondary hidden">Sign Out Online Session</button>
+                  <button type="button" id="signOutBtn" class="secondary hidden" data-i18n="signOutOnlineBtn">Sign Out Online Session</button>
                 </div>
               </div>
             </div>
 
             <div class="surface-box">
-              <div class="section-heading mb-8">Offline Staff Accounts (Username + Role + scrypt PIN)</div>
+              <div class="section-heading mb-8" data-i18n="secSetupStaff">Offline Staff Accounts (Username + Role + scrypt PIN)</div>
               <p class="row-sub mb-12">
                 Create offline logins for Physicians, Nurses, Laboratory, Statistician, Stock Manager, HR, Printing House, Director, Secretary, Pharmacy, Radiology, Records, and Finance.
               </p>
@@ -1627,7 +1911,7 @@
                 </div>
                 <div>
                   <label for="setupStaffName" data-i18n="staffFullNameLabel">Full Name</label>
-                  <input id="setupStaffName" required placeholder="Full Name" />
+                  <input id="setupStaffName" required data-i18n-placeholder="phNewStaffName" placeholder="Full Name" />
                 </div>
                 <div>
                   <label for="setupStaffRole" data-i18n="staffRoleLabel">Hospital Role</label>
@@ -1640,12 +1924,16 @@
                 <button type="submit" class="btn-sm btn-sm-primary" data-i18n="addUpdateStaffBtn">Add / Update Staff</button>
               </form>
               <div class="staff-filter-bar mt-12">
-                <input id="staffSearchInput" type="search" class="staff-search-input" placeholder="Search staff by name, @username, or role…" aria-label="Search staff directory" />
+                <input id="staffSearchInput" type="search" class="staff-search-input" placeholder="Search staff by name, @username, or role…" data-i18n-placeholder="phStaffSearch" aria-label="Search staff directory" />
                 <select id="staffRoleFilter" class="type-select" aria-label="Filter staff by role">
-                  <option value="">All Roles</option>
+                  <option value="" data-i18n="staffAllRolesOpt">All Roles</option>
                 </select>
-                <span id="staffMatchCount" class="row-sub mono">0 accounts</span>
+                <span id="staffMatchCount" class="row-sub">0 accounts</span>
+                <button type="button" id="staffResetFiltersBtn" class="btn-sm" data-i18n="resetFiltersBtn">Reset</button>
+                <button type="button" id="staffPrintRosterBtn" class="btn-sm" data-i18n="staffPrintRosterBtn">Print Roster</button>
+                <button type="button" id="exportStaffCsvBtn" class="btn-sm" data-i18n="exportStaffCsvBtn">Export Staff CSV</button>
               </div>
+              <div id="staffRoleSummaryStrip" class="drafts-status-strip mt-8" aria-label="Staff counts by role"></div>
               <div id="setupStaffList" class="mt-12 table-scroll"></div>
               <div class="divider"></div>
               <div class="section-heading mb-8" data-i18n="changeMyPinHeading">Change My Own PIN</div>
@@ -1663,34 +1951,34 @@
             </div>
 
             <div class="surface-box">
-              <div class="section-heading mb-8">My Personal / Director Digital Signature</div>
+              <div class="section-heading mb-8" data-i18n="secSetupMySig">My Personal / Director Digital Signature</div>
               <p class="row-sub mb-12">
                 Upload a transparent PNG/JPG signature or draw below. Directors and clinicians can stamp their verified signature onto any clinical form, certificate, or proforma invoice in one click.
               </p>
               <form id="mySignatureForm">
                 <div class="grid-header mb-12">
                   <div>
-                    <label for="mySigTitle">Official Title on Signed Documents</label>
+                    <label for="mySigTitle" data-i18n="lblMySigTitle">Official Title on Signed Documents</label>
                     <input id="mySigTitle" placeholder="e.g. Medical Director / Attending Physician" />
                   </div>
                   <div>
-                    <label for="mySigDept">Department</label>
+                    <label for="mySigDept" data-i18n="lblMySigDept">Department</label>
                     <input id="mySigDept" placeholder="e.g. Directorate / Internal Medicine" />
                   </div>
                   <div>
-                    <label for="mySigFile">Upload Signature Image (PNG / JPG)</label>
+                    <label for="mySigFile" data-i18n="lblMySigFile">Upload Signature Image (PNG / JPG)</label>
                     <input id="mySigFile" type="file" accept="image/png,image/jpeg,image/webp" />
                   </div>
                 </div>
                 <div class="sig-pad-wrap mb-12">
                   <div class="flex-between">
-                    <span class="kv-label">Draw Signature or Preview Uploaded Signature</span>
-                    <button type="button" id="mySigClearBtn" class="btn-sm">Clear Pad</button>
+                    <span class="kv-label" data-i18n="lblMySigDraw">Draw Signature or Preview Uploaded Signature</span>
+                    <button type="button" id="mySigClearBtn" class="btn-sm" data-i18n="clearPadBtn">Clear Pad</button>
                   </div>
                   <img id="mySigPreview" class="sig-preview-img hidden" alt="My saved signature" />
                   <canvas id="mySigCanvas" class="sig-pad-canvas" width="420" height="110"></canvas>
                 </div>
-                <button type="submit" class="btn-sm btn-sm-primary">Save My Digital Signature</button>
+                <button type="submit" class="btn-sm btn-sm-primary" data-i18n="saveMySigBtn">Save My Digital Signature</button>
               </form>
             </div>
           </div>
@@ -1700,7 +1988,7 @@
             <div class="topbar">
               <div>
                 <h2 data-i18n="lanHeading">Local Network (LAN) Collaboration &amp; Mobile QR Handoff</h2>
-                <div class="sub">
+                <div class="sub" data-i18n="lanSub">
                   Sync clinical documents &amp; Shared Folder files across hospital computers and continue open forms on Mobile over the same Wi-Fi
                 </div>
               </div>
@@ -1710,22 +1998,22 @@
               <div class="lan-step-card" id="lanStepHost">
                 <span class="lan-step-num">1</span>
                 <div>
-                  <div class="lan-step-title">Workstation Hub Ready</div>
-                  <div class="row-sub" id="lanStepHostDesc">Share your IP &amp; 6-digit pairing code with another OPES Desktop PC.</div>
+                  <div class="lan-step-title" data-i18n="lanStepHostTitle">Workstation Hub Ready</div>
+                  <div class="row-sub" id="lanStepHostDesc" data-i18n="lanStepHostDesc">Share your IP &amp; 6-digit pairing code with another OPES Desktop PC.</div>
                 </div>
               </div>
               <div class="lan-step-card" id="lanStepPeers">
                 <span class="lan-step-num">2</span>
                 <div>
-                  <div class="lan-step-title">Auto-Discovery</div>
-                  <div class="row-sub" id="lanStepPeersDesc">Scanning local Wi-Fi for paired OPES computers…</div>
+                  <div class="lan-step-title" data-i18n="lanStepPeersTitle">Auto-Discovery</div>
+                  <div class="row-sub" id="lanStepPeersDesc" data-i18n="lanStepPeersDesc">Scanning local Wi-Fi for paired OPES computers…</div>
                 </div>
               </div>
               <div class="lan-step-card" id="lanStepSecurity">
                 <span class="lan-step-num">3</span>
                 <div>
-                  <div class="lan-step-title">Encrypted Sync</div>
-                  <div class="row-sub">AES-256-GCM + HMAC-SHA256 verified document &amp; Shared Folder sync.</div>
+                  <div class="lan-step-title" data-i18n="lanStepSecurityTitle">Encrypted Sync</div>
+                  <div class="row-sub" data-i18n="lanStepSecurityDesc">AES-256-GCM + HMAC-SHA256 verified document &amp; Shared Folder sync.</div>
                 </div>
               </div>
             </div>
@@ -1733,15 +2021,16 @@
             <div class="surface-box">
               <div class="flex-between">
                 <div>
-                  <div class="kv-label">This Workstation LAN Hub &amp; 6-Digit Pairing Code</div>
+                  <div class="kv-label" data-i18n="lanHostHubLabel">This Workstation LAN Hub &amp; 6-Digit Pairing Code</div>
                   <div class="kv-value kv-value-lg" id="lanHostInfo">—</div>
                 </div>
                 <div class="toolbar-controls">
+                  <button type="button" id="copyLanIpBtn" class="btn-sm" data-i18n="copyLanIpBtn">Copy IP:Port</button>
                   <button type="button" id="copyLanCodeBtn" class="btn-sm btn-sm-primary" data-i18n="copyPairingCode">Copy Pairing Code</button>
                   <button type="button" id="lanQuickQrBtn" class="btn-sm" data-i18n="openFormForQr">Open Form for QR</button>
                 </div>
               </div>
-              <div class="row-sub mt-6">
+              <div class="row-sub mt-6" data-i18n="lanPairHelpSub">
                 Enter this address and pairing code on another OPES Desktop computer or scan a document's Mobile QR code on the same hospital Wi-Fi. All paired peer sync traffic is encrypted with AES-256-GCM + HMAC-SHA256.
               </div>
               <label class="check-row mt-12">
@@ -1750,24 +2039,33 @@
               </label>
             </div>
             <div class="surface-box">
-              <div class="kv-label mb-8">Manual Pair &amp; Sync by IP Address (Hospital VLANs)</div>
+              <div class="kv-label mb-8" data-i18n="lanManualHeading">Manual Pair &amp; Sync by IP Address (Hospital VLANs)</div>
               <form id="manualLanForm" class="inline-form-row">
                 <div>
-                  <label for="lanManualIp">Peer IP Address (Private LAN)</label>
+                  <label for="lanManualIp" data-i18n="lblLanManualIp">Peer IP Address (Private LAN)</label>
                   <input id="lanManualIp" required placeholder="192.168.1.42" />
                 </div>
                 <div>
-                  <label for="lanManualPort">Port</label>
+                  <label for="lanManualPort" data-i18n="lblLanManualPort">Port</label>
                   <input id="lanManualPort" value="47821" />
                 </div>
                 <div>
-                  <label for="lanManualCode">6-Digit Pairing Code</label>
+                  <label for="lanManualCode" data-i18n="lblLanManualCode">6-Digit Pairing Code</label>
                   <input id="lanManualCode" required maxlength="12" placeholder="482910" />
                 </div>
-                <button type="submit" class="btn-sm btn-sm-primary">Pair &amp; Sync</button>
+                <button type="submit" class="btn-sm btn-sm-primary" data-i18n="lanPairSyncBtn">Pair &amp; Sync</button>
               </form>
             </div>
-            <div class="kv-label mb-8">Detected Workstations on This Network</div>
+            <div class="flex-between mb-8">
+              <div class="toolbar-controls">
+                <span class="kv-label" data-i18n="lanDetectedHeading">Detected Workstations on This Network</span>
+                <span id="lanPeerSummaryBadge" class="status-tag">0 online</span>
+              </div>
+              <div class="toolbar-controls">
+                <input id="lanPeerFilterInput" class="search-box lan-peer-search" type="search" placeholder="Filter workstation name, hospital, or IP…" data-i18n-placeholder="phLanPeerSearch" />
+                <button type="button" id="lanExportCsvBtn" class="btn-sm" data-i18n="lanExportCsvBtn">Export Peers CSV</button>
+              </div>
+            </div>
             <div id="peerList" class="doc-list"></div>
           </div>
 
@@ -1777,7 +2075,7 @@
               <div>
                 <h2 data-i18n="syncLicenseHeading">Online Sync, Auto-Updates &amp; 1-Year License</h2>
                 <div class="sub">
-                  Synchronizes with <span class="mono" id="syncSubtitleUrl">https://opescdms.com</span> · Offline Ed25519 verification
+                  <span data-i18n="syncSubtitlePrefix">Synchronizes with</span> <span id="syncSubtitleUrl">https://opescdms.com</span> · Offline Ed25519 verification
                 </div>
               </div>
               <div class="toolbar-controls">
@@ -1787,12 +2085,12 @@
             <div id="syncExpiryBanner" class="sync-expiry-banner hidden" role="status"></div>
             <div class="grid-2">
               <div class="surface-box">
-                <div class="kv-label">1-Year License Status</div>
+                <div class="kv-label" data-i18n="syncLicStatusLabel">1-Year License Status</div>
                 <div class="kv-value" id="syncLicTitle">—</div>
                 <div class="row-sub mt-6" id="syncLicDesc">—</div>
               </div>
               <div class="surface-box">
-                <div class="kv-label">7-Day Account Verification</div>
+                <div class="kv-label" data-i18n="syncGraceStatusLabel">7-Day Account Verification</div>
                 <div class="kv-value" id="syncGraceTitle">—</div>
                 <div class="row-sub mt-6" id="syncGraceDesc">—</div>
               </div>
@@ -1800,9 +2098,9 @@
             <div class="surface-box">
               <div class="flex-between">
                 <div>
-                  <div class="kv-label">Software &amp; Clinical Form Catalog Auto-Updates</div>
-                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.2.0</div>
-                  <div class="row-sub mt-6" id="updDesc">Signed with Ed25519 · Catalog deltas verified with SHA-256</div>
+                  <div class="kv-label" data-i18n="syncAutoUpdateHeading">Software &amp; Clinical Form Catalog Auto-Updates</div>
+                  <div class="kv-value" id="updTitle">OPES CDMS Desktop v1.3.0</div>
+                  <div class="row-sub mt-6" id="updDesc" data-i18n="syncAutoUpdateDesc">Signed with Ed25519 · Catalog deltas verified with SHA-256</div>
                 </div>
                 <div class="toolbar-controls">
                   <button type="button" id="checkUpdatesBtn" class="btn-sm" data-i18n="checkUpdatesBtn">Check for Updates</button>
@@ -1817,12 +2115,43 @@
               <div id="updFeedback" class="row-sub mt-8"></div>
             </div>
             <div class="surface-box">
-              <div class="kv-label">Sync Server Endpoint (HTTPS Required)</div>
+              <div class="kv-label" data-i18n="syncEndpointHeading">Sync Server Endpoint (HTTPS Required)</div>
               <form id="endpointForm" class="endpoint-row">
                 <input id="syncEndpointInput" placeholder="https://opescdms.com" />
-                <button type="submit" class="btn-sm">Save Server</button>
+                <button type="submit" class="btn-sm" data-i18n="saveServerBtn">Save Server</button>
               </form>
               <div class="row-sub mt-6" id="syncDeviceInfo">—</div>
+            </div>
+            <div id="syncStorageSummaryCard" class="surface-box">
+              <div class="flex-between mb-8">
+                <div>
+                  <div class="kv-label" data-i18n="syncStorageHeading">Local Storage &amp; Backup Freshness</div>
+                  <div class="row-sub" data-i18n="syncStorageSub">Live workstation record counts, estimated local footprint, and last offline backup status</div>
+                </div>
+                <span id="syncSumBackupBadge" class="backup-freshness-badge is-muted">—</span>
+              </div>
+              <div class="sync-storage-summary">
+                <div class="summary-cell">
+                  <span class="summary-k" data-i18n="syncSumTotalLabel">Total Local Docs</span>
+                  <span class="summary-v" id="syncSumTotalDocs">0</span>
+                </div>
+                <div class="summary-cell">
+                  <span class="summary-k" data-i18n="syncSumStatusLabel">Draft / Review / Final</span>
+                  <span class="summary-v" id="syncSumByStatus">0 / 0 / 0</span>
+                </div>
+                <div class="summary-cell">
+                  <span class="summary-k" data-i18n="syncSumPendingLabel">Pending Sync</span>
+                  <span class="summary-v" id="syncSumPending">0</span>
+                </div>
+                <div class="summary-cell">
+                  <span class="summary-k" data-i18n="syncSumSizeLabel">Est. Data Size</span>
+                  <span class="summary-v" id="syncSumSizeKb">0 KB</span>
+                </div>
+                <div class="summary-cell">
+                  <span class="summary-k" data-i18n="syncSumLastBackupLabel">Last Backup</span>
+                  <span class="summary-v sync-sum-backup-val" id="syncSumLastBackup">—</span>
+                </div>
+              </div>
             </div>
             <div class="surface-box">
               <div class="flex-between mb-8">
@@ -1832,7 +2161,21 @@
                 </div>
                 <button type="button" id="copyDiagnosticsBtn" class="btn-sm" data-i18n="copyDiagnosticsBtn">Copy Diagnostics</button>
               </div>
-              <pre id="syncDiagnosticsBox" class="diagnostics-box mono">—</pre>
+              <pre id="syncDiagnosticsBox" class="diagnostics-box">—</pre>
+            </div>
+            <div class="surface-box">
+              <div class="flex-between mb-8">
+                <div>
+                  <div class="kv-label" data-i18n="backupInspectorHeading">Read-Only Backup JSON Inspector</div>
+                  <div class="row-sub" data-i18n="backupInspectorSub">Inspect a local offline backup file’s record counts and integrity metadata without changing live data</div>
+                </div>
+                <div class="toolbar-controls">
+                  <input id="syncInspectBackupInput" type="file" accept="application/json,.json" class="hidden" />
+                  <button type="button" id="syncInspectBackupBtn" class="btn-sm" data-i18n="inspectBackupBtn">Inspect Backup JSON</button>
+                  <button type="button" id="syncBackupInspectClearBtn" class="btn-sm hidden" data-i18n="clearInspectorBtn">Clear</button>
+                </div>
+              </div>
+              <pre id="syncBackupInspectOut" class="diagnostics-box hidden" aria-live="polite"></pre>
             </div>
           </div>
 
@@ -1849,6 +2192,7 @@
                 <button type="button" id="verifyExternalDocBtn" class="btn-sm" data-i18n="verifyExternalBtn">Verify Signed File (.json)</button>
                 <button type="button" id="refreshAuditBtn" class="btn-sm" data-i18n="verifyChainBtn">Verify Chain</button>
                 <button type="button" id="exportAuditCsvBtn" class="btn-sm" data-i18n="exportAuditCsvBtn">Export Audit CSV</button>
+                <button type="button" id="auditPrintReportBtn" class="btn-sm" data-i18n="auditPrintReportBtn">Print Verification Report</button>
                 <button type="button" id="exportBackupBtn" class="btn-sm btn-sm-teal" data-i18n="exportBackupBtn">Export Offline Backup (.json)</button>
                 <button type="button" id="importBackupBtn" class="btn-sm btn-sm-primary" data-i18n="restoreBackupBtn">Restore Backup (.json)</button>
               </div>
@@ -1856,9 +2200,9 @@
 
             <div class="grid-2">
               <div class="surface-box">
-                <div class="kv-label">Workstation Cryptographic Document Trust Authority</div>
-                <div class="kv-value mono" id="trustKeySummary">Ed25519-SHA256 · Loading…</div>
-                <div class="row-sub mt-6" id="trustProtectionSummary">
+                <div class="kv-label" data-i18n="trustAuthorityHeading">Workstation Cryptographic Document Trust Authority</div>
+                <div class="kv-value" id="trustKeySummary">Ed25519-SHA256 · Loading…</div>
+                <div class="row-sub mt-6" id="trustProtectionSummary" data-i18n="trustProtectionSummary">
                   Every clinical document saved or printed on this workstation is signed with an OS-protected Ed25519 key and embedded in its A4 QR code for instant offline verification.
                 </div>
               </div>
@@ -1866,7 +2210,7 @@
               <form id="qrVerifyForm" class="surface-box">
                 <div class="kv-label" data-i18n="qrVerifyLabel">Verify Document QR Code / Record UID</div>
                 <div class="endpoint-row">
-                  <input id="qrVerifyInput" placeholder="Scan or paste QR link or Record UID (DOC-…)" />
+                  <input id="qrVerifyInput" data-i18n-placeholder="phQrVerifyInput" placeholder="Scan or paste QR link or Record UID (DOC-…)" />
                   <button type="submit" class="btn-sm btn-sm-primary" data-i18n="verifyNow">Verify</button>
                 </div>
                 <div id="qrVerifyResult" class="row-sub mt-8">Scan any printed OPES CDMS document QR code or paste its UID to verify authenticity offline.</div>
@@ -1878,25 +2222,52 @@
             <div class="surface-box mb-12">
               <div class="flex-between mb-8">
                 <div>
-                  <div class="section-heading">Scheduled Encrypted Backups (AES-256-GCM)</div>
-                  <div class="row-sub" id="encBackupStatusLine">Automatic encrypted snapshots protect clinical documents, templates, audit logs &amp; seals against power outages.</div>
+                  <div class="section-heading" data-i18n="secSyncBackups">Scheduled Encrypted Backups (AES-256-GCM)</div>
+                  <div class="row-sub" id="encBackupStatusLine" data-i18n="encBackupStatusDefault">Automatic encrypted snapshots protect clinical documents, templates, audit logs &amp; seals against power outages.</div>
                 </div>
                 <div class="toolbar-controls">
                   <select id="encBackupIntervalSelect" class="btn-sm" aria-label="Backup Schedule">
-                    <option value="24">Every 24 hours (Daily)</option>
-                    <option value="8">Every 8 hours (Per Shift)</option>
-                    <option value="1">Every 1 hour</option>
-                    <option value="0">Manual Only</option>
+                    <option value="24" data-i18n="encBackupEvery24">Every 24 hours (Daily)</option>
+                    <option value="8" data-i18n="encBackupEvery8">Every 8 hours (Per Shift)</option>
+                    <option value="1" data-i18n="encBackupEvery1">Every 1 hour</option>
+                    <option value="0" data-i18n="encBackupManualOnly">Manual Only</option>
                   </select>
-                  <button type="button" id="encBackupSaveCfgBtn" class="btn-sm">Save Schedule</button>
-                  <button type="button" id="encBackupNowBtn" class="btn-sm btn-sm-primary">Backup Now</button>
+                  <button type="button" id="encBackupSaveCfgBtn" class="btn-sm" data-i18n="saveScheduleBtn">Save Schedule</button>
+                  <button type="button" id="encBackupNowBtn" class="btn-sm btn-sm-primary" data-i18n="backupNowBtn">Backup Now</button>
+                </div>
+              </div>
+              <div id="backupMirrorBar" class="backup-mirror-bar mb-8">
+                <div>
+                  <div class="kv-label" data-i18n="backupMirrorLabel">External NAS / USB Mirror Folder</div>
+                  <div class="row-sub" id="backupMirrorStatusLine" data-i18n="backupMirrorNone">No external mirror folder configured — snapshots saved locally only.</div>
+                </div>
+                <div class="toolbar-controls">
+                  <button type="button" id="backupMirrorChooseBtn" class="btn-sm" data-i18n="backupMirrorChooseBtn">Select Mirror Folder</button>
+                  <button type="button" id="backupMirrorClearBtn" class="btn-sm hidden" data-i18n="clearInspectorBtn">Clear</button>
                 </div>
               </div>
               <div id="encBackupListWrap" class="table-scroll"></div>
             </div>
 
             <div class="surface-box">
-              <div class="section-heading mb-8">Recent Local Workstation Audit Events</div>
+              <div class="flex-between mb-8">
+                <div class="toolbar-controls">
+                  <div class="section-heading" data-i18n="auditEventsHeading">Recent Local Workstation Audit Events</div>
+                  <span id="auditMatchCount" class="status-tag">0 events</span>
+                </div>
+                <div class="toolbar-controls">
+                  <input id="auditSearchInput" class="search-box lan-peer-search" type="search" placeholder="Search action, actor, or hash…" data-i18n-placeholder="phAuditSearch" />
+                  <button type="button" id="auditResetFiltersBtn" class="btn-sm" data-i18n="resetFiltersBtn">Reset</button>
+                </div>
+              </div>
+              <div id="auditTypePills" class="drafts-status-strip mb-12" role="group" aria-label="Filter audit events by category">
+                <button type="button" class="draft-status-pill is-active" data-audit-type="ALL" data-i18n="auditPillAll">All</button>
+                <button type="button" class="draft-status-pill" data-audit-type="DOC" data-i18n="auditPillDoc">Documents</button>
+                <button type="button" class="draft-status-pill" data-audit-type="AUTH" data-i18n="auditPillAuth">Auth &amp; Staff</button>
+                <button type="button" class="draft-status-pill" data-audit-type="LAN" data-i18n="auditPillLan">LAN &amp; Shared</button>
+                <button type="button" class="draft-status-pill" data-audit-type="SYNC" data-i18n="auditPillSync">Sync &amp; License</button>
+                <button type="button" class="draft-status-pill" data-audit-type="BACKUP" data-i18n="auditPillBackup">Backups</button>
+              </div>
               <div id="auditTableWrap" class="table-scroll"></div>
             </div>
           </div>
@@ -1911,20 +2282,27 @@
                 </div>
               </div>
               <div class="toolbar-controls">
+                <button type="button" id="aboutShortcutsBtn" class="btn-sm" data-i18n="aboutShortcutsBtn">
+                  Keyboard Shortcuts (?)
+                </button>
+                <button type="button" id="aboutPrintDeskCardBtn" class="btn-sm" data-i18n="aboutPrintDeskCardBtn">
+                  Print Desk Reference Card
+                </button>
+                <button type="button" id="aboutCopyDiagBtn" class="btn-sm" data-i18n="aboutCopyDiagBtn">
+                  Copy Support Diagnostics
+                </button>
                 <button
                   type="button"
                   class="btn-sm btn-sm-primary"
                   data-open-url="https://www.opeshealthsystems.com"
-                  data-i18n="aboutVisitSite"
-                >
+                  data-i18n="aboutVisitSite" >
                   Visit Website
                 </button>
                 <button
                   type="button"
                   class="btn-sm btn-sm-teal"
                   data-open-url="https://wa.me/237670416238"
-                  data-i18n="aboutChatWhatsApp"
-                >
+                  data-i18n="aboutChatWhatsApp" >
                   Chat on WhatsApp
                 </button>
               </div>
@@ -2013,23 +2391,21 @@
               <div class="about-contact-grid">
                 <div class="about-contact-card">
                   <div class="kv-label" data-i18n="aboutEmailLabel">Email</div>
-                  <div class="about-contact-val mono">contact@opeshealthsystems.com</div>
+                  <div class="about-contact-val">contact@opeshealthsystems.com</div>
                   <div class="row-sub">Hospital deployments, licensing &amp; support</div>
                   <div class="about-contact-actions">
                     <button
                       type="button"
                       class="btn-sm btn-sm-primary"
                       data-open-url="mailto:contact@opeshealthsystems.com"
-                      data-i18n="aboutSendEmail"
-                    >
+                      data-i18n="aboutSendEmail" >
                       Send Email
                     </button>
                     <button
                       type="button"
                       class="btn-sm"
                       data-copy-text="contact@opeshealthsystems.com"
-                      data-i18n="aboutCopyBtn"
-                    >
+                      data-i18n="aboutCopyBtn" >
                       Copy
                     </button>
                   </div>
@@ -2037,23 +2413,21 @@
 
                 <div class="about-contact-card">
                   <div class="kv-label" data-i18n="aboutWebsiteLabel">Website</div>
-                  <div class="about-contact-val mono">www.opeshealthsystems.com</div>
+                  <div class="about-contact-val">www.opeshealthsystems.com</div>
                   <div class="row-sub">Official Opes Health Systems portal</div>
                   <div class="about-contact-actions">
                     <button
                       type="button"
                       class="btn-sm btn-sm-primary"
                       data-open-url="https://www.opeshealthsystems.com"
-                      data-i18n="aboutVisitSite"
-                    >
+                      data-i18n="aboutVisitSite" >
                       Visit Website
                     </button>
                     <button
                       type="button"
                       class="btn-sm"
                       data-copy-text="https://www.opeshealthsystems.com"
-                      data-i18n="aboutCopyBtn"
-                    >
+                      data-i18n="aboutCopyBtn" >
                       Copy
                     </button>
                   </div>
@@ -2061,23 +2435,21 @@
 
                 <div class="about-contact-card">
                   <div class="kv-label" data-i18n="aboutWhatsAppLabel">WhatsApp Direct Line</div>
-                  <div class="about-contact-val mono">+237 670 41 62 38</div>
+                  <div class="about-contact-val">+237 670 41 62 38</div>
                   <div class="row-sub">Direct support &amp; demos (+237670416238)</div>
                   <div class="about-contact-actions">
                     <button
                       type="button"
                       class="btn-sm btn-sm-teal"
                       data-open-url="https://wa.me/237670416238"
-                      data-i18n="aboutChatWhatsApp"
-                    >
+                      data-i18n="aboutChatWhatsApp" >
                       Chat on WhatsApp
                     </button>
                     <button
                       type="button"
                       class="btn-sm"
                       data-copy-text="+237670416238"
-                      data-i18n="aboutCopyBtn"
-                    >
+                      data-i18n="aboutCopyBtn" >
                       Copy
                     </button>
                   </div>
@@ -2089,6 +2461,10 @@
               <div class="section-heading mb-8" data-i18n="shortcutsHeading">Keyboard Shortcuts Cheat Sheet</div>
               <div class="row-sub mb-12" data-i18n="shortcutsSub">Speed up daily clinical form editing, A4 printing, and panel navigation</div>
               <div class="shortcuts-grid">
+                <div class="shortcut-row">
+                  <div class="shortcut-keys"><kbd class="kbd-key">Ctrl</kbd><span>+</span><kbd class="kbd-key">K</kbd></div>
+                  <span data-i18n="shortcutPalette">Open Quick Search palette for forms, documents &amp; panels</span>
+                </div>
                 <div class="shortcut-row">
                   <div class="shortcut-keys"><kbd class="kbd-key">Ctrl</kbd><span>+</span><kbd class="kbd-key">S</kbd></div>
                   <span data-i18n="shortcutSave">Save active clinical document locally (Ed25519 signed)</span>
@@ -2105,6 +2481,18 @@
                   <div class="shortcut-keys"><kbd class="kbd-key">Tab</kbd><span>/</span><kbd class="kbd-key">Enter</kbd></div>
                   <span data-i18n="shortcutNav">Move across form fields, buttons, and submit dialogs</span>
                 </div>
+                <div class="shortcut-row">
+                  <div class="shortcut-keys"><kbd class="kbd-key">/</kbd></div>
+                  <span data-i18n="shortcutSlashSearch">Focus search box inside the active workspace panel</span>
+                </div>
+                <div class="shortcut-row">
+                  <div class="shortcut-keys"><kbd class="kbd-key">Ctrl</kbd><span>+</span><kbd class="kbd-key">Z</kbd></div>
+                  <span data-i18n="shortcutStudioUndo">Undo last layout change inside Document Studio</span>
+                </div>
+                <div class="shortcut-row">
+                  <div class="shortcut-keys"><kbd class="kbd-key">Ctrl</kbd><span>+</span><kbd class="kbd-key">Y</kbd></div>
+                  <span data-i18n="shortcutStudioRedo">Redo layout change inside Document Studio</span>
+                </div>
               </div>
             </div>
           </div>
@@ -2112,7 +2500,7 @@
 
         <footer class="status-strip">
           <span>Powered by OPES Health Systems · contact@opeshealthsystems.com</span>
-          <span class="mono" id="footerSyncState">Offline Ready · Local Database</span>
+          <span id="footerSyncState">Offline Ready · Local Database</span>
         </footer>
       </div>
     </section>
@@ -2122,18 +2510,21 @@
       <div class="modal-card">
         <div class="flex-between mb-12">
           <div>
-            <h3 id="mobileQrTitle" class="section-heading">Continue Document on Mobile (Same Wi-Fi)</h3>
-            <div class="row-sub">Scan this QR code with any phone or tablet on the same hospital network</div>
+            <h3 id="mobileQrTitle" class="section-heading" data-i18n="mobileQrTitle">Continue Document on Mobile (Same Wi-Fi)</h3>
+            <div class="row-sub" data-i18n="mobileQrSub">Scan this QR code with any phone or tablet on the same hospital network</div>
           </div>
-          <button type="button" id="closeMobileQrBtn" class="btn-sm">Close</button>
+          <button type="button" id="closeMobileQrBtn" class="btn-sm" data-i18n="closeBtn">Close</button>
         </div>
         <div class="qr-modal-body">
           <img id="mobileQrImg" class="qr-modal-img" alt="Mobile handoff QR code" />
           <div class="qr-modal-meta">
-            <div class="kv-label">One-Time Local Network Link (20-min Expiry)</div>
-            <div id="mobileQrUrl" class="mono qr-url-box">—</div>
-            <div id="mobileQrExpires" class="row-sub mt-6">Valid on local hospital Wi-Fi only · No internet needed</div>
-            <div class="row-sub mt-6">
+            <div class="kv-label" data-i18n="mobileQrLinkLabel">One-Time Local Network Link (20-min Expiry)</div>
+            <div id="mobileQrUrl" class="qr-url-box">—</div>
+            <div class="toolbar-controls mt-8">
+              <button type="button" id="mobileQrCopyUrlBtn" class="btn-sm btn-sm-primary" data-i18n="copyLinkBtn">Copy Link</button>
+            </div>
+            <div id="mobileQrExpires" class="row-sub mt-6" data-i18n="mobileQrExpiresSub">Valid on local hospital Wi-Fi only · No internet needed</div>
+            <div class="row-sub mt-6" data-i18n="mobileQrSyncNote">
               Edits saved on your phone immediately update this Desktop workstation and record in the SHA-256 audit log.
             </div>
           </div>
@@ -2225,14 +2616,14 @@
       <div class="drawer-panel">
         <div class="flex-between mb-12">
           <div>
-            <h3 class="section-heading">Connected Hospital Computers (LAN)</h3>
-            <div class="row-sub">Workstations live on the same hospital Wi-Fi or Ethernet network</div>
+            <h3 class="section-heading" data-i18n="peerDrawerTitle">Connected Hospital Computers (LAN)</h3>
+            <div class="row-sub" data-i18n="peerDrawerSub">Workstations live on the same hospital Wi-Fi or Ethernet network</div>
           </div>
-          <button type="button" id="closePeerDrawerBtn" class="btn-sm">Close</button>
+          <button type="button" id="closePeerDrawerBtn" class="btn-sm" data-i18n="closeBtn">Close</button>
         </div>
         <div class="toolbar-controls mb-12">
-          <button type="button" id="peerDrawerScanBtn" class="btn-sm btn-sm-primary">Scan Network Now</button>
-          <button type="button" id="peerDrawerOpenLanBtn" class="btn-sm">Open Full LAN Hub</button>
+          <button type="button" id="peerDrawerScanBtn" class="btn-sm btn-sm-primary" data-i18n="peerScanBtn">Scan Network Now</button>
+          <button type="button" id="peerDrawerOpenLanBtn" class="btn-sm" data-i18n="peerOpenLanBtn">Open Full LAN Hub</button>
         </div>
         <div id="peerDrawerList" class="peer-drawer-list"></div>
       </div>
@@ -2243,19 +2634,19 @@
       <form id="directorSignForm" class="modal-card">
         <div class="flex-between mb-12">
           <div>
-            <h3 id="directorSignTitle" class="section-heading">Apply Official Director Signature &amp; Seal</h3>
-            <div class="row-sub">Stamps verified Director signature + hospital round seal and finalizes with Ed25519</div>
+            <h3 id="directorSignTitle" class="section-heading" data-i18n="directorSignTitle">Apply Official Director Signature &amp; Seal</h3>
+            <div class="row-sub" data-i18n="directorSignSub">Stamps verified Director signature + hospital round seal and finalizes with Ed25519</div>
           </div>
-          <button type="button" id="closeDirectorSignBtn" class="btn-sm">Close</button>
+          <button type="button" id="closeDirectorSignBtn" class="btn-sm" data-i18n="closeBtn">Close</button>
         </div>
-        <label for="dirSignName">Director / Signatory Full Name</label>
+        <label for="dirSignName" data-i18n="lblDirSignName">Director / Signatory Full Name</label>
         <input id="dirSignName" required placeholder="Dr. Paul Director" />
-        <label for="dirSignRoleTitle">Official Title</label>
+        <label for="dirSignRoleTitle" data-i18n="lblDirSignRoleTitle">Official Title</label>
         <input id="dirSignRoleTitle" required placeholder="Hospital / Medical Director" />
-        <label for="dirSignNote">Approval Note (Optional)</label>
+        <label for="dirSignNote" data-i18n="lblDirSignNote">Approval Note (Optional)</label>
         <input id="dirSignNote" placeholder="e.g. Approved for release &amp; official hospital seal applied" />
         <div class="sig-pad-wrap mb-12">
-          <div class="kv-label">Signature Preview (or upload override image)</div>
+          <div class="kv-label" data-i18n="lblDirSignPreview">Signature Preview (or upload override image)</div>
           <img id="dirSignPreviewImg" class="sig-preview-img hidden" alt="Director signature preview" />
           <div id="dirSignMissingWarn" class="alert warn hidden">
             No saved Director signature found yet. Upload a PNG/JPG below or configure one in Branding &amp; Letterhead.
@@ -2264,28 +2655,77 @@
         </div>
         <label class="check-row">
           <input id="dirSignIncludeSeal" type="checkbox" checked />
-          <span>Stamp official hospital round seal alongside Director signature</span>
+          <span data-i18n="lblDirSignIncludeSeal">Stamp official hospital round seal alongside Director signature</span>
         </label>
-        <button type="submit" class="primary mt-8">Apply Official Director Signature &amp; Seal</button>
+        <button type="submit" class="primary mt-8" data-i18n="dirSignSubmitBtn">Apply Official Director Signature &amp; Seal</button>
       </form>
     </div>
 
     <!-- 7. Full-Screen Web Admin Fleet Governance Lock / Approval Gate -->
     <div id="fleetLockGate" class="fleet-lock-gate hidden no-print" role="alertdialog" aria-modal="true" aria-labelledby="fleetLockTitle">
       <div class="fleet-lock-card">
-        <span id="fleetLockBadge" class="status-tag mono">PENDING APPROVAL</span>
-        <h2 id="fleetLockTitle" class="fleet-lock-title">Web Admin Approval Required</h2>
-        <p id="fleetLockReason" class="fleet-lock-reason">
+        <span id="fleetLockBadge" class="status-tag">PENDING APPROVAL</span>
+        <h2 id="fleetLockTitle" class="fleet-lock-title" data-i18n="fleetLockTitle">Web Admin Approval Required</h2>
+        <p id="fleetLockReason" class="fleet-lock-reason" data-i18n="fleetLockReason">
           Your Hospital Web Administrator controls access to this desktop installation.
         </p>
-        <div id="fleetLockWsId" class="fleet-lock-meta mono">Workstation ID: —</div>
-        <button type="button" id="fleetLockRefreshBtn" class="btn-sm btn-sm-primary mt-12">
+        <div id="fleetLockWsId" class="fleet-lock-meta">Workstation ID: —</div>
+        <button type="button" id="fleetLockRefreshBtn" class="btn-sm btn-sm-primary mt-12" data-i18n="fleetLockRefreshBtn">
           Check Approval &amp; Access Status Now
         </button>
       </div>
     </div>
 
-    <div id="opesToastContainer" class="opes-toast-container" aria-live="polite"></div>
+    <!-- 8. Ctrl+K Quick Search & Navigation Palette -->
+    <div id="quickPaletteModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="quickPaletteTitle">
+      <div class="modal-card quick-palette-card">
+        <div class="flex-between mb-8">
+          <h3 id="quickPaletteTitle" class="section-heading" data-i18n="paletteTitle">Quick Search &amp; Jump</h3>
+          <button type="button" id="quickPaletteCloseBtn" class="btn-sm" data-i18n="closeBtn">Close</button>
+        </div>
+        <input
+         id="quickPaletteInput"
+          class="quick-palette-input"
+          type="search"
+          placeholder="Jump to any form, saved document, or workspace panel…"
+          autocomplete="off" />
+        <div id="quickPaletteTabs" class="toolbar-controls mt-8 mb-8" role="tablist" aria-label="Quick search filter">
+          <button type="button" class="btn-sm active" data-palette-cat="ALL" data-i18n="paletteAll">All</button>
+          <button type="button" class="btn-sm" data-palette-cat="PANEL" data-i18n="palettePanels">Panels</button>
+          <button type="button" class="btn-sm" data-palette-cat="FORM" data-i18n="paletteForms">Forms</button>
+          <button type="button" class="btn-sm" data-palette-cat="DOC" data-i18n="paletteDocs">Saved Docs</button>
+        </div>
+        <div id="quickPaletteList" class="quick-palette-list" role="listbox"></div>
+        <div class="row-sub mt-8" data-i18n="paletteHint">Use ↑/↓ arrows to highlight · Enter to open · Esc to close</div>
+      </div>
+    </div>
+
+    <!-- 9. Global Keyboard Shortcuts Overlay Modal (?) -->
+    <div id="shortcutsModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+      <div class="modal-card shortcuts-modal-card">
+        <div class="flex-between mb-12">
+          <div>
+            <h3 id="shortcutsModalTitle" class="section-heading" data-i18n="shortcutsModalTitle">Keyboard Shortcuts</h3>
+            <div class="row-sub" data-i18n="shortcutsModalSub">Navigate Pure CDMS Desktop faster from any screen</div>
+          </div>
+          <button type="button" id="shortcutsModalCloseBtn" class="btn-sm" data-i18n="closeBtn">Close</button>
+        </div>
+        <div class="shortcuts-grid">
+          <div class="shortcuts-row"><span class="shortcut-kbd">Ctrl / Cmd + K</span><span data-i18n="scPalette">Open Quick Search &amp; Jump palette</span></div>
+          <div class="shortcuts-row"><span class="shortcut-kbd">/</span><span data-i18n="scSearch">Focus the search box in the current panel</span></div>
+          <div class="shortcuts-row"><span class="shortcut-kbd">Ctrl / Cmd + S</span><span data-i18n="scSave">Save active document in Editor</span></div>
+          <div class="shortcuts-row"><span class="shortcut-kbd">Ctrl / Cmd + P</span><span data-i18n="scPrint">Print active document preview</span></div>
+          <div class="shortcuts-row"><span class="shortcut-kbd">Ctrl + Z</span><span data-i18n="scUndo">Undo last change in Template Studio</span></div>
+          <div class="shortcuts-row"><span class="shortcut-kbd">Ctrl + Y</span><span data-i18n="scRedo">Redo last change in Template Studio</span></div>
+          <div class="shortcuts-row"><span class="shortcut-kbd">?</span><span data-i18n="scHelp">Open or close this keyboard shortcuts guide</span></div>
+          <div class="shortcuts-row"><span class="shortcut-kbd">Esc</span><span data-i18n="scEsc">Close active modal, popover, or quick-actions bar</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="batchPrintContainer" class="batch-print-container" aria-hidden="true"></div>
+    <div id="opesToastContainer" class="opes-toast-container" aria-live="polite" aria-atomic="false"></div>
+    <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
     <script src="./paper-engine.js"></script>
     <script src="./v110-modules.js"></script>
