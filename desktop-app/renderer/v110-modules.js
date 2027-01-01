@@ -470,19 +470,89 @@
     populateBrandingForm(b);
   }
 
-  // ─── 4. Receipts, Proforma & Quotations Hub ────────────────────────────────
+  // ─── 4. Receipts, Proforma & Quotations Hub (Pure CDMS Document Templates) ─
+  let activeReceiptFilter = 'ALL';
+
+  function extractDocAmount(doc) {
+    if (!doc) return null;
+    const fd = doc.formData || doc.form_data || {};
+    let parsed = fd;
+    if (typeof fd === 'string') {
+      try {
+        parsed = JSON.parse(fd);
+      } catch {
+        parsed = {};
+      }
+    }
+    if (!parsed || typeof parsed !== 'object') return null;
+    for (const key of Object.keys(parsed)) {
+      if (/grand_?total|total_?amount|net_?total|amount_?due|amount_?paid|total$/i.test(key)) {
+        const n = parseFloat(String(parsed[key] || '').replace(/[^0-9.-]/g, ''));
+        if (Number.isFinite(n) && n > 0) return n;
+      }
+    }
+    let sum = 0;
+    let found = false;
+    for (const val of Object.values(parsed)) {
+      if (!Array.isArray(val)) continue;
+      for (const row of val) {
+        if (!row || typeof row !== 'object') continue;
+        for (const [rk, rv] of Object.entries(row)) {
+          if (/total|amount|montant/i.test(rk)) {
+            const n = parseFloat(String(rv || '').replace(/[^0-9.-]/g, ''));
+            if (Number.isFinite(n) && n > 0) {
+              sum += n;
+              found = true;
+            }
+          }
+        }
+      }
+    }
+    return found ? sum : null;
+  }
+
+  function classifyFinancialDoc(d) {
+    const hay = `${d.template_code || ''} ${d.title || ''}`.toUpperCase();
+    if (hay.includes('PROFORMA') || hay.includes('FIN-PRO')) return 'PROFORMA';
+    if (hay.includes('QUOT') || hay.includes('FIN-QUO')) return 'QUOTATION';
+    if (hay.includes('INVOICE') || hay.includes('STATEMENT') || hay.includes('FIN-INV')) return 'INVOICE';
+    return 'RECEIPT';
+  }
+
   async function loadReceiptsHub() {
     const wrap = $('receiptsLedgerWrap');
     if (!wrap) return;
     const docs = await window.opesDesktop.listLocalDocuments();
     const q = ($('receiptsSearchInput') && $('receiptsSearchInput').value.trim().toLowerCase()) || '';
 
-    const financialDocs = (docs || []).filter((d) => {
-      const isFin =
+    const allFinDocs = (docs || []).filter((d) => {
+      return (
         String(d.department_code || '').toUpperCase() === 'FIN' ||
         /^FIN-/i.test(String(d.template_code || '')) ||
-        /receipt|proforma|quotation|invoice|billing|voucher|cash/i.test(String(d.title || '') + ' ' + String(d.template_code || ''));
-      if (!isFin) return false;
+        /receipt|proforma|quotation|invoice|billing|voucher|cash/i.test(String(d.title || '') + ' ' + String(d.template_code || ''))
+      );
+    });
+
+    const finalizedCount = allFinDocs.filter((d) => String(d.status || '').toUpperCase() === 'FINALIZED').length;
+    const draftCount = allFinDocs.filter((d) => String(d.status || 'DRAFT').toUpperCase() === 'DRAFT').length;
+    let totalValue = 0;
+    let hasAnyValue = false;
+    for (const d of allFinDocs) {
+      const amt = extractDocAmount(d);
+      if (amt !== null) {
+        totalValue += amt;
+        hasAnyValue = true;
+      }
+    }
+    if ($('rcpStatTotal')) $('rcpStatTotal').textContent = String(allFinDocs.length);
+    if ($('rcpStatFinalized')) $('rcpStatFinalized').textContent = String(finalizedCount);
+    if ($('rcpStatDrafts')) $('rcpStatDrafts').textContent = String(draftCount);
+    if ($('rcpStatValue')) {
+      $('rcpStatValue').textContent = hasAnyValue ? totalValue.toLocaleString(undefined, {maximumFractionDigits: 0}) : '—';
+    }
+
+    const financialDocs = allFinDocs.filter((d) => {
+      if (activeReceiptFilter !== 'ALL' && classifyFinancialDoc(d) !== activeReceiptFilter) return false;
       if (!q) return true;
       return `${d.title || ''} ${d.patient_name || ''} ${d.patient_mrn || ''} ${d.uid || ''} ${d.template_code || ''}`
         .toLowerCase()
@@ -494,10 +564,13 @@
       const empty = document.createElement('div');
       empty.className = 'empty-box';
       const strong = document.createElement('strong');
-      strong.textContent = 'No receipts, proforma invoices, or quotations issued yet';
+      strong.textContent = allFinDocs.length
+        ? 'No matching financial documents for this filter'
+        : 'No receipts, proforma invoices, or quotations issued yet';
       const sub = document.createElement('span');
-      sub.textContent =
-        'Click any launcher card above (80mm Thermal POS, 58mm Mini Thermal, A6 Slip, Proforma Invoice, or Quotation) to issue your first official financial document.';
+      sub.textContent = allFinDocs.length
+        ? 'Try switching the filter pill back to "All" or clearing the search box.'
+        : 'Click "Issue" or "Preview" on any template card above (80mm Thermal, 58mm Mini, A6 Slip, Proforma Invoice, Quotation, or Billing Statement).';
       empty.appendChild(strong);
       empty.appendChild(sub);
       wrap.appendChild(empty);
@@ -508,7 +581,7 @@
     tbl.className = 'table-editor';
     const thead = document.createElement('thead');
     const htr = document.createElement('tr');
-    for (const h of ['Date', 'Type / Code', 'Client / Patient', 'Ref / UID', 'Status', 'Actions']) {
+    for (const h of ['Date', 'Type / Code', 'Client / Patient', 'Amount', 'Ref / UID', 'Status', 'Actions']) {
       const th = document.createElement('th');
       th.textContent = h;
       htr.appendChild(th);
@@ -519,10 +592,12 @@
     const tbody = document.createElement('tbody');
     for (const d of financialDocs.slice(0, 60)) {
       const tr = document.createElement('tr');
+      const amt = extractDocAmount(d);
       const cells = [
         d.updated_at ? new Date(d.updated_at).toLocaleDateString() : '—',
         `${d.title || d.template_code} (${d.template_code})`,
         d.patient_name || 'Walk-in Client',
+        amt !== null ? amt.toLocaleString(undefined, {maximumFractionDigits: 2}) : '—',
         d.uid || '—',
         d.status || 'DRAFT',
       ];
@@ -553,8 +628,25 @@
         if (full && hostApi) hostApi.openEditor(full.template_code, full, 'preview');
       });
 
+      const dupBtn = document.createElement('button');
+      dupBtn.type = 'button';
+      dupBtn.className = 'btn-sm';
+      dupBtn.textContent = 'Duplicate';
+      dupBtn.addEventListener('click', async () => {
+        const full = await window.opesDesktop.getLocalDocument(d.uid);
+        if (!full || !hostApi) return;
+        const copyDoc = {
+          ...full,
+          uid: null,
+          status: 'DRAFT',
+          encounter_number: '',
+        };
+        hostApi.openEditor(full.template_code, copyDoc, 'edit');
+      });
+
       actRow.appendChild(openBtn);
       actRow.appendChild(printBtn);
+      actRow.appendChild(dupBtn);
       actTd.appendChild(actRow);
       tr.appendChild(actTd);
       tbody.appendChild(tr);
@@ -1127,19 +1219,33 @@
       });
     }
 
-    // Receipts & Proforma Hub Launchers
+    // Receipts & Proforma Hub Launchers (Issue & Preview Blank) + Filter Pills
     const receiptGrid = $('receiptLaunchGrid');
     if (receiptGrid) {
       receiptGrid.addEventListener('click', async (e) => {
-        const btn = e.target.closest('[data-launch-receipt]');
+        const prevBtn = e.target.closest('[data-preview-receipt]');
+        const launchBtn = e.target.closest('[data-launch-receipt]');
+        const btn = prevBtn || launchBtn;
         if (!btn) return;
-        const code = btn.getAttribute('data-launch-receipt');
+        const code = prevBtn ? prevBtn.getAttribute('data-preview-receipt') : launchBtn.getAttribute('data-launch-receipt');
         const size = btn.getAttribute('data-receipt-size') || 'A4';
-        await hostApi.openEditor(code, null, 'edit');
+        await hostApi.openEditor(code, null, prevBtn ? 'preview' : 'edit');
         if ($('editorPaperSizeSelect')) {
           $('editorPaperSizeSelect').value = size;
           $('editorPaperSizeSelect').dispatchEvent(new Event('change'));
         }
+      });
+    }
+    const rcpFilterBar = $('receiptsFilterBar');
+    if (rcpFilterBar) {
+      rcpFilterBar.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-rcp-filter]');
+        if (!chip) return;
+        activeReceiptFilter = chip.getAttribute('data-rcp-filter') || 'ALL';
+        for (const b of rcpFilterBar.querySelectorAll('[data-rcp-filter]')) {
+          b.classList.toggle('active', b === chip);
+        }
+        loadReceiptsHub();
       });
     }
     if ($('receiptsRefreshBtn')) {

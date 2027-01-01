@@ -751,6 +751,52 @@ async function run() {
     assert.ok(!lanCheck.includes('/lan/chat') && !lanCheck.includes('broadcastLanMessage'), 'ADR-007 violation: LAN ward chat must NOT exist in CDMS lan-peer.cjs');
     assert.ok(fs.existsSync(path.join(ROOT, '..', 'desktop-emr-app', 'package.json')), 'Separate desktop-emr-app/ package must exist');
 
+    // (i) v1.7.0 UI SMOKE TESTS: Zero EMR-012 label, Multi-page A4 print CSS,
+    //     Preview Toolbar, Form Library Draft Recovery, Receipts Hub & LAN 3-Step Strip
+    assert.ok(!htmlCheck.includes('EMR-012'), 'Login showcase must NOT contain leftover EMR-012 label');
+    const cssCheck = fs.readFileSync(path.join(ROOT, 'renderer', 'styles.css'), 'utf8');
+    const appJsCheck = fs.readFileSync(path.join(ROOT, 'renderer', 'app.js'), 'utf8');
+    const v110Check = fs.readFileSync(path.join(ROOT, 'renderer', 'v110-modules.js'), 'utf8');
+    for (const pageRule of ['@page a4-portrait', '@page a4-landscape', '@page a5-portrait', '@page a6-portrait', '@page letter-portrait', '@page thermal-80', '@page thermal-58']) {
+      assert.ok(cssCheck.includes(pageRule), `Missing named @page print rule: ${pageRule}`);
+    }
+    assert.ok(cssCheck.includes('break-after: avoid'), 'Section headings must prevent orphan breaks via break-after: avoid');
+    assert.ok(cssCheck.includes('display: table-header-group'), 'Clinical tables must repeat thead across printed pages');
+    assert.ok(cssCheck.includes('.a4-sec.print-page-break'), 'Must support explicit multi-page A4 section page breaks');
+    const a4SecBlock = cssCheck.match(/\.paper-section,\s*\.a4-sec\s*\{[^}]*\}/);
+    assert.ok(a4SecBlock && !a4SecBlock[0].includes('break-inside: avoid'), '.a4-sec must NOT wrap entire tall sections with break-inside: avoid');
+
+    for (const smokeId of [
+      'formsClearFiltersBtn',
+      'formsQuickChips',
+      'formsDraftRecoveryBanner',
+      'formsResumeDraftBtn',
+      'formsDiscardAllDraftsBtn',
+      'previewZoomOutBtn',
+      'previewZoomInBtn',
+      'previewZoomFitBtn',
+      'previewGuidesToggleBtn',
+      'previewBlankToggleBtn',
+      'previewQuickPrintBtn',
+      'previewZoomFrame',
+      'rcpStatTotal',
+      'rcpStatFinalized',
+      'rcpStatDrafts',
+      'rcpStatValue',
+      'receiptsFilterBar',
+      'lanStepHost',
+      'lanStepPeers',
+      'lanStepSecurity',
+      'copyLanCodeBtn',
+      'lanQuickQrBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${smokeId}"`), `UI smoke test: missing element #${smokeId} in index.html`);
+    }
+    assert.ok(appJsCheck.includes('catalogRequestSeq'), 'Form Library search must guard against out-of-order responses');
+    assert.ok(appJsCheck.includes('draft-saved-tag'), 'Form Library must render Draft Saved indicator badges');
+    assert.equal((htmlCheck.match(/data-preview-receipt="/g) || []).length, 6, 'All 6 Receipt & Proforma cards must offer Preview Blank action');
+    assert.ok(v110Check.includes('data-preview-receipt') && v110Check.includes('Duplicate'), 'Receipts Hub must wire Preview Blank & Duplicate actions');
+
     // Tamper-evident SHA-256 audit chain integrity
     const chain = db.verifyAuditChain();
     assert.equal(chain.valid, true, 'Audit SHA-256 hash chain must verify cleanly');
@@ -758,7 +804,7 @@ async function run() {
 
     db.close();
     console.log(
-      `[OPES-VERIFY] PASS PURE-CDMS (ADR-007) · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified · Zero EMR tokens`,
+      `[OPES-VERIFY] PASS PURE-CDMS (ADR-007) · v1.7.0 Smoke OK · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified · Zero EMR tokens`,
     );
   } finally {
     fs.rmSync(tmpDir, {recursive: true, force: true});

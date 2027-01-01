@@ -1981,7 +1981,6 @@ button.secondary:hover {
 
 .a4-sec {
   margin-bottom: 16px;
-  break-inside: avoid;
 }
 
 .a4-sec-title {
@@ -4698,7 +4697,6 @@ button,
   background: #ffffff;
   margin-bottom: 18px;
   overflow: hidden;
-  break-inside: avoid;
 }
 
 .paper-section-head,
@@ -4940,6 +4938,260 @@ button,
 .a4-sheet.size-thermal-58 .a4-preview-grid {
   grid-template-columns: 1fr;
   padding: 8px;
+}
+
+/* =====================================================================
+   v1.7.0 PURE CDMS POLISH: Multi-Page A4 Print, Preview Toolbar,
+   Quick Chips, Draft Badges, Receipts Actions & LAN 3-Step Strip
+   ===================================================================== */
+
+/* Named @page definitions (strict CSP: zero inline styles) */
+@page a4-portrait { size: A4 portrait; margin: 12mm; }
+@page a4-landscape { size: A4 landscape; margin: 10mm; }
+@page a5-portrait { size: A5 portrait; margin: 9mm; }
+@page a6-portrait { size: A6 portrait; margin: 6mm; }
+@page letter-portrait { size: Letter portrait; margin: 12mm; }
+@page thermal-80 { size: 80mm auto; margin: 3mm; }
+@page thermal-58 { size: 58mm auto; margin: 2mm; }
+
+.a4-sheet { page: a4-portrait; }
+.a4-sheet.landscape { page: a4-landscape; }
+.a4-sheet.size-a5 { page: a5-portrait; }
+.a4-sheet.size-a6 { page: a6-portrait; }
+.a4-sheet.size-letter { page: letter-portrait; }
+.a4-sheet.size-thermal-80 { page: thermal-80; }
+.a4-sheet.size-thermal-58 { page: thermal-58; }
+
+.a4-sec-title {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.a4-table-title {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.a4-clinical-table thead {
+  display: table-header-group;
+}
+
+.a4-clinical-table tr,
+.a4-field-cell,
+.a4-patient-strip,
+.a4-trust-bar,
+.a4-footer,
+.director-signoff-block {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.a4-sec.print-page-break {
+  break-before: page;
+  page-break-before: always;
+}
+
+@media print {
+  .preview-toolbar,
+  #previewZoomFrame::after {
+    display: none !important;
+  }
+  .preview-zoom-frame,
+  .preview-zoom-frame.zoom-75,
+  .preview-zoom-frame.zoom-85,
+  .preview-zoom-frame.zoom-100,
+  .preview-zoom-frame.zoom-115 {
+    transform: none !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .a4-sec,
+  .paper-section {
+    overflow: visible !important;
+  }
+  .a4-sheet {
+    background-image: none !important;
+    border-top: 2px solid var(--doc-primary, #073656) !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Preview Toolbar & Zoom Classes */
+.preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: #ffffff;
+  border: 1px solid #d5dfe3;
+  border-radius: 6px;
+}
+
+.preview-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preview-zoom-val {
+  min-width: 48px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0b192c;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-zoom-frame {
+  display: flex;
+  justify-content: center;
+  transform-origin: top center;
+  transition: transform 0.14s ease;
+}
+
+.preview-zoom-frame.zoom-75 { transform: scale(0.75); margin-bottom: -18%; }
+.preview-zoom-frame.zoom-85 { transform: scale(0.85); margin-bottom: -10%; }
+.preview-zoom-frame.zoom-100 { transform: scale(1); }
+.preview-zoom-frame.zoom-115 { transform: scale(1.15); margin-bottom: 10%; }
+
+.preview-zoom-frame.show-page-guides .a4-sheet:not(.size-thermal-80):not(.size-thermal-58):not(.size-a6) {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(273mm - 1px),
+    rgba(14, 116, 144, 0.38) calc(273mm - 1px),
+    rgba(14, 116, 144, 0.38) 273mm
+  );
+}
+
+.a4-sheet.is-blank-preview .a4-field-value.is-empty {
+  color: transparent;
+  border-bottom-style: solid;
+  border-bottom-color: #94a3b8;
+}
+
+/* Form Library Quick Chips & Draft Saved Pill */
+.forms-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.forms-quick-chips.mb-0 {
+  margin-bottom: 0;
+}
+
+.chip-btn {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 5px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.chip-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.chip-btn.active {
+  background: #0b192c;
+  border-color: #0b192c;
+  color: #ffffff;
+}
+
+.draft-saved-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  vertical-align: middle;
+}
+
+/* Receipts & Proforma Card Actions */
+.receipt-launch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  cursor: default;
+}
+
+.receipt-card-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* LAN 3-Step Readiness Grid */
+.lan-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lan-step-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1px solid #d5dfe3;
+  border-radius: 6px;
+}
+
+.lan-step-card.is-ready {
+  border-color: #99d8cf;
+  background: #f4fbfa;
+}
+
+.lan-step-num {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: #0b192c;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lan-step-card.is-ready .lan-step-num {
+  background: #0d8a72;
+}
+
+.lan-step-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0b192c;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 900px) {
+  .lan-steps-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 

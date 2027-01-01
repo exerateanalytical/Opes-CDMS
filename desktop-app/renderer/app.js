@@ -188,6 +188,21 @@ const I18N = {
     filesSent: 'Files Sent',
     pendingDirector: 'Pending Director',
     allActivity: 'All Activity',
+    clearFilters: 'Clear Filters',
+    quickChipAll: 'All Forms',
+    quickChipCert: 'Certificates',
+    quickChipConsent: 'Consents',
+    quickChipRx: 'Prescriptions',
+    quickChipReport: 'Reports',
+    quickChipChart: 'Charts & Registers',
+    quickChipFinance: 'Receipts & Finance',
+    resumeLatestDraft: 'Resume Latest',
+    discardAllDrafts: 'Clear All',
+    fitPageBtn: 'Fit Page',
+    pageGuidesBtn: 'A4 Page Guides',
+    blankFormBtn: 'Blank Form',
+    copyPairingCode: 'Copy Pairing Code',
+    openFormForQr: 'Open Form for QR',
   },
   fr: {
     tagline: 'Système de Gestion des Documents Cliniques',
@@ -361,6 +376,21 @@ const I18N = {
     filesSent: 'Fichiers envoyés',
     pendingDirector: 'En attente Directeur',
     allActivity: 'Toute l’activité',
+    clearFilters: 'Réinitialiser',
+    quickChipAll: 'Tous',
+    quickChipCert: 'Certificats',
+    quickChipConsent: 'Consentements',
+    quickChipRx: 'Ordonnances',
+    quickChipReport: 'Rapports',
+    quickChipChart: 'Registres',
+    quickChipFinance: 'Reçus & Finance',
+    resumeLatestDraft: 'Reprendre le dernier',
+    discardAllDrafts: 'Tout effacer',
+    fitPageBtn: 'Ajuster',
+    pageGuidesBtn: 'Repères A4',
+    blankFormBtn: 'Formulaire vierge',
+    copyPairingCode: 'Copier le code',
+    openFormForQr: 'Ouvrir pour QR',
   },
 };
 
@@ -708,6 +738,54 @@ function clearDraftAutosave(templateCode, uid) {
   }
 }
 
+function listLocalDraftEntries() {
+  const entries = [];
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('opes_draft_v1_')) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.savedAt) continue;
+      const rest = k.slice('opes_draft_v1_'.length);
+      const sep = rest.lastIndexOf('_');
+      const templateCode = sep > 0 ? rest.slice(0, sep) : rest;
+      const uid = sep > 0 && rest.slice(sep + 1) !== 'NEW' ? rest.slice(sep + 1) : null;
+      entries.push({key: k, templateCode, uid, savedAt: parsed.savedAt, patientName: parsed.patientName || ''});
+    }
+  } catch {
+    // Ignore storage read issues
+  }
+  entries.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
+  return entries;
+}
+
+function getDraftBadgeSet() {
+  const set = new Set();
+  for (const e of listLocalDraftEntries()) {
+    set.add(String(e.templateCode || '').toUpperCase());
+  }
+  return set;
+}
+
+function refreshFormsDraftBanner() {
+  const banner = $('formsDraftRecoveryBanner');
+  const txt = $('formsDraftRecoveryText');
+  if (!banner || !txt) return;
+  const entries = listLocalDraftEntries();
+  if (!entries.length) {
+    banner.classList.add('hidden');
+    return;
+  }
+  const latest = entries[0];
+  txt.textContent =
+    entries.length === 1
+      ? '1 unsaved offline draft found (' + latest.templateCode + ' · ' + new Date(latest.savedAt).toLocaleString() + ').'
+      : entries.length + ' unsaved offline drafts waiting (latest: ' + latest.templateCode + ').';
+  banner.classList.remove('hidden');
+}
+
 function renderUpdateState(upd) {
   if (!upd) return;
   $('updTitle').textContent = 'OPES CDMS Desktop v' + upd.currentVersion;
@@ -871,6 +949,13 @@ function renderStatus(state) {
   $('lanHostInfo').textContent = lanText;
   $('dashLanSummary').textContent = lanText;
   $('lanAutoSyncToggle').checked = state.lan.autoSyncEnabled !== false;
+  if ($('lanStepHost')) $('lanStepHost').classList.toggle('is-ready', Boolean(state.lan.pairingCode));
+  if ($('lanStepHostDesc')) {
+    $('lanStepHostDesc').textContent = state.lan.pairingCode
+      ? 'Code ' + state.lan.pairingCode + ' active on ' + state.lan.localIp + ':' + state.lan.syncPort
+      : 'Starting local LAN hub…';
+  }
+  if ($('lanStepSecurity')) $('lanStepSecurity').classList.add('is-ready');
 
   $('footerSyncState').textContent =
     engine + ' · ' + tplCount.toLocaleString() + ' forms · ' + docCount + ' docs · ' + sharedCount + ' shared';
@@ -1735,7 +1820,10 @@ async function renderA4Preview() {
       : 'neutral';
     const toneMeta = window.OpesPaperEngine && window.OpesPaperEngine.TONE_META[secTone];
     const secDiv = document.createElement('section');
-    secDiv.className = 'a4-sec tone-' + secTone;
+    const rawTitleCheck = String(sec.title || '');
+    const forceBreak =
+      secIdx > 0 && (Boolean(sec.pageBreakBefore) || /^(appendix|annex|register ledger|continuation sheet)\b/i.test(rawTitleCheck.trim()));
+    secDiv.className = 'a4-sec tone-' + secTone + (forceBreak ? ' print-page-break' : '');
 
     const secHead = document.createElement('div');
     secHead.className = 'a4-sec-title';
@@ -2328,11 +2416,32 @@ function formatAiResponse(data) {
   return JSON.stringify(data, null, 2);
 }
 
+let catalogRequestSeq = 0;
+
+function syncFormsFilterUi(query, deptCode, typeVal) {
+  const clearBtn = $('formsClearFiltersBtn');
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !(query || deptCode || typeVal));
+  }
+  const chipsWrap = $('formsQuickChips');
+  if (chipsWrap) {
+    for (const btn of chipsWrap.querySelectorAll('[data-quick-type]')) {
+      const qd = btn.getAttribute('data-quick-dept') || '';
+      const qt = btn.getAttribute('data-quick-type') || '';
+      const isMatch = qd === (deptCode || '') && qt === (typeVal || '');
+      btn.classList.toggle('active', isMatch);
+    }
+  }
+}
+
 async function loadTemplates(query, deptCode, append, docType) {
   if (!append) {
     catalogOffset = 0;
   }
+  const reqSeq = ++catalogRequestSeq;
   const typeVal = docType !== undefined ? docType : $('docTypeFilter').value || '';
+  syncFormsFilterUi(query || '', deptCode || '', typeVal);
+  refreshFormsDraftBanner();
   const result = await window.opesDesktop.searchTemplates({
     query: query || '',
     departmentCode: deptCode || '',
@@ -2340,8 +2449,10 @@ async function loadTemplates(query, deptCode, append, docType) {
     limit: CATALOG_PAGE_SIZE,
     offset: catalogOffset,
   });
+  if (reqSeq !== catalogRequestSeq) return;
   const rows = Array.isArray(result) ? result : result.items || [];
   catalogTotal = Array.isArray(result) ? rows.length : Number(result.total || 0);
+  const draftSet = getDraftBadgeSet();
 
   const list = $('templateList');
   if (!append) list.textContent = '';
@@ -2372,6 +2483,12 @@ async function loadTemplates(query, deptCode, append, docType) {
     const title = document.createElement('div');
     title.className = 'row-title';
     title.textContent = tpl.title;
+    if (draftSet.has(String(tpl.code || '').toUpperCase())) {
+      const badge = document.createElement('span');
+      badge.className = 'draft-saved-tag';
+      badge.textContent = 'Draft Saved';
+      title.appendChild(badge);
+    }
     const sub = document.createElement('div');
     sub.className = 'row-sub';
     sub.textContent =
@@ -2398,7 +2515,7 @@ async function loadTemplates(query, deptCode, append, docType) {
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.className = 'btn-sm btn-sm-primary';
-    editBtn.textContent = 'Edit Form';
+    editBtn.textContent = draftSet.has(String(tpl.code || '').toUpperCase()) ? 'Resume Draft' : 'Edit Form';
     editBtn.addEventListener('click', () => openFormEditor(tpl.code, null, 'edit'));
 
     actions.appendChild(prevBtn);
@@ -3319,6 +3436,20 @@ async function refreshPeers() {
   $('lanHostInfo').textContent = lanText;
   $('dashLanSummary').textContent = lanText;
   $('lanAutoSyncToggle').checked = lan.autoSyncEnabled !== false;
+  const peerCount = Array.isArray(lan.peers) ? lan.peers.length : 0;
+  if ($('lanStepHost')) $('lanStepHost').classList.toggle('is-ready', Boolean(lan.pairingCode));
+  if ($('lanStepHostDesc')) {
+    $('lanStepHostDesc').textContent = lan.pairingCode
+      ? 'Code ' + lan.pairingCode + ' active on ' + lan.localIp + ':' + lan.syncPort
+      : 'Starting local LAN hub…';
+  }
+  if ($('lanStepPeers')) $('lanStepPeers').classList.toggle('is-ready', peerCount > 0);
+  if ($('lanStepPeersDesc')) {
+    $('lanStepPeersDesc').textContent =
+      peerCount > 0
+        ? peerCount + ' OPES workstation' + (peerCount === 1 ? '' : 's') + ' discovered on local Wi-Fi.'
+        : 'Listening on UDP ' + lan.discoveryPort + ' — pair manually by IP if on separate VLAN.';
+  }
   const list = $('peerList');
   list.textContent = '';
   if (!lan.peers || !lan.peers.length) {
@@ -4539,6 +4670,131 @@ function wireEventListeners() {
   $('docTypeFilter').addEventListener('change', () => {
     loadTemplates($('searchInput').value, $('deptFilter').value, false, $('docTypeFilter').value).catch(() => {});
   });
+
+  // Form Library quick chips, Clear Filters & Draft Recovery banner
+  if ($('formsClearFiltersBtn')) {
+    $('formsClearFiltersBtn').addEventListener('click', () => {
+      $('searchInput').value = '';
+      $('deptFilter').value = '';
+      $('docTypeFilter').value = '';
+      loadTemplates('', '', false, '').catch(() => {});
+    });
+  }
+  if ($('formsQuickChips')) {
+    $('formsQuickChips').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-quick-type]');
+      if (!chip) return;
+      const qd = chip.getAttribute('data-quick-dept') || '';
+      const qt = chip.getAttribute('data-quick-type') || '';
+      $('deptFilter').value = qd;
+      $('docTypeFilter').value = qt;
+      loadTemplates($('searchInput').value, qd, false, qt).catch(() => {});
+    });
+  }
+  if ($('formsResumeDraftBtn')) {
+    $('formsResumeDraftBtn').addEventListener('click', async () => {
+      const entries = listLocalDraftEntries();
+      if (!entries.length) return;
+      const latest = entries[0];
+      let existing = null;
+      if (latest.uid) {
+        try {
+          existing = await window.opesDesktop.getLocalDocument(latest.uid);
+        } catch {
+          existing = null;
+        }
+      }
+      await openFormEditor(latest.templateCode, existing, 'edit');
+    });
+  }
+  if ($('formsDiscardAllDraftsBtn')) {
+    $('formsDiscardAllDraftsBtn').addEventListener('click', () => {
+      for (const entry of listLocalDraftEntries()) {
+        try {
+          localStorage.removeItem(entry.key);
+        } catch {
+          // ignore
+        }
+      }
+      refreshFormsDraftBanner();
+      loadTemplates($('searchInput').value, $('deptFilter').value, false, $('docTypeFilter').value).catch(() => {});
+      showNotice($('syncBanner'), 'Cleared all unsaved offline recovery drafts.', 'ok');
+    });
+  }
+
+  // Print Preview A4 Toolbar (Zoom classes, Page Guides, Blank Form toggle, Quick Print)
+  const PREVIEW_ZOOMS = [75, 85, 100, 115];
+  let previewZoomIdx = 2;
+  function applyPreviewZoom() {
+    const frame = $('previewZoomFrame');
+    const valEl = $('previewZoomValue');
+    if (!frame) return;
+    frame.classList.remove('zoom-75', 'zoom-85', 'zoom-100', 'zoom-115');
+    const z = PREVIEW_ZOOMS[previewZoomIdx] || 100;
+    frame.classList.add('zoom-' + z);
+    if (valEl) valEl.textContent = z + '%';
+  }
+  if ($('previewZoomOutBtn')) {
+    $('previewZoomOutBtn').addEventListener('click', () => {
+      if (previewZoomIdx > 0) previewZoomIdx -= 1;
+      applyPreviewZoom();
+    });
+  }
+  if ($('previewZoomInBtn')) {
+    $('previewZoomInBtn').addEventListener('click', () => {
+      if (previewZoomIdx < PREVIEW_ZOOMS.length - 1) previewZoomIdx += 1;
+      applyPreviewZoom();
+    });
+  }
+  if ($('previewZoomFitBtn')) {
+    $('previewZoomFitBtn').addEventListener('click', () => {
+      previewZoomIdx = 1;
+      applyPreviewZoom();
+    });
+  }
+  if ($('previewGuidesToggleBtn')) {
+    $('previewGuidesToggleBtn').addEventListener('click', () => {
+      const frame = $('previewZoomFrame');
+      if (!frame) return;
+      const on = frame.classList.toggle('show-page-guides');
+      $('previewGuidesToggleBtn').classList.toggle('active', on);
+    });
+  }
+  if ($('previewBlankToggleBtn')) {
+    $('previewBlankToggleBtn').addEventListener('click', () => {
+      const sheet = $('a4PreviewSheet');
+      if (!sheet) return;
+      const blank = sheet.classList.toggle('is-blank-preview');
+      $('previewBlankToggleBtn').classList.toggle('active', blank);
+    });
+  }
+  if ($('previewQuickPrintBtn')) {
+    $('previewQuickPrintBtn').addEventListener('click', () => {
+      triggerPrintActiveView();
+    });
+  }
+
+  // LAN & Collaboration Hub quick actions
+  if ($('copyLanCodeBtn')) {
+    $('copyLanCodeBtn').addEventListener('click', async () => {
+      try {
+        const lan = await window.opesDesktop.getLanStatus();
+        const code = (lan && lan.pairingCode) || '';
+        const text = code ? lan.localIp + ':' + lan.syncPort + ' · Code: ' + code : '';
+        if (!text) return;
+        await navigator.clipboard.writeText(text);
+        showNotice($('syncBanner'), 'Copied LAN pairing info: ' + text, 'ok');
+      } catch {
+        showNotice($('syncBanner'), 'Unable to copy LAN pairing code.', 'warn');
+      }
+    });
+  }
+  if ($('lanQuickQrBtn')) {
+    $('lanQuickQrBtn').addEventListener('click', () => {
+      switchPanel('forms');
+      showNotice($('syncBanner'), 'Open any clinical form and click "Continue on Mobile (QR)" to hand it off over Wi-Fi.', 'info');
+    });
+  }
 
   // About & Contact panel: open external links (Website, Email, WhatsApp) and one-click Copy
   $('panelAbout').addEventListener('click', async (e) => {

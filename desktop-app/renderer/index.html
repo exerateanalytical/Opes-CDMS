@@ -41,7 +41,7 @@
               </div>
               <div class="mini-form mf-2">
                 <div class="mf-head"><span>Triage Assessment</span><span class="mf-check">✓</span></div>
-                <div class="mf-code mono">EMR-012 · A4</div>
+                <div class="mf-code mono">TRI-012 · A4</div>
                 <div class="mf-lines">
                   <div class="mf-row"><span class="mf-l w-55"></span><span class="mf-l w-40"></span></div>
                   <div class="mf-grid"><span></span><span></span><span></span></div>
@@ -590,7 +590,28 @@
                   />
                   <div id="formsAjaxDropdown" class="ajax-dd hidden" role="listbox"></div>
                 </div>
+                <button type="button" id="formsClearFiltersBtn" class="btn-sm hidden" data-i18n="clearFilters">Clear Filters</button>
                 <button type="button" id="reseedBtn" class="btn-sm hidden">Restore Bundled Forms</button>
+              </div>
+            </div>
+
+            <div class="forms-quick-chips" id="formsQuickChips" role="group" aria-label="Quick document filters">
+              <button type="button" class="chip-btn active" data-quick-dept="" data-quick-type="" data-i18n="quickChipAll">All Forms</button>
+              <button type="button" class="chip-btn" data-quick-dept="" data-quick-type="CERTIFICATE" data-i18n="quickChipCert">Certificates</button>
+              <button type="button" class="chip-btn" data-quick-dept="" data-quick-type="CONSENT" data-i18n="quickChipConsent">Consents</button>
+              <button type="button" class="chip-btn" data-quick-dept="" data-quick-type="PRESCRIPTION" data-i18n="quickChipRx">Prescriptions</button>
+              <button type="button" class="chip-btn" data-quick-dept="" data-quick-type="REPORT" data-i18n="quickChipReport">Reports</button>
+              <button type="button" class="chip-btn" data-quick-dept="" data-quick-type="CHART" data-i18n="quickChipChart">Charts &amp; Registers</button>
+              <button type="button" class="chip-btn" data-quick-dept="FIN" data-quick-type="" data-i18n="quickChipFinance">Receipts &amp; Finance</button>
+            </div>
+
+            <div id="formsDraftRecoveryBanner" class="alert warn hidden" role="status">
+              <div class="flex-between">
+                <span id="formsDraftRecoveryText">You have unsaved offline drafts waiting to resume.</span>
+                <div class="toolbar-controls">
+                  <button type="button" id="formsResumeDraftBtn" class="btn-sm btn-sm-primary" data-i18n="resumeLatestDraft">Resume Latest</button>
+                  <button type="button" id="formsDiscardAllDraftsBtn" class="btn-sm" data-i18n="discardAllDrafts">Clear All</button>
+                </div>
               </div>
             </div>
 
@@ -770,7 +791,22 @@
             </div>
 
             <div id="editorPreviewPane" class="preview-stage hidden">
-              <article id="a4PreviewSheet" class="a4-sheet"></article>
+              <div class="preview-toolbar no-print" role="toolbar" aria-label="Print preview controls">
+                <div class="preview-toolbar-group">
+                  <button type="button" id="previewZoomOutBtn" class="btn-sm" aria-label="Zoom out">−</button>
+                  <span id="previewZoomValue" class="preview-zoom-val">100%</span>
+                  <button type="button" id="previewZoomInBtn" class="btn-sm" aria-label="Zoom in">+</button>
+                  <button type="button" id="previewZoomFitBtn" class="btn-sm" data-i18n="fitPageBtn">Fit Page</button>
+                </div>
+                <div class="preview-toolbar-group">
+                  <button type="button" id="previewGuidesToggleBtn" class="btn-sm active" data-i18n="pageGuidesBtn">A4 Page Guides</button>
+                  <button type="button" id="previewBlankToggleBtn" class="btn-sm" data-i18n="blankFormBtn">Blank Form</button>
+                  <button type="button" id="previewQuickPrintBtn" class="btn-sm btn-sm-primary" data-i18n="printDoc">Print</button>
+                </div>
+              </div>
+              <div id="previewZoomFrame" class="preview-zoom-frame show-page-guides">
+                <article id="a4PreviewSheet" class="a4-sheet"></article>
+              </div>
             </div>
           </div>
 
@@ -790,48 +826,100 @@
               </div>
             </div>
 
-            <div class="surface-box">
-              <div class="section-heading mb-8">Quick-Issue Financial Documents</div>
-              <div class="row-sub mb-12">Select a document format to launch immediately with hospital letterhead, live totals, and QR receipt seal</div>
-              <div id="receiptLaunchGrid" class="receipt-launch-grid">
-                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-RCP-80MM-004" data-receipt-size="THERMAL_80">
-                  <span class="receipt-card-badge mono">80mm THERMAL</span>
-                  <strong class="receipt-card-title">POS Payment Receipt (80mm)</strong>
-                  <span class="row-sub">Standard hospital cashier thermal roll receipt with line items &amp; change math</span>
-                </button>
-                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-RCP-58MM-005" data-receipt-size="THERMAL_58">
-                  <span class="receipt-card-badge mono">58mm MINI</span>
-                  <strong class="receipt-card-title">Compact Thermal Receipt (58mm)</strong>
-                  <span class="row-sub">Narrow Bluetooth / portable POS receipt for pharmacy &amp; outpatient kiosks</span>
-                </button>
-                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-RCP-A6-003" data-receipt-size="A6">
-                  <span class="receipt-card-badge mono">A6 SLIP</span>
-                  <strong class="receipt-card-title">Cash Desk Receipt Slip (A6)</strong>
-                  <span class="row-sub">Quarter-page hospital cash voucher with official seal &amp; cashier sign-off</span>
-                </button>
-                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-PRO-001" data-receipt-size="A4">
-                  <span class="receipt-card-badge mono">A4 PROFORMA</span>
-                  <strong class="receipt-card-title">Official Proforma Invoice</strong>
-                  <span class="row-sub">Itemized pre-admission, surgery, or corporate insurance proforma billing</span>
-                </button>
-                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-QUO-001" data-receipt-size="A4">
-                  <span class="receipt-card-badge mono">A4 QUOTATION</span>
-                  <strong class="receipt-card-title">Medical Treatment Quotation</strong>
-                  <span class="row-sub">Formal cost estimate for diagnostics, procedures, and inpatient care</span>
-                </button>
-                <button type="button" class="receipt-launch-card" data-launch-receipt="FIN-INV-002" data-receipt-size="A4">
-                  <span class="receipt-card-badge mono">A4 INVOICE</span>
-                  <strong class="receipt-card-title">Patient Billing Statement</strong>
-                  <span class="row-sub">Full hospital tax invoice and itemized discharge account summary</span>
-                </button>
+            <div class="summary-strip mb-12">
+              <div class="summary-cell">
+                <span class="summary-k">Issued Documents</span>
+                <span class="summary-v" id="rcpStatTotal">0</span>
+              </div>
+              <div class="summary-cell">
+                <span class="summary-k">Finalized</span>
+                <span class="summary-v" id="rcpStatFinalized">0</span>
+              </div>
+              <div class="summary-cell">
+                <span class="summary-k">Drafts</span>
+                <span class="summary-v" id="rcpStatDrafts">0</span>
+              </div>
+              <div class="summary-cell">
+                <span class="summary-k">Ledger Total Value</span>
+                <span class="summary-v" id="rcpStatValue">—</span>
               </div>
             </div>
 
-
+            <div class="surface-box">
+              <div class="section-heading mb-8">Quick-Issue Financial Documents</div>
+              <div class="row-sub mb-12">Document templates only — launch with hospital letterhead, automatic subtotal math, Ed25519 seal, and scannable QR code</div>
+              <div id="receiptLaunchGrid" class="receipt-launch-grid">
+                <div class="receipt-launch-card">
+                  <span class="receipt-card-badge">80mm THERMAL</span>
+                  <strong class="receipt-card-title">POS Payment Receipt (80mm)</strong>
+                  <span class="row-sub">Standard thermal roll receipt with itemized fees, discount, paid &amp; change math</span>
+                  <div class="receipt-card-actions">
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-80MM-004" data-receipt-size="THERMAL_80">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-80MM-004" data-receipt-size="THERMAL_80">Preview</button>
+                  </div>
+                </div>
+                <div class="receipt-launch-card">
+                  <span class="receipt-card-badge">58mm MINI</span>
+                  <strong class="receipt-card-title">Compact Thermal Receipt (58mm)</strong>
+                  <span class="row-sub">Narrow portable receipt template for quick counter &amp; kiosk printing</span>
+                  <div class="receipt-card-actions">
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-58MM-005" data-receipt-size="THERMAL_58">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-58MM-005" data-receipt-size="THERMAL_58">Preview</button>
+                  </div>
+                </div>
+                <div class="receipt-launch-card">
+                  <span class="receipt-card-badge">A6 SLIP</span>
+                  <strong class="receipt-card-title">Cash Desk Receipt Slip (A6)</strong>
+                  <span class="row-sub">Quarter-page hospital voucher with official seal, reference # &amp; sign-off</span>
+                  <div class="receipt-card-actions">
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-RCP-A6-003" data-receipt-size="A6">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-RCP-A6-003" data-receipt-size="A6">Preview</button>
+                  </div>
+                </div>
+                <div class="receipt-launch-card">
+                  <span class="receipt-card-badge">A4 PROFORMA</span>
+                  <strong class="receipt-card-title">Official Proforma Invoice</strong>
+                  <span class="row-sub">Itemized pre-admission, surgery, or corporate insurance proforma billing</span>
+                  <div class="receipt-card-actions">
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-PRO-001" data-receipt-size="A4">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-PRO-001" data-receipt-size="A4">Preview</button>
+                  </div>
+                </div>
+                <div class="receipt-launch-card">
+                  <span class="receipt-card-badge">A4 QUOTATION</span>
+                  <strong class="receipt-card-title">Medical Treatment Quotation</strong>
+                  <span class="row-sub">Formal cost estimate for diagnostics, procedures, and inpatient care</span>
+                  <div class="receipt-card-actions">
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-QUO-001" data-receipt-size="A4">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-QUO-001" data-receipt-size="A4">Preview</button>
+                  </div>
+                </div>
+                <div class="receipt-launch-card">
+                  <span class="receipt-card-badge">A4 INVOICE</span>
+                  <strong class="receipt-card-title">Patient Billing Statement</strong>
+                  <span class="row-sub">Full hospital tax invoice and itemized discharge account summary</span>
+                  <div class="receipt-card-actions">
+                    <button type="button" class="btn-sm btn-sm-primary" data-launch-receipt="FIN-INV-002" data-receipt-size="A4">Issue</button>
+                    <button type="button" class="btn-sm" data-preview-receipt="FIN-INV-002" data-receipt-size="A4">Preview</button>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <div class="surface-box">
-              <div class="section-heading mb-8">Issued Financial Ledger</div>
-              <div class="row-sub mb-12">Recent receipts, proforma invoices, quotations, and statements stored locally on this workstation</div>
+              <div class="flex-between mb-12">
+                <div>
+                  <div class="section-heading">Issued Financial Ledger</div>
+                  <div class="row-sub">Recent receipts, proforma invoices, quotations, and statements stored locally on this workstation</div>
+                </div>
+                <div class="forms-quick-chips mb-0" id="receiptsFilterBar" role="group" aria-label="Filter financial documents">
+                  <button type="button" class="chip-btn active" data-rcp-filter="ALL">All</button>
+                  <button type="button" class="chip-btn" data-rcp-filter="RECEIPT">Receipts</button>
+                  <button type="button" class="chip-btn" data-rcp-filter="PROFORMA">Proforma</button>
+                  <button type="button" class="chip-btn" data-rcp-filter="QUOTATION">Quotations</button>
+                  <button type="button" class="chip-btn" data-rcp-filter="INVOICE">Invoices</button>
+                </div>
+              </div>
               <div id="receiptsLedgerWrap" class="table-scroll"></div>
             </div>
           </div>
@@ -1539,9 +1627,41 @@
               </div>
               <button type="button" id="refreshPeersBtn" class="btn-sm" data-i18n="scanNetwork">Scan Network</button>
             </div>
+            <div class="lan-steps-grid mb-12">
+              <div class="lan-step-card" id="lanStepHost">
+                <span class="lan-step-num">1</span>
+                <div>
+                  <div class="lan-step-title">Workstation Hub Ready</div>
+                  <div class="row-sub" id="lanStepHostDesc">Share your IP &amp; 6-digit pairing code with another OPES Desktop PC.</div>
+                </div>
+              </div>
+              <div class="lan-step-card" id="lanStepPeers">
+                <span class="lan-step-num">2</span>
+                <div>
+                  <div class="lan-step-title">Auto-Discovery</div>
+                  <div class="row-sub" id="lanStepPeersDesc">Scanning local Wi-Fi for paired OPES computers…</div>
+                </div>
+              </div>
+              <div class="lan-step-card" id="lanStepSecurity">
+                <span class="lan-step-num">3</span>
+                <div>
+                  <div class="lan-step-title">Encrypted Sync</div>
+                  <div class="row-sub">AES-256-GCM + HMAC-SHA256 verified document &amp; Shared Folder sync.</div>
+                </div>
+              </div>
+            </div>
+
             <div class="surface-box">
-              <div class="kv-label">This Workstation LAN Hub &amp; 6-Digit Pairing Code</div>
-              <div class="kv-value mono kv-value-lg" id="lanHostInfo">—</div>
+              <div class="flex-between">
+                <div>
+                  <div class="kv-label">This Workstation LAN Hub &amp; 6-Digit Pairing Code</div>
+                  <div class="kv-value kv-value-lg" id="lanHostInfo">—</div>
+                </div>
+                <div class="toolbar-controls">
+                  <button type="button" id="copyLanCodeBtn" class="btn-sm btn-sm-primary" data-i18n="copyPairingCode">Copy Pairing Code</button>
+                  <button type="button" id="lanQuickQrBtn" class="btn-sm" data-i18n="openFormForQr">Open Form for QR</button>
+                </div>
+              </div>
               <div class="row-sub mt-6">
                 Enter this address and pairing code on another OPES Desktop computer or scan a document's Mobile QR code on the same hospital Wi-Fi. All paired peer sync traffic is encrypted with AES-256-GCM + HMAC-SHA256.
               </div>
