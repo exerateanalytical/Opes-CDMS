@@ -279,14 +279,6 @@
               </span>
             </button>
 
-            <button type="button" class="nav-btn" id="tabPatientsBtn">
-              <span class="nav-btn-left">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                <span>Patients &amp; Chart</span>
-              </span>
-              <span class="nav-count mono" id="badgePatientsCount">0</span>
-            </button>
-
             <button type="button" class="nav-btn" id="tabFormsBtn">
               <span class="nav-btn-left">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -306,31 +298,8 @@
             <button type="button" class="nav-btn" id="tabReceiptsBtn">
               <span class="nav-btn-left">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2-3-2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
-                <span>Receipts &amp; Shifts</span>
+                <span data-i18n="receiptsProforma">Receipts &amp; Proforma</span>
               </span>
-            </button>
-
-            <button type="button" class="nav-btn" id="tabPharmacyBtn">
-              <span class="nav-btn-left">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8V6a5 5 0 0 1 10 0v2"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
-                <span>Pharmacy Stock</span>
-              </span>
-              <span class="nav-count mono" id="badgePharmacyCount">10</span>
-            </button>
-
-            <button type="button" class="nav-btn" id="tabLabBtn">
-              <span class="nav-btn-left">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/></svg>
-                <span>Lab Results</span>
-              </span>
-            </button>
-
-            <button type="button" class="nav-btn" id="tabLanchatBtn">
-              <span class="nav-btn-left">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span>LAN Ward Alerts</span>
-              </span>
-              <span class="nav-count mono" id="badgeLanchatCount">0</span>
             </button>
 
             <button type="button" class="nav-btn" id="tabReportsBtn">
@@ -464,10 +433,7 @@
               <button type="button" id="updateBannerDismissBtn" class="btn-sm" data-i18n="dismissBtn">Later</button>
             </div>
           </div>
-          <div id="urgentWardAlertBar" class="urgent-ward-bar hidden no-print" role="alert">
-            <span id="urgentWardAlertText">URGENT WARD ALERT</span>
-            <button type="button" id="urgentWardAckBtn" class="btn-sm btn-sm-primary">Acknowledge</button>
-          </div>
+
           <div id="syncBanner" class="alert hidden" role="status"></div>
 
           <!-- Panel 0: Clinical Dashboard Quick View -->
@@ -861,75 +827,7 @@
               </div>
             </div>
 
-            <div class="surface-box">
-              <div class="section-heading mb-8">Automated Daily Cashier Shift Closeout &amp; Mobile Money (Z-Report)</div>
-              <div class="row-sub mb-12">Track Cash, MTN Mobile Money, Orange Money, Card, Insurance &amp; drawer cash variance offline</div>
-              <div class="kpi-strip mb-12">
-                <div class="kpi-cell">
-                  <div class="kpi-val mono" id="shiftSumCash">0 XAF</div>
-                  <div class="kpi-label">Today Cash</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-val mono" id="shiftSumMtn">0 XAF</div>
-                  <div class="kpi-label">MTN MoMo Today</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-val mono" id="shiftSumOrange">0 XAF</div>
-                  <div class="kpi-label">Orange Money Today</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-val mono" id="shiftSumNet">0 XAF</div>
-                  <div class="kpi-label">Net Daily Total</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-val mono" id="shiftSumVar">0 XAF</div>
-                  <div class="kpi-label">Drawer Variance</div>
-                </div>
-              </div>
 
-              <div id="shiftOpenFormWrap" class="mb-12">
-                <form id="shiftOpenForm" class="ops-inline-form">
-                  <select id="shiftPeriodSelect">
-                    <option value="MORNING">Morning Shift</option>
-                    <option value="AFTERNOON">Afternoon Shift</option>
-                    <option value="NIGHT">Night Shift</option>
-                    <option value="FULL_DAY">Full Day</option>
-                  </select>
-                  <input id="shiftRegisterInput" placeholder="Register Name" value="Main Cashier Desk 1" />
-                  <input id="shiftFloatInput" type="number" min="0" placeholder="Opening Float (XAF)" value="25000" />
-                  <button type="submit" class="btn-sm btn-sm-primary">Open Cashier Shift</button>
-                </form>
-              </div>
-
-              <div id="shiftActiveWrap" class="hidden mb-12">
-                <div id="shiftActiveMeta" class="alert ok mono mb-12">Active Shift</div>
-                <form id="shiftTxForm" class="ops-inline-form mb-12">
-                  <select id="shiftTxChannel">
-                    <option value="CASH">Cash</option>
-                    <option value="MTN_MOMO">MTN Mobile Money</option>
-                    <option value="ORANGE_MONEY">Orange Money</option>
-                    <option value="CARD_BANK">Card / Bank</option>
-                    <option value="INSURANCE">Insurance Co-Pay</option>
-                    <option value="REFUND">Cash Refund (-)</option>
-                  </select>
-                  <input id="shiftTxAmount" type="number" min="1" required placeholder="Amount (XAF)" />
-                  <input id="shiftTxRef" placeholder="MoMo / OM Tx Ref #" />
-                  <input id="shiftTxPatient" placeholder="Patient Name" />
-                  <input id="shiftTxMrn" placeholder="MRN" />
-                  <input id="shiftTxReceipt" placeholder="Receipt #" />
-                  <button type="submit" class="btn-sm btn-sm-primary">+ Post Payment</button>
-                </form>
-                <div id="shiftTxListWrap" class="mb-12"></div>
-                <form id="shiftCloseForm" class="ops-inline-form">
-                  <input id="shiftCountedCashInput" type="number" min="0" placeholder="Physical Counted Cash (XAF)" />
-                  <input id="shiftCloseNotesInput" placeholder="Reconciliation / Handover Notes" />
-                  <button type="submit" class="btn-sm btn-sm-primary">Close Shift &amp; Generate Z-Report</button>
-                </form>
-              </div>
-
-              <div id="shiftZReportPreview" class="surface-box hidden mb-12"></div>
-              <div id="shiftHistoryWrap" class="table-scroll"></div>
-            </div>
 
             <div class="surface-box">
               <div class="section-heading mb-8">Issued Financial Ledger</div>
@@ -938,214 +836,7 @@
             </div>
           </div>
 
-          <!-- Panel 3C: Offline Patient Directory & Longitudinal Chart Timeline -->
-          <div id="panelPatients" class="hidden">
-            <div class="topbar">
-              <div>
-                <h2>Offline Patient Directory &amp; Chart Timeline</h2>
-                <div class="sub">Local patient registry with unified longitudinal timeline of forms, labs, pharmacy dispensations &amp; billing</div>
-              </div>
-              <div class="toolbar-controls">
-                <input id="patientSearchInput" class="search-box" type="search" placeholder="Search MRN, name, phone, ward…" />
-                <button type="button" id="opsSyncNowBtn" class="btn-sm btn-sm-primary">Sync Clinical Ops with Web</button>
-              </div>
-            </div>
-            <div id="opsConflictsBox" class="surface-box ops-conflict-box hidden mb-12">
-              <div class="flex-between mb-8">
-                <div class="section-heading">Cloud Sync Conflicts Requiring Resolution</div>
-                <span class="row-sub">Choose Keep Local or Accept Server for each diverged record</span>
-              </div>
-              <div id="opsConflictsList" class="ops-stack-form"></div>
-            </div>
-            <div class="ops-two-col">
-              <div class="surface-box">
-                <div class="section-heading mb-8">Register / Update Patient</div>
-                <form id="patientUpsertForm" class="ops-stack-form">
-                  <input id="patMrnInput" placeholder="MRN (leave blank to auto-generate)" />
-                  <input id="patFullNameInput" required placeholder="Patient Full Name *" />
-                  <div class="ops-inline-form">
-                    <input id="patDobInput" type="date" aria-label="Date of birth" />
-                    <select id="patSexInput">
-                      <option value="Female">Female</option>
-                      <option value="Male">Male</option>
-                      <option value="Other">Other</option>
-                    </select>
-                    <input id="patBloodInput" placeholder="Blood Group (e.g. O+)" />
-                  </div>
-                  <div class="ops-inline-form">
-                    <input id="patPhoneInput" placeholder="Phone Number" />
-                    <input id="patWardInput" placeholder="Ward / Clinic Unit" />
-                  </div>
-                  <input id="patAllergiesInput" placeholder="Known Drug / Food Allergies" />
-                  <div id="patDuplicateAlert" class="ops-dup-alert hidden"></div>
-                  <button type="submit" class="btn-sm btn-sm-primary">Save Patient Offline</button>
-                </form>
-                <div class="section-heading mt-12 mb-8">Registered Patients</div>
-                <div id="patientsListWrap" class="ops-scroll-list"></div>
-              </div>
-              <div class="surface-box">
-                <div class="flex-between mb-8">
-                  <div>
-                    <div class="section-heading" id="patientTimelineTitle">Select a patient</div>
-                    <div class="row-sub" id="patientTimelineSub">Click any registered patient to view their longitudinal chart timeline</div>
-                  </div>
-                  <button type="button" id="patientNewFormBtn" class="btn-sm btn-sm-primary hidden">+ New Form for Patient</button>
-                </div>
-                <div id="patientTimelineWrap" class="ops-scroll-list"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Panel 3D: Offline Pharmacy Dispensing & Stock Deduction -->
-          <div id="panelPharmacy" class="hidden">
-            <div class="topbar">
-              <div>
-                <h2>Offline Pharmacy Dispensing &amp; Stock Control</h2>
-                <div class="sub">Dispense prescriptions with atomic stock deduction, low-stock alerts, and offline formulary restocking</div>
-              </div>
-              <div class="toolbar-controls">
-                <input id="pharmSearchInput" class="search-box" type="search" placeholder="Search medication or SKU…" />
-              </div>
-            </div>
-            <div class="ops-two-col">
-              <div class="surface-box">
-                <div class="section-heading mb-8">Dispense Prescription (Auto-Deduct Stock)</div>
-                <form id="pharmDispenseForm" class="ops-stack-form">
-                  <select id="pharmDispenseSku" required></select>
-                  <div class="ops-inline-form">
-                    <input id="pharmDispenseQty" type="number" min="1" value="10" required placeholder="Qty" />
-                    <input id="pharmDispensePatient" required placeholder="Patient Full Name *" />
-                    <input id="pharmDispenseMrn" placeholder="Patient MRN" />
-                  </div>
-                  <div class="ops-inline-form">
-                    <input id="pharmDispenseDosage" placeholder="Dosage instructions (e.g. 1 cap 3x/day × 5d)" />
-                    <input id="pharmDispensePrescriber" placeholder="Prescribing Clinician" />
-                  </div>
-                  <button type="submit" class="btn-sm btn-sm-primary">Dispense &amp; Deduct Stock</button>
-                </form>
-
-                <div class="section-heading mt-12 mb-8">Add / Update Formulary Item</div>
-                <form id="pharmAddStockForm" class="ops-inline-form">
-                  <input id="pharmNewSku" placeholder="SKU (e.g. AZIT-500)" />
-                  <input id="pharmNewName" required placeholder="Medication Name *" />
-                  <input id="pharmNewForm" placeholder="Form" value="Tablet" />
-                  <input id="pharmNewUnit" placeholder="Unit" value="Tabs" />
-                  <input id="pharmNewQty" type="number" min="0" placeholder="Qty" value="100" />
-                  <input id="pharmNewReorder" type="number" min="0" placeholder="Reorder" value="25" />
-                  <input id="pharmNewPrice" type="number" min="0" placeholder="Unit XAF" value="200" />
-                  <button type="submit" class="btn-sm">Save Item</button>
-                </form>
-              </div>
-              <div class="surface-box">
-                <div class="section-heading mb-8">Recent Dispensing Log</div>
-                <div id="pharmDispenseLogWrap" class="ops-scroll-list"></div>
-              </div>
-            </div>
-            <div class="surface-box mt-12">
-              <div class="section-heading mb-8">Local Formulary Stock &amp; Reorder Alerts</div>
-              <div id="pharmInventoryWrap" class="table-scroll"></div>
-            </div>
-          </div>
-
-          <!-- Panel 3E: Offline Lab Result Entry with Automatic Reference-Range Flags -->
-          <div id="panelLab" class="hidden">
-            <div class="topbar">
-              <div>
-                <h2>Offline Laboratory Result Entry &amp; Reference Flags</h2>
-                <div class="sub">Enter panel results with automatic Low / Normal / High / Critical range flagging and branded A4 report printing</div>
-              </div>
-              <div class="toolbar-controls">
-                <input id="labSearchInput" class="search-box" type="search" placeholder="Search order #, patient, MRN, panel…" />
-              </div>
-            </div>
-            <div class="surface-box mb-12">
-              <div class="flex-between mb-8">
-                <div class="section-heading">New Laboratory Report</div>
-                <div class="toolbar-controls">
-                  <select id="labPresetSelect" aria-label="Choose lab panel preset">
-                    <option value="CBC">Complete Blood Count (CBC)</option>
-                    <option value="MALARIA">Malaria &amp; Rapid Diagnostics</option>
-                    <option value="METABOLIC">Basic Metabolic / Renal Panel</option>
-                    <option value="LIVER">Liver Function Tests (LFT)</option>
-                  </select>
-                  <button type="button" id="labAddAnalyteBtn" class="btn-sm">+ Add Analyte Row</button>
-                </div>
-              </div>
-              <form id="labSaveForm" class="ops-stack-form">
-                <div class="ops-inline-form">
-                  <input id="labPatientNameInput" required placeholder="Patient Full Name *" />
-                  <input id="labPatientMrnInput" placeholder="Patient MRN" />
-                  <input id="labPanelNameInput" value="Complete Blood Count (CBC)" placeholder="Panel Name *" />
-                  <select id="labSpecimenSelect">
-                    <option value="Whole Blood (EDTA)">Whole Blood (EDTA)</option>
-                    <option value="Serum">Serum</option>
-                    <option value="Urine">Urine</option>
-                    <option value="Stool">Stool</option>
-                    <option value="Swab / Culture">Swab / Culture</option>
-                  </select>
-                  <input id="labOrderedByInput" placeholder="Ordering Clinician" />
-                </div>
-                <div id="labAnalytesEditorWrap" class="ops-lab-editor"></div>
-                <div class="ops-inline-form">
-                  <input id="labNotesInput" placeholder="Microscopy / Scientist interpretation notes" />
-                  <button type="submit" class="btn-sm btn-sm-primary">Verify &amp; Save Lab Result</button>
-                </div>
-              </form>
-            </div>
-            <div class="surface-box">
-              <div class="section-heading mb-8">Saved Offline Laboratory Reports</div>
-              <div id="labResultsListWrap" class="ops-scroll-list"></div>
-            </div>
-          </div>
-
-          <!-- Panel 3F: LAN Real-Time Instant Messaging & Urgent Ward Alerts -->
-          <div id="panelLanchat" class="hidden">
-            <div class="topbar">
-              <div>
-                <h2>LAN Ward Messaging &amp; Urgent Clinical Alerts</h2>
-                <div class="sub">AES-256-GCM encrypted hospital Wi-Fi instant messaging and STAT / Urgent ward broadcasts with audible chime</div>
-              </div>
-              <div class="toolbar-controls">
-                <select id="lanChatChannelFilter" aria-label="Filter channel">
-                  <option value="ALL">All Channels</option>
-                  <option value="ALL_WARDS">All Wards</option>
-                  <option value="EMERGENCY">Emergency / Triage</option>
-                  <option value="PHARMACY">Pharmacy Desk</option>
-                  <option value="LAB">Laboratory</option>
-                  <option value="CASH_DESK">Cashier / Billing</option>
-                  <option value="DIRECTORATE">Directorate</option>
-                </select>
-              </div>
-            </div>
-            <div class="surface-box mb-12">
-              <form id="lanChatSendForm" class="ops-stack-form">
-                <div class="ops-inline-form">
-                  <select id="lanChatChannel">
-                    <option value="ALL_WARDS">All Wards</option>
-                    <option value="EMERGENCY">Emergency / Triage</option>
-                    <option value="PHARMACY">Pharmacy Desk</option>
-                    <option value="LAB">Laboratory</option>
-                    <option value="CASH_DESK">Cashier / Billing</option>
-                    <option value="DIRECTORATE">Directorate</option>
-                  </select>
-                  <select id="lanChatPriority">
-                    <option value="NORMAL">Normal Message</option>
-                    <option value="URGENT">URGENT Ward Alert</option>
-                    <option value="STAT">STAT Emergency Broadcast</option>
-                  </select>
-                  <input id="lanChatMrnInput" placeholder="Optional Patient MRN" />
-                </div>
-                <div class="ops-inline-form">
-                  <input id="lanChatTextInput" required placeholder="Type ward message or urgent clinical alert to broadcast over LAN…" />
-                  <button type="submit" class="btn-sm btn-sm-primary">Send Over LAN</button>
-                </div>
-              </form>
-            </div>
-            <div class="surface-box">
-              <div class="section-heading mb-8">Live Hospital LAN Feed</div>
-              <div id="lanChatFeedWrap" class="ops-scroll-list"></div>
-            </div>
-          </div>
+          <!-- EMR panels (Patients, Pharmacy, Lab/LIS, LAN Ward Alerts) moved to separate desktop-emr-app/ per ADR-007 -->
 
           <!-- Panel 6B: Hospital Branding, Colors, Official Seal & Letterhead Studio -->
           <div id="panelBranding" class="hidden">
@@ -1891,7 +1582,6 @@
                 </div>
               </div>
               <div class="toolbar-controls">
-                <button type="button" id="syncOpsCloudBtn" class="btn-sm">Sync Patients, Shifts, Pharmacy &amp; Lab</button>
                 <button type="button" id="wsImportLicBtn" class="btn-sm btn-sm-primary" data-i18n="importLicenseShort">Import .opeslic License</button>
               </div>
             </div>
@@ -1978,7 +1668,7 @@
               <div class="flex-between mb-8">
                 <div>
                   <div class="section-heading">Scheduled Encrypted Backups (AES-256-GCM)</div>
-                  <div class="row-sub" id="encBackupStatusLine">Automatic encrypted snapshots protect patients, shifts, pharmacy stock, lab results &amp; documents against power outages.</div>
+                  <div class="row-sub" id="encBackupStatusLine">Automatic encrypted snapshots protect clinical documents, templates, audit logs &amp; seals against power outages.</div>
                 </div>
                 <div class="toolbar-controls">
                   <select id="encBackupIntervalSelect" class="btn-sm" aria-label="Backup Schedule">

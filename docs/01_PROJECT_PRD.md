@@ -57,8 +57,16 @@ OPES CDMS **must NOT become a bloated EMR**. Its competitive moat is being the f
 6. **Multi-Tenant Enterprise, Research & Interoperability:** Per-tenant AES-256-GCM DEK wrapping, SSO/SCIM/MFA hooks, Research Suite (EDC/eTMF), Developer Forms API + Embed host, 20-language UI i18n, PWA offline support.
 7. **Mobile Bedside Companion (`expo-app/`):** 26-screen Expo / React Native client source code (offline sync, OCR scan, QR verify, compliance hub, executive view, push/OTA hooks).
 
-### 3.2 Explicitly Out-of-Scope by Default (Optional Care Modules — `false`)
-Kept strictly disabled by default so OPES preserves its pure CDMS positioning:
+### 3.2 Explicitly Out-of-Scope — Moved to Separate OPES EMR Desktop (`desktop-emr-app/`)
+**MANDATORY RULE (ADR-007):** OPES CDMS Desktop (`desktop-app/`) is **strictly a pure CDMS — NO EMR features are permitted inside it**. All offline EMR/clinical operations modules have been stripped from `desktop-app/` and moved to the separate standalone **`desktop-emr-app/`** (`com.opeshealth.emr.desktop`) application:
+- Patient Directory, duplicate MRN registry & longitudinal chart timeline
+- Cashier Shifts / POS / Mobile Money Z-Report billing desk *(document-only Receipt, Proforma & Quotation templates stay in CDMS)*
+- Pharmacy Inventory & Dispensing / atomic stock deduction
+- Laboratory Analyzer / LIS Results workbench & reference-range flagging
+- LAN Ward Messaging & STAT/Urgent clinical alerts *(document Shared Folder & LAN document sync stay in CDMS)*
+- Specialty Clinical Records (OR cases, Radiology orders, Blood Bank, etc.)
+
+On the web platform, all 6 optional care modules remain strictly disabled by default (`false`):
 - `careWardOpsEnabled: false` — Inpatient Ward Ops / Beds / SBAR / eMAR / CPOE
 - `carePharmacyEnabled: false` — Pharmacy Inventory & Dispensing
 - `careLabLisEnabled: false` — Lab Analyzer & LIS Workbench

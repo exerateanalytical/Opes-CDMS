@@ -86,26 +86,7 @@ contextBridge.exposeInMainWorld('opesDesktop', {
   installUpdate: () => ipcRenderer.invoke('opes:install-update'),
   applyCatalogUpdate: (payload) => ipcRenderer.invoke('opes:apply-catalog-update', payload),
   setAutoUpdate: (enabled) => ipcRenderer.invoke('opes:set-auto-update', enabled),
-  // v1.2.0 + v1.3.0 Offline Clinical Operations, Bidirectional Sync & Duplicate Checks
-  listOfflinePatients: (query) => ipcRenderer.invoke('opes:patients-list', query),
-  checkDuplicatePatients: (payload) => ipcRenderer.invoke('opes:patients-duplicates', payload),
-  upsertOfflinePatient: (payload) => ipcRenderer.invoke('opes:patients-upsert', payload),
-  getPatientTimeline: (mrn) => ipcRenderer.invoke('opes:patients-timeline', mrn),
-  syncClinicalOps: (payload) => ipcRenderer.invoke('opes:sync-ops', payload),
-  listOpsSyncConflicts: () => ipcRenderer.invoke('opes:list-ops-conflicts'),
-  listCashierShifts: () => ipcRenderer.invoke('opes:cashier-shifts-list'),
-  openCashierShift: (payload) => ipcRenderer.invoke('opes:cashier-shift-open', payload),
-  recordCashierTransaction: (payload) => ipcRenderer.invoke('opes:cashier-shift-tx', payload),
-  closeCashierShift: (payload) => ipcRenderer.invoke('opes:cashier-shift-close', payload),
-  listPharmacyInventory: (query) => ipcRenderer.invoke('opes:pharmacy-inventory-list', query),
-  upsertPharmacyItem: (payload) => ipcRenderer.invoke('opes:pharmacy-item-upsert', payload),
-  listPharmacyDispensations: (limit) => ipcRenderer.invoke('opes:pharmacy-dispensations-list', limit),
-  dispensePharmacyPrescription: (payload) => ipcRenderer.invoke('opes:pharmacy-dispense', payload),
-  listLabResults: (query) => ipcRenderer.invoke('opes:lab-results-list', query),
-  saveLabResult: (payload) => ipcRenderer.invoke('opes:lab-result-save', payload),
-  listLanMessages: (channel) => ipcRenderer.invoke('opes:lan-chat-list', channel),
-  sendLanMessage: (payload) => ipcRenderer.invoke('opes:lan-chat-send', payload),
-  acknowledgeLanMessage: (id) => ipcRenderer.invoke('opes:lan-chat-ack', id),
+  // Pure CDMS only — all EMR IPCs moved to separate desktop-emr-app/ per ADR-007
   openExternal: (url) => ipcRenderer.invoke('opes:open-external', url),
   onUpdateStatus: (cb) => {
     const listener = (_evt, state) => cb(state);
@@ -142,8 +123,7 @@ contextBridge.exposeInMainWorld('opesDesktop', {
     ipcRenderer.on('opes:trigger-print', listener);
     return () => ipcRenderer.removeListener('opes:trigger-print', listener);
   },
-  specialtyList: (domain = 'ALL') => ipcRenderer.invoke('opes:specialty-list', domain),
-  specialtyUpsert: (domain, record) => ipcRenderer.invoke('opes:specialty-upsert', {domain, record}),
+
   onTriggerSave: (cb) => {
     const listener = () => cb();
     ipcRenderer.on('opes:trigger-save', listener);

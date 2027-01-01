@@ -21,7 +21,8 @@
 | Hairline Border | `#E2E8F0` | Single-elevation flat dividers (no nested card shadows) |
 | Primary Ink / Muted | `#0F172A` / `#64748B` | WCAG AA+ body text and quiet metadata |
 
-**Typography:** `Manrope` (display/wordmark), `Public Sans` (body prose), `IBM Plex Mono` (`tabular-nums` for IDs, ports, seat counts, and dates).  
+**Typography:** Single font family **`Inter`** across the entire desktop app (`tabular-nums` for IDs, ports, seat counts, and dates — zero monospace fallback). `16px` base scale, `19px` section headings, opaque pure-white built-glass workspace, deep blue-black glass sidebar and login stage.  
+**Product Scope Rule (ADR-007 — NON-NEGOTIABLE):** **OPES CDMS Desktop (`desktop-app/`) is strictly a pure CDMS with ZERO EMR features.** Patients & Chart Timeline, Cashier Shifts POS/Z-Reports, Pharmacy Dispensing/Stock, Lab Results/LIS, LAN Ward Alerts, and Specialty Clinical Records are stripped from `desktop-app/` and moved to the separate standalone **`desktop-emr-app/`** (`com.opeshealth.emr.desktop`).  
 **Attribution:** Every launch splash, login screen, desktop sidebar, and About & Contact page displays **Powered by OPES Health Systems**.
 
 ---

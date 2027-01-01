@@ -8,7 +8,7 @@ const {generateQrDataUrl, WorkstationTrustAuthority} = require('./doc-security.c
 const {FleetGovernanceService} = require('./fleet.cjs');
 const {LanPeerService, resolveConfinedPath} = require('./lan-peer.cjs');
 const {getDeviceFingerprint, verifyOfflineLicense} = require('./license.cjs');
-const {performAccountSync, performOpsSync} = require('./sync.cjs');
+const {performAccountSync} = require('./sync.cjs');
 const {DesktopUpdateService, isAllowedUpdateUrl} = require('./updater.cjs');
 const {buildXlsxBuffer} = require('./xlsx-export.cjs');
 
@@ -1571,87 +1571,7 @@ function registerIpc() {
     return {...updated, lifecycle: lcMap[updated.id] || null};
   });
 
-  // ─── v1.2.0 Offline Clinical Operations & LAN Ward Messaging IPCs ──────────
-  ipcMain.handle('opes:patients-list', (_evt, query = '') => localDb.listOfflinePatients(query));
-  ipcMain.handle('opes:patients-duplicates', (_evt, payload = {}) =>
-    localDb.findLocalDuplicatePatients(payload || {}),
-  );
-  ipcMain.handle('opes:patients-upsert', (_evt, payload = {}) =>
-    localDb.upsertOfflinePatient(payload, getActiveActorId()),
-  );
-  ipcMain.handle('opes:patients-timeline', (_evt, mrn) => localDb.getPatientTimeline(mrn));
-  ipcMain.handle('opes:list-ops-conflicts', () => localDb.getOpsSyncConflicts());
-  ipcMain.handle('opes:sync-ops', (_evt, payload = {}) =>
-    performOpsSync({
-      syncEndpoint: (payload && payload.syncEndpoint) || runtimeConfig.syncEndpoint,
-      bearerToken: sessionBearerToken,
-      localDb,
-      deviceId: getDeviceFingerprint(),
-      resolutions: (payload && payload.resolutions) || [],
-    }),
-  );
-
-  ipcMain.handle('opes:cashier-shifts-list', () => localDb.listCashierShifts());
-  ipcMain.handle('opes:cashier-shift-open', (_evt, payload = {}) =>
-    localDb.openCashierShift(
-      {...payload, cashierName: payload.cashierName || (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId()},
-      getActiveActorId(),
-    ),
-  );
-  ipcMain.handle('opes:cashier-shift-tx', (_evt, payload = {}) =>
-    localDb.recordCashierTransaction(payload.shiftId, payload, getActiveActorId()),
-  );
-  ipcMain.handle('opes:cashier-shift-close', (_evt, payload = {}) =>
-    localDb.closeCashierShift(payload.shiftId, payload, getActiveActorId()),
-  );
-
-  ipcMain.handle('opes:pharmacy-inventory-list', (_evt, query = '') => localDb.listPharmacyInventory(query));
-  ipcMain.handle('opes:pharmacy-item-upsert', (_evt, payload = {}) =>
-    localDb.upsertPharmacyItem(payload, getActiveActorId()),
-  );
-  ipcMain.handle('opes:pharmacy-dispensations-list', (_evt, limit = 80) =>
-    localDb.listPharmacyDispensations(limit),
-  );
-  ipcMain.handle('opes:pharmacy-dispense', (_evt, payload = {}) =>
-    localDb.dispensePharmacyPrescription(payload, (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId()),
-  );
-
-  ipcMain.handle('opes:lab-results-list', (_evt, query = '') => localDb.listLabResults(query));
-  ipcMain.handle('opes:lab-result-save', (_evt, payload = {}) =>
-    localDb.saveLabResult(payload, (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId()),
-  );
-
-  ipcMain.handle('opes:lan-chat-list', (_evt, channel = 'ALL') => localDb.listLanMessages(channel));
-  ipcMain.handle('opes:lan-chat-send', async (_evt, payload = {}) => {
-    const saved = localDb.saveLanMessage({
-      ...payload,
-      senderName: payload.senderName || (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId(),
-      senderRole: payload.senderRole || getActiveActorRole(),
-      senderComputer: os.hostname(),
-    });
-    let broadcast = {delivered: 0, totalPeers: 0};
-    if (lanPeer && lanPeer.running && typeof lanPeer.broadcastLanMessage === 'function') {
-      try {
-        broadcast = await lanPeer.broadcastLanMessage(saved);
-      } catch {
-        // Offline local save already persisted
-      }
-    }
-    return {message: saved, broadcast};
-  });
-  ipcMain.handle('opes:lan-chat-ack', (_evt, id) =>
-    localDb.acknowledgeLanMessage(id, (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId()),
-  );
-
-  // ─── v1.6.0 Offline Specialty & Diagnostics Parity IPCs ────────────────────
-  ipcMain.handle('opes:specialty-list', (_evt, domain = 'ALL') => localDb.listSpecialtyRecords(domain));
-  ipcMain.handle('opes:specialty-upsert', (_evt, payload = {}) =>
-    localDb.upsertSpecialtyRecord(
-      payload && payload.domain,
-      (payload && payload.record) || payload || {},
-      (activeLocalStaff && activeLocalStaff.fullName) || getActiveActorId(),
-    ),
-  );
+  // Pure CDMS only — all EMR IPC handlers moved to desktop-emr-app/electron/emr-ipc-handlers.cjs (ADR-007)
 
   ipcMain.handle('opes:open-external', async (_evt, rawUrl) => {
     const candidate = String(rawUrl || '').trim();

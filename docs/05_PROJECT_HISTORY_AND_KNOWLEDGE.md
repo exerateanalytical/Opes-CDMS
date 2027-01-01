@@ -1,6 +1,6 @@
 # OPES CDMS — Project History & Institutional Knowledge Base
 
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-31
 
 > **Honesty Note on History:** Early conversation turns before context compaction were summarized, so verbatim early prompt wording is not stored here. Every milestone, decision, and metric below is verified from the preserved conversation chronology and the live repository files.
 
@@ -17,6 +17,7 @@
 | **5. Document-Governance AI Studio** | *"should we add AI features?"* → *"do it. we need them"* → *"proceed"* | Built `opes-ai-governance.ts` + `ai-governance-routes.ts` + `AiGovernancePanel.tsx` using `@google/genai` Interactions API (`gemini-helium`, `store: false`, JSON schema, human-in-the-loop only), updated white paper, wired contextual shortcuts in ROI/Referrals/Packs, enabled custom pack diff explanations, and verified all **7 live Gemini API calls** end-to-end. |
 | **6. Deep AI Integration Audit & Fixes** | *"are you sure the AI is well intergrated?"* → *"fix all of them"* | Fixed all 6 real gaps honestly identified in audit: (1) multi-tenant isolation (`evaluateTenantRecordAccess`) on AI routes, (2) PDF byte transfer from AI PII Scan → Redaction Studio, (3) stale result clearing on referral/pack switches, (4) direct `EditorAiAssistModal` inside `FormEditorWorkspace` + direct `ai-studio` route in sidebar & `Cmd/Ctrl+K` Command Palette, (5) `aiAssistEnabled` kill-switch + metadata audit parity on legacy `suggest-fields` & OCR, and (6) `aiSuggestLimiter` (30 req/min) on all POST AI routes. |
 | **7. Master Spec & Spring Boot Migration Prep** | *"write project prd, architecture, framework, specs, etc. ... and prepare to migrate backend to java springboot and PostgreSQL ... project history and project knowledge and what must be delivered and a goal and what will it mean when the project is said to be completed"* | Created complete 6-document engineering pack under `docs/` (`01` through `06`). |
+| **8. Pure CDMS Desktop Split (EMR Stripped & Moved)** | *"no no no strip all emr features from it. infact move emr to a separte desktop application. let this stay as a CDMS. No EMR Fetaures. add that and make sure you doint forget. add that to rules and specs and prd and knowledge"* | Stripped all EMR UI panels, JS logic, IPC channels, and DB metadata stores (`patients`, `cashier shifts`, `pharmacy dispensing/stock`, `lab results/LIS`, `LAN ward alerts`, `specialty records`) out of `desktop-app/` and extracted them into standalone **`desktop-emr-app/`** (`com.opeshealth.emr.desktop`). Locked the hard rule in `AGENTS.md`, PRD, Architecture, Technical Specs, Knowledge Base, and automated `verify-desktop.cjs` negative assertions. |
 
 ---
 
@@ -30,6 +31,7 @@
 | **ADR-004** | **PostgreSQL Advisory Locks for Audit & Schedulers** | Guarantees serial SHA-256 chain integrity and prevents duplicate cron runs across horizontally scaled instances without requiring Redis/Kafka. |
 | **ADR-005** | **Strict Human-in-the-Loop AI (`store: false`)** | Healthcare governance requires zero silent auto-signing/redacting/diagnosing, zero server-side prompt retention, real upstream error propagation, and metadata-only audit trails. |
 | **ADR-006** | **Strangler Fig Migration to Java 21 + Spring Boot 3.4** | Preserves the live PostgreSQL 16 schema, React PWA, and Expo mobile contracts while moving backend execution safely into enterprise Java/Spring Boot. |
+| **ADR-007** | **Zero EMR Features in OPES CDMS Desktop — Separate `desktop-emr-app/`** | Enforced hard separation after v1.2.0 desktop accidentally bundled Patients, Cashier Shifts POS, Pharmacy, Lab/LIS, and LAN Ward Alerts. CDMS stays strictly documents/forms/signatures/QR/audit/printing/LAN doc sync; EMR lives solely in standalone `desktop-emr-app/` (`com.opeshealth.emr.desktop`), guarded by `verify-desktop.cjs` and `AGENTS.md`. |
 
 ---
 

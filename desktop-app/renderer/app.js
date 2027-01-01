@@ -542,12 +542,8 @@ function formatBytes(bytes) {
 
 const PANELS = [
   'dashboard',
-  'patients',
   'forms',
   'receipts',
-  'pharmacy',
-  'lab',
-  'lanchat',
   'editor',
   'drafts',
   'reports',
@@ -575,19 +571,6 @@ function switchPanel(name) {
   }
   if (name === 'receipts') {
     if (window.OpesV110) window.OpesV110.loadReceiptsHub().catch(() => {});
-    if (window.OpesV120) window.OpesV120.loadCashierShiftsPanel().catch(() => {});
-  }
-  if (name === 'patients' && window.OpesV120) {
-    window.OpesV120.loadPatientsPanel().catch(() => {});
-  }
-  if (name === 'pharmacy' && window.OpesV120) {
-    window.OpesV120.loadPharmacyPanel().catch(() => {});
-  }
-  if (name === 'lab' && window.OpesV120) {
-    window.OpesV120.loadLabPanel().catch(() => {});
-  }
-  if (name === 'lanchat' && window.OpesV120) {
-    window.OpesV120.loadLanChatPanel().catch(() => {});
   }
   if (name === 'branding' && window.OpesV110) {
     window.OpesV110.loadBrandingPanel().catch(() => {});
@@ -632,7 +615,6 @@ function enterWorkspace(initialPanel) {
   loadTemplates($('searchInput').value, $('deptFilter').value, false, $('docTypeFilter').value).catch(() => {});
   if (window.OpesV120) {
     window.OpesV120.applyRoleSidebarFocus();
-    window.OpesV120.loadLanChatPanel().catch(() => {});
   }
   switchPanel(initialPanel || 'dashboard');
 }
@@ -3560,14 +3542,10 @@ function wireEventListeners() {
   $('sideLangEnBtn').addEventListener('click', () => handleSetLanguage('en'));
   $('sideLangFrBtn').addEventListener('click', () => handleSetLanguage('fr'));
 
-  // Sidebar navigation (all panels including v1.2.0 offline operations)
+  // Sidebar navigation (Pure CDMS panels only — EMR moved to desktop-emr-app/)
   $('tabDashboardBtn').addEventListener('click', () => switchPanel('dashboard'));
-  if ($('tabPatientsBtn')) $('tabPatientsBtn').addEventListener('click', () => switchPanel('patients'));
   $('tabFormsBtn').addEventListener('click', () => switchPanel('forms'));
   $('tabReceiptsBtn').addEventListener('click', () => switchPanel('receipts'));
-  if ($('tabPharmacyBtn')) $('tabPharmacyBtn').addEventListener('click', () => switchPanel('pharmacy'));
-  if ($('tabLabBtn')) $('tabLabBtn').addEventListener('click', () => switchPanel('lab'));
-  if ($('tabLanchatBtn')) $('tabLanchatBtn').addEventListener('click', () => switchPanel('lanchat'));
   $('tabDraftsBtn').addEventListener('click', () => switchPanel('drafts'));
   $('tabReportsBtn').addEventListener('click', () => switchPanel('reports'));
   $('tabStudioBtn').addEventListener('click', () => switchPanel('studio'));
@@ -4745,23 +4723,7 @@ async function boot() {
       window.OpesV120.init({
         getBootState: () => bootState,
         switchPanel: (name) => switchPanel(name),
-        openEditor: (code, doc, mode) => {
-          const prefill = !doc && window._opesPrefillPatient ? window._opesPrefillPatient : null;
-          if (prefill) {
-            window._opesPrefillPatient = null;
-            return openFormEditor(
-              code,
-              {
-                patient_name: prefill.fullName || '',
-                patient_mrn: prefill.mrn || '',
-                patient_dob: prefill.dateOfBirth || '',
-                formData: {},
-              },
-              mode,
-            );
-          }
-          return openFormEditor(code, doc, mode);
-        },
+        openEditor: (code, doc, mode) => openFormEditor(code, doc, mode),
         notify: (msg, kind) => showNotice($('syncBanner'), msg, kind || 'ok'),
         toast: (title, body, kind) => showToast(title, body, kind || 'ok'),
       });

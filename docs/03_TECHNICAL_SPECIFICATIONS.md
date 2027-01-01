@@ -143,3 +143,18 @@ DRAFT ──send──▶ IN_PROGRESS (Signer 1 → Signer 2 → … → Signer 
   - `canDeleteDraft`: author or `ADMIN`/`EXECUTIVE`/`PHYSICIAN`/`SURGEON` (never `REGULATORY_INSPECTOR`).
   - `canIssueAddendum`: all roles except `STAFF` and `REGULATORY_INSPECTOR`.
   - `canCloneTemplate`: all roles except `REGULATORY_INSPECTOR`.
+
+---
+
+## 9. Desktop Product Isolation Contract (Pure CDMS vs. Separate EMR App)
+
+**Hard Rule (ADR-007):** `desktop-app/` (**OPES CDMS Desktop**, `com.opescdms.desktop`) MUST contain **zero EMR features**. All EMR/clinical-operations features live exclusively inside the separate **`desktop-emr-app/`** (**OPES EMR Desktop**, `com.opeshealth.emr.desktop`) using its own isolated database (`opes-emr.sqlite`).
+
+| Boundary Check | `desktop-app/` (OPES CDMS) | `desktop-emr-app/` (OPES EMR) |
+| :--- | :--- | :--- |
+| **App ID / DB** | `com.opescdms.desktop` / `opes-cdms.sqlite` | `com.opeshealth.emr.desktop` / `opes-emr.sqlite` |
+| **UI Panels** | Dashboard, Form Library, Saved Documents, Document Editor/Preview, Receipts & Proforma *(document templates only)*, Reports, Studio, AI Governance Assist, Shared Folder, LAN & Collaboration Hub, Branding, Setup/Roles, Sync & License, Trust/Audit/Backup, About | Patients & Longitudinal Chart Timeline, Cashier Shifts POS/Z-Reports, Pharmacy Dispensing & Stock, Lab Results / LIS, LAN Ward Alerts, Specialty Clinical Records |
+| **Forbidden IPCs in CDMS** | `opes:patients-*`, `opes:pharmacy-*`, `opes:lab-*`, `opes:cashier-*`, `opes:lan-chat-*`, `opes:specialty-*`, `opes:sync-ops`, `opes:list-ops-conflicts` | Hosted exclusively in `desktop-emr-app/electron/emr-ipc-handlers.cjs` |
+| **Forbidden DB Keys in CDMS** | `offline_patients_v1`, `offline_cashier_shifts_v1`, `offline_pharmacy_inventory_v1`, `offline_pharmacy_dispensations_v1`, `offline_lab_results_v1`, `offline_lan_messages_v1`, `offline_specialty_records_v1` | Isolated in `desktop-emr-app/electron/emr-db-module.cjs` |
+| **Automated Gate** | `node desktop-app/scripts/verify-desktop.cjs` fails build if any forbidden EMR symbol/panel/IPC returns | Standalone app manifest + extraction package verified |
+

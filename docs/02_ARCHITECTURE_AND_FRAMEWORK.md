@@ -52,6 +52,8 @@
 | --- | --- | --- |
 | **Web Frontend** | React `19.0.1`, TypeScript `7.0.2`, Vite `8.3.0`, `vite-plugin-pwa`, Tailwind CSS `4.3.3`, `lucide-react`, `recharts` | Installable offline-capable SPA |
 | **Mobile App** | Expo / React Native (`expo-app/`), TypeScript, `eas.json` | 26-screen bedside companion (source built; binaries pending EAS) |
+| **CDMS Desktop App** | Electron (`desktop-app/`, `com.opescdms.desktop`), SQLite | **Pure CDMS ONLY** — forms, e-signatures, QR verify, Shared Folder, LAN document sync, Studio, Branding, Audit. **Zero EMR features allowed** (verified by `scripts/verify-desktop.cjs`). |
+| **EMR Desktop App (Separate)** | Electron (`desktop-emr-app/`, `com.opeshealth.emr.desktop`), `opes-emr.sqlite` | **Separate standalone application** holding Patient Directory/Timeline, Cashier Shifts POS, Pharmacy Dispensing/Stock, Lab Results/LIS, LAN Ward Alerts, and Specialty Clinical Records. |
 | **Current Backend** | Node.js, TypeScript (`tsx 4.21.0`), Express `4.21.2`, `ws 8.23.4`, `zod 4.6.7` | Modular monolith HTTP + WebSocket API |
 | **Database & ORM** | PostgreSQL (`pg 8.23.1`), `drizzle-orm 0.45.4`, `drizzle-kit 0.31.11` | 110 relational + JSONB tables, GIN FTS, advisory locks |
 | **Auth & Security** | `firebase-admin 14.7.0`, `firebase 13.5.1`, Node `crypto` (`Ed25519`, `AES-256-GCM`, `scrypt`, `timingSafeEqual`) | Identity, encryption, signing, TSA seals |
