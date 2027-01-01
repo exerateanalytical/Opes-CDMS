@@ -354,24 +354,45 @@
     thead.appendChild(hr);
     tbl.appendChild(thead);
     const tbody = el('tbody');
+    let pendingRestoreFile = null;
     list.forEach((s) => {
       const tr = el('tr');
-      tr.appendChild(el('td', 'mono', s.fileName));
-      tr.appendChild(el('td', 'mono', fmtDate(s.createdAt)));
-      tr.appendChild(el('td', 'mono', s.reason || 'SCHEDULED'));
+      tr.appendChild(el('td', '', s.fileName));
+      tr.appendChild(el('td', '', fmtDate(s.createdAt)));
+      const tdReason = el('td');
+      tdReason.appendChild(el('span', 'backup-trigger-tag', s.reason || 'SCHEDULED'));
+      tr.appendChild(tdReason);
       const c = s.counts || {};
       tr.appendChild(el('td', 'row-sub', `${c.documents || 0} docs`));
-      tr.appendChild(el('td', 'mono', `${Math.max(1, Math.round((s.sizeBytes || 0) / 1024))} KB`));
+      const kb = Math.max(1, Math.round((s.sizeBytes || 0) / 1024));
+      tr.appendChild(el('td', '', kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb} KB`));
       const tdAct = el('td');
-      const btn = el('button', 'btn-sm btn-sm-primary', 'One-Click Restore');
+      const btn = el('button', 'btn-sm btn-sm-primary', 'Restore');
       btn.type = 'button';
       btn.addEventListener('click', async () => {
+        if (pendingRestoreFile !== s.fileName) {
+          pendingRestoreFile = s.fileName;
+          btn.textContent = 'Confirm Restore?';
+          btn.classList.remove('btn-sm-primary');
+          btn.classList.add('btn-sm-danger');
+          setTimeout(() => {
+            if (pendingRestoreFile === s.fileName) {
+              pendingRestoreFile = null;
+              btn.textContent = 'Restore';
+              btn.classList.remove('btn-sm-danger');
+              btn.classList.add('btn-sm-primary');
+            }
+          }, 5000);
+          return;
+        }
+        pendingRestoreFile = null;
         try {
           const res = await window.opesDesktop.restoreEncryptedBackup(s.fileName);
           const rc = (res && res.restoredCounts) || {};
           if (hostApi) {
             hostApi.notify(`Restored ${s.fileName} (${rc.documents || 0} documents).`, 'ok');
           }
+          await loadEncryptedBackupsPanel();
         } catch (err) {
           if (hostApi) hostApi.notify((err && err.message) || 'Restore failed.', 'err');
         }

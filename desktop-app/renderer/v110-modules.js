@@ -1258,6 +1258,23 @@
       $('receiptsOpenStudioBtn').addEventListener('click', () => hostApi.switchPanel('studio'));
     }
 
+    // One-click Hospital Branding Color Presets
+    const presetsRow = $('brandingPresetsRow');
+    if (presetsRow) {
+      presetsRow.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-preset-primary]');
+        if (!chip) return;
+        const prim = chip.getAttribute('data-preset-primary') || '#073656';
+        const acc = chip.getAttribute('data-preset-accent') || '#0f8b9d';
+        if ($('brPrimaryColor')) $('brPrimaryColor').value = prim;
+        if ($('brPrimaryHex')) $('brPrimaryHex').value = prim;
+        if ($('brAccentColor')) $('brAccentColor').value = acc;
+        if ($('brAccentHex')) $('brAccentHex').value = acc;
+        renderBrandingPreview();
+        if (hostApi) hostApi.notify('Applied color preset (' + prim + ' / ' + acc + '). Click Save & Apply Branding to persist.', 'ok');
+      });
+    }
+
     // Hospital Branding Studio Inputs + File Uploads + Cloud Sync
     const liveIds = [
       'brHospitalName',

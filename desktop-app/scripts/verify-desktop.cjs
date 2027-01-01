@@ -797,6 +797,107 @@ async function run() {
     assert.equal((htmlCheck.match(/data-preview-receipt="/g) || []).length, 6, 'All 6 Receipt & Proforma cards must offer Preview Blank action');
     assert.ok(v110Check.includes('data-preview-receipt') && v110Check.includes('Duplicate'), 'Receipts Hub must wire Preview Blank & Duplicate actions');
 
+    // (j) v1.8.0 UNIT & SMOKE TESTS: Saved Docs bulk/sort/duplicate, Branding presets,
+    //     Document Studio pageBreakBefore & duplicate, Reports/Audit CSV exports,
+    //     Confirm-before-restore backups, and synced pure-CDMS release notes
+    for (const v18Id of [
+      'brandingPresetsRow',
+      'draftsSortSelect',
+      'draftsBulkBar',
+      'draftsSelectAllCb',
+      'draftsSelectedCount',
+      'draftsBulkExportBtn',
+      'draftsBulkFinalizeBtn',
+      'draftsBulkDeleteBtn',
+      'draftsBulkClearBtn',
+      'exportReportsCsvBtn',
+      'exportAuditCsvBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${v18Id}"`), `v1.8.0 smoke test: missing element #${v18Id}`);
+    }
+    assert.equal((htmlCheck.match(/data-preset-primary="/g) || []).length, 4, 'Branding Studio must offer 4 one-click hospital color presets');
+    assert.ok(appJsCheck.includes('function downloadCsvFile('), 'Must provide shared CSV export helper');
+    assert.ok(appJsCheck.includes('sec.pageBreakBefore = pbCb.checked'), 'Document Studio must provide per-section pageBreakBefore toggle');
+    assert.ok(appJsCheck.includes('studio-a4-break'), 'Document Studio preview must visualize explicit page breaks');
+    assert.ok(appJsCheck.includes('Duplicate section') && appJsCheck.includes('Duplicate field'), 'Document Studio must support duplicating sections and fields');
+    assert.ok(appJsCheck.includes('Duplicated ') && appJsCheck.includes('draftsBulkFinalizeBtn'), 'Saved Documents must support Duplicate & bulk finalize');
+    const v120Check = fs.readFileSync(path.join(ROOT, 'renderer', 'v120-ops.js'), 'utf8');
+    assert.ok(v120Check.includes('Confirm Restore?'), 'Encrypted backup restore must require 2-click inline confirmation');
+    const releaseYml = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'desktop-release.yml'), 'utf8');
+    assert.ok(releaseYml.includes('Pure CDMS architecture (ADR-007'), 'GitHub release notes must reflect Pure CDMS (ADR-007)');
+
+    // Unit-test CSV escaping formula used by Reports & Audit exports
+    const csvEsc = (v) => {
+      const s = String(v === null || v === undefined ? '' : v);
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    assert.equal(csvEsc('Simple'), 'Simple');
+    assert.equal(csvEsc('A, "B"'), '"A, ""B"""');
+    assert.equal(csvEsc('Line1\nLine2'), '"Line1\nLine2"');
+
+    // (k) v1.9.0 UNIT & SMOKE TESTS: Shared Folder stats/search/priority, AI presets/copy/clear,
+    //     Staff directory search/role filter/load UX, Sync license expiry banner & diagnostics,
+    //     About keyboard shortcuts, single-font Inter enforcement & package version lock (1.2.0)
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.equal(pkgJson.version, '1.2.0', 'desktop-app/package.json version must remain 1.2.0');
+
+    for (const v19Id of [
+      'sharedStatTotal',
+      'sharedStatPrint',
+      'sharedStatDirector',
+      'sharedStatReturned',
+      'sharedSearchInput',
+      'sharedPriorityFilter',
+      'aiPresetsRow',
+      'aiCopyOutputBtn',
+      'aiClearBtn',
+      'staffSearchInput',
+      'staffRoleFilter',
+      'staffMatchCount',
+      'syncExpiryBanner',
+      'syncDiagnosticsBox',
+      'copyDiagnosticsBtn',
+    ]) {
+      assert.ok(htmlCheck.includes(`id="${v19Id}"`), `v1.9.0 smoke test: missing element #${v19Id}`);
+    }
+    assert.equal((htmlCheck.match(/data-ai-preset="/g) || []).length, 4, 'AI Assist must offer 4 offline rule presets');
+    assert.ok(htmlCheck.includes('shortcuts-grid') && htmlCheck.includes('kbd-key'), 'About panel must render Keyboard Shortcuts cheat sheet');
+
+    // Enforce single-font Inter rule: zero monospace font stacks in active CSS declarations
+    const cssNoComments = cssCheck.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(!/(Consolas|Courier|Menlo|SFMono|ui-monospace|monospace)/i.test(cssNoComments), 'styles.css must contain zero monospace font stacks');
+
+    // Verify new JS helpers exist and diagnostics contain zero secrets
+    assert.ok(appJsCheck.includes('function computeLicenseExpiryInfo('), 'Missing computeLicenseExpiryInfo helper');
+    assert.ok(appJsCheck.includes('function buildDiagnosticsSnapshot('), 'Missing buildDiagnosticsSnapshot helper');
+    assert.ok(appJsCheck.includes('function filterSharedItems('), 'Missing filterSharedItems helper');
+    assert.ok(appJsCheck.includes("loadBtn.textContent = 'Load'"), 'Staff directory must provide quick Load button for PIN/role updates');
+    const diagFnMatch = appJsCheck.match(/function buildDiagnosticsSnapshot\(state\) \{[\s\S]*?\n\}/);
+    assert.ok(diagFnMatch && !/(privateKey|password|accessToken|apiKey|secret)/i.test(diagFnMatch[0]), 'Diagnostics snapshot must expose zero secrets');
+
+    // Unit-test computeLicenseExpiryInfo and filterSharedItems logic extracted from app.js
+    const vm = require('vm');
+    const expFnCode = appJsCheck.match(/function computeLicenseExpiryInfo\(license\) \{[\s\S]*?\n\}/)[0];
+    const fltFnCode = appJsCheck.match(/function filterSharedItems\(items, query, priority\) \{[\s\S]*?\n\}/)[0];
+    const sandbox = {};
+    vm.runInNewContext(`${expFnCode}\n${fltFnCode}`, sandbox);
+
+    assert.equal(sandbox.computeLicenseExpiryInfo({status: 'MISSING'}).tone, 'warn');
+    assert.equal(sandbox.computeLicenseExpiryInfo({status: 'EXPIRED', daysRemaining: 0, expiresAt: '2026-01-01T00:00:00Z'}).tone, 'danger');
+    assert.equal(sandbox.computeLicenseExpiryInfo({status: 'EXPIRING_SOON', daysRemaining: 12}).tone, 'warn');
+    assert.equal(sandbox.computeLicenseExpiryInfo({status: 'VALID', daysRemaining: 240, expiresAt: '2027-08-01T00:00:00Z'}).tone, 'ok');
+
+    const sampleShared = [
+      {filename: 'Lab-Report.pdf', from_actor: 'dr.anne', to_username: 'lab.joe', target_desk: 'LABORATORY', priority: 'STAT', note: 'Urgent CBC'},
+      {filename: 'Memo.docx', from_actor: 'dir.paul', to_username: 'sec.marie', target_desk: 'SECRETARY', priority: 'NORMAL', note: 'Print 2 copies'},
+      {filename: 'Proforma.pdf', from_actor: 'fin.kofi', to_username: 'dir.paul', target_desk: 'DIRECTOR', priority: 'URGENT', note: 'Approve budget'},
+    ];
+    assert.equal(sandbox.filterSharedItems(sampleShared, '', 'ALL').length, 3);
+    assert.equal(sandbox.filterSharedItems(sampleShared, '', 'STAT').length, 1);
+    assert.equal(sandbox.filterSharedItems(sampleShared, 'sec.marie', 'ALL').length, 1);
+    assert.equal(sandbox.filterSharedItems(sampleShared, 'budget', 'URGENT').length, 1);
+    assert.equal(sandbox.filterSharedItems(sampleShared, 'budget', 'NORMAL').length, 0);
+
     // Tamper-evident SHA-256 audit chain integrity
     const chain = db.verifyAuditChain();
     assert.equal(chain.valid, true, 'Audit SHA-256 hash chain must verify cleanly');
@@ -804,7 +905,7 @@ async function run() {
 
     db.close();
     console.log(
-      `[OPES-VERIFY] PASS PURE-CDMS (ADR-007) · v1.7.0 Smoke OK · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified · Zero EMR tokens`,
+      `[OPES-VERIFY] PASS PURE-CDMS (ADR-007) · v${pkgJson.version} Smoke+Unit OK · Engine=${stats.storageEngine} · Departments=${stats.departments} · Forms=${stats.templates} · Roles=${HOSPITAL_ROLES.length} · i18n=${htmlI18nKeys.length} EN/FR keys · AuditChain=${chain.checked} · IPC=${preloadInvokes.length} channels · DOM IDs=${jsIds.length} verified · Zero EMR tokens · Zero monospace`,
     );
   } finally {
     fs.rmSync(tmpDir, {recursive: true, force: true});

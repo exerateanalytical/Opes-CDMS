@@ -203,6 +203,48 @@ const I18N = {
     blankFormBtn: 'Blank Form',
     copyPairingCode: 'Copy Pairing Code',
     openFormForQr: 'Open Form for QR',
+    receiptsHeading: 'Receipts, Proforma Invoices & Quotations',
+    receiptsSub: 'Issue 80mm / 58mm thermal cash desk receipts, A6 vouchers, A4 proforma invoices, quotations, and patient billing statements offline',
+    refreshLedgerBtn: 'Refresh Ledger',
+    customReceiptStudioBtn: 'Custom Receipt Studio',
+    brandingHeading: 'Hospital Branding, Colors, Seal & Letterhead Studio',
+    brandingSub: 'Configure your hospital colors, crest/logo, official round seal, background watermark, letterhead layout, and default Director signature — applied 1:1 across all forms, receipts, and Web sync',
+    pullCloudBtn: 'Pull from Web Cloud',
+    pushCloudBtn: 'Push to Web Cloud',
+    saveBrandingBtn: 'Save & Apply Branding',
+    brandingColorsHeading: 'Colors, Letterhead Layout & Watermark',
+    brandingPresetsLabel: 'Quick Presets:',
+    savedOfflineDocsSub: 'Cryptographically sealed in your local database · Preview, edit, verify trust, print, share, or sync',
+    browseFormLibraryBtn: 'Browse Form Library',
+    refreshListBtn: 'Refresh List',
+    exportSelectedJsonBtn: 'Export Selected JSON',
+    markFinalizedBtn: 'Mark Finalized',
+    deleteSelectedBtn: 'Delete Selected',
+    clearSelectionBtn: 'Clear',
+    reportsSub: 'Complete catalog breakdown across all clinical reports, registers, certificates, discharges, and local workstation activity',
+    exportCsvBtn: 'Export CSV',
+    trustAuditSub: 'Ed25519 document signing identity, external signed file & QR verifier, tamper-evident SHA-256 audit log, and checksummed offline backups',
+    exportAuditCsvBtn: 'Export Audit CSV',
+    aiPresetsLabel: 'Quick Offline Rule Presets:',
+    aiPresetCompleteness: 'Pre-Sign Completeness',
+    aiPresetPii: 'PII Redaction Check',
+    aiPresetConsent: 'Consent Readability',
+    aiPresetRequired: 'Empty Required Check',
+    aiOutputHeading: 'Assistant Output & Recommendations',
+    copyOutputBtn: 'Copy Output',
+    sharedStatTotalLabel: 'Total Files',
+    sharedStatPrintLabel: 'For Printing',
+    sharedStatDirectorLabel: 'Pending Director',
+    sharedStatReturnedLabel: 'Returned / Delivered',
+    diagnosticsHeading: 'Workstation Diagnostics Summary (No Secrets)',
+    diagnosticsSub: 'Share this non-sensitive snapshot with Opes Health Systems support when troubleshooting sync or LAN issues',
+    copyDiagnosticsBtn: 'Copy Diagnostics',
+    shortcutsHeading: 'Keyboard Shortcuts Cheat Sheet',
+    shortcutsSub: 'Speed up daily clinical form editing, A4 printing, and panel navigation',
+    shortcutSave: 'Save active clinical document locally (Ed25519 signed)',
+    shortcutPrint: 'Print active A4 form, certificate, or thermal receipt',
+    shortcutEscape: 'Close active modal dialog or print preview overlay',
+    shortcutNav: 'Move across form fields, buttons, and submit dialogs',
   },
   fr: {
     tagline: 'Système de Gestion des Documents Cliniques',
@@ -391,6 +433,48 @@ const I18N = {
     blankFormBtn: 'Formulaire vierge',
     copyPairingCode: 'Copier le code',
     openFormForQr: 'Ouvrir pour QR',
+    receiptsHeading: 'Reçus, Factures Proforma & Devis',
+    receiptsSub: 'Émettez hors ligne des reçus thermiques 80mm / 58mm, coupons A6, factures proforma A4, devis et relevés de facturation',
+    refreshLedgerBtn: 'Actualiser le registre',
+    customReceiptStudioBtn: 'Studio Reçus Personnalisés',
+    brandingHeading: 'Identité, Couleurs, Cachet & En-tête de l’Hôpital',
+    brandingSub: 'Configurez couleurs, logo, cachet officiel, filigrane, mise en page d’en-tête et signature du Directeur — appliqué à l’identique sur tous les documents',
+    pullCloudBtn: 'Récupérer du Cloud',
+    pushCloudBtn: 'Envoyer vers le Cloud',
+    saveBrandingBtn: 'Enregistrer & Appliquer',
+    brandingColorsHeading: 'Couleurs, Mise en page & Filigrane',
+    brandingPresetsLabel: 'Thèmes rapides :',
+    savedOfflineDocsSub: 'Scellés cryptographiquement en local · Aperçu, édition, vérification, impression, partage ou synchronisation',
+    browseFormLibraryBtn: 'Parcourir les formulaires',
+    refreshListBtn: 'Actualiser',
+    exportSelectedJsonBtn: 'Exporter la sélection JSON',
+    markFinalizedBtn: 'Marquer Finalisé',
+    deleteSelectedBtn: 'Supprimer la sélection',
+    clearSelectionBtn: 'Effacer',
+    reportsSub: 'Répartition complète des rapports, registres, certificats, sorties et de l’activité locale du poste',
+    exportCsvBtn: 'Exporter CSV',
+    trustAuditSub: 'Identité Ed25519, vérification externe de fichiers/QR, journal d’audit SHA-256 et sauvegardes chiffrées hors ligne',
+    exportAuditCsvBtn: 'Exporter l’audit CSV',
+    aiPresetsLabel: 'Règles locales rapides :',
+    aiPresetCompleteness: 'Complétude pré-signature',
+    aiPresetPii: 'Contrôle anonymisation PII',
+    aiPresetConsent: 'Lisibilité du consentement',
+    aiPresetRequired: 'Champs requis vides',
+    aiOutputHeading: 'Sortie & Recommandations de l’assistant',
+    copyOutputBtn: 'Copier la sortie',
+    sharedStatTotalLabel: 'Total fichiers',
+    sharedStatPrintLabel: 'À imprimer',
+    sharedStatDirectorLabel: 'Attente Directeur',
+    sharedStatReturnedLabel: 'Retournés / Livrés',
+    diagnosticsHeading: 'Résumé diagnostic du poste (Sans secrets)',
+    diagnosticsSub: 'Partagez cet extrait non sensible avec le support Opes Health Systems pour le diagnostic sync ou LAN',
+    copyDiagnosticsBtn: 'Copier le diagnostic',
+    shortcutsHeading: 'Aide-mémoire des raccourcis clavier',
+    shortcutsSub: 'Accélérez l’édition des formulaires cliniques, l’impression A4 et la navigation',
+    shortcutSave: 'Enregistrer le document clinique en local (signé Ed25519)',
+    shortcutPrint: 'Imprimer le formulaire A4, certificat ou reçu thermique',
+    shortcutEscape: 'Fermer la fenêtre modale ou l’aperçu avant impression',
+    shortcutNav: 'Naviguer entre les champs, boutons et validations',
   },
 };
 
@@ -515,6 +599,127 @@ function populateRoleSelects(roles) {
       sel.value = prev;
     }
   }
+  const filterSel = $('staffRoleFilter');
+  if (filterSel) {
+    const prevFilter = filterSel.value;
+    filterSel.textContent = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '';
+    allOpt.textContent = currentLang === 'fr' ? 'Tous les rôles' : 'All Roles';
+    filterSel.appendChild(allOpt);
+    for (const r of list) {
+      const opt = document.createElement('option');
+      opt.value = r.code;
+      opt.textContent = currentLang === 'fr' ? r.labelFr || r.labelEn : r.labelEn;
+      filterSel.appendChild(opt);
+    }
+    if (prevFilter && list.some((r) => r.code === prevFilter)) {
+      filterSel.value = prevFilter;
+    }
+  }
+}
+
+function computeLicenseExpiryInfo(license) {
+  const lic = license || {};
+  const status = String(lic.status || '').toUpperCase();
+  const hasDays = typeof lic.daysRemaining === 'number' && Number.isFinite(lic.daysRemaining);
+  const days = hasDays ? lic.daysRemaining : null;
+  const expiresDate = lic.expiresAt ? String(lic.expiresAt).slice(0, 10) : '';
+  if (!status || status === 'MISSING' || status === 'NO_LICENSE' || status === 'UNLICENSED') {
+    return {
+      tone: 'warn',
+      text: 'No 1-year .opeslic license imported yet. Import a signed license file to avoid interruption after the local grace period.',
+    };
+  }
+  if (status === 'EXPIRED' || (days !== null && days <= 0)) {
+    return {
+      tone: 'danger',
+      text: 'License expired' + (expiresDate ? ' on ' + expiresDate : '') + '. Import a renewed .opeslic license file from Opes Health Systems.',
+    };
+  }
+  if (status === 'EXPIRING_SOON' || (days !== null && days <= 30)) {
+    return {
+      tone: 'warn',
+      text: 'License expires soon' + (days !== null ? ' (' + days + ' day(s) remaining)' : '') + (expiresDate ? ' · Expires ' + expiresDate : '') + '. Renew early to keep uninterrupted sync.',
+    };
+  }
+  if (status === 'VALID' || status === 'ACTIVE') {
+    return {
+      tone: 'ok',
+      text: 'License active' + (days !== null ? ' (' + days + ' days remaining)' : '') + (expiresDate ? ' · Valid through ' + expiresDate : '') + '.',
+    };
+  }
+  return {
+    tone: 'warn',
+    text: lic.message || ('License status: ' + status.replace(/_/g, ' ')),
+  };
+}
+
+function buildDiagnosticsSnapshot(state) {
+  const s = state || {};
+  const stats = s.stats || {};
+  const lan = s.lan || {};
+  const lic = s.license || {};
+  const upd = s.updates || {};
+  return {
+    app: 'OPES CDMS Desktop (Pure CDMS · ADR-007)',
+    version: upd.currentVersion || '1.2.0',
+    storageEngine: stats.storageEngine || 'Local Database',
+    templates: Number(stats.templates || 0),
+    departments: Number(stats.departments || 0),
+    savedDocuments: Number(stats.documents || 0),
+    sharedFiles: Number(stats.sharedFiles || 0),
+    licenseStatus: lic.status || 'UNKNOWN',
+    licenseDaysRemaining: typeof lic.daysRemaining === 'number' ? lic.daysRemaining : null,
+    accountVerified: Boolean(s.syncGrace && s.syncGrace.accountVerified),
+    lanEndpoint: lan.localIp && lan.syncPort ? lan.localIp + ':' + lan.syncPort : 'Inactive',
+    lanAutoSync: lan.autoSyncEnabled !== false,
+    syncEndpoint: (s.config && s.config.syncEndpoint) || '',
+    onlineConnected: Boolean(s.signedInEmail),
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+function filterSharedItems(items, query, priority) {
+  const list = Array.isArray(items) ? items : [];
+  const q = String(query || '').trim().toLowerCase();
+  const pr = String(priority || 'ALL').toUpperCase();
+  return list.filter((item) => {
+    if (pr && pr !== 'ALL' && String(item.priority || 'NORMAL').toUpperCase() !== pr) {
+      return false;
+    }
+    if (!q) return true;
+    const hay = [
+      item.filename,
+      item.from_actor,
+      item.to_username,
+      item.target_desk,
+      item.note,
+      item.instruction_type,
+      item.status,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+async function copyTextSafe(text) {
+  const str = String(text || '');
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    await navigator.clipboard.writeText(str);
+    return true;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = str;
+  ta.setAttribute('readonly', 'true');
+  ta.className = 'sr-only';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand && document.execCommand('copy');
+  document.body.removeChild(ta);
+  return Boolean(ok);
 }
 
 function applyLanguage(lang) {
@@ -922,6 +1127,16 @@ function renderStatus(state) {
 
   $('syncLicTitle').textContent = state.license.status.replace(/_/g, ' ');
   $('syncLicDesc').textContent = state.license.message;
+  const expiryBanner = $('syncExpiryBanner');
+  if (expiryBanner) {
+    const expInfo = computeLicenseExpiryInfo(state.license);
+    expiryBanner.className = 'sync-expiry-banner is-' + expInfo.tone;
+    expiryBanner.textContent = expInfo.text;
+  }
+  const diagBox = $('syncDiagnosticsBox');
+  if (diagBox) {
+    diagBox.textContent = JSON.stringify(buildDiagnosticsSnapshot(state), null, 2);
+  }
   $('syncGraceTitle').textContent = state.syncGrace.accountVerified
     ? 'Verified Account'
     : state.syncGrace.daysRemaining + ' day(s) remaining';
@@ -2534,9 +2749,49 @@ async function loadTemplates(query, deptCode, append, docType) {
   $('loadMoreFormsBtn').classList.toggle('hidden', shown >= catalogTotal);
 }
 
+const selectedDraftUids = new Set();
+let lastRenderedDraftDocs = [];
+let pendingBulkDelete = false;
+
+function downloadCsvFile(filename, headers, rows) {
+  const esc = (v) => {
+    const s = String(v === null || v === undefined ? '' : v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lines = [headers.map(esc).join(',')];
+  for (const r of rows) lines.push(r.map(esc).join(','));
+  const blob = new Blob([lines.join('\r\n')], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function updateDraftsBulkBar() {
+  const bar = $('draftsBulkBar');
+  const cnt = $('draftsSelectedCount');
+  const allCb = $('draftsSelectAllCb');
+  if (!bar || !cnt) return;
+  const visibleUids = lastRenderedDraftDocs.map((d) => d.uid).filter(Boolean);
+  for (const u of Array.from(selectedDraftUids)) {
+    if (!visibleUids.includes(u)) selectedDraftUids.delete(u);
+  }
+  const n = selectedDraftUids.size;
+  bar.classList.toggle('hidden', visibleUids.length === 0 || n === 0);
+  cnt.textContent = n + ' selected';
+  if (allCb) {
+    allCb.checked = visibleUids.length > 0 && n === visibleUids.length;
+  }
+}
+
 async function loadDrafts() {
   const allDocs = await window.opesDesktop.listLocalDocuments();
   const query = ($('draftsSearchInput') ? $('draftsSearchInput').value : '').trim().toLowerCase();
+  const sortBy = ($('draftsSortSelect') && $('draftsSortSelect').value) || 'NEWEST';
   const sharedCount = allDocs.filter((d) => Number(d.is_shared) === 1).length;
   const pendingCount = allDocs.filter(
     (d) => d.sync_state === 'PENDING' && !(Number(d.is_shared) === 1 && d.shared_permission === 'VIEW'),
@@ -2579,6 +2834,16 @@ async function loadDrafts() {
     return true;
   });
 
+  docs.sort((a, b) => {
+    if (sortBy === 'OLDEST') return String(a.updated_at || '').localeCompare(String(b.updated_at || ''));
+    if (sortBy === 'TITLE_ASC') return String(a.title || '').localeCompare(String(b.title || ''));
+    if (sortBy === 'PATIENT_ASC') return String(a.patient_name || '').localeCompare(String(b.patient_name || ''));
+    if (sortBy === 'STATUS') return String(a.status || '').localeCompare(String(b.status || ''));
+    return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
+  });
+  lastRenderedDraftDocs = docs;
+  updateDraftsBulkBar();
+
   const list = $('draftList');
   list.textContent = '';
 
@@ -2608,6 +2873,18 @@ async function loadDrafts() {
     const isReadOnlyShared = isShared && d.shared_permission === 'VIEW';
     const row = document.createElement('div');
     row.className = 'row';
+
+    const selCb = document.createElement('input');
+    selCb.type = 'checkbox';
+    selCb.className = 'doc-select-cb';
+    selCb.checked = selectedDraftUids.has(d.uid);
+    selCb.setAttribute('aria-label', 'Select ' + d.uid);
+    selCb.addEventListener('change', () => {
+      if (selCb.checked) selectedDraftUids.add(d.uid);
+      else selectedDraftUids.delete(d.uid);
+      updateDraftsBulkBar();
+    });
+    row.appendChild(selCb);
 
     const left = document.createElement('div');
     left.className = 'row-main';
@@ -2678,6 +2955,21 @@ async function loadDrafts() {
       }
     });
 
+    const dupBtn = document.createElement('button');
+    dupBtn.type = 'button';
+    dupBtn.className = 'btn-sm';
+    dupBtn.textContent = 'Duplicate';
+    dupBtn.addEventListener('click', async () => {
+      const fullDoc = await window.opesDesktop.getLocalDocument(d.uid);
+      if (!fullDoc) return;
+      await openFormEditor(
+        fullDoc.template_code,
+        {...fullDoc, uid: null, status: 'DRAFT', encounter_number: ''},
+        'edit',
+      );
+      showNotice($('syncBanner'), 'Duplicated ' + d.uid + ' into a new unsaved draft.', 'ok');
+    });
+
     const expBtn = document.createElement('button');
     expBtn.type = 'button';
     expBtn.className = 'btn-sm';
@@ -2717,6 +3009,7 @@ async function loadDrafts() {
 
     actions.appendChild(prevBtn);
     actions.appendChild(editBtn);
+    actions.appendChild(dupBtn);
     actions.appendChild(sealBtn);
     actions.appendChild(expBtn);
     actions.appendChild(delBtn);
@@ -2857,10 +3150,33 @@ async function loadSharedFolder() {
     targetDesk: sharedFilterMineOnly ? '' : filterDesk,
     toUsername: sharedFilterMineOnly ? activeUser : '',
   });
+  const allRaw = Array.isArray(rawItems) ? rawItems : [];
+  const printCount = allRaw.filter((i) => {
+    const st = String(i.status || '').toUpperCase();
+    const done = st === 'PRINTED' || st === 'PRINTED_DELIVERED' || st === 'RETURNED' || st === 'APPROVED';
+    return !done && (i.target_desk === 'PRINTING_HOUSE' || /PRINT/i.test(String(i.instruction_type || i.purpose || '')));
+  }).length;
+  const directorCount = allRaw.filter((i) => {
+    const st = String(i.status || '').toUpperCase();
+    const done = st === 'APPROVED' || st === 'RETURNED' || st === 'PRINTED_DELIVERED';
+    return !done && i.target_desk === 'DIRECTOR';
+  }).length;
+  const returnedCount = allRaw.filter((i) => {
+    const st = String(i.status || '').toUpperCase();
+    return st === 'RETURNED' || st === 'PRINTED_DELIVERED' || st === 'PRINTED' || st === 'APPROVED';
+  }).length;
+  if ($('sharedStatTotal')) $('sharedStatTotal').textContent = String(allRaw.length);
+  if ($('sharedStatPrint')) $('sharedStatPrint').textContent = String(printCount);
+  if ($('sharedStatDirector')) $('sharedStatDirector').textContent = String(directorCount);
+  if ($('sharedStatReturned')) $('sharedStatReturned').textContent = String(returnedCount);
+
   const activeRole = (bootState && bootState.activeStaff && bootState.activeStaff.role) || '';
-  const items = window.OpesV110
-    ? window.OpesV110.filterSharedItemsByTab(rawItems, activeUser, activeRole)
-    : rawItems;
+  const tabItems = window.OpesV110
+    ? window.OpesV110.filterSharedItemsByTab(allRaw, activeUser, activeRole)
+    : allRaw;
+  const qVal = $('sharedSearchInput') ? $('sharedSearchInput').value : '';
+  const pVal = $('sharedPriorityFilter') ? $('sharedPriorityFilter').value : 'ALL';
+  const items = filterSharedItems(tabItems, qVal, pVal);
   const list = $('sharedList');
   list.textContent = '';
 
@@ -2868,13 +3184,17 @@ async function loadSharedFolder() {
     const empty = document.createElement('div');
     empty.className = 'empty-box';
     const strong = document.createElement('strong');
-    strong.textContent = sharedFilterMineOnly
-      ? 'No documents currently assigned to @' + (activeUser || 'you')
-      : 'No documents in this Shared Folder view';
+    strong.textContent = qVal || pVal !== 'ALL'
+      ? 'No shared files match your search or priority filter'
+      : sharedFilterMineOnly
+        ? 'No documents currently assigned to @' + (activeUser || 'you')
+        : 'No documents in this Shared Folder view';
     const p = document.createElement('span');
-    p.textContent = sharedFilterMineOnly
-      ? 'Documents sent directly to your @username (or returned back to you) will appear here.'
-      : 'Drag & drop any PDF, Office file, spreadsheet, or image above — or click "Send to Shared Folder" inside any clinical document.';
+    p.textContent = qVal || pVal !== 'ALL'
+      ? 'Try clearing the search box or switching Priority back to All Priorities.'
+      : sharedFilterMineOnly
+        ? 'Documents sent directly to your @username (or returned back to you) will appear here.'
+        : 'Drag & drop any PDF, Office file, spreadsheet, or image above — or click "Send to Shared Folder" inside any clinical document.';
     empty.appendChild(strong);
     empty.appendChild(p);
     list.appendChild(empty);
@@ -3257,10 +3577,29 @@ async function loadStaffList() {
   populateStaffDatalist(directory);
   const wrap = $('setupStaffList');
   wrap.textContent = '';
-  if (!staff || !staff.length) {
+  const staffAll = Array.isArray(staff) ? staff : [];
+  const staffQuery = ($('staffSearchInput') ? $('staffSearchInput').value : '').trim().toLowerCase();
+  const staffRole = $('staffRoleFilter') ? $('staffRoleFilter').value : '';
+  const filteredStaff = staffAll.filter((s) => {
+    if (staffRole && s.role !== staffRole) return false;
+    if (!staffQuery) return true;
+    const hay = [s.username, s.staff_id, s.full_name, s.role, getRoleLabel(s.role)].filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(staffQuery);
+  });
+  if ($('staffMatchCount')) {
+    $('staffMatchCount').textContent = filteredStaff.length + ' of ' + staffAll.length + ' accounts';
+  }
+  if (!staffAll.length) {
     const p = document.createElement('div');
     p.className = 'row-sub';
     p.textContent = 'No local Username & PIN accounts created yet. Add any hospital role above to sign in offline.';
+    wrap.appendChild(p);
+    return;
+  }
+  if (!filteredStaff.length) {
+    const p = document.createElement('div');
+    p.className = 'row-sub';
+    p.textContent = 'No staff accounts match your search or role filter.';
     wrap.appendChild(p);
     return;
   }
@@ -3278,7 +3617,7 @@ async function loadStaffList() {
   thead.appendChild(hr);
   table.appendChild(thead);
   const tbody = document.createElement('tbody');
-  for (const s of staff) {
+  for (const s of filteredStaff) {
     const tr = document.createElement('tr');
     const c1 = document.createElement('td');
     c1.className = 'mono text-navy';
@@ -3294,6 +3633,23 @@ async function loadStaffList() {
     const act = document.createElement('div');
     act.className = 'staff-action-row';
 
+    const loadBtn = document.createElement('button');
+    loadBtn.type = 'button';
+    loadBtn.className = 'btn-sm';
+    loadBtn.textContent = 'Load';
+    loadBtn.title = 'Load account into form to update role or PIN';
+    loadBtn.addEventListener('click', () => {
+      if ($('setupStaffId')) $('setupStaffId').value = s.username || s.staff_id || '';
+      if ($('setupStaffName')) $('setupStaffName').value = s.full_name || '';
+      if ($('setupStaffRole') && s.role) $('setupStaffRole').value = s.role;
+      if ($('setupStaffPin')) {
+        $('setupStaffPin').value = '';
+        $('setupStaffPin').focus();
+      }
+      showNotice($('syncBanner'), 'Loaded @' + (s.username || s.staff_id) + ' into the form — enter a new PIN (4+) and click Add / Update Staff.', 'ok');
+    });
+    act.appendChild(loadBtn);
+
     const resetInp = document.createElement('input');
     resetInp.type = 'password';
     resetInp.placeholder = 'New PIN';
@@ -3308,6 +3664,7 @@ async function loadStaffList() {
       const nextPin = resetInp.value.trim();
       if (nextPin.length < 4) {
         showNotice($('syncBanner'), 'Enter a new PIN (4+ chars) in the box first.', 'warn');
+        resetInp.focus();
         return;
       }
       try {
@@ -3745,6 +4102,133 @@ function wireEventListeners() {
   $('draftsSearchInput').addEventListener('input', () => loadDrafts());
   $('refreshReportsBtn').addEventListener('click', () => loadReports());
   $('printReportsBtn').addEventListener('click', () => window.opesDesktop.printView({landscape: false}));
+  if ($('exportReportsCsvBtn')) {
+    $('exportReportsCsvBtn').addEventListener('click', async () => {
+      try {
+        const analytics = await window.opesDesktop.getReportsAnalytics();
+        if (!analytics) return;
+        const rows = [];
+        for (const [k, v] of Object.entries(analytics.docTypeCounts || {})) {
+          rows.push(['Catalog Document Type', k || 'FORM', Number(v || 0)]);
+        }
+        for (const [k, v] of Object.entries(analytics.localByDepartment || {})) {
+          rows.push(['Local Saved Records by Dept', k || 'GEN', Number(v || 0)]);
+        }
+        for (const [k, v] of Object.entries(analytics.localByStatus || {})) {
+          rows.push(['Local Saved Records by Status', k || 'DRAFT', Number(v || 0)]);
+        }
+        downloadCsvFile('opes-cdms-reports-' + new Date().toISOString().slice(0, 10) + '.csv', ['Section', 'Category', 'Count'], rows);
+        showNotice($('syncBanner'), 'Exported Reports & Analytics CSV summary.', 'ok');
+      } catch (err) {
+        showNotice($('syncBanner'), (err && err.message) || 'Could not export reports CSV.', 'warn');
+      }
+    });
+  }
+  if ($('draftsSortSelect')) {
+    $('draftsSortSelect').addEventListener('change', () => loadDrafts().catch(() => {}));
+  }
+  if ($('draftsSelectAllCb')) {
+    $('draftsSelectAllCb').addEventListener('change', (e) => {
+      if (e.target.checked) {
+        for (const d of lastRenderedDraftDocs) if (d.uid) selectedDraftUids.add(d.uid);
+      } else {
+        selectedDraftUids.clear();
+      }
+      loadDrafts().catch(() => {});
+    });
+  }
+  if ($('draftsBulkClearBtn')) {
+    $('draftsBulkClearBtn').addEventListener('click', () => {
+      selectedDraftUids.clear();
+      loadDrafts().catch(() => {});
+    });
+  }
+  if ($('draftsBulkExportBtn')) {
+    $('draftsBulkExportBtn').addEventListener('click', async () => {
+      const uids = Array.from(selectedDraftUids);
+      if (!uids.length) return;
+      const items = [];
+      for (const u of uids) {
+        try {
+          const doc = await window.opesDesktop.getLocalDocument(u);
+          if (doc) items.push(doc);
+        } catch {
+          // skip unreadable doc
+        }
+      }
+      const blob = new Blob([JSON.stringify({exportedAt: new Date().toISOString(), count: items.length, documents: items}, null, 2)], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'opes-cdms-selected-docs-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showNotice($('syncBanner'), 'Exported ' + items.length + ' selected document(s) as JSON.', 'ok');
+    });
+  }
+  if ($('draftsBulkFinalizeBtn')) {
+    $('draftsBulkFinalizeBtn').addEventListener('click', async () => {
+      const uids = Array.from(selectedDraftUids);
+      if (!uids.length) return;
+      let done = 0;
+      for (const u of uids) {
+        try {
+          const d = await window.opesDesktop.getLocalDocument(u);
+          if (!d || (Number(d.is_shared) === 1 && d.shared_permission === 'VIEW')) continue;
+          await window.opesDesktop.saveLocalDocument({
+            uid: d.uid,
+            templateCode: d.template_code,
+            title: d.title,
+            departmentCode: d.department_code,
+            patientName: d.patient_name || '',
+            patientMrn: d.patient_mrn || '',
+            patientDob: d.patient_dob || '',
+            encounterNumber: d.encounter_number || '',
+            status: 'FINALIZED',
+            formData: d.formData || {},
+          });
+          done += 1;
+        } catch {
+          // continue batch
+        }
+      }
+      selectedDraftUids.clear();
+      await loadDrafts();
+      showNotice($('syncBanner'), 'Marked ' + done + ' document(s) as Finalized & Ed25519-sealed.', 'ok');
+    });
+  }
+  if ($('draftsBulkDeleteBtn')) {
+    $('draftsBulkDeleteBtn').addEventListener('click', async () => {
+      const uids = Array.from(selectedDraftUids);
+      if (!uids.length) return;
+      if (!pendingBulkDelete) {
+        pendingBulkDelete = true;
+        $('draftsBulkDeleteBtn').textContent = 'Confirm Delete (' + uids.length + ')';
+        setTimeout(() => {
+          pendingBulkDelete = false;
+          if ($('draftsBulkDeleteBtn')) {
+            $('draftsBulkDeleteBtn').textContent = (I18N[currentLang] && I18N[currentLang].deleteSelectedBtn) || 'Delete Selected';
+          }
+        }, 5000);
+        return;
+      }
+      pendingBulkDelete = false;
+      for (const u of uids) {
+        try {
+          await window.opesDesktop.deleteLocalDocument(u);
+        } catch {
+          // continue batch
+        }
+      }
+      selectedDraftUids.clear();
+      const refreshed = await window.opesDesktop.getBootstrap();
+      renderStatus(refreshed);
+      await loadDrafts();
+      showNotice($('syncBanner'), 'Deleted ' + uids.length + ' selected local document(s).', 'ok');
+    });
+  }
   $('refreshPeersBtn').addEventListener('click', () => refreshPeers());
   $('refreshSharedBtn').addEventListener('click', () => loadSharedFolder());
   $('sharedFilterDesk').addEventListener('change', () => {
@@ -3755,6 +4239,12 @@ function wireEventListeners() {
     sharedFilterMineOnly = !sharedFilterMineOnly;
     loadSharedFolder();
   });
+  if ($('sharedSearchInput')) {
+    $('sharedSearchInput').addEventListener('input', () => loadSharedFolder());
+  }
+  if ($('sharedPriorityFilter')) {
+    $('sharedPriorityFilter').addEventListener('change', () => loadSharedFolder());
+  }
 
   // Shared Folder File Picker + Drag & Drop
   $('pickSharedFileBtn').addEventListener('click', async () => {
@@ -3892,8 +4382,92 @@ function wireEventListeners() {
       (findings.length ? 'Findings:\n- ' + findings.join('\n- ') : 'No local completeness or PII warnings flagged.');
   });
 
+  if ($('aiClearBtn')) {
+    $('aiClearBtn').addEventListener('click', () => {
+      $('aiDocTitleInput').value = '';
+      $('aiPromptInput').value = '';
+      if ($('aiLoadDocSelect')) $('aiLoadDocSelect').value = '';
+      $('aiOutputBox').textContent =
+        'Select a mode and submit clinical notes or open any form and click "AI Check" in the Editor toolbar.';
+    });
+  }
+
+  if ($('aiCopyOutputBtn')) {
+    $('aiCopyOutputBtn').addEventListener('click', async () => {
+      const outText = ($('aiOutputBox').textContent || '').trim();
+      if (!outText) return;
+      try {
+        await copyTextSafe(outText);
+        showNotice($('syncBanner'), 'Copied Assistant output to clipboard.', 'ok');
+      } catch (_err) {
+        showNotice($('syncBanner'), 'Could not copy output automatically.', 'warn');
+      }
+    });
+  }
+
+  if ($('aiPresetsRow')) {
+    const presetConfig = {
+      completeness: {
+        mode: 'presign-coach',
+        title: 'Pre-Sign Completeness Audit',
+        sample: 'Patient discharged in stable condition. Management plan and clinician signature attached. Date: 2026-12-31.',
+      },
+      pii: {
+        mode: 'pii-scan',
+        title: 'PII Redaction Check',
+        sample: 'Contact note: patient@example.com or +237 670 41 62 38 should be redacted before external publication.',
+      },
+      consent: {
+        mode: 'plain-language',
+        title: 'Informed Consent Readability Check',
+        sample: 'This consent explains procedure risks, benefits, alternatives, and follow-up plan in plain language. Signed and dated.',
+      },
+      required: {
+        mode: 'presign-coach',
+        title: 'Empty Required Fields Check',
+        sample: 'Chief complaint: [blank]\nDiagnosis: [blank]\nPlan: pending clinician review.',
+      },
+    };
+    $('aiPresetsRow').querySelectorAll('[data-ai-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-ai-preset');
+        const cfg = presetConfig[key];
+        if (!cfg) return;
+        $('aiModeSelect').value = cfg.mode;
+        if (!$('aiDocTitleInput').value.trim()) $('aiDocTitleInput').value = cfg.title;
+        if (!$('aiPromptInput').value.trim()) $('aiPromptInput').value = cfg.sample;
+        $('aiLocalAuditBtn').click();
+        if (key === 'required') {
+          const blanks = ($('aiPromptInput').value.match(/\[blank\]|\bTBD\b|\bN\/A\b|\b_{3,}/gi) || []).length;
+          if (blanks > 0) {
+            $('aiOutputBox').textContent += '\n- Empty/placeholder marker(s) detected: ' + blanks + ' — complete all required fields before signing.';
+          }
+        }
+      });
+    });
+  }
+
   // Audit, External Trust Verifier & Backup
   $('refreshAuditBtn').addEventListener('click', () => loadAuditTrail());
+  if ($('exportAuditCsvBtn')) {
+    $('exportAuditCsvBtn').addEventListener('click', async () => {
+      try {
+        const res = await window.opesDesktop.getAuditTrail();
+        const events = (res && res.events) || [];
+        const rows = events.map((ev) => [
+          ev.id,
+          ev.created_at || '',
+          ev.action || '',
+          ev.actor_email || '',
+          ev.entry_hash || '',
+        ]);
+        downloadCsvFile('opes-cdms-audit-' + new Date().toISOString().slice(0, 10) + '.csv', ['ID', 'Timestamp', 'Action', 'Actor', 'EntryHash'], rows);
+        showNotice($('syncBanner'), 'Exported ' + rows.length + ' audit chain event(s) to CSV.', 'ok');
+      } catch (err) {
+        showNotice($('syncBanner'), (err && err.message) || 'Could not export audit CSV.', 'warn');
+      }
+    });
+  }
   $('verifyExternalDocBtn').addEventListener('click', async () => {
     try {
       const res = await window.opesDesktop.verifyExternalSignedFile();
@@ -4362,6 +4936,25 @@ function wireEventListeners() {
       showNotice($('syncBanner'), err.message || 'Unable to save local staff account.', 'warn');
     }
   });
+
+  if ($('staffSearchInput')) {
+    $('staffSearchInput').addEventListener('input', () => loadStaffList());
+  }
+  if ($('staffRoleFilter')) {
+    $('staffRoleFilter').addEventListener('change', () => loadStaffList());
+  }
+  if ($('copyDiagnosticsBtn')) {
+    $('copyDiagnosticsBtn').addEventListener('click', async () => {
+      const text = ($('syncDiagnosticsBox') && $('syncDiagnosticsBox').textContent) || '';
+      if (!text || text === '—') return;
+      try {
+        await copyTextSafe(text);
+        showNotice($('syncBanner'), 'Copied non-secret workstation diagnostics summary to clipboard.', 'ok');
+      } catch (_err) {
+        showNotice($('syncBanner'), 'Could not copy diagnostics automatically.', 'warn');
+      }
+    });
+  }
 
   $('changeMyPinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -5243,12 +5836,18 @@ function openStudioPreview() {
   }
   sheet.appendChild(pGrid);
 
-  for (const sec of studioDraft.sections || []) {
+  (studioDraft.sections || []).forEach((sec, sIdx) => {
     const secDiv = document.createElement('div');
-    secDiv.className = 'a4-sec';
+    secDiv.className = 'a4-sec' + (sIdx > 0 && sec.pageBreakBefore ? ' print-page-break studio-a4-break' : '');
     const st = document.createElement('div');
     st.className = 'a4-sec-title';
     st.textContent = sec.title || 'Section';
+    if (sIdx > 0 && sec.pageBreakBefore) {
+      const pb = document.createElement('span');
+      pb.className = 'studio-pagebreak-badge';
+      pb.textContent = 'New Page';
+      st.appendChild(pb);
+    }
     secDiv.appendChild(st);
 
     const regularFields = (sec.fields || []).filter((f) => !isTableFieldType(f.type));
@@ -5310,7 +5909,7 @@ function openStudioPreview() {
       secDiv.appendChild(tbl);
     }
     sheet.appendChild(secDiv);
-  }
+  });
 
   const trust = document.createElement('div');
   trust.className = 'a4-trust-bar mono';
@@ -5619,6 +6218,31 @@ function renderStudioSections() {
     orderWrap.appendChild(upSecBtn);
     orderWrap.appendChild(dnSecBtn);
 
+    const pbLbl = document.createElement('label');
+    pbLbl.className = 'studio-pagebreak-label';
+    pbLbl.title = 'Start this section on a new A4 printed page';
+    const pbCb = document.createElement('input');
+    pbCb.type = 'checkbox';
+    pbCb.checked = Boolean(sec.pageBreakBefore);
+    pbCb.addEventListener('change', () => {
+      sec.pageBreakBefore = pbCb.checked;
+    });
+    pbLbl.appendChild(pbCb);
+    pbLbl.appendChild(document.createTextNode('Page break'));
+
+    const dupSecBtn = document.createElement('button');
+    dupSecBtn.type = 'button';
+    dupSecBtn.className = 'btn-sm';
+    dupSecBtn.textContent = 'Duplicate';
+    dupSecBtn.title = 'Duplicate section';
+    dupSecBtn.addEventListener('click', () => {
+      const clone = JSON.parse(JSON.stringify(sec));
+      clone.id = 'sec-' + Date.now() + '-' + Math.floor(Math.random() * 90 + 10);
+      clone.title = (clone.title || 'Section') + ' (Copy)';
+      studioDraft.sections.splice(sIdx + 1, 0, clone);
+      renderStudioSections();
+    });
+
     const delSecBtn = document.createElement('button');
     delSecBtn.type = 'button';
     delSecBtn.className = 'btn-sm btn-sm-danger';
@@ -5628,8 +6252,10 @@ function renderStudioSections() {
       renderStudioSections();
     });
     head.appendChild(secTitleInput);
+    head.appendChild(pbLbl);
     head.appendChild(orderWrap);
     head.appendChild(addFieldBtn);
+    head.appendChild(dupSecBtn);
     head.appendChild(delSecBtn);
     card.appendChild(head);
 
@@ -5738,6 +6364,19 @@ function renderStudioSections() {
       fOrder.appendChild(upF);
       fOrder.appendChild(dnF);
 
+      const dupF = document.createElement('button');
+      dupF.type = 'button';
+      dupF.className = 'btn-sm';
+      dupF.textContent = '⧉';
+      dupF.title = 'Duplicate field';
+      dupF.addEventListener('click', () => {
+        const cloneF = JSON.parse(JSON.stringify(f));
+        cloneF.key = (cloneF.key || 'field') + '_copy';
+        cloneF.label = (cloneF.label || 'Field') + ' (Copy)';
+        sec.fields.splice(fIdx + 1, 0, cloneF);
+        renderStudioSections();
+      });
+
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn-sm btn-sm-danger';
@@ -5755,6 +6394,7 @@ function renderStudioSections() {
       row.appendChild(spanSel);
       row.appendChild(reqLbl);
       row.appendChild(fOrder);
+      row.appendChild(dupF);
       row.appendChild(delBtn);
       card.appendChild(row);
     });
