@@ -4,14 +4,14 @@
   --font-display: "Inter", system-ui, -apple-system, Arial, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  /* Canonical OPES CDMS Enterprise Palette (WCAG 2.1 AA+ on #FFFFFF / #F8FAFC) */
-  --color-navy: #073656;
-  --color-navy-hover: #0B3F63;
+  /* Canonical OPES CDMS Enterprise Palette (Exact Reference Replica) */
+  --color-navy: #0C2135;
+  --color-navy-hover: #16324F;
   --color-teal-clinical: #0F6B66;
   --color-teal-clinical-hover: #0B524E;
-  --color-canvas: #FFFFFF;
-  --color-border-hairline: #DCE7F3;
-  /* Exact desktop type scale matching saintpadrepiohospital.com/login (Inter, 16px body / 14px helper / 20px section / 28px page title) */
+  --color-canvas: #F4F7FA;
+  --color-border-hairline: #E2E8F0;
+  /* Exact desktop type scale matching reference design (Inter, 16px body / 14px helper / 20px section / 28px page title) */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
   --text-sm: 0.875rem;
@@ -30,7 +30,7 @@
   html {
     font-family: var(--font-sans);
     font-size: 16px;
-    background-color: #FFFFFF;
+    background-color: #F4F7FA;
     color: #0F172A;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -65,7 +65,7 @@
   }
 
   body {
-    background-color: #FFFFFF;
+    background-color: #F4F7FA;
     font-family: var(--font-sans);
     font-size: var(--text-base);
     line-height: 1.55;
@@ -77,17 +77,17 @@
   }
 
   /*
-   * Pure Flat Clinical Design System
-   * Crisp white canvas with hairline slate borders, zero colored fields, and zero glow effects.
+   * Clean Clinical Design System (Exact Reference Palette)
+   * Cool clinical #F4F7FA canvas with pure #FFFFFF cards and crisp #E2E8F0 hairline borders.
    */
   .workspace-glass-shell,
   .public-glass-shell,
   .glass-modal-surface {
-    --color-canvas: #FFFFFF;
-    --color-slate-50: #F8FAFC;
-    --color-slate-100: #F1F5F9;
+    --color-canvas: #F4F7FA;
+    --color-slate-50: #F4F7FA;
+    --color-slate-100: #EFF3F7;
     --color-slate-200: #E2E8F0;
-    background-color: #FFFFFF;
+    background-color: #F4F7FA;
     background-image: none;
   }
 
@@ -100,22 +100,22 @@
     box-shadow: none;
   }
 
-  /* Flat crisp cards, sections, forms, sidebars, and panels */
+  /* Crisp cards, sections, forms, and panels */
   .liquid-glass-card,
-  .workspace-glass-shell :is(section, form, aside, article, header, div).bg-white[class*="border-slate-"],
-  .public-glass-shell :is(section, form, aside, article, header, div).bg-white[class*="border-slate-"],
+  .workspace-glass-shell :is(section, form, article, header, div).bg-white[class*="border-slate-"],
+  .public-glass-shell :is(section, form, article, header, div).bg-white[class*="border-slate-"],
   .workspace-glass-shell button.bg-white[class*="border-slate-"].rounded-md,
   .public-glass-shell button.bg-white[class*="border-slate-"].rounded-md,
   .glass-modal-surface :is(section, form, article, div).bg-white[class*="border-slate-"] {
     background-color: #FFFFFF;
     background-image: none;
     border-color: #E2E8F0;
-    box-shadow: none;
+    box-shadow: 0 1px 2px rgba(12, 33, 53, 0.04);
   }
 
   .public-glass-shell button.bg-white[class*="border-slate-"].rounded-md:hover,
   .workspace-glass-shell button.bg-white[class*="border-slate-"].rounded-md:hover {
-    border-color: #0F2942;
+    border-color: #0C2135;
     box-shadow: none;
   }
 
@@ -123,7 +123,7 @@
   .liquid-glass-well,
   .public-glass-shell :is(div, section, aside).bg-slate-50[class*="border-slate-"],
   .workspace-glass-shell :is(div, section, aside).bg-slate-50[class*="border-slate-"] {
-    background-color: #F8FAFC;
+    background-color: #F4F7FA;
     background-image: none;
     border-color: #E2E8F0;
     box-shadow: none;

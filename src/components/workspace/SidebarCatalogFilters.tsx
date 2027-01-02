@@ -64,10 +64,12 @@ export interface CatalogFilterProps {
 export function SidebarCatalogTriggers({
   catalog,
   collapsed = false,
+  dark = false,
   onExpandAndOpen,
 }: {
   catalog: CatalogFilterProps;
   collapsed?: boolean;
+  dark?: boolean;
   onExpandAndOpen: (panel: 'types' | 'departments') => void;
 }) {
   const ui = (s: string) => translateUiText(s, catalog.lang);
@@ -94,7 +96,7 @@ export function SidebarCatalogTriggers({
 
   if (collapsed) {
     return (
-      <div className="space-y-0.5 pt-2 border-t border-slate-100">
+      <div className={`space-y-0.5 pt-2 border-t ${dark ? 'border-white/[0.07]' : 'border-slate-100'}`}>
         <button
           type="button"
           onClick={() => onExpandAndOpen('types')}
@@ -102,17 +104,22 @@ export function SidebarCatalogTriggers({
           aria-label={ui('Document Type')}
           className={`relative w-full flex items-center justify-center p-2.5 rounded-md transition-colors cursor-pointer ${
             activeTypeLabel
-              ? 'bg-navy text-white'
-              : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+              ? dark
+                ? 'bg-[#1E3449] text-white'
+                : 'bg-navy text-white'
+              : dark
+                ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
           }`}
         >
           <FolderKanban
+            strokeWidth={1.65}
             className={`w-[18px] h-[18px] shrink-0 ${
-              activeTypeLabel ? 'text-white' : 'text-navy'
+              activeTypeLabel ? 'text-white' : dark ? 'text-[#8FA5BC]' : 'text-navy'
             }`}
           />
           {activeTypeLabel && (
-            <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-navy" />
+            <span className={`absolute top-1.5 end-1.5 w-2 h-2 rounded-full ${dark ? 'bg-white' : 'bg-navy'}`} />
           )}
         </button>
         <button
@@ -122,17 +129,22 @@ export function SidebarCatalogTriggers({
           aria-label={ui('Department')}
           className={`relative w-full flex items-center justify-center p-2.5 rounded-md transition-colors cursor-pointer ${
             activeDeptLabel
-              ? 'bg-navy text-white'
-              : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+              ? dark
+                ? 'bg-[#1E3449] text-white'
+                : 'bg-navy text-white'
+              : dark
+                ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white'
+                : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
           }`}
         >
           <Building2
+            strokeWidth={1.65}
             className={`w-[18px] h-[18px] shrink-0 ${
-              activeDeptLabel ? 'text-white' : 'text-navy'
+              activeDeptLabel ? 'text-white' : dark ? 'text-[#8FA5BC]' : 'text-navy'
             }`}
           />
           {activeDeptLabel && (
-            <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-navy" />
+            <span className={`absolute top-1.5 end-1.5 w-2 h-2 rounded-full ${dark ? 'bg-white' : 'bg-navy'}`} />
           )}
         </button>
       </div>
@@ -140,53 +152,67 @@ export function SidebarCatalogTriggers({
   }
 
   return (
-    <div className="space-y-0.5 pt-3 border-t border-slate-100">
-      <div className="px-2.5 pb-1 text-xs font-semibold text-slate-500">
+    <div className={`space-y-0.5 pt-3 border-t ${dark ? 'border-white/[0.07]' : 'border-slate-100'}`}>
+      <div className={`px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] ${dark ? 'text-[#6B849F]' : 'text-slate-500'}`}>
         {ui('Browse Library')}
       </div>
       <button
         type="button"
         onClick={() => onExpandAndOpen('types')}
-        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer ${
+        className={`w-full flex items-center gap-3 px-3 min-h-[40px] rounded-md text-[14px] font-medium transition-colors cursor-pointer ${
           activeTypeLabel
-            ? 'bg-navy/5 text-navy border border-navy/15'
-            : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+            ? dark
+              ? 'bg-[#1E3449] text-white border border-white/[0.12]'
+              : 'bg-navy/5 text-navy border border-navy/15'
+            : dark
+              ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white border border-transparent'
+              : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
         }`}
       >
-        <FolderKanban className="w-[18px] h-[18px] shrink-0 text-navy" />
+        <FolderKanban
+          strokeWidth={1.65}
+          className={`w-[18px] h-[18px] shrink-0 ${activeTypeLabel ? (dark ? 'text-white' : 'text-navy') : dark ? 'text-[#8FA5BC]' : 'text-navy'}`}
+        />
         <div className="flex-1 min-w-0 text-start">
           <div className="truncate">{ui('Document Type')}</div>
           {activeTypeLabel && (
-            <div className="text-[11px] font-semibold text-navy truncate">
+            <div className={`text-[11px] font-semibold truncate ${dark ? 'text-[#DCE6F1]' : 'text-navy'}`}>
               {activeTypeLabel}
             </div>
           )}
         </div>
-        <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 rtl:rotate-180" />
+        <ChevronRight className={`w-4 h-4 shrink-0 rtl:rotate-180 ${dark ? 'text-[#8FA5BC]' : 'text-slate-400'}`} />
       </button>
 
       <button
         type="button"
         onClick={() => onExpandAndOpen('departments')}
-        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer ${
+        className={`w-full flex items-center gap-3 px-3 min-h-[40px] rounded-md text-[14px] font-medium transition-colors cursor-pointer ${
           activeDeptLabel
-            ? 'bg-slate-100 text-navy border border-slate-200'
-            : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+            ? dark
+              ? 'bg-[#1E3449] text-white border border-white/[0.12]'
+              : 'bg-slate-100 text-navy border border-slate-200'
+            : dark
+              ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white border border-transparent'
+              : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
         }`}
       >
-        <Building2 className="w-[18px] h-[18px] shrink-0 text-navy" />
+        <Building2
+          strokeWidth={1.65}
+          className={`w-[18px] h-[18px] shrink-0 ${activeDeptLabel ? (dark ? 'text-white' : 'text-navy') : dark ? 'text-[#8FA5BC]' : 'text-navy'}`}
+        />
         <div className="flex-1 min-w-0 text-start">
           <div className="truncate">{ui('Department')}</div>
           {activeDeptLabel ? (
-            <div className="text-[11px] font-semibold text-navy truncate">
+            <div className={`text-[11px] font-semibold truncate ${dark ? 'text-[#DCE6F1]' : 'text-navy'}`}>
               {activeDeptLabel}
             </div>
           ) : null}
         </div>
-        <span className="text-xs font-mono tabular-nums text-slate-400 shrink-0">
+        <span className={`text-[11.5px] tabular-nums shrink-0 px-1.5 py-0.5 rounded ${dark ? 'bg-white/[0.07] text-[#93ABC3]' : 'font-mono text-slate-400'}`}>
           {catalog.departments.length}
         </span>
-        <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 rtl:rotate-180" />
+        <ChevronRight className={`w-4 h-4 shrink-0 rtl:rotate-180 ${dark ? 'text-[#8FA5BC]' : 'text-slate-400'}`} />
       </button>
     </div>
   );
@@ -198,9 +224,11 @@ export function SidebarCatalogTriggers({
  */
 export function SidebarCatalogDrillPanel({
   catalog,
+  dark = false,
   onAfterSelect,
 }: {
   catalog: CatalogFilterProps;
+  dark?: boolean;
   /** Optional callback (e.g. close mobile drawer after choosing a filter). */
   onAfterSelect?: () => void;
 }) {
@@ -231,12 +259,12 @@ export function SidebarCatalogDrillPanel({
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Sticky Drill-In Header */}
-      <div className="px-3 pt-3 pb-2.5 border-b border-slate-200 space-y-2.5 shrink-0">
+      <div className={`px-3 pt-3 pb-2.5 border-b space-y-2.5 shrink-0 ${dark ? 'border-white/[0.08]' : 'border-slate-200'}`}>
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => catalog.onChangePanel(null)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy hover:text-navy-hover cursor-pointer"
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${dark ? 'text-[#DCE6F1] hover:text-white' : 'text-navy hover:text-navy-hover'}`}
           >
             <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
             <span>{ui('Back to Menu')}</span>
@@ -247,7 +275,7 @@ export function SidebarCatalogDrillPanel({
               onClick={() => {
                 catalog.onResetFilters();
               }}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-clinical hover:underline cursor-pointer"
+              className={`inline-flex items-center gap-1 text-xs font-semibold hover:underline cursor-pointer ${dark ? 'text-[#93ABC3] hover:text-white' : 'text-teal-clinical'}`}
             >
               <RotateCcw className="w-3 h-3" />
               <span>{ui('Reset')}</span>
@@ -256,14 +284,18 @@ export function SidebarCatalogDrillPanel({
         </div>
 
         {/* Clean 2-tab switcher between Types & Departments */}
-        <div className="grid grid-cols-2 gap-1 p-0.5 rounded-md border border-slate-200 bg-white">
+        <div className={`grid grid-cols-2 gap-1 p-0.5 rounded-md border ${dark ? 'border-white/[0.10] bg-[#0A1D2F]' : 'border-slate-200 bg-white'}`}>
           <button
             type="button"
             onClick={() => catalog.onChangePanel('types')}
             className={`px-2 py-1.5 rounded text-xs font-semibold transition-colors truncate cursor-pointer ${
               panel === 'types'
-                ? 'bg-navy text-white'
-                : 'text-slate-600 hover:text-navy hover:bg-slate-100'
+                ? dark
+                  ? 'bg-[#1E3449] text-white'
+                  : 'bg-navy text-white'
+                : dark
+                  ? 'text-[#93ABC3] hover:text-white'
+                  : 'text-slate-600 hover:text-navy hover:bg-slate-100'
             }`}
           >
             {ui('Document Type')}
@@ -273,8 +305,12 @@ export function SidebarCatalogDrillPanel({
             onClick={() => catalog.onChangePanel('departments')}
             className={`px-2 py-1.5 rounded text-xs font-semibold transition-colors truncate cursor-pointer ${
               panel === 'departments'
-                ? 'bg-navy text-white'
-                : 'text-slate-600 hover:text-navy hover:bg-slate-100'
+                ? dark
+                  ? 'bg-[#1E3449] text-white'
+                  : 'bg-navy text-white'
+                : dark
+                  ? 'text-[#93ABC3] hover:text-white'
+                  : 'text-slate-600 hover:text-navy hover:bg-slate-100'
             }`}
           >
             {ui('Department')} ({catalog.departments.length})
@@ -283,20 +319,24 @@ export function SidebarCatalogDrillPanel({
 
         {panel === 'departments' && (
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className={`w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? 'text-[#7E97B1]' : 'text-slate-400'}`} />
             <input
               type="search"
               value={deptSearch}
               onChange={(e) => setDeptSearch(e.target.value)}
               placeholder={ui('Filter departments…')}
-              className="w-full rounded-md border border-slate-300 bg-white ps-8 pe-7 py-1.5 text-xs text-slate-900 focus:border-navy focus:outline-none"
+              className={`w-full rounded-md border ps-8 pe-7 py-1.5 text-xs focus:outline-none ${
+                dark
+                  ? 'border-white/[0.14] bg-[#0A1D2F] text-white placeholder:text-[#7E97B1] focus:border-white/30'
+                  : 'border-slate-300 bg-white text-slate-900 focus:border-navy'
+              }`}
             />
             {deptSearch && (
               <button
                 type="button"
                 onClick={() => setDeptSearch('')}
                 aria-label="Clear department search"
-                className="absolute end-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy cursor-pointer"
+                className={`absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer ${dark ? 'text-[#93ABC3] hover:text-white' : 'text-slate-400 hover:text-navy'}`}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -317,20 +357,24 @@ export function SidebarCatalogDrillPanel({
               }}
               className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-start transition-colors cursor-pointer ${
                 catalog.favoritesOnly
-                  ? 'bg-navy text-white'
-                  : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+                  ? dark
+                    ? 'bg-[#1E3449] text-white border border-white/[0.12]'
+                    : 'bg-navy text-white'
+                  : dark
+                    ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
               }`}
             >
               <Star
                 className={`w-4 h-4 shrink-0 ${
-                  catalog.favoritesOnly ? 'text-white fill-white' : 'text-amber-500'
+                  catalog.favoritesOnly ? 'text-white fill-white' : 'text-amber-400'
                 }`}
               />
               <span className="truncate flex-1">{ui('Pinned')}</span>
               {catalog.favoriteCount > 0 && (
                 <span
-                  className={`font-mono text-xs tabular-nums ${
-                    catalog.favoritesOnly ? 'text-white/80' : 'text-slate-400'
+                  className={`text-xs tabular-nums ${
+                    catalog.favoritesOnly ? 'text-white/85' : dark ? 'text-[#93ABC3]' : 'text-slate-400'
                   }`}
                 >
                   {catalog.favoriteCount}
@@ -346,21 +390,27 @@ export function SidebarCatalogDrillPanel({
               }}
               className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-start transition-colors cursor-pointer ${
                 catalog.selectedType === 'ALL' && !catalog.favoritesOnly
-                  ? 'bg-navy text-white'
-                  : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+                  ? dark
+                    ? 'bg-[#1E3449] text-white border border-white/[0.12]'
+                    : 'bg-navy text-white'
+                  : dark
+                    ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
               }`}
             >
               <AllTypesIcon
                 className={`w-4 h-4 shrink-0 ${
                   catalog.selectedType === 'ALL' && !catalog.favoritesOnly
                     ? 'text-white'
-                    : 'text-indigo-600'
+                    : dark
+                      ? 'text-[#8FA5BC]'
+                      : 'text-indigo-600'
                 }`}
               />
               <span className="truncate flex-1">{ui('All Types')}</span>
             </button>
 
-            <div className="my-1.5 border-t border-slate-100" />
+            <div className={`my-1.5 border-t ${dark ? 'border-white/[0.07]' : 'border-slate-100'}`} />
 
             {catalog.allDocTypes.map((typeCode) => {
               const active = catalog.selectedType === typeCode && !catalog.favoritesOnly;
@@ -374,14 +424,18 @@ export function SidebarCatalogDrillPanel({
                   }}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-start transition-colors cursor-pointer ${
                     active
-                      ? 'bg-navy text-white'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+                      ? dark
+                        ? 'bg-[#1E3449] text-white border border-white/[0.12]'
+                        : 'bg-navy text-white'
+                      : dark
+                        ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
                   }`}
                 >
                   <DocumentTypeIcon
                     type={typeCode}
                     className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-white' : getDocumentTypeIconColor(typeCode)
+                      active ? 'text-white' : dark ? 'text-[#8FA5BC]' : getDocumentTypeIconColor(typeCode)
                     }`}
                   />
                   <span className="truncate flex-1">
@@ -402,20 +456,24 @@ export function SidebarCatalogDrillPanel({
                 }}
                 className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-start transition-colors cursor-pointer ${
                   catalog.selectedDept === 'ALL'
-                    ? 'bg-navy text-white'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+                    ? dark
+                      ? 'bg-[#1E3449] text-white border border-white/[0.12]'
+                      : 'bg-navy text-white'
+                    : dark
+                      ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
                 }`}
               >
                 <Building2
                   className={`w-4 h-4 shrink-0 ${
-                    catalog.selectedDept === 'ALL' ? 'text-white' : 'text-slate-500'
+                    catalog.selectedDept === 'ALL' ? 'text-white' : dark ? 'text-[#8FA5BC]' : 'text-slate-500'
                   }`}
                 />
                 <span className="truncate flex-1">{ui('All Departments')}</span>
               </button>
             )}
             {filteredDepts.length === 0 ? (
-              <div className="py-8 px-3 text-center text-xs text-slate-500">
+              <div className={`py-8 px-3 text-center text-xs ${dark ? 'text-[#7E97B1]' : 'text-slate-500'}`}>
                 {ui('No matching departments.')}
               </div>
             ) : (
@@ -432,21 +490,29 @@ export function SidebarCatalogDrillPanel({
                     }}
                     className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-start transition-colors cursor-pointer ${
                       active
-                        ? 'bg-navy text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
+                        ? dark
+                          ? 'bg-[#1E3449] text-white border border-white/[0.12]'
+                          : 'bg-navy text-white'
+                        : dark
+                          ? 'text-[#B6C5D6] hover:bg-white/[0.06] hover:text-white'
+                          : 'text-slate-700 hover:bg-slate-100 hover:text-navy'
                     }`}
                   >
                     <DeptIcon
                       className={`w-4 h-4 shrink-0 ${
-                        active ? 'text-white' : getDepartmentIconColor(dept.code)
+                        active ? 'text-white' : dark ? 'text-[#8FA5BC]' : getDepartmentIconColor(dept.code)
                       }`}
                     />
                     <span className="truncate flex-1">
                       {translateDepartmentName(dept.name, catalog.lang)}
                     </span>
                     <span
-                      className={`font-mono text-xs tabular-nums shrink-0 ${
-                        active ? 'text-white/80' : 'text-slate-400'
+                      className={`text-[11px] tabular-nums shrink-0 px-1.5 py-0.5 rounded ${
+                        active
+                          ? 'bg-white/[0.14] text-white'
+                          : dark
+                            ? 'bg-white/[0.07] text-[#93ABC3]'
+                            : 'font-mono text-slate-400'
                       }`}
                     >
                       {dept.templateCount ?? 0}

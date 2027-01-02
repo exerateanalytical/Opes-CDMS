@@ -242,32 +242,36 @@ export function LoginScreen({
   const isDefaultBrand = branding.hospitalName === 'OPES CDMS' && !branding.logoDataUrl;
 
   return (
-    <div className="public-glass-shell font-sans min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-white text-[#172B4D]">
-      {/* Left Institutional Brand Panel — flat solid navy, zero glow, animating ECG pulse line */}
-      <aside className="relative hidden lg:flex lg:col-span-5 xl:col-span-6 flex-col justify-between bg-[#073656] text-white border-r border-white/15 overflow-hidden">
-        {/* Top Lockup */}
-        <div className="flex items-center justify-between gap-6 px-10 xl:px-14 pt-8 pb-5 border-b border-white/15">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            {isDefaultBrand ? (
-              <OpesBrandLockup markSize={34} inverted />
+    <div className="public-glass-shell font-sans min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F4F7FA] text-[#0F172A]">
+      {/* Left Institutional Brand Panel — exact #0C2135 blueprint grid + 3 static clinical form sheets */}
+      <aside
+        className="relative hidden lg:flex lg:col-span-6 flex-col justify-between bg-[#0C2135] text-white border-r border-[#091A2A] overflow-hidden"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)',
+          backgroundSize: '38px 38px',
+        }}
+      >
+        {/* Top Quiet Bar */}
+        <div className="flex items-center justify-between gap-6 px-11 pt-7 text-[12px] text-[#B6C5D6]/75">
+          <div className="inline-flex items-center gap-2">
+            {isOnline ? (
+              <>
+                <Wifi className="w-3.5 h-3.5 stroke-[1.75]" fill="none" aria-hidden="true" />
+                <span>Online · {totalTemplates.toLocaleString()} Forms · {totalDepartments} Departments</span>
+              </>
             ) : (
               <>
-                <HospitalSeal size={34} src={branding.logoDataUrl} alt={branding.hospitalName} />
-                <span className="font-sans text-[18px] font-bold tracking-tight text-white">
-                  {branding.hospitalName}
-                </span>
+                <WifiOff className="w-3.5 h-3.5 stroke-[1.75]" fill="none" aria-hidden="true" />
+                <span>Offline Ready · {DEFAULT_SYNC_ENDPOINT}</span>
               </>
             )}
-          </button>
+          </div>
           {onReplaySplash && (
             <button
               type="button"
               onClick={onReplaySplash}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#C3D2E0] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#B6C5D6] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 stroke-[1.75]" fill="none" />
               <span>Preview splash</span>
@@ -275,97 +279,132 @@ export function LoginScreen({
           )}
         </div>
 
-        {/* Center Editorial Value Statement + Animating ECG Pulse Line */}
-        <div className="px-10 xl:px-14 my-auto py-12 max-w-xl w-full">
-          <h2 className="font-sans text-[32px] xl:text-[38px] font-extrabold tracking-[-0.02em] text-white leading-[1.12]">
-            Clinical documentation, ready online and off the grid.
+        {/* Stacked Seal + Display Headline (Exact Reference Image 2) */}
+        <div className="px-11 pt-6 pb-4 max-w-xl w-full">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="mb-5 inline-flex items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            aria-label="Back to home"
+          >
+            {isDefaultBrand ? (
+              <OpesOfficialSeal size={58} variant="white" />
+            ) : (
+              <HospitalSeal size={58} src={branding.logoDataUrl} alt={branding.hospitalName} />
+            )}
+          </button>
+          <h2 className="font-sans text-[34px] xl:text-[40px] font-bold tracking-[-0.025em] text-white leading-[1.14]">
+            OPES CDMS — Clinical Document Management System
           </h2>
-          <p className="mt-4 text-[16px] xl:text-[18px] text-[#C3D2E0] leading-[1.55] max-w-lg">
-            Structured hospital forms, cryptographic e-signatures, QR verification, and
-            tamper-evident audit history built for continuous bedside care.
+          <p className="mt-3 text-[13px] text-[#9BB1C9]">
+            Powered by <strong className="font-semibold text-[#DCE6F1]">OPES Health Systems</strong> · {DEFAULT_SYNC_ENDPOINT}
           </p>
-
-          {/* Animating horizontal ECG pulse line (zero glow, flat crisp stroke) */}
-          <div className="mt-9 mb-7 w-full h-12 flex items-center" aria-hidden="true">
-            <svg
-              viewBox="0 0 640 48"
-              width="640"
-              height="48"
-              fill="none"
-              className="w-full h-12 block overflow-visible"
-            >
-              <path
-                d="M0 26 H178 L190 19 L200 26 H228 L237 35 L250 5 L263 43 L274 26 H308 L322 18 L336 26 H640"
-                stroke="rgba(255, 255, 255, 0.24)"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-              <path
-                className="ecg-pulse-runner"
-                d="M0 26 H178 L190 19 L200 26 H228 L237 35 L250 5 L263 43 L274 26 H308 L322 18 L336 26 H640"
-                stroke="#FFFFFF"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </svg>
-          </div>
-
-          {/* Clean unboxed metrics line (zero pills) */}
-          <dl className="grid grid-cols-3 gap-6">
-            <div>
-              <dt className="text-[13px] text-[#C3D2E0]">Clinical forms</dt>
-              <dd className="mt-1 font-sans text-[28px] font-bold text-white tabular-nums leading-tight">
-                {totalTemplates.toLocaleString()}+
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[13px] text-[#C3D2E0]">Departments</dt>
-              <dd className="mt-1 font-sans text-[28px] font-bold text-white tabular-nums leading-tight">
-                {totalDepartments}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[13px] text-[#C3D2E0]">Languages</dt>
-              <dd className="mt-1 font-sans text-[28px] font-bold text-white tabular-nums leading-tight">
-                20
-              </dd>
-            </div>
-          </dl>
         </div>
 
-        {/* Quiet Sync Endpoint & Network Footer */}
-        <div className="px-10 xl:px-14 pb-8 pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#C3D2E0]">
-          <div className="min-w-0">
-            <span>
-              Powered by <strong className="font-semibold text-white">OPES Health Systems</strong>
-            </span>
-            <span aria-hidden="true" className="mx-2 text-white/35">·</span>
-            <span className="font-mono text-white/90">{DEFAULT_SYNC_ENDPOINT}</span>
+        {/* 3 Crisp Static Pure-White A4 Clinical Form Sheets Anchored Flush to Bottom Edge */}
+        <div
+          aria-hidden="true"
+          className="grid grid-cols-[0.76fr_1.32fr_0.76fr] gap-5 items-end -mx-7 mt-4 select-none pointer-events-none"
+        >
+          {/* Left Sheet */}
+          <div className="bg-white text-[#0C2135] border border-[#D5DFE9] border-b-0 rounded-t-[3px] p-4 min-h-[290px] shadow-md">
+            <div className="flex justify-between text-[8.5px] font-semibold text-slate-500 mb-1.5">
+              <span>Clinical Form</span>
+              <span>ADM-001</span>
+            </div>
+            <div className="text-center text-[11px] font-bold tracking-wider mb-2.5">ADMISSION FORM</div>
+            <div className="grid grid-cols-2 border-t border-l border-slate-300 mb-2">
+              {['Patient Name', 'MRN', 'Date of Birth', 'Department'].map((label) => (
+                <div key={label} className="border-r border-b border-slate-300 px-1.5 pt-1 pb-2.5 text-[7.5px] font-semibold text-slate-500">
+                  {label}
+                </div>
+              ))}
+            </div>
+            <div className="bg-[#EDF2F7] border border-slate-300 px-1.5 py-1 text-[8px] font-bold mb-1.5">
+              Patient Demographics
+            </div>
+            <div className="border border-slate-200 p-1.5 space-y-2 mb-2">
+              <div className="h-px bg-slate-300" />
+              <div className="h-px bg-slate-300" />
+              <div className="h-px bg-slate-300" />
+            </div>
+            <div className="bg-[#EDF2F7] border border-slate-300 px-1.5 py-1 text-[8px] font-bold mb-1.5">
+              Signature &amp; Date
+            </div>
+            <div className="border border-slate-200 p-1.5 space-y-2">
+              <div className="h-px bg-slate-300" />
+              <div className="h-px bg-slate-300" />
+            </div>
           </div>
-          <div className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-white/90">
-            {isOnline ? (
-              <>
-                <Wifi className="w-4 h-4 stroke-[1.75] text-white/85" fill="none" aria-hidden="true" />
-                <span>Online</span>
-              </>
-            ) : (
-              <>
-                <WifiOff className="w-4 h-4 stroke-[1.75] text-white/70" fill="none" aria-hidden="true" />
-                <span>Offline</span>
-              </>
-            )}
+
+          {/* Center Hero Sheet */}
+          <div className="bg-white text-[#0C2135] border border-[#D5DFE9] border-b-0 rounded-t-[3px] p-5 min-h-[316px] shadow-md">
+            <div className="flex justify-between text-[8.5px] font-semibold text-slate-500 mb-1.5">
+              <span>OPES Clinical Standard · A4</span>
+              <span>Date: ____ / ____ / ______</span>
+            </div>
+            <div className="text-center text-[11.5px] font-bold tracking-wider mb-2.5">CLINICAL FORM</div>
+            <div className="grid grid-cols-3 border-t border-l border-slate-300 mb-1.5">
+              {['First Name', 'Last Name', 'MRN / ID'].map((label) => (
+                <div key={label} className="border-r border-b border-slate-300 px-1.5 pt-1 pb-2.5 text-[7.5px] font-semibold text-slate-500">
+                  {label}
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 border-t border-l border-slate-300 mb-2">
+              {['Department', 'Encounter No.', 'Ward / Unit', 'Campus'].map((label) => (
+                <div key={label} className="border-r border-b border-slate-300 px-1.5 pt-1 pb-2.5 text-[7.5px] font-semibold text-slate-500">
+                  {label}
+                </div>
+              ))}
+            </div>
+            <div className="bg-[#EDF2F7] border border-slate-300 px-2 py-1 text-[8.5px] font-bold mb-1.5">
+              Clinical Information
+            </div>
+            <div className="grid grid-cols-3 gap-1 border border-slate-200 p-1.5 mb-2 text-[7.5px] text-slate-600">
+              {['Primary Exam', 'Vital Signs', 'Lab Order', 'Allergies', 'Medications', 'Consent', 'Imaging', 'Nursing Note', 'Ed25519 Seal'].map((item) => (
+                <div key={item} className="flex items-center gap-1 truncate">
+                  <span className="w-2 h-2 border border-slate-400 shrink-0" />
+                  <span className="truncate">{item}</span>
+                </div>
+              ))}
+            </div>
+            <div className="bg-[#EDF2F7] border border-slate-300 px-2 py-1 text-[8.5px] font-bold mb-1.5">
+              Clinical Findings &amp; Sections
+            </div>
+            <div className="border border-slate-200 p-1.5 space-y-2">
+              <div className="h-px bg-slate-300" />
+              <div className="h-px bg-slate-300" />
+              <div className="h-px bg-slate-300" />
+            </div>
+          </div>
+
+          {/* Right Sheet */}
+          <div className="bg-white text-[#0C2135] border border-[#D5DFE9] border-b-0 rounded-t-[3px] p-4 min-h-[290px] shadow-md">
+            <div className="flex justify-between text-[8.5px] font-semibold text-slate-500 mb-1.5">
+              <span>Clinical Checklist</span>
+              <span>LAB-004</span>
+            </div>
+            {['Clinical Form Review', 'Diagnostic Orders', 'Audit & Seal'].map((sec) => (
+              <div key={sec} className="mb-2">
+                <div className="bg-[#EDF2F7] border border-slate-300 px-1.5 py-1 text-[8px] font-bold mb-1">
+                  {sec}
+                </div>
+                <div className="border border-slate-200 p-1.5 space-y-2">
+                  <div className="h-px bg-slate-300" />
+                  <div className="h-px bg-slate-300" />
+                  <div className="h-px bg-slate-300" />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </aside>
 
-      {/* Right Sign-In Column */}
-      <div className="lg:col-span-7 xl:col-span-6 flex flex-col min-h-screen bg-white">
+      {/* Right Sign-In Column — airy #F4F7FA canvas centering crisp #FFFFFF card */}
+      <div className="lg:col-span-6 flex flex-col min-h-screen bg-[#F4F7FA]">
         {/* Compact Top Bar */}
-        <header className="h-16 px-6 sm:px-10 flex items-center justify-between gap-6 border-b border-slate-100">
+        <header className="h-14 px-6 sm:px-10 flex items-center justify-between gap-6">
           <div className="flex items-center gap-3 min-w-0">
             <div className="lg:hidden">
               <button
@@ -389,7 +428,7 @@ export function LoginScreen({
               <button
                 type="button"
                 onClick={onBackHome}
-                className="hidden lg:inline-flex items-center gap-1.5 text-[14px] font-medium text-[#526174] hover:text-[#073656] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="hidden lg:inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#526174] hover:text-[#0C2135] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4 stroke-[1.75]" fill="none" />
                 <span>Back to home</span>
@@ -402,7 +441,7 @@ export function LoginScreen({
               <button
                 type="button"
                 onClick={onOpenDesktopApp}
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#073656] hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0C2135] hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Laptop className="w-4 h-4 stroke-[1.75] text-[#526174]" fill="none" />
                 <span>Desktop App</span>
@@ -412,7 +451,7 @@ export function LoginScreen({
               <button
                 type="button"
                 onClick={onBackHome}
-                className="lg:hidden inline-flex items-center gap-1.5 text-[13px] font-medium text-[#526174] hover:text-[#073656] whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden inline-flex items-center gap-1.5 text-[13px] font-medium text-[#526174] hover:text-[#0C2135] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4 stroke-[1.75]" fill="none" />
                 <span>Home</span>
@@ -421,30 +460,21 @@ export function LoginScreen({
           </div>
         </header>
 
-        {/* Centered Auth Form Container */}
-        <main className="flex-1 flex items-center justify-center px-6 sm:px-10 py-8 sm:py-12">
-          <div className="w-full max-w-[440px] space-y-6">
-            {/* Seal + Heading */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-3.5">
-                {isDefaultBrand ? (
-                  <OpesOfficialSeal size={52} />
-                ) : (
-                  <HospitalSeal size={48} src={branding.logoDataUrl} alt={`${branding.hospitalName} seal`} />
-                )}
-                <div className="text-[13px] text-[#526174]">
-                  <div className="font-semibold text-[#073656]">{branding.hospitalName}</div>
-                  <div className="mt-0.5 font-mono text-[12px] text-[#526174]">
-                    opescdms.com
-                  </div>
-                </div>
-              </div>
-
+        {/* Centered Pure-White Sign-In Card (Exact Reference Image 2) */}
+        <main className="flex-1 flex items-center justify-center px-6 sm:px-10 py-8">
+          <div className="w-full max-w-[420px] bg-white border border-[#E2E8F0] rounded-[10px] p-8 shadow-[0_2px_10px_rgba(12,33,53,0.05)] space-y-6">
+            {/* Centered Seal + Heading */}
+            <div className="flex flex-col items-center text-center space-y-3">
+              {isDefaultBrand ? (
+                <OpesOfficialSeal size={70} />
+              ) : (
+                <HospitalSeal size={70} src={branding.logoDataUrl} alt={`${branding.hospitalName} seal`} />
+              )}
               <div>
-                <h1 className="font-sans text-[28px] font-bold text-[#073656] tracking-[-0.015em] leading-[1.2]">
+                <h1 className="font-sans text-[28px] font-bold text-[#0C2135] tracking-[-0.02em] leading-[1.2]">
                   {mfaChallenge ? 'Verify your identity' : t('wsx.loginTitle')}
                 </h1>
-                <p className="mt-1.5 text-[14px] text-[#526174] leading-[1.5]">
+                <p className="mt-1.5 text-[13.5px] text-[#64748B] leading-[1.5]">
                   {mfaChallenge
                     ? `Enter the 6-digit authenticator code for ${mfaChallenge.profilePreview.displayName}.`
                     : t('wsx.loginSubtitle')}
@@ -453,7 +483,7 @@ export function LoginScreen({
             </div>
 
             {!isOnline && (
-              <div className="flex items-start gap-2.5 rounded-md border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-[13px] text-[#172B4D]">
+              <div className="flex items-start gap-2.5 rounded-md border border-slate-300 bg-[#F4F7FA] px-3.5 py-2.5 text-[13px] text-[#0F172A]">
                 <WifiOff className="w-4 h-4 shrink-0 mt-0.5 stroke-[1.75] text-[#526174]" fill="none" />
                 <span>
                   Offline mode detected. Local forms remain accessible on OPES Desktop and will sync to opescdms.com once reconnected.
@@ -474,7 +504,7 @@ export function LoginScreen({
             {mfaChallenge ? (
               <form onSubmit={(e) => void handleMfaSubmit(e)} className="space-y-4">
                 <div>
-                  <label htmlFor="login-mfa-code" className="block text-[13px] font-semibold text-[#172B4D] mb-1.5">
+                  <label htmlFor="login-mfa-code" className="block text-[13px] font-semibold text-[#334155] mb-1.5">
                     Authenticator or recovery code
                   </label>
                   <input
@@ -486,13 +516,13 @@ export function LoginScreen({
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value)}
                     placeholder="123456"
-                    className="w-full h-12 rounded-md border border-slate-300 bg-white px-3.5 text-center font-mono text-[18px] tracking-[0.25em] text-[#172B4D] tabular-nums focus:border-[#073656] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1664d4]"
+                    className="w-full h-11 rounded-md border border-[#CBD5E1] bg-white px-3.5 text-center font-mono text-[18px] tracking-[0.25em] text-[#0F172A] tabular-nums focus:border-[#0C2135] focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={signingIn}
-                  className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-md bg-[#073656] px-4 text-[15px] font-semibold text-white hover:bg-[#0B3F63] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                  className="w-full h-[46px] inline-flex items-center justify-center gap-2 rounded-md bg-[#0C2135] px-4 text-[15px] font-semibold text-white hover:bg-[#16324F] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <ShieldCheck className="w-4 h-4 stroke-[1.75]" fill="none" />
                   <span>{signingIn ? 'Verifying…' : 'Verify and sign in'}</span>
@@ -504,18 +534,18 @@ export function LoginScreen({
                     setMfaCode('');
                     setLocalError(null);
                   }}
-                  className="w-full py-1 text-[13px] font-medium text-[#526174] hover:text-[#073656] transition-colors cursor-pointer"
+                  className="w-full py-1 text-[13px] font-medium text-[#526174] hover:text-[#0C2135] transition-colors cursor-pointer"
                 >
                   Use a different account
                 </button>
               </form>
             ) : (
               <>
-                {/* Segmented Password / Ward PIN switcher — crisp flat hairline, zero glow/shadow */}
+                {/* Pill-Shaped Segmented Switcher (Exact Reference Image 2) */}
                 <div
                   role="tablist"
                   aria-label="Sign-in method"
-                  className="grid grid-cols-2 gap-1 p-1 bg-[#F3F5F7] border border-[#D9E0E7] rounded-md"
+                  className="grid grid-cols-2 gap-1 p-1 bg-[#EFF3F7] border border-[#E2E8F0] rounded-full"
                 >
                   <button
                     type="button"
@@ -525,10 +555,10 @@ export function LoginScreen({
                       setLoginMode('password');
                       setLocalError(null);
                     }}
-                    className={`h-9 rounded-[5px] inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`h-9 rounded-full inline-flex items-center justify-center gap-1.5 text-[13.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       loginMode === 'password'
-                        ? 'bg-white text-[#073656] border border-[#D9E0E7]'
-                        : 'text-[#526174] hover:text-[#073656] border border-transparent'
+                        ? 'bg-white text-[#0C2135] shadow-[0_1px_3px_rgba(12,33,53,0.10)]'
+                        : 'text-[#475569] hover:text-[#0C2135]'
                     }`}
                   >
                     <Lock className="w-3.5 h-3.5 stroke-[1.75]" fill="none" />
@@ -542,10 +572,10 @@ export function LoginScreen({
                       setLoginMode('pin');
                       setLocalError(null);
                     }}
-                    className={`h-9 rounded-[5px] inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`h-9 rounded-full inline-flex items-center justify-center gap-1.5 text-[13.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       loginMode === 'pin'
-                        ? 'bg-white text-[#073656] border border-[#D9E0E7]'
-                        : 'text-[#526174] hover:text-[#073656] border border-transparent'
+                        ? 'bg-white text-[#0C2135] shadow-[0_1px_3px_rgba(12,33,53,0.10)]'
+                        : 'text-[#475569] hover:text-[#0C2135]'
                     }`}
                   >
                     <KeyRound className="w-3.5 h-3.5 stroke-[1.75]" fill="none" />
@@ -556,7 +586,7 @@ export function LoginScreen({
                 {loginMode === 'password' ? (
                   <form onSubmit={(e) => void handlePasswordSubmit(e)} className="space-y-4">
                     <div>
-                      <label htmlFor="login-identifier" className="block text-[13px] font-semibold text-[#172B4D] mb-1.5">
+                      <label htmlFor="login-identifier" className="block text-[12.5px] font-semibold text-[#334155] mb-1.5">
                         Username, Staff ID, or email
                       </label>
                       <input
@@ -567,11 +597,11 @@ export function LoginScreen({
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         placeholder="dr.mensah or STF-104"
-                        className="w-full h-12 rounded-md border border-[#C2CCD6] bg-white px-3.5 text-[16px] text-[#172B4D] placeholder:text-[#7A8798] focus:border-[#073656] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1664d4]"
+                        className="w-full h-11 rounded-md border border-[#CBD5E1] bg-white px-3.5 text-[15px] text-[#0F172A] placeholder:text-[#7A8798] focus:border-[#0C2135] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label htmlFor="login-password" className="block text-[13px] font-semibold text-[#172B4D] mb-1.5">
+                      <label htmlFor="login-password" className="block text-[12.5px] font-semibold text-[#334155] mb-1.5">
                         Password
                       </label>
                       <div className="relative">
@@ -583,13 +613,13 @@ export function LoginScreen({
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter your password"
-                          className="w-full h-12 rounded-md border border-[#C2CCD6] bg-white pl-3.5 pr-11 text-[16px] text-[#172B4D] placeholder:text-[#7A8798] focus:border-[#073656] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1664d4]"
+                          className="w-full h-11 rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-11 text-[15px] text-[#0F172A] placeholder:text-[#7A8798] focus:border-[#0C2135] focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((prev) => !prev)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-0 top-0 h-12 w-11 inline-flex items-center justify-center text-[#526174] hover:text-[#073656] transition-colors cursor-pointer"
+                          className="absolute right-0 top-0 h-11 w-11 inline-flex items-center justify-center text-[#526174] hover:text-[#0C2135] transition-colors cursor-pointer"
                         >
                           {showPassword ? (
                             <EyeOff className="w-4 h-4 stroke-[1.75]" fill="none" />
@@ -602,7 +632,7 @@ export function LoginScreen({
                     <button
                       type="submit"
                       disabled={signingIn}
-                      className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-md bg-[#073656] px-4 text-[15px] font-semibold text-white hover:bg-[#0B3F63] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                      className="w-full h-[46px] inline-flex items-center justify-center gap-2 rounded-md bg-[#0C2135] px-4 text-[15px] font-semibold text-white hover:bg-[#16324F] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <span>{signingIn ? 'Signing in…' : t('wsx.loginSignIn')}</span>
                       <ArrowRight className="w-4 h-4 stroke-[1.75]" fill="none" />
@@ -611,7 +641,7 @@ export function LoginScreen({
                 ) : (
                   <form onSubmit={(e) => void handlePinSubmit(e)} className="space-y-4">
                     <div>
-                      <label htmlFor="login-pin-identifier" className="block text-[13px] font-semibold text-[#172B4D] mb-1.5">
+                      <label htmlFor="login-pin-identifier" className="block text-[12.5px] font-semibold text-[#334155] mb-1.5">
                         Username, Staff ID, or email
                       </label>
                       <input
@@ -622,11 +652,11 @@ export function LoginScreen({
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         placeholder="nurse.ada or STF-208"
-                        className="w-full h-12 rounded-md border border-[#C2CCD6] bg-white px-3.5 text-[16px] text-[#172B4D] placeholder:text-[#7A8798] focus:border-[#073656] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1664d4]"
+                        className="w-full h-11 rounded-md border border-[#CBD5E1] bg-white px-3.5 text-[15px] text-[#0F172A] placeholder:text-[#7A8798] focus:border-[#0C2135] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label htmlFor="login-pin" className="block text-[13px] font-semibold text-[#172B4D] mb-1.5">
+                      <label htmlFor="login-pin" className="block text-[12.5px] font-semibold text-[#334155] mb-1.5">
                         Ward PIN (4–6 digits)
                       </label>
                       <input
@@ -640,13 +670,13 @@ export function LoginScreen({
                         value={pin}
                         onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                         placeholder="••••"
-                        className="w-full h-12 rounded-md border border-[#C2CCD6] bg-white px-3.5 text-center font-mono text-[18px] tracking-[0.35em] text-[#172B4D] placeholder:text-[#7A8798] tabular-nums focus:border-[#073656] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1664d4]"
+                        className="w-full h-11 rounded-md border border-[#CBD5E1] bg-white px-3.5 text-center font-mono text-[18px] tracking-[0.35em] text-[#0F172A] placeholder:text-[#7A8798] tabular-nums focus:border-[#0C2135] focus:outline-none"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={signingIn}
-                      className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-md bg-[#073656] px-4 text-[15px] font-semibold text-white hover:bg-[#0B3F63] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                      className="w-full h-[46px] inline-flex items-center justify-center gap-2 rounded-md bg-[#0C2135] px-4 text-[15px] font-semibold text-white hover:bg-[#16324F] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <span>{signingIn ? 'Verifying PIN…' : 'Sign in with PIN'}</span>
                       <ArrowRight className="w-4 h-4 stroke-[1.75]" fill="none" />
