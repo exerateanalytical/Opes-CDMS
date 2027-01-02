@@ -264,13 +264,13 @@ export function DesktopAppView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.1'}.zip`;
+      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.2'}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
       setDownloadNote(
-        `Downloaded v${keyInfo?.desktopVersion || '1.3.1'} bundle with ${Number(tplCount).toLocaleString()} forms, IT deployment helpers, LAN peer server, and https://opescdms.com sync config.`,
+        `Downloaded v${keyInfo?.desktopVersion || '1.3.2'} bundle with ${Number(tplCount).toLocaleString()} forms, IT deployment helpers, LAN peer server, and https://opescdms.com sync config.`,
       );
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'Unable to download desktop package.');
@@ -677,7 +677,7 @@ export function DesktopAppView({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-sm font-semibold text-navy">
-                      Standalone v{keyInfo?.desktopVersion || '1.3.1'} Installers (Ready to Download)
+                      Standalone v{keyInfo?.desktopVersion || '1.3.2'} Installers (Ready to Download)
                     </div>
                     <div className="text-xs text-slate-600">
                       Self-contained hospital executables with bundled SQLite engine and all {totalTemplates.toLocaleString()} clinical forms — zero Node.js required on target PCs.
@@ -714,10 +714,10 @@ export function DesktopAppView({
                     </a>
                   ))}
                 </div>
-                <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700 space-y-1">
-                  <div className="font-semibold text-navy">Windows Defender SmartScreen &amp; Code-Signing</div>
+                <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700 space-y-1.5">
+                  <div className="font-semibold text-navy">One-Click Hospital Windows Rollout &amp; GitHub Auto-Updates</div>
                   <p className="leading-relaxed">
-                    Unsigned local builds trigger Windows SmartScreen (<span className="font-medium text-slate-900">Unknown publisher</span>). Confirm the download hash in <span className="font-mono">SHA256SUMS.txt</span>, then choose <span className="font-semibold text-navy">More info → Run anyway</span> or run <span className="font-mono">Unblock-File</span> before silent IT rollout (<span className="font-mono">/S /allusers</span>). To display a verified publisher certificate across all hospital PCs, run the bundled <span className="font-mono">deploy-helpers/sign-windows.ps1</span> helper with Microsoft Azure Trusted Signing or an Authenticode <span className="font-mono">.pfx</span> certificate.
+                    Run the bundled <span className="font-mono">deploy-helpers/install-silent-windows.ps1</span> PowerShell script to install silently for all users (<span className="font-mono">/S /allusers</span>), open LAN port <span className="font-mono">47821</span>, and keep every workstation updated automatically from GitHub Releases (<span className="font-mono">exerateanalytical/Opes-CDMS</span>). For unsigned local builds, verify the SHA-256 hash in <span className="font-mono">SHA256SUMS.txt</span> or sign with <span className="font-mono">deploy-helpers/sign-windows.ps1</span>.
                   </p>
                 </div>
               </section>
@@ -731,7 +731,7 @@ export function DesktopAppView({
                 </div>
                 <a
                   href="/api/v1/desktop/download"
-                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.1'}.zip`}
+                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.2'}.zip`}
                   className="block truncate font-mono text-xs text-teal-clinical hover:underline pt-1"
                 >
                   {directDownloadUrl}

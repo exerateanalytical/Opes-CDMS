@@ -569,6 +569,47 @@
   }
 }
 
+/* ============================================================================
+   V1.3.2 Minimal Clinical Reference Parity Across All Inner Web Panels
+   Matches exact #0C2135 / #F4F7FA / #FFFFFF / #E2E8F0 / #EBF0F5 design tokens
+   (Strictly excludes .print-sheet so clinical A4 layouts remain 1:1 faithful)
+   ============================================================================ */
+.workspace-glass-shell main table:not(.register-unified-table):not(.print-sheet table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.workspace-glass-shell main :not(.print-sheet) > table thead th,
+.workspace-glass-shell main .overflow-x-auto:not(.print-sheet *) table thead th {
+  background-color: #f4f7fa;
+  color: #1e293b;
+  font-weight: 600;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.workspace-glass-shell main :not(.print-sheet) > table thead th:first-child,
+.workspace-glass-shell main .overflow-x-auto:not(.print-sheet *) table thead th:first-child {
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+.workspace-glass-shell main :not(.print-sheet) > table thead th:last-child,
+.workspace-glass-shell main .overflow-x-auto:not(.print-sheet *) table thead th:last-child {
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+.workspace-glass-shell main :not(.print-sheet) > table tbody td,
+.workspace-glass-shell main .overflow-x-auto:not(.print-sheet *) table tbody td {
+  border-bottom: 1px solid #ebf0f5;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-glass-shell main :not(.print-sheet) > table tbody tr:last-child td,
+.workspace-glass-shell main .overflow-x-auto:not(.print-sheet *) table tbody tr:last-child td {
+  border-bottom: none;
+}
+
 /* Precision Print Stylesheet for Hospital A4 / A5 Forms */
 @media print {
   html, html[data-text-scale], body {

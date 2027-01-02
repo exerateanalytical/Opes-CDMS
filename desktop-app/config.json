@@ -1,6 +1,6 @@
 {
   "productName": "OPES CDMS Desktop",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "syncEndpoint": "https://opescdms.com",
   "apiBase": "https://opescdms.com/api/v1",
   "updatesEnabled": true,

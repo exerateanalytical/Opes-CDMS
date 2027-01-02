@@ -708,7 +708,7 @@ async function run() {
       getConfig: () => JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8')),
     });
     assert.equal(updSvc.isAutoCheckEnabled(), true, 'Auto-updates must be enabled by default');
-    assert.equal(compareSemver('1.3.1', '1.3.0'), 1, 'Semver comparison must detect newer version');
+    assert.equal(compareSemver('1.3.2', '1.3.1'), 1, 'Semver comparison must detect newer version');
     assert.equal(parseReleaseVersion('desktop-v1.4.2'), '1.4.2', 'parseReleaseVersion must extract semver from desktop-v* GitHub tags');
     assert.equal(compareSemver('desktop-v1.4.0', '1.3.0'), 1, 'compareSemver must compare desktop-v* GitHub release tags');
     const ghFeed = updSvc.getGitHubFeedConfig();
@@ -851,7 +851,7 @@ async function run() {
     //     Staff directory search/role filter/load UX, Sync license expiry banner & diagnostics,
     //     About keyboard shortcuts, single-font Inter enforcement & package version lock (1.2.0)
     const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.equal(pkgJson.version, '1.3.1', 'desktop-app/package.json version must be 1.3.1');
+    assert.equal(pkgJson.version, '1.3.2', 'desktop-app/package.json version must be 1.3.2');
 
     for (const v19Id of [
       'sharedStatTotal',
@@ -1364,7 +1364,7 @@ async function run() {
 
     // Verify README rollout guide covers shortcuts, LAN firewall ports, backups, and v1.2.0
     const readmeText = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-    assert.ok(readmeText.includes('v1.3.1'), 'README must reflect version v1.3.1');
+    assert.ok(readmeText.includes('v1.3.2'), 'README must reflect version v1.3.2');
     assert.ok(readmeText.includes('41234') && readmeText.includes('47821'), 'README must document UDP 41234 and TCP 47821 LAN ports');
     assert.ok(readmeText.includes('Keyboard Shortcuts') && readmeText.includes('Hospital IT Rollout Checklist'), 'README must include shortcuts table and rollout checklist');
 
@@ -1917,7 +1917,7 @@ async function run() {
     // (ad) v1.3.0 Hospital Deployment Readiness (RBAC, Backup Mirror, Idle Auto-Lock, Setup Checklist, Printer/VLAN Tests, Packaging)
     assert.equal(pkgJson.build.nsis.perMachine, true, 'nsis.perMachine must be true for shared hospital PCs');
     const cfgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
-    assert.equal(cfgJson.version, '1.3.1', 'config.json version must match 1.3.1');
+    assert.equal(cfgJson.version, '1.3.2', 'config.json version must match 1.3.2');
     const mainSrcAd = fs.readFileSync(path.join(ROOT, 'electron', 'main.cjs'), 'utf8');
     assert.ok(mainSrcAd.includes('function assertAdminAccess('), 'Missing assertAdminAccess RBAC guard in main.cjs');
     assert.ok(mainSrcAd.includes('opes:choose-backup-mirror-dir'), 'Missing backup mirror IPC in main.cjs');
@@ -1926,13 +1926,15 @@ async function run() {
       'setupChecklistCard', 'setupChecklistGrid', 'setupChecklistProgress', 'setupIdleTimeoutSelect',
       'setupPrintTestA4Btn', 'setupPrintTest80Btn', 'setupPrintVlanChecklistBtn',
       'backupMirrorBar', 'backupMirrorChooseBtn', 'backupMirrorClearBtn', 'dashBackupMirrorBadge',
+      'editorQuickStampBtn', 'editorTopSavePrintBtn', 'editorMoreToolsBtn', 'editorMoreToolsDrawer', 'editorFillProgressPill',
     ]) {
-      assert.ok(yHtml.includes(`id="${id}"`), `Missing v1.3.0 DOM id="${id}"`);
+      assert.ok(yHtml.includes(`id="${id}"`), `Missing v1.3.x DOM id="${id}"`);
     }
     for (const rel of [
       'HOSPITAL_DEPLOYMENT_GUIDE.md',
       'deploy-helpers/open-firewall-windows.ps1',
       'deploy-helpers/open-firewall-linux.sh',
+      'deploy-helpers/install-silent-windows.ps1',
       'deploy-helpers/preflight-check.cjs',
     ]) {
       assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing hospital deployment file: ${rel}`);

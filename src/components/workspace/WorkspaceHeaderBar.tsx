@@ -121,6 +121,19 @@ export function WorkspaceHeaderBar({
     };
   }, [quickOpen]);
 
+  useEffect(() => {
+    const onSlashSearch = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase() || '';
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || target?.isContentEditable) return;
+      e.preventDefault();
+      onOpenPalette();
+    };
+    document.addEventListener('keydown', onSlashSearch);
+    return () => document.removeEventListener('keydown', onSlashSearch);
+  }, [onOpenPalette]);
+
   return (
     <header className="no-print sticky top-0 z-30 glass-chrome border-b border-slate-200 safe-pt">
       <div className="h-[52px] md:h-14 px-2 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-4">

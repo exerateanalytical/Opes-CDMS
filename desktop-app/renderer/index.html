@@ -804,26 +804,38 @@
 
           <!-- Panel 2: Clinical Document Preview, Edit, QR Handoff, Print & Trust -->
           <div id="panelEditor" class="hidden">
-            <div class="topbar no-print">
+            <div class="topbar editor-topbar no-print">
               <div class="editor-title-block">
                 <h2 id="editorTitle">Clinical Document</h2>
                 <div class="sub" id="editorSub">—</div>
               </div>
-              <div class="toolbar-controls">
+              <div class="toolbar-controls editor-primary-bar">
                 <button type="button" id="editorBackBtn" class="btn-sm" data-i18n="backToLibrary">Back to Library</button>
                 <div class="mode-switch" role="tablist" aria-label="Document view mode">
                   <button type="button" id="modeEditBtn" class="mode-btn active" role="tab" data-i18n="editForm">Edit Form</button>
                   <button type="button" id="modePreviewBtn" class="mode-btn" role="tab" data-i18n="printPreviewA4">Print Preview A4</button>
                 </div>
                 <button type="button" id="editorPinBtn" class="btn-sm pin-star-btn" title="Pin / Unpin Favorite Form" aria-label="Pin form">☆</button>
-                <button type="button" id="editorCopyUidBtn" class="btn-sm" data-i18n="copyUidBtn" title="Copy Document UID">Copy UID</button>
+                <button type="button" id="editorQuickStampBtn" class="btn-sm" data-i18n="quickStampBtn" title="Auto-fill today’s date, time, encounter ID &amp; clinician name (Alt+D)">Auto-Stamp</button>
                 <button type="button" id="editorSaveBtn" class="btn-sm btn-sm-teal" data-i18n="saveAndSign">Save &amp; Sign</button>
-                <button type="button" id="editorMobileQrBtn" class="btn-sm btn-sm-primary" data-i18n="continueOnMobile">Continue on Mobile (QR)</button>
-                <button type="button" id="editorDirectorSignBtn" class="btn-sm btn-sm-primary" data-i18n="editorDirectorSignBtn">Director Sign &amp; Seal</button>
+                <button type="button" id="editorTopSavePrintBtn" class="btn-sm btn-sm-primary" data-i18n="saveAndPrintBtn">Save &amp; Print</button>
+                <button type="button" id="editorPrintBtn" class="btn-sm" data-i18n="printDoc">Print</button>
+                <button type="button" id="editorPdfBtn" class="btn-sm" data-i18n="exportPdf">Export PDF</button>
+                <button type="button" id="editorMoreToolsBtn" class="btn-sm" aria-expanded="false" aria-controls="editorMoreToolsDrawer" data-i18n="moreToolsBtn">More Tools ▾</button>
+              </div>
+            </div>
+
+            <div id="editorMoreToolsDrawer" class="surface-box editor-more-drawer hidden no-print" role="region" aria-label="Additional document governance, export, and layout tools">
+              <div class="editor-more-row">
+                <button type="button" id="editorCopyUidBtn" class="btn-sm" data-i18n="copyUidBtn" title="Copy Document UID">Copy UID</button>
+                <button type="button" id="editorMobileQrBtn" class="btn-sm" data-i18n="continueOnMobile">Continue on Mobile (QR)</button>
+                <button type="button" id="editorDirectorSignBtn" class="btn-sm" data-i18n="editorDirectorSignBtn">Director Sign &amp; Seal</button>
                 <button type="button" id="editorCollabToggleBtn" class="btn-sm" data-i18n="editorCollabToggleBtn">Comments &amp; History</button>
                 <button type="button" id="editorSendSharedBtn" class="btn-sm" data-i18n="sendToShared">Send to Shared Folder</button>
                 <button type="button" id="editorAiCheckBtn" class="btn-sm" data-i18n="aiCheck">AI Check</button>
                 <button type="button" id="editorVerifySealBtn" class="btn-sm" data-i18n="verifySeal">Verify Seal</button>
+              </div>
+              <div class="editor-more-row">
                 <select id="editorCopyStampSelect" class="type-select" aria-label="Document copy stamp">
                   <option value="NONE" data-i18n="stampNone">Copy Stamp: None</option>
                   <option value="ORIGINAL" data-i18n="stampOriginal">ORIGINAL</option>
@@ -840,11 +852,49 @@
                   <option value="THERMAL_80" data-i18n="paperOptThermal80">Thermal Receipt 80mm</option>
                   <option value="THERMAL_58" data-i18n="paperOptThermal58">Thermal Receipt 58mm</option>
                 </select>
-                <button type="button" id="editorPrintBtn" class="btn-sm" data-i18n="printDoc">Print</button>
-                <button type="button" id="editorPdfBtn" class="btn-sm" data-i18n="exportPdf">Export PDF</button>
-                <button type="button" id="editorXlsxBtn" class="btn-sm btn-sm-teal" data-i18n="exportExcelXlsx">Export Excel (.xlsx)</button>
+                <button type="button" id="editorXlsxBtn" class="btn-sm" data-i18n="exportExcelXlsx">Export Excel (.xlsx)</button>
                 <button type="button" id="editorCsvBtn" class="btn-sm" data-i18n="exportExcelCsv">CSV</button>
                 <button type="button" id="editorJsonBtn" class="btn-sm" data-i18n="exportJson">Export JSON</button>
+              </div>
+              <div id="editorPrintSettingsBar" class="editor-tools-strip" role="region" aria-label="Print layout preferences">
+                <label class="inline-ctrl">
+                  <span data-i18n="printDensityLabel">Density</span>
+                  <select id="editorPrintDensitySelect" class="type-select">
+                    <option value="compact" data-i18n="densityCompactOpt">Compact</option>
+                    <option value="comfortable" selected data-i18n="densityComfortableOpt">Comfortable</option>
+                    <option value="spacious" data-i18n="densitySpaciousOpt">Spacious</option>
+                  </select>
+                </label>
+                <label class="inline-ctrl">
+                  <span data-i18n="printMarginsLabel">Margins</span>
+                  <select id="editorPrintMarginsSelect" class="type-select">
+                    <option value="narrow" data-i18n="marginNarrowOpt">Narrow</option>
+                    <option value="normal" selected data-i18n="marginNormalOpt">Normal</option>
+                    <option value="wide" data-i18n="marginWideOpt">Wide</option>
+                  </select>
+                </label>
+                <label class="check-inline">
+                  <input id="editorShowHeaderCb" type="checkbox" checked />
+                  <span data-i18n="showHeaderLabel">Header</span>
+                </label>
+                <label class="check-inline">
+                  <input id="editorShowWatermarkCb" type="checkbox" checked />
+                  <span data-i18n="showWatermarkLabel">Watermark</span>
+                </label>
+                <label class="check-inline">
+                  <input id="editorShowFooterCb" type="checkbox" checked />
+                  <span data-i18n="showFooterLabel">Footer</span>
+                </label>
+              </div>
+              <div id="editorPresetsBar" class="editor-presets-bar" role="region" aria-label="Local form-fill presets">
+                <span class="kv-label" data-i18n="fillPresetsLabel">Fill Presets:</span>
+                <select id="editorPresetSelect" class="type-select" aria-label="Select local fill preset">
+                  <option value="" data-i18n="selectPresetOpt">Select preset…</option>
+                </select>
+                <button type="button" id="editorApplyPresetBtn" class="btn-sm" data-i18n="applyPresetBtn">Apply</button>
+                <input id="editorPresetNameInput" class="preset-name-input" type="text" maxlength="48" placeholder="Preset name (e.g. Pediatric Desk)" data-i18n-placeholder="presetNamePlaceholder" />
+                <button type="button" id="editorSavePresetBtn" class="btn-sm btn-sm-teal" data-i18n="savePresetBtn">Save Preset</button>
+                <button type="button" id="editorDeletePresetBtn" class="btn-sm btn-sm-danger" data-i18n="deletePresetBtn">Delete</button>
               </div>
             </div>
 
@@ -901,46 +951,6 @@
             </div>
 
             <div id="editorEditPane" class="no-print">
-              <div id="editorPrintSettingsBar" class="editor-tools-strip" role="region" aria-label="Print layout preferences">
-                <label class="inline-ctrl">
-                  <span data-i18n="printDensityLabel">Density</span>
-                  <select id="editorPrintDensitySelect" class="type-select">
-                    <option value="compact" data-i18n="densityCompactOpt">Compact</option>
-                    <option value="comfortable" selected data-i18n="densityComfortableOpt">Comfortable</option>
-                    <option value="spacious" data-i18n="densitySpaciousOpt">Spacious</option>
-                  </select>
-                </label>
-                <label class="inline-ctrl">
-                  <span data-i18n="printMarginsLabel">Margins</span>
-                  <select id="editorPrintMarginsSelect" class="type-select">
-                    <option value="narrow" data-i18n="marginNarrowOpt">Narrow</option>
-                    <option value="normal" selected data-i18n="marginNormalOpt">Normal</option>
-                    <option value="wide" data-i18n="marginWideOpt">Wide</option>
-                  </select>
-                </label>
-                <label class="check-inline">
-                  <input id="editorShowHeaderCb" type="checkbox" checked />
-                  <span data-i18n="showHeaderLabel">Header</span>
-                </label>
-                <label class="check-inline">
-                  <input id="editorShowWatermarkCb" type="checkbox" checked />
-                  <span data-i18n="showWatermarkLabel">Watermark</span>
-                </label>
-                <label class="check-inline">
-                  <input id="editorShowFooterCb" type="checkbox" checked />
-                  <span data-i18n="showFooterLabel">Footer</span>
-                </label>
-              </div>
-              <div id="editorPresetsBar" class="editor-presets-bar" role="region" aria-label="Local form-fill presets">
-                <span class="kv-label" data-i18n="fillPresetsLabel">Fill Presets:</span>
-                <select id="editorPresetSelect" class="type-select" aria-label="Select local fill preset">
-                  <option value="" data-i18n="selectPresetOpt">Select preset…</option>
-                </select>
-                <button type="button" id="editorApplyPresetBtn" class="btn-sm" data-i18n="applyPresetBtn">Apply</button>
-                <input id="editorPresetNameInput" class="preset-name-input" type="text" maxlength="48" placeholder="Preset name (e.g. Pediatric Desk)" data-i18n-placeholder="presetNamePlaceholder" />
-                <button type="button" id="editorSavePresetBtn" class="btn-sm btn-sm-teal" data-i18n="savePresetBtn">Save Preset</button>
-                <button type="button" id="editorDeletePresetBtn" class="btn-sm btn-sm-danger" data-i18n="deletePresetBtn">Delete</button>
-              </div>
               <div id="editorColorLegend"></div>
               <div class="paper-stage">
                 <article id="editorPaperSheet" class="paper-sheet">
@@ -994,6 +1004,7 @@
               <div class="editor-footer-bar">
                 <div class="editor-footer-status">
                   <span id="editorAutosavePill" class="status-tag" data-i18n="autosaveSaved">Saved locally</span>
+                  <span id="editorFillProgressPill" class="status-tag editor-progress-pill">0 / 0 fields</span>
                   <button type="button" id="editorValidationBadge" class="editor-val-badge is-warn">Checking required fields…</button>
                   <span class="row-sub" id="editorSaveHint">
                     Changes are sealed with Ed25519 and saved directly to your local offline database.

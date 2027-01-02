@@ -9055,6 +9055,326 @@ table.data-table tbody tr:hover td {
   }
 }
 
+/* ============================================================================
+   V1.3.2 COMPLETE INNER-PANEL MINIMAL REFERENCE PARITY & WORKFLOW SPEED
+   Applies exact #0C2135 / #F4F7FA / #FFFFFF / #E2E8F0 / #EBF0F5 aesthetic
+   across ALL inner panels (Forms, Editor, Drafts, Receipts, Reports, Studio,
+   AI Assist, Shared Folder, LAN, Branding, Setup, Sync, Audit, About, Modals)
+   ============================================================================ */
+
+/* Summary Strips on Inner Panels -> Exact 4-Card Centered White KPI Style */
+.summary-strip {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+  gap: 16px !important;
+  margin: 0 0 20px 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.summary-cell {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 20px 18px !important;
+  box-shadow: 0 1px 2px rgba(12, 33, 53, 0.04) !important;
+  display: flex !important;
+  flex-direction: column-reverse !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 4px !important;
+}
+
+.summary-v {
+  font-size: 28px !important;
+  font-weight: 700 !important;
+  color: #0c2135 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.summary-k {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #475569 !important;
+}
+
+/* Form Library & Drafts Clean White Rows */
+.doc-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.doc-list .row {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 14px 18px !important;
+  box-shadow: 0 1px 2px rgba(12, 33, 53, 0.03) !important;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.doc-list .row:hover {
+  border-color: #0c2135 !important;
+  background: #ffffff !important;
+}
+
+.doc-list .row-title {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: #0c2135 !important;
+}
+
+/* Forms Quick Chips & Pinned Strip */
+.forms-quick-chips,
+.forms-pins-strip {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 10px 14px !important;
+  margin-bottom: 14px !important;
+  box-shadow: 0 1px 2px rgba(12, 33, 53, 0.03) !important;
+}
+
+.chip-btn {
+  height: 32px !important;
+  border-radius: 6px !important;
+  border: 1px solid #d9e2ec !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.chip-btn:hover {
+  border-color: #0c2135 !important;
+  color: #0c2135 !important;
+  background: #f4f7fa !important;
+}
+
+/* Streamlined Editor Header, Collapsible More Tools Drawer & Sticky Footer */
+.editor-topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  flex-wrap: wrap !important;
+  margin-bottom: 14px !important;
+}
+
+.editor-primary-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+.mode-switch {
+  background: #e9eff5 !important;
+  border: 1px solid #d9e2ec !important;
+  border-radius: 6px !important;
+  padding: 3px !important;
+  height: 38px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+}
+
+.mode-btn {
+  height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 4px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.mode-btn.active {
+  background: #0c2135 !important;
+  color: #ffffff !important;
+}
+
+.editor-more-drawer {
+  padding: 16px 18px !important;
+  margin-bottom: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+.editor-more-drawer.hidden {
+  display: none !important;
+}
+
+.editor-more-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.editor-more-drawer .editor-tools-strip,
+.editor-more-drawer .editor-presets-bar {
+  margin: 0 !important;
+  padding: 10px 0 0 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid #ebf0f5 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.editor-footer-bar {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 15 !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 12px 18px !important;
+  margin-top: 18px !important;
+  box-shadow: 0 1px 3px rgba(12, 33, 53, 0.06) !important;
+}
+
+.editor-progress-pill {
+  background: #f4f7fa !important;
+  border: 1px solid #d9e2ec !important;
+  color: #0c2135 !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Inner Panel Cards: Receipts, Reports, Studio, AI, Shared, LAN, Branding, Setup, Sync, Audit, About */
+.receipt-card,
+.shared-card,
+.lan-card,
+.lan-peer-card,
+.studio-card,
+.audit-card,
+.sync-card,
+.brand-card,
+.setup-card,
+.about-card,
+.report-card,
+.draft-card,
+.ai-card,
+.checklist-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 2px rgba(12, 33, 53, 0.04) !important;
+}
+
+/* Clean Minimal Modals & Quick Command Palette */
+.modal-card,
+.palette-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 16px rgba(12, 33, 53, 0.14) !important;
+  color: #0c2135 !important;
+}
+
+.modal-header,
+.palette-head {
+  border-bottom: 1px solid #ebf0f5 !important;
+}
+
+.status-tag {
+  background: #f4f7fa !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #1e293b !important;
+  border-radius: 5px !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+}
+
+.btn-sm-teal {
+  background: #ffffff !important;
+  border: 1px solid #0c2135 !important;
+  color: #0c2135 !important;
+  font-weight: 600 !important;
+}
+
+.btn-sm-teal:hover {
+  background: #f4f7fa !important;
+  border-color: #0c2135 !important;
+  color: #0c2135 !important;
+}
+
+.btn-sm-danger {
+  background: #ffffff !important;
+  border: 1px solid #fca5a5 !important;
+  color: #b91c1c !important;
+}
+
+.btn-sm-danger:hover {
+  background: #fef2f2 !important;
+  border-color: #ef4444 !important;
+  color: #991b1b !important;
+}
+
+/* Unified Inputs Across All Inner Panels */
+.main-scroll input[type='text'],
+.main-scroll input[type='search'],
+.main-scroll input[type='email'],
+.main-scroll input[type='url'],
+.main-scroll input[type='password'],
+.main-scroll input[type='number'],
+.main-scroll input[type='date'],
+.main-scroll input[type='time'],
+.main-scroll select,
+.main-scroll textarea {
+  border: 1px solid #d9e2ec;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-ui);
+}
+
+.main-scroll input:focus,
+.main-scroll select:focus,
+.main-scroll textarea:focus {
+  border-color: #0c2135;
+  outline: none;
+}
+
+/* Clean Pagination & Alert Surfaces */
+.pagination-bar {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 12px 16px !important;
+  margin-top: 14px !important;
+}
+
+.alert {
+  border-radius: 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.alert.warn {
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+}
+
+.alert.info {
+  background: #f4f7fa !important;
+  border-color: #cbd5e1 !important;
+  color: #0c2135 !important;
+}
+
+
 
 
 

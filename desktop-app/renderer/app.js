@@ -653,6 +653,12 @@ const I18N = {
     dashOpenAuditBtn: 'Trust & Backup',
     reseedFormsBtn: 'Restore Bundled Forms',
     loadMoreFormsBtn: 'Load More Forms',
+    quickStampBtn: 'Auto-Stamp',
+    moreToolsBtn: 'More Tools ▾',
+    moreToolsHideBtn: 'Hide Tools ▴',
+    printBlankQuickBtn: 'Print Blank',
+    toastQuickStamped: 'Stamped {count} field(s) with today’s date, time & clinician details',
+    toastQuickStampNone: 'All date, time, and clinician fields are already filled',
     editorDirectorSignBtn: 'Director Sign & Seal',
     editorCollabToggleBtn: 'Comments & History',
     dashBackupNoneMsg: 'No offline backup recorded yet on this workstation. Create a backup to protect local records.',
@@ -1495,6 +1501,12 @@ const I18N = {
     dashOpenAuditBtn: 'Confiance & Sauvegarde',
     reseedFormsBtn: 'Restaurer formulaires',
     loadMoreFormsBtn: 'Charger plus',
+    quickStampBtn: 'Horodater',
+    moreToolsBtn: 'Plus d’outils ▾',
+    moreToolsHideBtn: 'Masquer outils ▴',
+    printBlankQuickBtn: 'Imprimer vierge',
+    toastQuickStamped: '{count} champ(s) complété(s) avec date, heure et clinicien',
+    toastQuickStampNone: 'Tous les champs date, heure et clinicien sont déjà remplis',
     editorDirectorSignBtn: 'Signature Directeur',
     editorCollabToggleBtn: 'Commentaires & Hist.',
     dashBackupNoneMsg: 'Aucune sauvegarde hors ligne enregistrée sur ce poste. Créez une sauvegarde pour protéger vos dossiers.',
@@ -3234,10 +3246,34 @@ async function printAuditVerificationReport() {
 function refreshEditorValidationBadge(showJumpChips) {
   const badge = $('editorValidationBadge');
   const jumpList = $('editorMissingJumpList');
+  const progressPill = $('editorFillProgressPill');
   if (!badge || !activeEditor) return;
-  const tplWithSections = {
-    sections: getFormSections(activeEditor.template),
-  };
+  const sections = getFormSections(activeEditor.template);
+  const tplWithSections = {sections};
+  if (progressPill) {
+    let totalFields = 0;
+    let filledFields = 0;
+    const headerVals = [
+      $('edPatientName') ? $('edPatientName').value.trim() : '',
+      $('edPatientMrn') ? $('edPatientMrn').value.trim() : '',
+      $('edPatientDob') ? $('edPatientDob').value.trim() : '',
+      $('edEncounter') ? $('edEncounter').value.trim() : '',
+    ];
+    totalFields += headerVals.length;
+    filledFields += headerVals.filter(Boolean).length;
+    for (const sec of sections) {
+      for (const f of (sec && sec.fields) || []) {
+        if (!f || !f.key || f.type === 'section_note' || f.type === 'divider') continue;
+        totalFields += 1;
+        const v = activeEditor.formData ? activeEditor.formData[f.key] : '';
+        if (Array.isArray(v) ? v.length > 0 : typeof v === 'boolean' ? v : String(v ?? '').trim().length > 0) {
+          filledFields += 1;
+        }
+      }
+    }
+    const pct = totalFields > 0 ? Math.round((filledFields / totalFields) * 100) : 0;
+    progressPill.textContent = filledFields + ' / ' + totalFields + ' (' + pct + '%)';
+  }
   const summary = computeEditorValidationSummary(tplWithSections, activeEditor.formData, {
     patientName: $('edPatientName') ? $('edPatientName').value : '',
     patientMrn: $('edPatientMrn') ? $('edPatientMrn').value : '',
@@ -3276,6 +3312,67 @@ function refreshEditorValidationBadge(showJumpChips) {
       jumpList.classList.remove('hidden');
     }
   }
+}
+
+function quickStampActiveForm() {
+  if (!activeEditor || !activeEditor.template) return 0;
+  const now = new Date();
+  const isoDate = now.toISOString().slice(0, 10);
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const timeStr = hh + ':' + mm;
+  const staff = bootState && bootState.activeStaff;
+  const staffName =
+    (staff && (staff.fullName || staff.full_name || staff.username || staff.staffId)) ||
+    (bootState && bootState.signedInEmail) ||
+    'Attending Clinician';
+  const staffRole = (staff && staff.role) || '';
+  let stamped = 0;
+
+  // Stamp Visit / Encounter No. if empty
+  const encInput = $('edEncounter');
+  if (encInput && !encInput.disabled && !encInput.value.trim()) {
+    const suffix = String(Math.floor(1000 + Math.random() * 9000));
+    encInput.value = 'ENC-' + isoDate.replace(/-/g, '') + '-' + suffix;
+    stamped += 1;
+  }
+
+  const sections = getFormSections(activeEditor.template);
+  for (const sec of sections) {
+    for (const f of (sec && sec.fields) || []) {
+      if (!f || !f.key) continue;
+      const curVal = activeEditor.formData ? activeEditor.formData[f.key] : '';
+      if (curVal !== undefined && curVal !== null && String(curVal).trim() !== '') continue;
+      const k = String(f.key + ' ' + (f.label || '')).toLowerCase();
+      let nextVal = null;
+      if (f.type === 'date' && !/(dob|birth|naissance|expiry|expir)/.test(k)) {
+        nextVal = isoDate;
+      } else if (f.type === 'time') {
+        nextVal = timeStr;
+      } else if (
+        (!f.type || f.type === 'text') &&
+        /(clinician|physician|doctor|nurse|author|prepared_by|recorded_by|completed_by|attending|provider|examiner|signatory|medecin|infirmier)/.test(k) &&
+        !/(patient|guardian|witness|next_of_kin|emergency)/.test(k)
+      ) {
+        nextVal = staffRole ? staffName + ' (' + staffRole + ')' : staffName;
+      }
+      if (nextVal !== null) {
+        activeEditor.formData[f.key] = nextVal;
+        const inputEl = document.querySelector(`[data-field-key="${f.key}"]`);
+        if (inputEl && 'value' in inputEl) inputEl.value = nextVal;
+        stamped += 1;
+      }
+    }
+  }
+
+  if (stamped > 0) {
+    scheduleDraftAutosave();
+    if (activeEditor.mode === 'preview') renderA4Preview();
+    showToast(t('quickStampBtn'), t('toastQuickStamped').replace('{count}', String(stamped)), 'ok');
+  } else {
+    showToast(t('quickStampBtn'), t('toastQuickStampNone'), 'info');
+  }
+  return stamped;
 }
 
 function scheduleDraftAutosave() {
@@ -5653,6 +5750,19 @@ async function loadTemplates(query, deptCode, append, docType) {
       }
     });
 
+    const printBlankBtn = document.createElement('button');
+    printBlankBtn.type = 'button';
+    printBlankBtn.className = 'btn-sm';
+    printBlankBtn.textContent = t('printBlankQuickBtn');
+    printBlankBtn.title = 'Open and print a clean blank A4 form immediately';
+    printBlankBtn.addEventListener('click', async () => {
+      await openFormEditor(tpl.code, null, 'preview');
+      const sheet = $('a4PreviewSheet');
+      if (sheet) sheet.classList.add('is-blank-preview');
+      if ($('previewBlankToggleBtn')) $('previewBlankToggleBtn').classList.add('active');
+      triggerPrintActiveView();
+    });
+
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     prevBtn.className = 'btn-sm';
@@ -5666,6 +5776,7 @@ async function loadTemplates(query, deptCode, append, docType) {
     editBtn.addEventListener('click', () => openFormEditor(tpl.code, null, 'edit'));
 
     actions.appendChild(pinBtn);
+    actions.appendChild(printBlankBtn);
     actions.appendChild(prevBtn);
     actions.appendChild(editBtn);
 
@@ -7714,13 +7825,30 @@ function wireEventListeners() {
       showToast(added ? t('toastPinnedAdded') : t('toastPinnedRemoved'), activeEditor.template.title, 'ok');
     });
   }
+  const handleSaveAndPrint = async () => {
+    const saved = await saveActiveDocument();
+    if (saved) {
+      await setEditorMode('preview');
+      triggerPrintActiveView();
+    }
+  };
   if ($('editorSaveAndPrintBtn')) {
-    $('editorSaveAndPrintBtn').addEventListener('click', async () => {
-      const saved = await saveActiveDocument();
-      if (saved) {
-        await setEditorMode('preview');
-        triggerPrintActiveView();
-      }
+    $('editorSaveAndPrintBtn').addEventListener('click', handleSaveAndPrint);
+  }
+  if ($('editorTopSavePrintBtn')) {
+    $('editorTopSavePrintBtn').addEventListener('click', handleSaveAndPrint);
+  }
+  if ($('editorQuickStampBtn')) {
+    $('editorQuickStampBtn').addEventListener('click', () => {
+      quickStampActiveForm();
+    });
+  }
+  if ($('editorMoreToolsBtn') && $('editorMoreToolsDrawer')) {
+    $('editorMoreToolsBtn').addEventListener('click', () => {
+      const drawer = $('editorMoreToolsDrawer');
+      const isHidden = drawer.classList.toggle('hidden');
+      $('editorMoreToolsBtn').setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+      $('editorMoreToolsBtn').textContent = isHidden ? t('moreToolsBtn') : t('moreToolsHideBtn');
     });
   }
   if ($('editorValidationBadge')) {
@@ -9567,6 +9695,25 @@ function wireEventListeners() {
       if ($('panelStudio') && !$('panelStudio').classList.contains('hidden') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
         e.preventDefault();
         redoStudioChange();
+      }
+    } else if (e.altKey && key === 'd' && !e.ctrlKey && !e.metaKey) {
+      if (activeEditor && $('panelEditor') && !$('panelEditor').classList.contains('hidden')) {
+        e.preventDefault();
+        quickStampActiveForm();
+      }
+    } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const tag = String((e.target && e.target.tagName) || '').toUpperCase();
+      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && !(e.target && e.target.isContentEditable)) {
+        const activeSearch =
+          ($('panelForms') && !$('panelForms').classList.contains('hidden') && $('searchInput')) ||
+          ($('panelDashboard') && !$('panelDashboard').classList.contains('hidden') && $('dashSearchInput')) ||
+          ($('panelDrafts') && !$('panelDrafts').classList.contains('hidden') && $('draftsSearchInput')) ||
+          ($('panelReceipts') && !$('panelReceipts').classList.contains('hidden') && $('receiptsSearchInput'));
+        if (activeSearch) {
+          e.preventDefault();
+          activeSearch.focus();
+          if (typeof activeSearch.select === 'function') activeSearch.select();
+        }
       }
     } else if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const tag = String((e.target && e.target.tagName) || '').toUpperCase();

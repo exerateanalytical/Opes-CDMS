@@ -7,7 +7,7 @@
  * Clinical Terminology Picker (ICD-10/LOINC/SNOMED/RxNorm), PACS/DICOM Study Linker,
  * Zebra ZPL-II Thermal Label Studio, ClinicalFormRenderer, and CollabDrawer.
  */
-import {useState, type RefObject} from 'react';
+import {useEffect, useMemo, useState, type RefObject} from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Check,
   ChevronDown,
   ClipboardCheck,
+  Clock,
   Code2,
   Copy,
   Download,
@@ -281,6 +282,85 @@ export function FormEditorWorkspace({
   const patientDob = String(formData['patient_dob'] ?? activeDocument?.patientDob ?? linkedPatient?.dateOfBirth ?? '');
   const patientSex = String(formData['patient_sex'] ?? formData['sex'] ?? linkedPatient?.sex ?? '');
   const wardRoom = String(formData['ward_room'] ?? formData['ward'] ?? formData['bed_no'] ?? '');
+
+  const fillProgress = useMemo(() => {
+    const allFields = (activeTemplate.schemaJson?.sections || []).flatMap((s) => s.fields || []);
+    let total = 0;
+    let filled = 0;
+    for (const f of allFields) {
+      const fType = String(f?.type || '');
+      if (!f || !f.key || fType === 'static_note' || fType === 'divider') continue;
+      total += 1;
+      const v = formData[f.key];
+      const hasVal = Array.isArray(v)
+        ? v.length > 0
+        : typeof v === 'boolean'
+          ? v
+          : String(v ?? '').trim().length > 0;
+      if (hasVal) filled += 1;
+    }
+    return {filled, total, pct: total > 0 ? Math.round((filled / total) * 100) : 0};
+  }, [activeTemplate, formData]);
+
+  const handleQuickStamp = () => {
+    if (isLocked || editorMode !== 'fill') return;
+    const now = new Date();
+    const isoDate = now.toISOString().slice(0, 10);
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const staffName =
+      currentUserProfile?.displayName ||
+      activeSession.displayName ||
+      activeSession.email ||
+      'Attending Clinician';
+    const staffRole = currentUserProfile?.role ? ` (${currentUserProfile.role})` : '';
+    const allFields = (activeTemplate.schemaJson?.sections || []).flatMap((s) => s.fields || []);
+    let stamped = 0;
+
+    for (const f of allFields) {
+      if (!f || !f.key) continue;
+      const cur = formData[f.key];
+      if (cur !== undefined && cur !== null && String(cur).trim() !== '') continue;
+      const descriptor = `${f.key} ${f.label || ''}`.toLowerCase();
+      if (f.type === 'date' && !/(dob|birth|naissance|expiry|expir)/.test(descriptor)) {
+        onFieldChange(f.key, isoDate);
+        stamped += 1;
+      } else if (f.type === 'time') {
+        onFieldChange(f.key, timeStr);
+        stamped += 1;
+      } else if (
+        (!f.type || f.type === 'text') &&
+        /(clinician|physician|doctor|nurse|author|prepared_by|recorded_by|completed_by|attending|provider|examiner|signatory|medecin|infirmier)/.test(descriptor) &&
+        !/(patient|guardian|witness|next_of_kin|emergency)/.test(descriptor)
+      ) {
+        onFieldChange(f.key, `${staffName}${staffRole}`);
+        stamped += 1;
+      }
+    }
+
+    if (stamped > 0) {
+      onToast(`Stamped ${stamped} field${stamped === 1 ? '' : 's'} with today’s date, time, and clinician info.`);
+    } else {
+      onToast('All date, time, and clinician fields are already populated.');
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === 'd' && !e.ctrlKey && !e.metaKey && !isLocked && editorMode === 'fill') {
+        e.preventDefault();
+        handleQuickStamp();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const handleSaveAndPrint = async () => {
+    const saved = await onSave(!activeDocument);
+    if (saved) {
+      await onPrint();
+    }
+  };
 
   const handleInsertTerminology = (item: TerminologyCodeItem) => {
     const formatted = `${item.system}:${item.code} (${item.display})`;
@@ -776,6 +856,14 @@ export function FormEditorWorkspace({
                 status={activeDocument.status}
                 size="sm"
               />
+            )}
+            {fillProgress.total > 0 && (
+              <span
+                className="hidden sm:inline-flex items-center h-6 px-2 rounded-md border border-slate-200 bg-[#F4F7FA] text-[11px] font-semibold text-[#0C2135] tabular-nums whitespace-nowrap"
+                title="Completed form fields"
+              >
+                {fillProgress.filled}/{fillProgress.total} ({fillProgress.pct}%)
+              </span>
             )}
           </div>
           <button
@@ -1285,6 +1373,18 @@ export function FormEditorWorkspace({
             )}
           </div>
 
+          {!isLocked && editorMode === 'fill' && (
+            <button
+              type="button"
+              onClick={handleQuickStamp}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-navy hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              title="Auto-fill today’s date, current time, and clinician name (Alt+D)"
+            >
+              <Clock className="w-3.5 h-3.5 text-navy" />
+              Auto-Stamp
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => void onPrint()}
@@ -1312,10 +1412,23 @@ export function FormEditorWorkspace({
               type="button"
               disabled={saving}
               onClick={() => void onSave(!activeDocument)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-navy bg-white text-xs font-semibold text-navy hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <Save className="w-3.5 h-3.5 text-white" />
+              <Save className="w-3.5 h-3.5 text-navy" />
               {activeDocument ? 'Save' : 'Save Draft'}
+            </button>
+          )}
+
+          {!isLocked && editorMode === 'fill' && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSaveAndPrint()}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-navy text-xs font-semibold text-white hover:bg-navy-hover disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              title="Save this document and print immediately"
+            >
+              <Printer className="w-3.5 h-3.5 text-white" />
+              Save &amp; Print
             </button>
           )}
 
