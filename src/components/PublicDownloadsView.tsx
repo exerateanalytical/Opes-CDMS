@@ -603,6 +603,12 @@ export function PublicDownloadsView({
                           </a>
                         ))}
                       </div>
+                      <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 space-y-1">
+                        <div className="font-semibold text-navy">Windows SmartScreen Notice (Unsigned Local Build)</div>
+                        <p className="leading-relaxed">
+                          If Windows shows <span className="font-medium text-slate-900">“Windows protected your PC / Unknown publisher”</span>, verify the installer with <span className="font-mono">SHA256SUMS.txt</span>, then click <span className="font-semibold text-navy">More info → Run anyway</span> (or run <span className="font-mono">Unblock-File .\OPES-CDMS-Setup-{DESKTOP_VERSION}-x64.exe</span> in PowerShell). Hospital IT teams can sign builds with <span className="font-mono">deploy-helpers/sign-windows.ps1</span> (Azure Trusted Signing or Authenticode <span className="font-mono">.pfx</span>).
+                        </p>
+                      </div>
                     </div>
                   )}
                   <div className="flex flex-wrap gap-2.5">

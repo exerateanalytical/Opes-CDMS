@@ -840,6 +840,27 @@ const I18N = {
     dashMirrorActive: 'Backup Mirror: Active',
     dashMirrorUnset: 'Backup Mirror: Local Only',
     toastIdleTimeoutSaved: 'Workstation idle auto-lock timeout updated.',
+    sideCatTypesTab: 'Categories',
+    sideCatDeptsTab: 'Departments',
+    sideCatReset: 'Reset',
+    sideCatPinned: 'Pinned',
+    sideCatAllTypes: 'All Categories',
+    sideCatAllDepts: 'All Departments',
+    sideCatSearchDeptsPh: 'Filter departments…',
+    sideCatNoMatch: 'No matching departments.',
+    sideCatSortLabel: 'Sort',
+    formsSortCreatedDesc: 'Creation Date (Newest)',
+    formsSortCreatedAsc: 'Creation Date (Oldest)',
+    lanConnectBtn: 'Connect',
+    lanSyncNowBtn: 'Sync Now',
+    lanRePairBtn: 'Re-Pair',
+    lanPairConnectBtn: 'Pair & Connect',
+    lanEnterCodePh: 'Enter peer 6-digit code',
+    lanShareYourCode: 'Your Code:',
+    lanCancelBtn: 'Cancel',
+    lanPairedBadge: 'Connected',
+    lanPairingRequired: 'Pairing code required',
+    lanEnterValidCodeErr: 'Enter the 6-digit pairing code shown on the target computer.',
   },
   fr: {
     tagline: 'Système de Gestion des Documents Cliniques',
@@ -1661,6 +1682,27 @@ const I18N = {
     dashMirrorActive: 'Miroir sauvegarde : Actif',
     dashMirrorUnset: 'Miroir sauvegarde : Local seul',
     toastIdleTimeoutSaved: 'Délai de verrouillage automatique mis à jour.',
+    sideCatTypesTab: 'Catégories',
+    sideCatDeptsTab: 'Départements',
+    sideCatReset: 'Réinit.',
+    sideCatPinned: 'Épinglés',
+    sideCatAllTypes: 'Toutes catégories',
+    sideCatAllDepts: 'Tous départements',
+    sideCatSearchDeptsPh: 'Filtrer les départements…',
+    sideCatNoMatch: 'Aucun département trouvé.',
+    sideCatSortLabel: 'Trier',
+    formsSortCreatedDesc: 'Date de création (Récent)',
+    formsSortCreatedAsc: 'Date de création (Ancien)',
+    lanConnectBtn: 'Connecter',
+    lanSyncNowBtn: 'Synchroniser',
+    lanRePairBtn: 'Réassocier',
+    lanPairConnectBtn: 'Associer et connecter',
+    lanEnterCodePh: 'Code à 6 chiffres du poste',
+    lanShareYourCode: 'Votre code :',
+    lanCancelBtn: 'Annuler',
+    lanPairedBadge: 'Connecté',
+    lanPairingRequired: 'Code d’association requis',
+    lanEnterValidCodeErr: 'Saisissez le code à 6 chiffres affiché sur le poste cible.',
   },
 };
 
@@ -1939,6 +1981,9 @@ function applyLanguage(lang) {
   $('sideLangFrBtn').classList.toggle('active', currentLang === 'fr');
   if (bootState && bootState.roles) {
     populateRoleSelects(bootState.roles);
+  }
+  if (typeof renderSideCatalogDropdown === 'function') {
+    renderSideCatalogDropdown();
   }
 }
 
@@ -3889,6 +3934,269 @@ async function loadDepartments() {
     }
   }
   updateDepartmentCountBadges();
+  if (typeof renderSideCatalogDropdown === 'function') {
+    renderSideCatalogDropdown();
+  }
+  if (typeof loadSideCatalogTypeCounts === 'function') {
+    loadSideCatalogTypeCounts(false).catch(() => {});
+  }
+}
+
+const SIDE_DOC_TYPE_ITEMS = [
+  {code: 'FORM', i18nKey: 'docTypeForm'},
+  {code: 'REPORT', i18nKey: 'docTypeReport'},
+  {code: 'ASSESSMENT', i18nKey: 'docTypeAssessment'},
+  {code: 'CHART', i18nKey: 'docTypeChart'},
+  {code: 'CHECKLIST', i18nKey: 'docTypeChecklist'},
+  {code: 'CONSENT', i18nKey: 'docTypeConsent'},
+  {code: 'CERTIFICATE', i18nKey: 'docTypeCertificate'},
+  {code: 'PRESCRIPTION', i18nKey: 'docTypePrescription'},
+  {code: 'ORDER', i18nKey: 'docTypeOrder'},
+  {code: 'NOTE', i18nKey: 'docTypeNote'},
+  {code: 'DISCHARGE', i18nKey: 'docTypeDischarge'},
+];
+
+let sideCatOpen = false;
+let sideCatTab = 'types';
+let sideCatTypeCounts = {};
+let sideCatTypeCountsLoaded = false;
+
+async function loadSideCatalogTypeCounts(force) {
+  if (sideCatTypeCountsLoaded && !force) return;
+  if (!window.opesDesktop || typeof window.opesDesktop.searchTemplates !== 'function') return;
+  try {
+    const [allRes, ...perType] = await Promise.all([
+      window.opesDesktop.searchTemplates({query: '', departmentCode: '', documentType: '', limit: 1, offset: 0}),
+      ...SIDE_DOC_TYPE_ITEMS.map((item) =>
+        window.opesDesktop.searchTemplates({query: '', departmentCode: '', documentType: item.code, limit: 1, offset: 0}),
+      ),
+    ]);
+    const nextCounts = {
+      ALL: Array.isArray(allRes) ? allRes.length : Number((allRes && allRes.total) || 0),
+    };
+    SIDE_DOC_TYPE_ITEMS.forEach((item, idx) => {
+      const r = perType[idx];
+      nextCounts[item.code] = Array.isArray(r) ? r.length : Number((r && r.total) || 0);
+    });
+    sideCatTypeCounts = nextCounts;
+    sideCatTypeCountsLoaded = true;
+    renderSideCatalogDropdown();
+  } catch {
+    // non-fatal count fetch
+  }
+}
+
+function setSideCatalogOpen(open) {
+  sideCatOpen = Boolean(open);
+  const dd = $('sideCatalogDropdown');
+  const btn = $('tabFormsBtn');
+  const chev = $('tabFormsChevron');
+  if (sideCatOpen) {
+    const ws = $('workspaceView');
+    if (ws && ws.classList.contains('sidebar-collapsed')) {
+      ws.classList.remove('sidebar-collapsed');
+      if ($('sidebarToggleBtn')) $('sidebarToggleBtn').textContent = '‹';
+    }
+  }
+  if (dd) dd.classList.toggle('hidden', !sideCatOpen);
+  if (btn) {
+    btn.setAttribute('aria-expanded', sideCatOpen ? 'true' : 'false');
+    btn.classList.toggle('is-expanded', sideCatOpen);
+  }
+  if (chev) chev.classList.toggle('is-open', sideCatOpen);
+  if (sideCatOpen) {
+    renderSideCatalogDropdown();
+    loadSideCatalogTypeCounts(false).catch(() => {});
+  }
+}
+
+function renderSideCatalogDropdown() {
+  const list = $('sideCatList');
+  if (!list) return;
+  const tabTypes = $('sideCatTabTypes');
+  const tabDepts = $('sideCatTabDepts');
+  const resetBtn = $('sideCatResetBtn');
+  const searchWrap = $('sideCatSearchWrap');
+  const searchInput = $('sideCatDeptSearch');
+
+  const deptVal = ($('deptFilter') && $('deptFilter').value) || '';
+  const typeVal = ($('docTypeFilter') && $('docTypeFilter').value) || '';
+  const sortVal = ($('formsSortSelect') && $('formsSortSelect').value) || 'DEFAULT';
+  const hasActiveFilter = Boolean(deptVal || typeVal || formsPinnedOnly || (sortVal && sortVal !== 'DEFAULT'));
+
+  if ($('sideCatSortSelect')) {
+    const allowedSideSort = ['DEFAULT', 'TITLE_ASC', 'TITLE_DESC', 'CREATED_DESC', 'CREATED_ASC', 'DEPT_ASC'];
+    $('sideCatSortSelect').value = allowedSideSort.includes(sortVal) ? sortVal : 'DEFAULT';
+  }
+  if (tabTypes) {
+    tabTypes.textContent = t('sideCatTypesTab');
+    tabTypes.classList.toggle('active', sideCatTab === 'types');
+    tabTypes.setAttribute('aria-selected', sideCatTab === 'types' ? 'true' : 'false');
+  }
+  if (tabDepts) {
+    const deptLen = cachedDepartments.length;
+    tabDepts.textContent = deptLen > 0 ? t('sideCatDeptsTab') + ' (' + deptLen + ')' : t('sideCatDeptsTab');
+    tabDepts.classList.toggle('active', sideCatTab === 'departments');
+    tabDepts.setAttribute('aria-selected', sideCatTab === 'departments' ? 'true' : 'false');
+  }
+  if (resetBtn) {
+    resetBtn.textContent = t('sideCatReset');
+    resetBtn.classList.toggle('hidden', !hasActiveFilter);
+  }
+  if (searchWrap) {
+    searchWrap.classList.toggle('hidden', sideCatTab !== 'departments');
+  }
+
+  list.textContent = '';
+
+  const buildRow = (label, countText, isActive, onClick, isPinnedRow) => {
+    const itemBtn = document.createElement('button');
+    itemBtn.type = 'button';
+    itemBtn.className = 'side-cat-item' + (isActive ? ' active' : '') + (isPinnedRow ? ' is-pinned-row' : '');
+    itemBtn.setAttribute('role', 'listitem');
+    const lblSpan = document.createElement('span');
+    lblSpan.className = 'side-cat-item-label';
+    lblSpan.textContent = label;
+    itemBtn.appendChild(lblSpan);
+    if (countText !== null && countText !== undefined && countText !== '') {
+      const cntSpan = document.createElement('span');
+      cntSpan.className = 'side-cat-item-count';
+      cntSpan.textContent = String(countText);
+      itemBtn.appendChild(cntSpan);
+    }
+    itemBtn.addEventListener('click', onClick);
+    return itemBtn;
+  };
+
+  if (sideCatTab === 'types') {
+    const pins = getPinnedForms();
+    list.appendChild(
+      buildRow(
+        '★ ' + t('sideCatPinned'),
+        String(pins.length),
+        Boolean(formsPinnedOnly),
+        () => {
+          formsPinnedOnly = !formsPinnedOnly;
+          if ($('formsPinnedOnlyBtn')) {
+            $('formsPinnedOnlyBtn').classList.toggle('active', formsPinnedOnly);
+            $('formsPinnedOnlyBtn').setAttribute('aria-pressed', formsPinnedOnly ? 'true' : 'false');
+          }
+          switchPanel('forms');
+          loadTemplates($('searchInput').value, $('deptFilter').value, false, $('docTypeFilter').value).catch(() => {});
+          renderSideCatalogDropdown();
+        },
+        true,
+      ),
+    );
+
+    const totalAll =
+      sideCatTypeCounts.ALL !== undefined
+        ? sideCatTypeCounts.ALL
+        : cachedDepartments.reduce((sum, d) => sum + (Number(d.template_count) || 0), 0);
+    list.appendChild(
+      buildRow(
+        t('sideCatAllTypes'),
+        totalAll > 0 ? totalAll.toLocaleString('en-US') : '0',
+        !formsPinnedOnly && !typeVal,
+        () => {
+          formsPinnedOnly = false;
+          if ($('formsPinnedOnlyBtn')) {
+            $('formsPinnedOnlyBtn').classList.remove('active');
+            $('formsPinnedOnlyBtn').setAttribute('aria-pressed', 'false');
+          }
+          if ($('docTypeFilter')) $('docTypeFilter').value = '';
+          switchPanel('forms');
+          loadTemplates($('searchInput').value, $('deptFilter').value, false, '').catch(() => {});
+          renderSideCatalogDropdown();
+        },
+        false,
+      ),
+    );
+
+    const divEl = document.createElement('div');
+    divEl.className = 'side-cat-divider';
+    list.appendChild(divEl);
+
+    for (const item of SIDE_DOC_TYPE_ITEMS) {
+      const cnt = sideCatTypeCounts[item.code];
+      const active = !formsPinnedOnly && typeVal === item.code;
+      list.appendChild(
+        buildRow(
+          t(item.i18nKey),
+          cnt !== undefined ? cnt.toLocaleString('en-US') : '—',
+          active,
+          () => {
+            formsPinnedOnly = false;
+            if ($('formsPinnedOnlyBtn')) {
+              $('formsPinnedOnlyBtn').classList.remove('active');
+              $('formsPinnedOnlyBtn').setAttribute('aria-pressed', 'false');
+            }
+            if ($('docTypeFilter')) $('docTypeFilter').value = item.code;
+            switchPanel('forms');
+            loadTemplates($('searchInput').value, $('deptFilter').value, false, item.code).catch(() => {});
+            renderSideCatalogDropdown();
+          },
+          false,
+        ),
+      );
+    }
+    return;
+  }
+
+  // Departments tab (all 31 hospital departments with live search & tabular counts)
+  const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+  const totalDeptForms = cachedDepartments.reduce((sum, d) => sum + (Number(d.template_count) || 0), 0);
+  if (!q) {
+    list.appendChild(
+      buildRow(
+        t('sideCatAllDepts'),
+        totalDeptForms.toLocaleString('en-US'),
+        !deptVal,
+        () => {
+          if ($('deptFilter')) $('deptFilter').value = '';
+          switchPanel('forms');
+          loadTemplates($('searchInput').value, '', false, $('docTypeFilter').value).catch(() => {});
+          renderSideCatalogDropdown();
+        },
+        false,
+      ),
+    );
+  }
+
+  const matching = q
+    ? cachedDepartments.filter(
+        (d) =>
+          String(d.name || '').toLowerCase().includes(q) ||
+          String(d.code || '').toLowerCase().includes(q),
+      )
+    : cachedDepartments;
+
+  if (!matching.length) {
+    const emptyEl = document.createElement('div');
+    emptyEl.className = 'side-cat-empty';
+    emptyEl.textContent = t('sideCatNoMatch');
+    list.appendChild(emptyEl);
+    return;
+  }
+
+  for (const dept of matching) {
+    const cnt = Number(dept.template_count) || 0;
+    const active = deptVal === dept.code;
+    list.appendChild(
+      buildRow(
+        dept.name,
+        cnt.toLocaleString('en-US'),
+        active,
+        () => {
+          if ($('deptFilter')) $('deptFilter').value = dept.code;
+          switchPanel('forms');
+          loadTemplates($('searchInput').value, dept.code, false, $('docTypeFilter').value).catch(() => {});
+          renderSideCatalogDropdown();
+        },
+        false,
+      ),
+    );
+  }
 }
 
 function getFormSections(tpl) {
@@ -5165,6 +5473,9 @@ function syncFormsFilterUi(query, deptCode, typeVal) {
       btn.classList.toggle('active', isMatch);
     }
   }
+  if (typeof renderSideCatalogDropdown === 'function') {
+    renderSideCatalogDropdown();
+  }
 }
 
 function sortTemplatesList(rows, sortKey) {
@@ -5179,6 +5490,26 @@ function sortTemplatesList(rows, sortKey) {
     list.sort((a, b) => {
       const d = String(a.department_code || '').localeCompare(String(b.department_code || ''), undefined, {sensitivity: 'base'});
       return d !== 0 ? d : String(a.title || '').localeCompare(String(b.title || ''), undefined, {sensitivity: 'base'});
+    });
+  } else if (sortKey === 'CREATED_DESC') {
+    list.sort((a, b) => {
+      const da = String(a.updated_at || a.created_at || '');
+      const db = String(b.updated_at || b.created_at || '');
+      const cmp = db.localeCompare(da);
+      if (cmp !== 0) return cmp;
+      const customDiff = Number(b.is_custom || 0) - Number(a.is_custom || 0);
+      if (customDiff !== 0) return customDiff;
+      return String(b.code || '').localeCompare(String(a.code || ''), undefined, {sensitivity: 'base'});
+    });
+  } else if (sortKey === 'CREATED_ASC') {
+    list.sort((a, b) => {
+      const da = String(a.updated_at || a.created_at || '');
+      const db = String(b.updated_at || b.created_at || '');
+      const cmp = da.localeCompare(db);
+      if (cmp !== 0) return cmp;
+      const customDiff = Number(a.is_custom || 0) - Number(b.is_custom || 0);
+      if (customDiff !== 0) return customDiff;
+      return String(a.code || '').localeCompare(String(b.code || ''), undefined, {sensitivity: 'base'});
     });
   }
   return list;
@@ -5235,6 +5566,7 @@ async function loadTemplates(query, deptCode, append, docType) {
     query: query || '',
     departmentCode: deptCode || '',
     documentType: typeVal,
+    sortBy: sortVal,
     limit: CATALOG_PAGE_SIZE,
     offset: catalogOffset,
   });
@@ -6846,8 +7178,13 @@ async function refreshPeers() {
   }
 
   for (const peer of visiblePeers) {
+    const isPaired = Boolean(peer.paired);
     const row = document.createElement('div');
-    row.className = 'row';
+    row.className = 'row lan-peer-row';
+
+    const head = document.createElement('div');
+    head.className = 'lan-peer-head';
+
     const left = document.createElement('div');
     left.className = 'row-main';
     const title = document.createElement('div');
@@ -6856,25 +7193,62 @@ async function refreshPeers() {
     const sub = document.createElement('div');
     sub.className = 'row-sub';
     sub.textContent =
-      peer.address + ':' + peer.syncPort + (peer.sameHospitalHint ? ' · Same hospital' : ' · Pairing required');
+      peer.address +
+      ':' +
+      peer.syncPort +
+      ' · ' +
+      (isPaired ? t('lanPairedBadge') : t('lanPairingRequired'));
     left.appendChild(title);
     left.appendChild(sub);
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn-sm btn-sm-primary';
-    btn.textContent = 'Sync Docs & Shared Folder';
-    btn.addEventListener('click', async () => {
+    const actions = document.createElement('div');
+    actions.className = 'lan-peer-actions';
+
+    const pairBox = document.createElement('div');
+    pairBox.className = 'lan-peer-pair-box hidden';
+
+    const yourCodeSpan = document.createElement('span');
+    yourCodeSpan.className = 'lan-peer-your-code';
+    yourCodeSpan.textContent = t('lanShareYourCode') + ' ' + (lan.pairingCode || '—');
+
+    const codeInput = document.createElement('input');
+    codeInput.type = 'text';
+    codeInput.className = 'lan-peer-code-input';
+    codeInput.maxLength = 6;
+    codeInput.inputMode = 'numeric';
+    codeInput.autocomplete = 'off';
+    codeInput.placeholder = t('lanEnterCodePh');
+    codeInput.setAttribute('aria-label', t('lanEnterCodePh'));
+
+    const pairSubmitBtn = document.createElement('button');
+    pairSubmitBtn.type = 'button';
+    pairSubmitBtn.className = 'btn-sm btn-sm-primary';
+    pairSubmitBtn.textContent = t('lanPairConnectBtn');
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn-sm';
+    cancelBtn.textContent = t('lanCancelBtn');
+    cancelBtn.addEventListener('click', () => {
+      pairBox.classList.add('hidden');
+      codeInput.value = '';
+    });
+
+    const executeSync = async (pairingCode) => {
       try {
         const out = await window.opesDesktop.syncWithLanPeer({
           address: peer.address,
           syncPort: peer.syncPort,
+          pairingCode: pairingCode || undefined,
         });
+        pairBox.classList.add('hidden');
+        codeInput.value = '';
         const refreshed = await window.opesDesktop.getBootstrap();
         renderStatus(refreshed);
+        await refreshPeers();
         showNotice(
           $('syncBanner'),
-          'Synced over LAN with ' +
+          'Connected & synced over LAN with ' +
             out.peer +
             ' — docs pushed ' +
             out.pushed +
@@ -6886,11 +7260,79 @@ async function refreshPeers() {
           'ok',
         );
       } catch (err) {
-        showNotice($('syncBanner'), err.message || 'LAN sync failed.', 'warn');
+        showNotice($('syncBanner'), (err && err.message) || 'LAN pairing/sync failed.', 'warn');
+      }
+    };
+
+    pairSubmitBtn.addEventListener('click', async () => {
+      const cleanCode = codeInput.value.replace(/\D/g, '').slice(0, 6);
+      if (cleanCode.length !== 6) {
+        showNotice($('syncBanner'), t('lanEnterValidCodeErr'), 'warn');
+        codeInput.focus();
+        return;
+      }
+      pairSubmitBtn.disabled = true;
+      try {
+        await executeSync(cleanCode);
+      } finally {
+        pairSubmitBtn.disabled = false;
       }
     });
-    row.appendChild(left);
-    row.appendChild(btn);
+
+    codeInput.addEventListener('keydown', (evt) => {
+      if (evt.key === 'Enter') {
+        evt.preventDefault();
+        pairSubmitBtn.click();
+      } else if (evt.key === 'Escape') {
+        evt.preventDefault();
+        cancelBtn.click();
+      }
+    });
+
+    pairBox.appendChild(yourCodeSpan);
+    pairBox.appendChild(codeInput);
+    pairBox.appendChild(pairSubmitBtn);
+    pairBox.appendChild(cancelBtn);
+
+    if (isPaired) {
+      const syncBtn = document.createElement('button');
+      syncBtn.type = 'button';
+      syncBtn.className = 'btn-sm btn-sm-primary';
+      syncBtn.textContent = t('lanSyncNowBtn');
+      syncBtn.addEventListener('click', async () => {
+        syncBtn.disabled = true;
+        try {
+          await executeSync('');
+        } finally {
+          syncBtn.disabled = false;
+        }
+      });
+      const rePairBtn = document.createElement('button');
+      rePairBtn.type = 'button';
+      rePairBtn.className = 'btn-sm';
+      rePairBtn.textContent = t('lanRePairBtn');
+      rePairBtn.addEventListener('click', () => {
+        pairBox.classList.toggle('hidden');
+        if (!pairBox.classList.contains('hidden')) codeInput.focus();
+      });
+      actions.appendChild(syncBtn);
+      actions.appendChild(rePairBtn);
+    } else {
+      const connectBtn = document.createElement('button');
+      connectBtn.type = 'button';
+      connectBtn.className = 'btn-sm btn-sm-primary';
+      connectBtn.textContent = t('lanConnectBtn');
+      connectBtn.addEventListener('click', () => {
+        pairBox.classList.toggle('hidden');
+        if (!pairBox.classList.contains('hidden')) codeInput.focus();
+      });
+      actions.appendChild(connectBtn);
+    }
+
+    head.appendChild(left);
+    head.appendChild(actions);
+    row.appendChild(head);
+    row.appendChild(pairBox);
     list.appendChild(row);
   }
 }
@@ -7067,7 +7509,60 @@ function wireEventListeners() {
 
   // Sidebar navigation (Pure CDMS panels only — EMR moved to desktop-emr-app/)
   $('tabDashboardBtn').addEventListener('click', () => switchPanel('dashboard'));
-  $('tabFormsBtn').addEventListener('click', () => switchPanel('forms'));
+  $('tabFormsBtn').addEventListener('click', () => {
+    const onFormsNow = $('panelForms') && !$('panelForms').classList.contains('hidden');
+    if (!onFormsNow) {
+      switchPanel('forms');
+      setSideCatalogOpen(true);
+    } else {
+      setSideCatalogOpen(!sideCatOpen);
+    }
+  });
+  if ($('sideCatTabTypes')) {
+    $('sideCatTabTypes').addEventListener('click', () => {
+      sideCatTab = 'types';
+      renderSideCatalogDropdown();
+    });
+  }
+  if ($('sideCatTabDepts')) {
+    $('sideCatTabDepts').addEventListener('click', () => {
+      sideCatTab = 'departments';
+      renderSideCatalogDropdown();
+      if ($('sideCatDeptSearch')) $('sideCatDeptSearch').focus();
+    });
+  }
+  if ($('sideCatDeptSearch')) {
+    $('sideCatDeptSearch').addEventListener('input', () => {
+      renderSideCatalogDropdown();
+    });
+  }
+  if ($('sideCatSortSelect')) {
+    $('sideCatSortSelect').addEventListener('change', () => {
+      const nextSort = $('sideCatSortSelect').value || 'DEFAULT';
+      if ($('formsSortSelect')) $('formsSortSelect').value = nextSort;
+      switchPanel('forms');
+      loadTemplates($('searchInput').value, $('deptFilter').value, false, $('docTypeFilter').value).catch(() => {});
+      renderSideCatalogDropdown();
+    });
+  }
+  if ($('sideCatResetBtn')) {
+    $('sideCatResetBtn').addEventListener('click', () => {
+      formsPinnedOnly = false;
+      if ($('formsPinnedOnlyBtn')) {
+        $('formsPinnedOnlyBtn').classList.remove('active');
+        $('formsPinnedOnlyBtn').setAttribute('aria-pressed', 'false');
+      }
+      if ($('deptFilter')) $('deptFilter').value = '';
+      if ($('docTypeFilter')) $('docTypeFilter').value = '';
+      if ($('formsSortSelect')) $('formsSortSelect').value = 'DEFAULT';
+      if ($('sideCatSortSelect')) $('sideCatSortSelect').value = 'DEFAULT';
+      if ($('searchInput')) $('searchInput').value = '';
+      if ($('sideCatDeptSearch')) $('sideCatDeptSearch').value = '';
+      switchPanel('forms');
+      loadTemplates('', '', false, '').catch(() => {});
+      renderSideCatalogDropdown();
+    });
+  }
   $('tabReceiptsBtn').addEventListener('click', () => switchPanel('receipts'));
   $('tabDraftsBtn').addEventListener('click', () => switchPanel('drafts'));
   $('tabReportsBtn').addEventListener('click', () => switchPanel('reports'));
@@ -9205,7 +9700,13 @@ function wireEventListeners() {
   });
   if ($('formsSortSelect')) {
     $('formsSortSelect').addEventListener('change', () => {
+      if ($('sideCatSortSelect')) {
+        const val = $('formsSortSelect').value || 'DEFAULT';
+        const allowed = ['DEFAULT', 'TITLE_ASC', 'TITLE_DESC', 'CREATED_DESC', 'CREATED_ASC', 'DEPT_ASC'];
+        $('sideCatSortSelect').value = allowed.includes(val) ? val : 'DEFAULT';
+      }
       loadTemplates($('searchInput').value, $('deptFilter').value, false, $('docTypeFilter').value).catch(() => {});
+      renderSideCatalogDropdown();
     });
   }
 

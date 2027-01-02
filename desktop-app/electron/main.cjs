@@ -612,6 +612,7 @@ function registerIpc() {
       payload.limit || 80,
       payload.offset || 0,
       payload.documentType || '',
+      payload.sortBy || '',
     ),
   );
 

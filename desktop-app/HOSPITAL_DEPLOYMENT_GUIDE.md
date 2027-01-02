@@ -28,7 +28,19 @@ Build artifact: `release/OPES-CDMS-Setup-1.3.0-x64.exe` (`perMachine: true` — 
   ```powershell
   .\OPES-CDMS-Setup-1.3.0-x64.exe /S /allusers
   ```
-- **Unsigned installer SmartScreen bypass:** Click **More info → Run anyway** (or deploy via GPO / Intune trusted folder policy).
+- **Unsigned installer Windows SmartScreen notice (`Unknown publisher`):**
+  1. Verify the file checksum against `SHA256SUMS.txt` in PowerShell:
+     ```powershell
+     Get-FileHash .\OPES-CDMS-Setup-1.3.0-x64.exe -Algorithm SHA256
+     ```
+  2. On a standalone PC, click **More info → Run anyway**, or clear the download Mark-of-the-Web flag first:
+     ```powershell
+     Unblock-File .\OPES-CDMS-Setup-1.3.0-x64.exe
+     ```
+  3. **Remove SmartScreen permanently across all hospital PCs (Recommended):** Sign the `.exe` builds with **Microsoft Azure Trusted Signing** or an Authenticode `.pfx` certificate using the bundled helper script:
+     ```powershell
+     .\deploy-helpers\sign-windows.ps1 -TargetDir .\release -PfxPath C:\certs\opes.pfx -PfxPassword $env:CSC_KEY_PASSWORD
+     ```
 
 ### B. Low-Spec Older Windows PCs (Portable Executable)
 Build artifact: `release/OPES-CDMS-Portable-1.3.0-x64.exe`

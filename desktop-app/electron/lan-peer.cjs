@@ -1265,6 +1265,11 @@ class LanPeerService {
   getStatus() {
     this.prunePeers();
     const onboarding = this.localDb.getOnboardingState();
+    const trustedPeers = typeof this.localDb.getTrustedPeerKeys === 'function' ? this.localDb.getTrustedPeerKeys() : {};
+    const peers = Array.from(this.peers.values()).map((p) => ({
+      ...p,
+      paired: Boolean(trustedPeers[`${p.address}:${Number(p.syncPort) || SYNC_PORT}`]),
+    }));
     return {
       running: this.running,
       nodeId: this.nodeId,
@@ -1275,7 +1280,7 @@ class LanPeerService {
       pairingCode: onboarding.lanPairingCode || '',
       autoSyncEnabled: this.autoSyncEnabled,
       lastAutoSyncAt: this.lastAutoSyncAt,
-      peers: Array.from(this.peers.values()),
+      peers,
       activeMobileHandoffs: this.mobileSessions.size,
       encryption: 'AES-256-GCM + HMAC-SHA256',
       lastError: this.lastError,

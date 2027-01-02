@@ -1936,6 +1936,37 @@ async function run() {
       assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (ad): ${k}`);
     }
 
+    // (ae) Crisp Architectural UI Overhaul, Centered Light Login Card, Sidebar Categories & Departments Dropdown, SmartScreen Signing Helper
+    assert.ok(!/backdrop-filter\s*:/i.test(yCss), 'styles.css must contain zero backdrop-filter blur rules');
+    assert.ok(!/#38bdf8/i.test(yCss), 'styles.css must contain zero #38bdf8 cyan focus glow');
+    assert.ok(yCss.includes('.login-card-header'), 'styles.css must define centered .login-card-header');
+    assert.ok(yCss.includes('select option') && yCss.includes('color-scheme: light'), 'styles.css must enforce light-scheme select/option contrast');
+    assert.ok(yHtml.includes('class="login-card-header"'), 'index.html must wrap login crest and heading in .login-card-header');
+    assert.ok(yHtml.includes('class="login-panel-crest" src="../assets/opes-seal.png"'), 'Login light card must use dark hospital crest ../assets/opes-seal.png');
+    for (const id of [
+      'sideCatalogDropdown', 'tabFormsChevron', 'sideCatTabTypes', 'sideCatTabDepts',
+      'sideCatResetBtn', 'sideCatSortSelect', 'sideCatSearchWrap', 'sideCatDeptSearch', 'sideCatList',
+    ]) {
+      assert.ok(yHtml.includes(`id="${id}"`), `Missing sidebar catalog dropdown DOM id="${id}"`);
+    }
+    for (const k of [
+      'sideCatTypesTab', 'sideCatDeptsTab', 'sideCatReset', 'sideCatPinned',
+      'sideCatAllTypes', 'sideCatAllDepts', 'sideCatSearchDeptsPh', 'sideCatNoMatch',
+      'sideCatSortLabel', 'formsSortCreatedDesc', 'formsSortCreatedAsc',
+      'lanConnectBtn', 'lanSyncNowBtn', 'lanPairConnectBtn', 'lanEnterCodePh', 'lanShareYourCode',
+    ]) {
+      assert.ok(i18nObjCheck.en[k], `Missing EN i18n key (ae): ${k}`);
+      assert.ok(i18nObjCheck.fr[k], `Missing FR i18n key (ae): ${k}`);
+    }
+    assert.ok(yApp.includes('function renderSideCatalogDropdown('), 'Missing renderSideCatalogDropdown in app.js');
+    assert.ok(yApp.includes('function setSideCatalogOpen('), 'Missing setSideCatalogOpen in app.js');
+    assert.ok(yApp.includes("sortKey === 'CREATED_DESC'") && yApp.includes("sortKey === 'CREATED_ASC'"), 'sortTemplatesList must support Creation Date sorting');
+    assert.ok(yCss.includes('.side-cat-sort-select') && yCss.includes('.lan-peer-pair-box'), 'styles.css must define sidebar sort & LAN click-to-connect pairing styles');
+    const sortedNewest = db.searchTemplates('', '', 10, 0, '', 'CREATED_DESC');
+    const sortedTitle = db.searchTemplates('', '', 10, 0, '', 'TITLE_ASC');
+    assert.ok(sortedNewest.items.length > 0 && sortedTitle.items.length > 0, 'searchTemplates with sortBy must return ordered items');
+    assert.ok(fs.existsSync(path.join(ROOT, 'deploy-helpers/sign-windows.ps1')), 'Missing deploy-helpers/sign-windows.ps1');
+
     // Tamper-evident SHA-256 audit chain integrity
     const chain = db.verifyAuditChain();
     assert.equal(chain.valid, true, 'Audit SHA-256 hash chain must verify cleanly');

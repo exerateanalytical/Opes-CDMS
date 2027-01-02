@@ -595,12 +595,13 @@ class JsonFallbackStore {
       .map((d) => ({...d, template_count: counts[d.code] || 0}));
   }
 
-  searchTemplates(query = '', departmentCode = '', limit = 100, offset = 0, documentType = '') {
+  searchTemplates(query = '', departmentCode = '', limit = 100, offset = 0, documentType = '', sortBy = '') {
     const cleanLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
     const cleanOffset = Math.max(Number(offset) || 0, 0);
     const q = String(query || '').trim().toLowerCase();
     const dept = String(departmentCode || '').trim();
     const dType = String(documentType || '').trim().toUpperCase();
+    const sortKey = String(sortBy || '').trim().toUpperCase();
     const matches = Object.values(this.state.templates).filter((t) => {
       if (dept && t.department_code !== dept) return false;
       if (dType && String(t.document_type || '').toUpperCase() !== dType) return false;
@@ -613,11 +614,35 @@ class JsonFallbackStore {
         String(t.document_type || '').toLowerCase().includes(q)
       );
     });
-    matches.sort((a, b) =>
-      q
-        ? a.title.localeCompare(b.title)
-        : a.department_code.localeCompare(b.department_code) || a.title.localeCompare(b.title),
-    );
+    if (sortKey === 'TITLE_ASC') {
+      matches.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sortKey === 'TITLE_DESC') {
+      matches.sort((a, b) => b.title.localeCompare(a.title));
+    } else if (sortKey === 'CODE_ASC') {
+      matches.sort((a, b) => a.code.localeCompare(b.code));
+    } else if (sortKey === 'DEPT_ASC') {
+      matches.sort((a, b) => a.department_code.localeCompare(b.department_code) || a.title.localeCompare(b.title));
+    } else if (sortKey === 'CREATED_DESC') {
+      matches.sort(
+        (a, b) =>
+          String(b.updated_at || '').localeCompare(String(a.updated_at || '')) ||
+          Number(b.is_custom || 0) - Number(a.is_custom || 0) ||
+          b.code.localeCompare(a.code),
+      );
+    } else if (sortKey === 'CREATED_ASC') {
+      matches.sort(
+        (a, b) =>
+          String(a.updated_at || '').localeCompare(String(b.updated_at || '')) ||
+          Number(a.is_custom || 0) - Number(b.is_custom || 0) ||
+          a.code.localeCompare(b.code),
+      );
+    } else {
+      matches.sort((a, b) =>
+        q
+          ? a.title.localeCompare(b.title)
+          : a.department_code.localeCompare(b.department_code) || a.title.localeCompare(b.title),
+      );
+    }
     const items = matches.slice(cleanOffset, cleanOffset + cleanLimit).map((t) => ({
       code: t.code,
       title: t.title,
@@ -628,6 +653,8 @@ class JsonFallbackStore {
       page_size: t.page_size,
       orientation: t.orientation || 'PORTRAIT',
       description: t.description,
+      updated_at: t.updated_at || '',
+      is_custom: Number(t.is_custom || 0),
     }));
     return {items, total: matches.length, offset: cleanOffset, limit: cleanLimit};
   }
@@ -1940,12 +1967,13 @@ class LocalOpesDatabase {
       .all();
   }
 
-  searchTemplates(query = '', departmentCode = '', limit = 100, offset = 0, documentType = '') {
-    if (this.fallback) return this.fallback.searchTemplates(query, departmentCode, limit, offset, documentType);
+  searchTemplates(query = '', departmentCode = '', limit = 100, offset = 0, documentType = '', sortBy = '') {
+    if (this.fallback) return this.fallback.searchTemplates(query, departmentCode, limit, offset, documentType, sortBy);
     const cleanLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
     const cleanOffset = Math.max(Number(offset) || 0, 0);
     const qText = String(query || '').trim();
     const dType = String(documentType || '').trim().toUpperCase();
+    const sortKey = String(sortBy || '').trim().toUpperCase();
     const q = `%${qText}%`;
 
     const where = [];
@@ -1963,12 +1991,18 @@ class LocalOpesDatabase {
       params.push(q, q, q, q, q);
     }
     const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
-    const orderSql = qText ? 'ORDER BY title' : 'ORDER BY department_code, title';
+    let orderSql = qText ? 'ORDER BY title COLLATE NOCASE ASC' : 'ORDER BY department_code ASC, title COLLATE NOCASE ASC';
+    if (sortKey === 'TITLE_ASC') orderSql = 'ORDER BY title COLLATE NOCASE ASC';
+    else if (sortKey === 'TITLE_DESC') orderSql = 'ORDER BY title COLLATE NOCASE DESC';
+    else if (sortKey === 'CODE_ASC') orderSql = 'ORDER BY code COLLATE NOCASE ASC';
+    else if (sortKey === 'DEPT_ASC') orderSql = 'ORDER BY department_code ASC, title COLLATE NOCASE ASC';
+    else if (sortKey === 'CREATED_DESC') orderSql = 'ORDER BY updated_at DESC, is_custom DESC, code DESC';
+    else if (sortKey === 'CREATED_ASC') orderSql = 'ORDER BY updated_at ASC, is_custom ASC, code ASC';
 
     const total = this.db.prepare(`SELECT COUNT(*) AS cnt FROM templates ${whereSql}`).get(...params).cnt;
     const items = this.db
       .prepare(
-        `SELECT code, title, department_code, document_type, category, current_version, page_size, orientation, description FROM templates ${whereSql} ${orderSql} LIMIT ? OFFSET ?`,
+        `SELECT code, title, department_code, document_type, category, current_version, page_size, orientation, description, updated_at, is_custom FROM templates ${whereSql} ${orderSql} LIMIT ? OFFSET ?`,
       )
       .all(...params, cleanLimit, cleanOffset);
 

@@ -141,6 +141,7 @@ const DESKTOP_BUNDLE_FILES = [
   'deploy-helpers/open-firewall-windows.ps1',
   'deploy-helpers/open-firewall-linux.sh',
   'deploy-helpers/preflight-check.cjs',
+  'deploy-helpers/sign-windows.ps1',
   'electron/main.cjs',
   'electron/preload.js',
   'electron/db.cjs',

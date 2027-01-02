@@ -114,11 +114,13 @@
 
       <aside class="login-panel">
         <div class="login-panel-inner">
-          <img class="login-panel-crest" src="../assets/opes-seal-white.png" alt="OPES CDMS" />
-          <h2 id="gateHeading" data-i18n="signIn">Sign in</h2>
-          <p class="login-panel-sub" id="gateSubtitle" data-i18n="signInSub">
-            All hospital roles supported — Physician, Nurse, Laboratory, Statistician, Stock, HR, Printing House, Director &amp; Secretary.
-          </p>
+          <div class="login-card-header">
+            <img class="login-panel-crest" src="../assets/opes-seal.png" alt="OPES CDMS" />
+            <h2 id="gateHeading" data-i18n="signIn">Sign in</h2>
+            <p class="login-panel-sub" id="gateSubtitle" data-i18n="signInSub">
+              All hospital roles supported — Physician, Nurse, Laboratory, Statistician, Stock, HR, Printing House, Director &amp; Secretary.
+            </p>
+          </div>
 
           <div class="gate-mode-switch gate-mode-switch-3" role="tablist" aria-label="Sign in mode">
             <button type="button" id="gateModePinBtn" class="gate-mode-btn active" role="tab" data-i18n="offlinePin">
@@ -283,13 +285,53 @@
               </span>
             </button>
 
-            <button type="button" class="nav-btn" id="tabFormsBtn">
+            <button
+              type="button"
+              class="nav-btn nav-btn-expandable"
+              id="tabFormsBtn"
+              aria-expanded="false"
+              aria-controls="sideCatalogDropdown">
               <span class="nav-btn-left">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                 <span data-i18n="formLibrary">Form Library</span>
               </span>
-              <span class="nav-count" id="badgeFormsCount">—</span>
+              <span class="nav-btn-right">
+                <span class="nav-count" id="badgeFormsCount">—</span>
+                <svg class="nav-chevron" id="tabFormsChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+              </span>
             </button>
+
+            <!-- Inline Collapsible Categories & Departments Dropdown (Web Parity) -->
+            <div id="sideCatalogDropdown" class="side-cat-dropdown hidden" role="region" aria-label="Browse Categories and Departments">
+              <div class="side-cat-head">
+                <div class="side-cat-tabs" role="tablist" aria-label="Browse Library">
+                  <button type="button" id="sideCatTabTypes" class="side-cat-tab active" role="tab" aria-selected="true" data-i18n="sideCatTypesTab">Categories</button>
+                  <button type="button" id="sideCatTabDepts" class="side-cat-tab" role="tab" aria-selected="false" data-i18n="sideCatDeptsTab">Departments</button>
+                </div>
+                <button type="button" id="sideCatResetBtn" class="side-cat-reset hidden" data-i18n="sideCatReset">Reset</button>
+              </div>
+              <div class="side-cat-sort-row">
+                <label for="sideCatSortSelect" class="side-cat-sort-label" data-i18n="sideCatSortLabel">Sort</label>
+                <select id="sideCatSortSelect" class="side-cat-sort-select" aria-label="Sort documents">
+                  <option value="DEFAULT" data-i18n="formsSortDefault">Default Order</option>
+                  <option value="TITLE_ASC" data-i18n="formsSortTitleAsc">Title (A–Z)</option>
+                  <option value="TITLE_DESC" data-i18n="formsSortTitleDesc">Title (Z–A)</option>
+                  <option value="CREATED_DESC" data-i18n="formsSortCreatedDesc">Creation Date (Newest)</option>
+                  <option value="CREATED_ASC" data-i18n="formsSortCreatedAsc">Creation Date (Oldest)</option>
+                  <option value="DEPT_ASC" data-i18n="formsSortDeptAsc">Department</option>
+                </select>
+              </div>
+              <div id="sideCatSearchWrap" class="side-cat-search-wrap hidden">
+                <input
+                  type="search"
+                  id="sideCatDeptSearch"
+                  class="side-cat-search-input"
+                  data-i18n-placeholder="sideCatSearchDeptsPh"
+                  placeholder="Filter departments…"
+                  aria-label="Filter departments" />
+              </div>
+              <div id="sideCatList" class="side-cat-list" role="list"></div>
+            </div>
 
             <button type="button" class="nav-btn" id="tabDraftsBtn">
               <span class="nav-btn-left">
@@ -656,6 +698,8 @@
                   <option value="DEFAULT" data-i18n="formsSortDefault">Default Order</option>
                   <option value="TITLE_ASC" data-i18n="formsSortTitleAsc">Title (A–Z)</option>
                   <option value="TITLE_DESC" data-i18n="formsSortTitleDesc">Title (Z–A)</option>
+                  <option value="CREATED_DESC" data-i18n="formsSortCreatedDesc">Creation Date (Newest)</option>
+                  <option value="CREATED_ASC" data-i18n="formsSortCreatedAsc">Creation Date (Oldest)</option>
                   <option value="CODE_ASC" data-i18n="formsSortCodeAsc">Code (A–Z)</option>
                   <option value="DEPT_ASC" data-i18n="formsSortDeptAsc">Department</option>
                 </select>

@@ -714,6 +714,12 @@ export function DesktopAppView({
                     </a>
                   ))}
                 </div>
+                <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700 space-y-1">
+                  <div className="font-semibold text-navy">Windows Defender SmartScreen &amp; Code-Signing</div>
+                  <p className="leading-relaxed">
+                    Unsigned local builds trigger Windows SmartScreen (<span className="font-medium text-slate-900">Unknown publisher</span>). Confirm the download hash in <span className="font-mono">SHA256SUMS.txt</span>, then choose <span className="font-semibold text-navy">More info → Run anyway</span> or run <span className="font-mono">Unblock-File</span> before silent IT rollout (<span className="font-mono">/S /allusers</span>). To display a verified publisher certificate across all hospital PCs, run the bundled <span className="font-mono">deploy-helpers/sign-windows.ps1</span> helper with Microsoft Azure Trusted Signing or an Authenticode <span className="font-mono">.pfx</span> certificate.
+                  </p>
+                </div>
               </section>
             )}
 
