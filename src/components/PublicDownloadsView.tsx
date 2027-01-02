@@ -71,7 +71,7 @@ interface BuiltReleaseArtifact {
   sha256: string | null;
 }
 
-const DESKTOP_VERSION = '1.3.0';
+const DESKTOP_VERSION = '1.3.1';
 const GITHUB_RELEASES_URL = 'https://github.com/exerateanalytical/Opes-CDMS/releases';
 const GITHUB_WORKFLOW_URL =
   'https://github.com/exerateanalytical/Opes-CDMS/actions/workflows/desktop-release.yml';

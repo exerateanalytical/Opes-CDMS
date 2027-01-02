@@ -3375,8 +3375,9 @@ function renderUpdateState(upd) {
   const checkedLabel = upd.lastCheckedAt
     ? 'Last checked ' + new Date(upd.lastCheckedAt).toLocaleString()
     : 'Not checked yet';
+  const sourceLabel = upd.githubRepo ? 'GitHub Releases (' + upd.githubRepo + ')' : 'GitHub Releases';
   const nativeMsg = upd.native && upd.native.message ? ' · ' + upd.native.message : '';
-  $('updDesc').textContent = checkedLabel + ' · Signed with Ed25519' + nativeMsg;
+  $('updDesc').textContent = checkedLabel + ' · ' + sourceLabel + nativeMsg;
   $('autoUpdateToggle').checked = upd.autoCheckEnabled !== false;
   const installBtn = $('installUpdateBtn');
   const bar = $('updateNoticeBar');
@@ -3391,14 +3392,14 @@ function renderUpdateState(upd) {
       const ver = upd.native.availableVersion ? 'v' + upd.native.availableVersion : 'new version';
       if (st === 'downloading') {
         barText.textContent =
-          'Downloading signed OPES CDMS Desktop update (' + (upd.native.progressPercent || 0) + '%)…';
+          'Downloading OPES CDMS Desktop ' + ver + ' from GitHub Releases (' + (upd.native.progressPercent || 0) + '%)…';
         barAction.classList.add('hidden');
       } else if (upd.native.downloaded) {
-        barText.textContent = 'Signed update ' + ver + ' downloaded and ready to install on restart.';
+        barText.textContent = 'Update ' + ver + ' downloaded from GitHub Releases and ready to install on restart.';
         barAction.classList.remove('hidden');
         barAction.textContent = 'Restart & Install Now';
       } else {
-        barText.textContent = 'Signed OPES CDMS Desktop update ' + ver + ' is available (Ed25519 verified).';
+        barText.textContent = 'OPES CDMS Desktop ' + ver + ' is available on GitHub Releases.';
         barAction.classList.remove('hidden');
         barAction.textContent = upd.packagedBinaryUpdater ? 'Download & Install' : 'Open Updates';
       }
@@ -9189,29 +9190,33 @@ function wireEventListeners() {
     }
   });
 
-  // Updates
+  // Updates (GitHub Releases primary + signed catalog deltas)
   $('checkUpdatesBtn').addEventListener('click', async () => {
-    $('updFeedback').textContent = 'Checking ' + bootState.config.syncEndpoint + ' for signed updates…';
+    const repoLabel =
+      (bootState && bootState.updates && bootState.updates.githubRepo) || 'exerateanalytical/Opes-CDMS';
+    $('updFeedback').textContent = 'Checking GitHub Releases (' + repoLabel + ') for updates…';
     try {
       const res = await window.opesDesktop.checkForUpdates({});
       if (res.state) renderUpdateState(res.state);
       if (res.updateAvailable) {
-        $('updFeedback').textContent = 'Update v' + res.latestVersion + ' available (Ed25519 verified).';
-        showNotice($('syncBanner'), 'Update v' + res.latestVersion + ' is available. Open Sync & License to install.', 'ok');
+        $('updFeedback').textContent =
+          'Update v' + res.latestVersion + ' available on GitHub Releases (' + (res.githubRepo || repoLabel) + ').';
+        showNotice($('syncBanner'), 'Update v' + res.latestVersion + ' is available from GitHub Releases. Open Sync & License to install.', 'ok');
       } else if (res.catalogUpdateRecommended) {
         $('updFeedback').textContent =
           'App is up to date (v' +
           res.currentVersion +
-          '). Newer forms are available (' +
+          '). Newer clinical forms are available (' +
           res.serverTemplateCount +
           ' vs ' +
           res.localTemplateCount +
           ' local).';
       } else {
-        $('updFeedback').textContent = 'Up to date (v' + res.currentVersion + ') · Ed25519 signature verified.';
+        $('updFeedback').textContent =
+          'Up to date (v' + res.currentVersion + ') · Checked GitHub Releases (' + (res.githubRepo || repoLabel) + ').';
       }
     } catch (err) {
-      $('updFeedback').textContent = err.message || 'Unable to reach update server right now.';
+      $('updFeedback').textContent = err.message || 'Unable to reach GitHub Releases right now.';
     }
   });
 

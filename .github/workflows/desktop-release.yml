@@ -204,10 +204,12 @@ jobs:
             gh release upload "$TAG" release-artifacts/* --clobber
             gh release edit "$TAG" \
               --title "OPES CDMS Desktop v${VERSION}" \
-              --notes "$NOTES"
+              --notes "$NOTES" \
+              --latest
           else
             gh release create "$TAG" release-artifacts/* \
               --target "${{ github.sha }}" \
               --title "OPES CDMS Desktop v${VERSION}" \
-              --notes "$NOTES"
+              --notes "$NOTES" \
+              --latest
           fi

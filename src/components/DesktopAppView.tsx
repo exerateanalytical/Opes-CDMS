@@ -264,13 +264,13 @@ export function DesktopAppView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.0'}.zip`;
+      a.download = `opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.1'}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
       setDownloadNote(
-        `Downloaded v${keyInfo?.desktopVersion || '1.3.0'} bundle with ${Number(tplCount).toLocaleString()} forms, IT deployment helpers, LAN peer server, and https://opescdms.com sync config.`,
+        `Downloaded v${keyInfo?.desktopVersion || '1.3.1'} bundle with ${Number(tplCount).toLocaleString()} forms, IT deployment helpers, LAN peer server, and https://opescdms.com sync config.`,
       );
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'Unable to download desktop package.');
@@ -677,7 +677,7 @@ export function DesktopAppView({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-sm font-semibold text-navy">
-                      Standalone v{keyInfo?.desktopVersion || '1.3.0'} Installers (Ready to Download)
+                      Standalone v{keyInfo?.desktopVersion || '1.3.1'} Installers (Ready to Download)
                     </div>
                     <div className="text-xs text-slate-600">
                       Self-contained hospital executables with bundled SQLite engine and all {totalTemplates.toLocaleString()} clinical forms — zero Node.js required on target PCs.
@@ -731,7 +731,7 @@ export function DesktopAppView({
                 </div>
                 <a
                   href="/api/v1/desktop/download"
-                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.0'}.zip`}
+                  download={`opes-cdms-desktop-v${keyInfo?.desktopVersion || '1.3.1'}.zip`}
                   className="block truncate font-mono text-xs text-teal-clinical hover:underline pt-1"
                 >
                   {directDownloadUrl}

@@ -17,7 +17,7 @@ const {
   encryptLanPayload,
   decryptLanPayload,
 } = require('../electron/lan-peer.cjs');
-const {DesktopUpdateService, compareSemver} = require('../electron/updater.cjs');
+const {DesktopUpdateService, compareSemver, parseReleaseVersion} = require('../electron/updater.cjs');
 const {buildXlsxBuffer} = require('../electron/xlsx-export.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -700,15 +700,27 @@ async function run() {
     assert.equal(db.getFleetState().approvalStatus, 'LOCKED');
     db.saveFleetState({approvalStatus: 'APPROVED', statusReason: ''});
 
-    // Auto-Updater Service verification (enabled by default, semver comparison, clean loop start/stop)
+    // Auto-Updater Service verification (GitHub Releases provider, enabled by default, semver & desktop-v tag parsing, loop start/stop)
     const updSvc = new DesktopUpdateService({
-      app: {isPackaged: false, getVersion: () => '1.1.0'},
+      app: {isPackaged: false, getVersion: () => '1.3.0'},
       appRoot: ROOT,
       localDb: db,
-      getConfig: () => ({version: '1.1.0', syncEndpoint: 'https://opescdms.com'}),
+      getConfig: () => JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8')),
     });
     assert.equal(updSvc.isAutoCheckEnabled(), true, 'Auto-updates must be enabled by default');
-    assert.equal(compareSemver('1.1.1', '1.1.0'), 1, 'Semver comparison must detect newer version');
+    assert.equal(compareSemver('1.3.1', '1.3.0'), 1, 'Semver comparison must detect newer version');
+    assert.equal(parseReleaseVersion('desktop-v1.4.2'), '1.4.2', 'parseReleaseVersion must extract semver from desktop-v* GitHub tags');
+    assert.equal(compareSemver('desktop-v1.4.0', '1.3.0'), 1, 'compareSemver must compare desktop-v* GitHub release tags');
+    const ghFeed = updSvc.getGitHubFeedConfig();
+    assert.equal(ghFeed.provider, 'github', 'Auto-updater feed provider must be github');
+    assert.equal(ghFeed.owner, 'exerateanalytical', 'Auto-updater GitHub owner must match repository');
+    assert.equal(ghFeed.repo, 'Opes-CDMS', 'Auto-updater GitHub repo must match repository');
+    assert.equal(updSvc.getState().provider, 'github', 'Updater state must report github provider');
+    assert.equal(updSvc.getState().githubRepo, 'exerateanalytical/Opes-CDMS', 'Updater state must report GitHub repo slug');
+    const pkgCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.equal(pkgCfg.build.publish[0].provider, 'github', 'electron-builder build.publish must use github provider');
+    assert.equal(pkgCfg.build.publish[0].owner, 'exerateanalytical', 'electron-builder build.publish owner must match');
+    assert.equal(pkgCfg.build.publish[0].repo, 'Opes-CDMS', 'electron-builder build.publish repo must match');
     updSvc.setAutoCheckEnabled(false);
     assert.equal(updSvc.isAutoCheckEnabled(), false);
     updSvc.setAutoCheckEnabled(true);
@@ -839,7 +851,7 @@ async function run() {
     //     Staff directory search/role filter/load UX, Sync license expiry banner & diagnostics,
     //     About keyboard shortcuts, single-font Inter enforcement & package version lock (1.2.0)
     const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.equal(pkgJson.version, '1.3.0', 'desktop-app/package.json version must be 1.3.0');
+    assert.equal(pkgJson.version, '1.3.1', 'desktop-app/package.json version must be 1.3.1');
 
     for (const v19Id of [
       'sharedStatTotal',
@@ -1352,7 +1364,7 @@ async function run() {
 
     // Verify README rollout guide covers shortcuts, LAN firewall ports, backups, and v1.2.0
     const readmeText = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-    assert.ok(readmeText.includes('v1.3.0'), 'README must reflect version v1.3.0');
+    assert.ok(readmeText.includes('v1.3.1'), 'README must reflect version v1.3.1');
     assert.ok(readmeText.includes('41234') && readmeText.includes('47821'), 'README must document UDP 41234 and TCP 47821 LAN ports');
     assert.ok(readmeText.includes('Keyboard Shortcuts') && readmeText.includes('Hospital IT Rollout Checklist'), 'README must include shortcuts table and rollout checklist');
 
@@ -1905,7 +1917,7 @@ async function run() {
     // (ad) v1.3.0 Hospital Deployment Readiness (RBAC, Backup Mirror, Idle Auto-Lock, Setup Checklist, Printer/VLAN Tests, Packaging)
     assert.equal(pkgJson.build.nsis.perMachine, true, 'nsis.perMachine must be true for shared hospital PCs');
     const cfgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
-    assert.equal(cfgJson.version, '1.3.0', 'config.json version must match 1.3.0');
+    assert.equal(cfgJson.version, '1.3.1', 'config.json version must match 1.3.1');
     const mainSrcAd = fs.readFileSync(path.join(ROOT, 'electron', 'main.cjs'), 'utf8');
     assert.ok(mainSrcAd.includes('function assertAdminAccess('), 'Missing assertAdminAccess RBAC guard in main.cjs');
     assert.ok(mainSrcAd.includes('opes:choose-backup-mirror-dir'), 'Missing backup mirror IPC in main.cjs');

@@ -1,4 +1,4 @@
-# OPES CDMS Desktop v1.3.0
+# OPES CDMS Desktop v1.3.1
 
 **Powered by OPES Health Systems** · [opeshealthsystems.com](https://opeshealthsystems.com) · Sync portal: [opescdms.com](https://opescdms.com) · Rollout guide: [`HOSPITAL_DEPLOYMENT_GUIDE.md`](./HOSPITAL_DEPLOYMENT_GUIDE.md)
 
