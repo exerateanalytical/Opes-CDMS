@@ -106,7 +106,7 @@ jobs:
             unset CSC_LINK CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
-          npm run ${{ matrix.script }} -- --config.npmRebuild=false
+          npm run ${{ matrix.script }} -- --publish never --config.npmRebuild=false
 
       - name: Sign Windows installers with Microsoft Azure Trusted Signing (eliminates SmartScreen)
         if: matrix.platform == 'windows' && env.AZURE_TRUSTED_SIGNING_ENDPOINT != ''
