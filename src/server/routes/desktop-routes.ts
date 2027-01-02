@@ -140,6 +140,7 @@ const DESKTOP_BUNDLE_FILES = [
   'install-opes-cdms-linux.sh',
   'deploy-helpers/open-firewall-windows.ps1',
   'deploy-helpers/open-firewall-linux.sh',
+  'deploy-helpers/install-silent-windows.ps1',
   'deploy-helpers/preflight-check.cjs',
   'deploy-helpers/sign-windows.ps1',
   'electron/main.cjs',
@@ -220,28 +221,136 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
     }
   });
 
-  // List locally compiled desktop installers hosted by this server (desktop-app/release or /tmp/opes-desktop-release)
-  router.get('/api/v1/desktop/releases', desktopUpdatesLimiter, (_req, res) => {
+  type ReleaseArtifactItem = {
+    filename: string;
+    label: string;
+    platform: 'windows' | 'macos' | 'linux';
+    arch: string;
+    kind: string;
+    sizeBytes: number;
+    order: number;
+    downloadUrl: string;
+    sha256: string | null;
+  };
+
+  function classifyReleaseArtifact(name: string): {
+    platform: 'windows' | 'macos' | 'linux';
+    label: string;
+    arch: string;
+    kind: string;
+    order: number;
+  } {
+    let platform: 'windows' | 'macos' | 'linux' = 'windows';
+    let label = name;
+    let arch = 'x64';
+    let kind = 'Installer';
+    let order = 50;
+    if (name.includes('-Setup-') && name.endsWith('.exe')) {
+      platform = 'windows';
+      label = 'Windows Setup (.exe · All-Users)';
+      kind = 'NSIS Installer';
+      order = 10;
+    } else if (name.includes('-Portable-') && name.endsWith('.exe')) {
+      platform = 'windows';
+      label = 'Windows Portable (.exe · Low-Spec / USB)';
+      kind = 'Portable';
+      order = 20;
+    } else if (name.endsWith('.dmg') || name.endsWith('.zip')) {
+      platform = 'macos';
+      arch = name.includes('arm64') ? 'arm64' : 'x64';
+      label =
+        arch === 'arm64'
+          ? `macOS Apple Silicon (${name.endsWith('.dmg') ? '.dmg' : '.zip'})`
+          : `macOS Intel (${name.endsWith('.dmg') ? '.dmg' : '.zip'})`;
+      kind = name.endsWith('.dmg') ? 'DMG' : 'App Bundle';
+      order = arch === 'arm64' ? 30 : 35;
+    } else if (name.endsWith('.AppImage') || name.endsWith('.deb')) {
+      platform = 'linux';
+      label = name.endsWith('.AppImage') ? 'Linux AppImage (x64)' : 'Linux Debian/Ubuntu (.deb)';
+      kind = name.endsWith('.AppImage') ? 'AppImage' : 'DEB';
+      order = name.endsWith('.AppImage') ? 40 : 45;
+    }
+    return {platform, label, arch, kind, order};
+  }
+
+  const GITHUB_RELEASE_REPO = 'exerateanalytical/Opes-CDMS';
+  let githubReleaseCache: {
+    fetchedAt: number;
+    version: string | null;
+    checksumsUrl: string | null;
+    artifacts: ReleaseArtifactItem[];
+  } | null = null;
+
+  async function fetchLatestGitHubReleaseAssets(): Promise<{
+    version: string | null;
+    checksumsUrl: string | null;
+    artifacts: ReleaseArtifactItem[];
+  }> {
+    const now = Date.now();
+    if (githubReleaseCache && now - githubReleaseCache.fetchedAt < 5 * 60 * 1000) {
+      return {
+        version: githubReleaseCache.version,
+        checksumsUrl: githubReleaseCache.checksumsUrl,
+        artifacts: githubReleaseCache.artifacts,
+      };
+    }
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(`https://api.github.com/repos/${GITHUB_RELEASE_REPO}/releases/latest`, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': `OPES-CDMS-Web/${DESKTOP_APP_VERSION}`,
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) {
+        return {version: null, checksumsUrl: null, artifacts: []};
+      }
+      const data = (await res.json()) as {
+        tag_name?: string;
+        assets?: Array<{name?: string; size?: number; browser_download_url?: string}>;
+      };
+      const tagMatch = String(data.tag_name || '').match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/);
+      const version = tagMatch ? tagMatch[1] : null;
+      let checksumsUrl: string | null = null;
+      const artifacts: ReleaseArtifactItem[] = [];
+      for (const asset of data.assets || []) {
+        const name = String(asset.name || '').trim();
+        const url = String(asset.browser_download_url || '').trim();
+        if (!name || !url || !ALLOWED_RELEASE_FILENAME.test(name)) continue;
+        if (name === 'SHA256SUMS.txt') {
+          checksumsUrl = url;
+          continue;
+        }
+        if (name.endsWith('.yml') || name.endsWith('.blockmap')) continue;
+        const meta = classifyReleaseArtifact(name);
+        artifacts.push({
+          filename: name,
+          ...meta,
+          sizeBytes: Number(asset.size || 0),
+          downloadUrl: url,
+          sha256: null,
+        });
+      }
+      artifacts.sort((a, b) => a.order - b.order || a.filename.localeCompare(b.filename));
+      githubReleaseCache = {fetchedAt: now, version, checksumsUrl, artifacts};
+      return {version, checksumsUrl, artifacts};
+    } catch {
+      return {version: null, checksumsUrl: null, artifacts: []};
+    }
+  }
+
+  // List compiled desktop installers (local build cache + live GitHub Releases fallback so production websites always work)
+  router.get('/api/v1/desktop/releases', desktopUpdatesLimiter, async (_req, res) => {
     const candidateDirs = [
       path.resolve(process.cwd(), 'desktop-app', 'release'),
       path.resolve(String(process.env['OPES_DESKTOP_LOCAL_RELEASE_DIR'] || '/tmp/opes-desktop-release')),
     ];
     const shaMap = new Map<string, string>();
     let hasChecksums = false;
-    const seen = new Map<
-      string,
-      {
-        filename: string;
-        label: string;
-        platform: 'windows' | 'macos' | 'linux';
-        arch: string;
-        kind: string;
-        sizeBytes: number;
-        order: number;
-        downloadUrl: string;
-        sha256: string | null;
-      }
-    >();
+    const seen = new Map<string, ReleaseArtifactItem>();
 
     for (const dir of candidateDirs) {
       if (!fs.existsSync(dir)) continue;
@@ -276,58 +385,41 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
         } catch {
           continue;
         }
-        let platform: 'windows' | 'macos' | 'linux' = 'windows';
-        let label = name;
-        let arch = 'x64';
-        let kind = 'Installer';
-        let order = 50;
-        if (name.includes('-Setup-') && name.endsWith('.exe')) {
-          platform = 'windows';
-          label = 'Windows Setup (.exe · All-Users)';
-          kind = 'NSIS Installer';
-          order = 10;
-        } else if (name.includes('-Portable-') && name.endsWith('.exe')) {
-          platform = 'windows';
-          label = 'Windows Portable (.exe · Low-Spec / USB)';
-          kind = 'Portable';
-          order = 20;
-        } else if (name.endsWith('.dmg') || name.endsWith('.zip')) {
-          platform = 'macos';
-          arch = name.includes('arm64') ? 'arm64' : 'x64';
-          label =
-            arch === 'arm64'
-              ? `macOS Apple Silicon (${name.endsWith('.dmg') ? '.dmg' : '.zip'})`
-              : `macOS Intel (${name.endsWith('.dmg') ? '.dmg' : '.zip'})`;
-          kind = name.endsWith('.dmg') ? 'DMG' : 'App Bundle';
-          order = arch === 'arm64' ? 30 : 35;
-        } else if (name.endsWith('.AppImage') || name.endsWith('.deb')) {
-          platform = 'linux';
-          label = name.endsWith('.AppImage') ? 'Linux AppImage (x64)' : 'Linux Debian/Ubuntu (.deb)';
-          kind = name.endsWith('.AppImage') ? 'AppImage' : 'DEB';
-          order = name.endsWith('.AppImage') ? 40 : 45;
-        }
+        const meta = classifyReleaseArtifact(name);
         seen.set(name, {
           filename: name,
-          label,
-          platform,
-          arch,
-          kind,
+          ...meta,
           sizeBytes: st.size,
-          order,
           downloadUrl: `/api/v1/desktop/updates/releases/${encodeURIComponent(name)}`,
           sha256: null,
         });
       }
     }
 
+    let resolvedVersion = DESKTOP_APP_VERSION;
+    let checksumsUrl: string | null = hasChecksums ? '/api/v1/desktop/updates/releases/SHA256SUMS.txt' : null;
+
+    // On deployed websites (no local /tmp build cache) or when local cache only has Windows,
+    // supplement/serve directly from GitHub Releases so every OS installer is always 1-click downloadable.
+    if (seen.size === 0) {
+      const gh = await fetchLatestGitHubReleaseAssets();
+      if (gh.artifacts.length > 0) {
+        for (const item of gh.artifacts) {
+          seen.set(item.filename, item);
+        }
+        if (gh.version) resolvedVersion = gh.version;
+        if (gh.checksumsUrl) checksumsUrl = gh.checksumsUrl;
+      }
+    }
+
     const artifacts = Array.from(seen.values())
-      .map((item) => ({...item, sha256: shaMap.get(item.filename) || null}))
+      .map((item) => ({...item, sha256: item.sha256 || shaMap.get(item.filename) || null}))
       .sort((a, b) => a.order - b.order || a.filename.localeCompare(b.filename));
 
     res.json({
-      version: DESKTOP_APP_VERSION,
+      version: resolvedVersion,
       count: artifacts.length,
-      checksumsUrl: hasChecksums ? '/api/v1/desktop/updates/releases/SHA256SUMS.txt' : null,
+      checksumsUrl,
       artifacts,
     });
   });
@@ -363,10 +455,8 @@ export function createDesktopRouter(withSeed: express.RequestHandler) {
       return;
     }
 
-    res.status(404).json({
-      error: `Release artifact "${filename}" is not hosted on this node yet. Publish a desktop release via GitHub Actions or set OPES_DESKTOP_RELEASES_URL.`,
-      latestVersion: DESKTOP_APP_VERSION,
-    });
+    // Fallback directly to GitHub Releases latest download so production websites always serve installers
+    res.redirect(302, `https://github.com/${GITHUB_RELEASE_REPO}/releases/latest/download/${encodeURIComponent(filename)}`);
   });
 
   // SHA-256-verified clinical form catalog delta update (non-PHI template definitions only)
